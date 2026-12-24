@@ -164,7 +164,7 @@ git push -u origin main
 == hint
 Connect with `git remote add origin git@example.com:team/tool-library.git`, then `git push -u origin main`.
 == why
-Look at `git status` before the first `git add .`. It's the cheapest moment to catch a secret.
+Look at `git status` before the first `git add .`. It's the cheapest moment to catch a secret. On your own computer, if git calls the first branch `master`, rename it with `git branch -m main`.
 @end
 
 ## A first test and a first deploy

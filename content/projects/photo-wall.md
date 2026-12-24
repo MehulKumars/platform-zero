@@ -113,7 +113,7 @@ figure { margin: 0; }
 figcaption { padding: 0.4rem 0.1rem 0; }
 .meta { display: block; color: #56655c; font-size: 0.875rem; }
 == lock beds.svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#cfe3ea"/><path d="M0 200 Q120 150 230 195 T400 185 V300 H0Z" fill="#6f8f62"/><g fill="#8a5a3b"><rect x="60" y="210" width="110" height="34" rx="4"/><rect x="220" y="220" width="120" height="38" rx="4"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#cfe3ea"/><path d="M0 200 Q120 150 230 195 T400 185 V300 H0Z" fill="#6f8f62"/><g fill="#8a5a3b"><rect x="70" y="165" width="110" height="34" rx="4"/><rect x="220" y="175" width="120" height="38" rx="4"/></g></svg>
 == lock beans.svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#e6ecd8"/><path d="M0 200 Q120 150 230 195 T400 185 V300 H0Z" fill="#5e7d55"/><g stroke="#3f5c3a" stroke-width="8"><path d="M120 250V80M200 250V60M280 250V90"/></g></svg>
 == lock shed.svg

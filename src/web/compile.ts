@@ -107,7 +107,7 @@ export function guard(code: string, file: string, share = false): string {
 /** The fast compiler lets some broken JSX through, such as a wrong closing tag. A stricter parser reads it first. */
 const Strict = Parser.extend(jsx());
 function strictJsx(code: string, file: string, ts: boolean) {
-  const src = ts ? transform(code, { transforms: ['typescript'], jsxRuntime: 'preserve', filePath: file }).code : code;
+  const src = ts ? transform(code, { transforms: ['jsx', 'typescript'], jsxRuntime: 'preserve', filePath: file }).code : code;
   Strict.parse(src, {
     ecmaVersion: 'latest',
     sourceType: 'module',

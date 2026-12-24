@@ -58,7 +58,7 @@ data: {"item": "Soup"}
 In the browser, `new EventSource('/events')` reads it. If the line drops, the browser reconnects by itself and sends the last `id` it saw in a `Last-Event-ID` header, so you can send what was missed.
 
 @web html Send orders to every screen
-`GET /events` must stay open. It sends the orders newer than `Last-Event-ID` (all of them without it), then each new one as it arrives, with `id` and JSON `data`. Forget a screen when its response closes. The preview doesn't reconnect or report closed screens, so the checks set the header themselves and read your code for the cleanup.
+`GET /events` must stay open. It sends the orders newer than `Last-Event-ID` (all of them without it), then each new one as it arrives, with `id` and JSON `data`. Forget a screen when its response closes. Nobody can see a forgotten screen from outside, so the checks read your code for that part.
 == file server.js
 import express from 'express';
 

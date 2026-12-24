@@ -7,7 +7,7 @@ kit: api
 level: 3
 hours: 7
 skills: characterization tests, security, money arithmetic, refactoring, logging
-needs: ship/old-code, api/express, api/security
+needs: ship/looking-after, api/express, api/security
 stretch: Move the price list into the database; Give a missing order a 404 after asking the till team; Add an idempotency key so a double tap makes one order
 ---
 A shop that sells baking supplies takes orders from two tills and a phone. This server prices them. Ramesh wrote it and has moved on. Lata runs the shop now, and you're the first developer she's had in a year.
@@ -215,7 +215,7 @@ These are **characterization tests**. They don't say the server is right. They s
 @end
 
 @milestone Close the doors
-Two things let a caller have what they shouldn't, and a third would.
+A caller can get things they shouldn't in three ways. Close all three.
 
 - The server must charge **its own** prices, whatever the request says. The new till will go on sending `price`, so ignore it and don't refuse the order.
 - `GET /orders?phone=...` must only ever return orders for that exact phone number.
@@ -485,7 +485,7 @@ test('the whole order comes out as the accountant has it', async () => {
 == hint
 Turn each price into paise with `Math.round(price * 100)` and keep every sum a whole number until the reply.
 == hint
-Rounding the float result is not enough. `57.5 * 0.05 * 100` can land just under a half. With paise it's `5750 * 5 / 100`, exactly 287.5.
+Rounding at the very end is not enough. `Math.round(1.005 * 100)` gives 100, because the number held is a hair below 1.005. With whole paise, a half stays an exact half.
 == hint
 Apply `Math.round` straight after each percentage: the bulk line, the coupon and the GST. Delivery and its limit become 6000 and 100000.
 == solve server.js

@@ -1114,6 +1114,25 @@ const viewport = async (w: number, h?: number) => {
   });
   await frameTick();
 };
+/* Real browsers close dialogs with Escape and keep Tab inside them. Simulated keys don't, so do the same here. */
+const topModal = () => [...document.querySelectorAll<HTMLDialogElement>('dialog')].filter((d) => d.matches(':modal')).at(-1);
+if (boot.test) {
+  addEventListener('keydown', (e) => {
+    if (e.isTrusted || (e as KeyboardEvent).key !== 'Escape' || e.defaultPrevented) return;
+    const p = [...document.querySelectorAll<HTMLElement>('[popover]')].filter((x) => x.matches(':popover-open')).at(-1),
+      d = topModal();
+    if (p && (!d || d.contains(p))) p.hidePopover();
+    else if (d && d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close();
+  });
+}
+const keepInside = (back: boolean) => {
+  const d = topModal();
+  if (!d || d.contains(document.activeElement)) return;
+  const f = [...d.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')].filter(
+    (x) => !x.matches(':disabled, [tabindex="-1"]') && x.offsetParent !== null,
+  );
+  (f[back ? f.length - 1 : 0] ?? d).focus();
+};
 async function runTest(i: number, code: string) {
   const T = requireLib('@testing-library/dom'),
     ue = requireLib('@testing-library/user-event');
@@ -1131,6 +1150,7 @@ async function runTest(i: number, code: string) {
         typeof t[k] === 'function'
           ? async (...a: Any[]) => {
               const r = await t[k](...a);
+              if (k === 'tab') keepInside(!!a[0]?.shift);
               await settle();
               return r;
             }
@@ -1172,7 +1192,7 @@ async function runTest(i: number, code: string) {
   };
   const box: Any = {
     test: (name: string, fn: Any) => tests.push({ name, fn }),
-    expect: makeExpect(show),
+    expect: makeExpect(show, requireLib('dom-accessibility-api').computeAccessibleName),
     screen: T.screen,
     within: T.within,
     waitFor: T.waitFor,

@@ -20,7 +20,7 @@ defineProps({ comment: Object });
 
 <template>
   <article>
-    <p><strong>{{ comment.author }}</strong> · {{ comment.score }} points</p>
+    <p><strong>{{ comment.author }}</strong> · score {{ comment.score }}</p>
     <p>{{ comment.text }}</p>
   </article>
 </template>
@@ -36,6 +36,8 @@ import { comments } from './data.js';
     <Comment v-for="comment in comments" :key="comment.id" :comment="comment" />
   </main>
 </template>
+== file src/sort.js
+// Shared by App.vue and Comment.vue: how each choice orders a list.
 == lock src/data.js
 export const comments = [
   {
@@ -134,7 +136,7 @@ const count = (comment) => comment.replies.reduce((n, reply) => n + 1 + count(re
 
 <template>
   <article :aria-label="`Comment by ${comment.author}`">
-    <p><strong>{{ comment.author }}</strong> · {{ comment.score }} points</p>
+    <p><strong>{{ comment.author }}</strong> · score {{ comment.score }}</p>
     <p>{{ comment.text }}</p>
     <template v-if="comment.replies.length">
       <button type="button" :aria-expanded="!folded" @click="folded = !folded">

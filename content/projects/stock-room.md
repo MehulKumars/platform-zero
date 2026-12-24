@@ -259,8 +259,8 @@ const addPart = async (values) => {
 };
 
 test('search matches names and codes', async () => {
-  await user.type(screen.getByLabelText('Search parts'), 'CAB');
-  expect(codes()).toEqual(['CAB-001']);
+  await user.type(screen.getByLabelText('Search parts'), 'CHN');
+  expect(codes()).toEqual(['CHN-009']);
   await user.clear(screen.getByLabelText('Search parts'));
   await user.type(screen.getByLabelText('Search parts'), 'brake');
   expect(codes()).toEqual(['BRK-014']);

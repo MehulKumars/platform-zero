@@ -3,7 +3,7 @@ import { STORE_KEY } from '../brand.ts';
 import { dayKey } from '../engine/dates.ts';
 import { earn, grade, newCard, totalKm, type Grade } from '../engine/progress.ts';
 import { fresh, revive, type ProblemState, type Saved, type StepState } from '../engine/state.ts';
-import type { ContentIndex, Lesson, Problem, Project } from '../engine/types.ts';
+import type { CardText, ContentIndex, Lesson, Problem, Project, SearchDoc } from '../engine/types.ts';
 
 let state: Saved = (() => {
   try {
@@ -160,6 +160,8 @@ function json<T>(path: string): Promise<T> {
 export const loadIndex = () => json<ContentIndex>('index');
 export const loadLesson = (id: string) => json<Lesson>(id);
 export const loadProblem = (id: string) => json<Problem>(`p/${id}`);
+export const loadSearch = () => json<SearchDoc[]>('search');
+export const loadCards = () => json<CardText>('cards');
 export const loadProject = (id: string) => json<Project>(`j/${id}`);
 export function useLoad<T>(f: () => Promise<T>, key: string): { data?: T; error?: string; retry: () => void } {
   const [r, setR] = useState<{ key: string; data?: T; error?: string }>({ key });

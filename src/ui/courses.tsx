@@ -5,7 +5,7 @@ import { Inline } from './bits.tsx';
 import { Icon } from './icons.tsx';
 import { Dots, STATE_NAME, useStations } from './routemap.tsx';
 import { Bullet, Head, hours, LEVEL, LINE, Missing, Tabs, useTitle, type X } from './shared.tsx';
-import { go, setSettings, useStore } from './store.tsx';
+import { go, loadCards, setSettings, useLoad, useStore } from './store.tsx';
 
 const TABS: [string, string][] = [
   ['/courses', 'Courses'],
@@ -213,6 +213,7 @@ export function RoutesPage({ idx }: X) {
 /** Every key point from the lessons you've finished, by course: a reference you made yourself. */
 export function NotesPage({ idx, id }: X & { id?: string }) {
   useTitle('Notes');
+  const { data: words = {} } = useLoad(loadCards, 'cards');
   const s = useStore((x) => x),
     [q, setQ] = useState(''),
     lines = idx.lines.filter((l) => idx.lessons.some((x) => x.line === l.id && s.lessons[x.id])),
@@ -264,7 +265,7 @@ export function NotesPage({ idx, id }: X & { id?: string }) {
             {idx.lessons
               .filter((l) => l.line === line && s.lessons[l.id])
               .map((l) => {
-                const cs = idx.cards.filter((c) => c.lesson === l.id && hit(c)),
+                const cs = idx.cards.filter((c) => c.lesson === l.id && words[c.id]).map((c) => ({ id: c.id, front: words[c.id][0], back: words[c.id][1] })).filter(hit),
                   mine = s.notes[l.id];
                 return (
                   (cs.length > 0 || (mine && hit({ front: mine, back: '' }))) && (

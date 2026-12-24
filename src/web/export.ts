@@ -31,7 +31,7 @@ export const VERSIONS: Record<string, string> = {
   '@angular/forms': '^22.3.4',
   rxjs: '^7.8.0',
   '@analogjs/vite-plugin-angular': '^3.2.1',
-  '@angular/build': '^22.3.4',
+  '@angular/build': '^22.3.2',
   '@angular/compiler-cli': '^22.3.4',
   typescript: '~6.0.0',
 };

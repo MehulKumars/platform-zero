@@ -36,7 +36,10 @@ const txt = (e: Any) =>
   String(e?.textContent ?? '')
     .replace(/\s+/g, ' ')
     .trim();
-export function makeExpect(show: (v: Any, d?: number) => string) {
+export function makeExpect(
+  show: (v: Any, d?: number) => string,
+  nameOf: (e: Any) => string = (e) => e?.getAttribute?.('aria-label') ?? e?.textContent ?? '',
+) {
   const s = (v: Any) => show(v, 1);
   return (got: Any, note?: string) => {
     const build = (not: boolean) => {
@@ -123,8 +126,8 @@ export function makeExpect(show: (v: Any, d?: number) => string) {
           ),
         toHaveAccessibleName: (w: Any) =>
           say(
-            has(String(got?.getAttribute?.('aria-label') ?? got?.labels?.[0]?.textContent ?? got?.textContent ?? '').trim(), w),
-            `Expected ${s(got)} to be named ${String(w)}`,
+            got instanceof Element && has(nameOf(got).trim(), w),
+            `Expected the name ${String(w)}, got ${s(got instanceof Element ? nameOf(got) : got)}`,
           ),
       };
     };

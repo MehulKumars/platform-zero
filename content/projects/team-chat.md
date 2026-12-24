@@ -8,7 +8,7 @@ level: 3
 hours: 8
 skills: WebSockets, SQLite, reconnection, idempotency, rate limits, React effects
 needs: api/live, react/state
-stretch: Show who is typing; Load older messages on scroll; Get the name from a login session instead of a text box
+stretch: Show messages still waiting to send, greyed out; Show who is typing; Load older messages on scroll; Get the name from a login session instead of a text box
 ---
 Nisha runs the kitchen of a busy restaurant. Orders that change, a delivery at the back door and a table with a nut allergy are all announced by shouting.
 

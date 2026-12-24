@@ -12,6 +12,7 @@ import { Editor } from './editor.tsx';
 import { Failed, Head, LEVEL, Loading, Mark, Missing, Seg, Tabs, useTitle, type X } from './shared.tsx';
 import {
   addCards,
+  loadCards,
   gain,
   get,
   go,
@@ -599,7 +600,7 @@ function ReviewItem({ idx, id, answer }: X & { id: string; answer: (g: Grade) =>
     [ok, setOk] = useState<boolean | null>(null),
     [v, setV] = useState(''),
     kind = id.startsWith('p:') ? 'p' : /#c\d/.test(id) ? 'c' : 's',
-    card = idx.cards.find((c) => c.id === id),
+    known = idx.cards.some((c) => c.id === id),
     src = idx.lessons.find((l) => l.id === (kind === 'p' ? '' : id.split('#')[0]));
   const { data, error } = useLoad<unknown>(
     () =>
@@ -607,7 +608,7 @@ function ReviewItem({ idx, id, answer }: X & { id: string; answer: (g: Grade) =>
         ? loadProblem(id.slice(2))
         : kind === 's'
           ? loadLesson(id.split('#')[0]).then((l) => l.steps.find((s) => s.id === id))
-          : Promise.resolve(card),
+          : loadCards().then((c) => c[id]),
     id,
   );
   const drop = () => {
@@ -630,7 +631,7 @@ function ReviewItem({ idx, id, answer }: X & { id: string; answer: (g: Grade) =>
     addEventListener('keydown', f);
     return () => removeEventListener('keydown', f);
   }, [show]);
-  if (error || (data === undefined && kind === 'c' && !card))
+  if (error || (kind === 'c' && !known))
     return (
       <>
         <p>This card's lesson has changed, so it's no longer needed.</p>
@@ -664,12 +665,12 @@ function ReviewItem({ idx, id, answer }: X & { id: string; answer: (g: Grade) =>
     return (
       <div className="flash">
         <div className="front">
-          <Inline html={card!.front} />
+          <Inline html={(data as [string, string])[0]} />
         </div>
         {show ? (
           <>
             <div className="back">
-              <Inline html={card!.back} />
+              <Inline html={(data as [string, string])[1]} />
             </div>
             {buttons}
           </>

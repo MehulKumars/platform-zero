@@ -47,7 +47,7 @@ await Promise.all([
     { name: 'rsc:react-dom', from: 'react-dom', conditions: ['react-server'], external: ['react'] },
     { name: 'rsc-server', code: `export * from 'react-server-dom-webpack/server.browser';`, conditions: ['react-server'], external: ['react', 'react-dom'] },
   ]),
-  kit('testing', [{ name: '@testing-library/dom' }, { name: '@testing-library/user-event', external: ['@testing-library/dom'] }]),
+  kit('testing', [{ name: '@testing-library/dom' }, { name: '@testing-library/user-event', external: ['@testing-library/dom'] }, { name: 'dom-accessibility-api' }]),
 ]);
 const frame = await build({ entryPoints: ['src/web/frame.ts'], bundle: true, write: false, format: 'iife', target: 'es2022', minify: true, keepNames: true, legalComments: 'none' });
 const next = await build({ entryPoints: ['src/web/next.ts'], bundle: true, write: false, format: 'iife', target: 'es2022', minify: true, keepNames: true }); writeFileSync(`${OUT}/next.js`, next.outputFiles[0].text);
@@ -55,4 +55,11 @@ writeFileSync(`${OUT}/frame.js`, frame.outputFiles[0].text); console.log(`  fram
 copyFileSync('node_modules/@tailwindcss/browser/dist/index.global.js', `${OUT}/tailwind.js`);
 copyFileSync('node_modules/sql.js/dist/sql-wasm.js', `${OUT}/sql.js`); if (!existsSync(`${OUT}/sql.wasm`)) copyFileSync('node_modules/sql.js/dist/sql-wasm.wasm', `${OUT}/sql.wasm`);
 console.log(`  tailwind     ${(statSync(`${OUT}/tailwind.js`).size / 1024).toFixed(0)} kB`); void readFileSync;
-writeFileSync(`${OUT}/frame.html`, `<!doctype html><meta charset="utf-8"><title>Preview</title><script>addEventListener('message',function f(e){if(e.source!==parent||!e.data||e.data.pz!=='boot')return;removeEventListener('message',f);window.__pzBoot=e.data.boot;document.open();document.write(e.data.boot.html);document.close()});parent.postMessage({pz:'hello'},'*')</script>`);
+const LOADER = `<!doctype html><meta charset="utf-8"><title>Preview</title><script>addEventListener('message',function f(e){if(e.source!==parent||!e.data||e.data.pz!=='boot')return;removeEventListener('message',f);window.__pzBoot=e.data.boot;document.open();document.write(e.data.boot.html);document.close()});parent.postMessage({pz:'hello'},'*')</script>`;
+writeFileSync(`${OUT}/frame.html`, LOADER);
+/* Used only offline. This page is ours and only passes messages. The learner's code runs in the sealed frame inside it. */
+writeFileSync(`${OUT}/shell.html`, `<!doctype html><meta charset="utf-8"><title>Preview</title><style>html,body,iframe{margin:0;border:0;width:100%;height:100%;display:block}</style><script>
+const inner = document.createElement('iframe'); inner.setAttribute('sandbox', 'allow-scripts allow-forms'); inner.srcdoc = ${JSON.stringify(LOADER).replace(/<\//g, '<\\/')};
+addEventListener('message', (e) => { if (e.source === inner.contentWindow) parent.postMessage(e.data, location.origin); else if (e.source === parent && e.origin === location.origin) inner.contentWindow.postMessage(e.data, '*'); });
+addEventListener('DOMContentLoaded', () => document.body.append(inner));
+</script><body></body>`);

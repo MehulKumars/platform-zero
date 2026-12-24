@@ -52,7 +52,7 @@ First Dr. Meera, who pays. Then Sunil, who sits at the front desk. Find the prob
 > Six is enough to go on. -> sketch (-1) Six of what, and why? You'd be guessing.
 [sketch] Meera: These screens are pretty. Sunil says the clients will never install it.
 > I should have asked him first. May I spend a morning at the desk? -> s1 (1) Late, but recovered.
-> They'll learn. -> flop (-2) Many of them won't, and they can simply not install it.
+> They'll learn. -> flop (-2) Many of them won't, and nothing makes them install it.
 [s1] Sunil: We phone people the day before, when there's time. On busy days there isn't, and those are the days people forget.
 > Do the reminded ones still miss appointments? -> root (2) You test whether reminding is the fix at all.
 > So the app should remind them. -> flop (-1) Most of these clients read text messages and install nothing.

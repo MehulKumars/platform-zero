@@ -128,7 +128,7 @@ An **architecture decision record**, or ADR, is a short file kept with the code,
 It's been used in production for years, errors are searchable, your team knows it or can hire for it, and it gets security fixes.
 ? Should diagrams be exact?
 They should be true. A rough drawing that's current beats a detailed one from last year, so keep it in the repository and update it with the code.
-? Where do bigger systems design ideas come in?
+? When do I need system design ideas?
 Caches, queues and replicas solve measured load problems. Add one when you can name the number that's too high.
 @end
 

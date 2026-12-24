@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import type { ContentIndex, SearchDoc } from '../engine/types.ts';
+import type { SearchDoc } from '../engine/types.ts';
 import { NAME } from '../brand.ts';
 import { due } from '../engine/progress.ts';
 import { Courses, LinePage, NotesPage, RoutesPage } from './courses.tsx';
 import { Home } from './home.tsx';
 import { Icon } from './icons.tsx';
 import { Failed, Loading, Missing } from './shared.tsx';
-import { go, loadIndex, settleScroll, useLoad, useRoute, useStorageOk, useStore } from './store.tsx';
+import { go, loadIndex, loadSearch, settleScroll, useLoad, useRoute, useStorageOk, useStore } from './store.tsx';
 import { Toasts } from './toast.tsx';
 
 const LessonPage = lazy(() => import('./lesson.tsx').then((m) => ({ default: m.LessonPage })));
@@ -60,11 +60,12 @@ const TOOLS: SearchDoc[] = [
   ['Code playground', 'code', 'python javascript typescript sql go c++'],
   ['Terminal and git', 'terminal', 'shell command line'],
 ].map(([title, id, text]) => ({ id: `labs/${id}`, kind: 'question', title, text }));
-function Search({ idx, close }: { idx: ContentIndex; close: () => void }) {
+function Search({ close }: { close: () => void }) {
+  const { data: docs, error } = useLoad(loadSearch, 'search');
   const [q, setQ] = useState(''),
     [k, setK] = useState(0),
     ref = useRef<HTMLDialogElement>(null),
-    hits = useMemo(() => search([...idx.search, ...TOOLS], q), [q, idx]);
+    hits = useMemo(() => search([...(docs ?? []), ...TOOLS], q), [q, docs]);
   useEffect(() => {
     ref.current?.showModal();
   }, []);
@@ -297,7 +298,7 @@ export function App() {
         <Suspense fallback={<Loading />}>{page()}</Suspense>
       </main>
       <Toasts />
-      {find && idx && <Search idx={idx} close={() => setFind(false)} />}
+      {find && <Search close={() => setFind(false)} />}
       {help && <Shortcuts close={() => setHelp(false)} />}
     </>
   );

@@ -1,25 +1,68 @@
 # Platform Zero
 
-Learn to build software by doing it, with real compilers in your browser.
+Learn to build software by building it. Real compilers and real frameworks run in the page, so there's nothing to install, no account and no server. What you learn comes back just before you'd forget it.
 
-> **Status:** the courses, problems, code runners and simulators are in and tested. The interface is being built right now, so there's nothing to open yet.
+**Site:** https://mehulkumars.github.io/platform-zero/ (once GitHub Pages is on)
 
-- 104 lessons on 11 lines: Python, JavaScript and TypeScript, SQL, Go, C++, workshop skills, interview patterns, system design, AI engineering, forward deployed engineering and quant
-- 52 interview problems with original wording
-- Python, JavaScript, TypeScript, SQL, Go and C++ run inside the browser. There's no server, and your code never leaves your device
+## What's in it
 
-## Check the content yourself
+- **Courses in 20 lines**: Python, JavaScript, TypeScript, SQL, Go and C++. HTML and CSS, the browser, React, Next.js, other frameworks (Vue, Svelte, Angular) and backend. Interface design, from idea to release, tools and teamwork. Algorithms and system design. AI engineering, forward deployed engineering and quant.
+- **Routes** that put lessons in order for a goal, such as full-stack web developer, AI engineer or quant developer.
+- **Projects** in milestones, each milestone checked, and web projects download as a folder you can run and put on GitHub.
+- **Practice**: coding problems with hidden tests, screens to build as in front-end interviews, spaced review, and a mock interview with a clock.
+- **Benches**: a page studio where you drag elements and read the HTML and CSS they stand for, a web playground, a code playground, a terminal with git, and a system design simulator.
 
-You need Node 22, Go 1.27 and Python 3.13.
+Everything a lesson claims is run by a checker before it ships. A lesson can't be published if its own solution fails, its starting code already passes, or a known mistake gets through.
+
+## How code runs
+
+| | How |
+|---|---|
+| Python | CPython through Pyodide |
+| JavaScript, TypeScript | the browser, with TypeScript's own checker |
+| SQL | SQLite |
+| Go | Go's own compiler and linker, compiled to WebAssembly |
+| C++ | Clang, compiled to WebAssembly |
+| React, Vue, Svelte, Angular | the real packages, in a sealed frame |
+| Express, Hono, `node:http`, `node:sqlite`, WebSockets | the real frameworks on small stand-ins for Node's modules |
+| Next.js | React's real server components, inside **our own small model** of the App Router. It isn't Next.js itself. Downloaded projects use the real one. |
+
+Not covered: Rust and Java don't run here. There are no accounts and no syncing between devices, so progress stays in your browser until you save it to a file. The simulations are teaching models, not measurements.
+
+## Run it yourself
+
+You need Node 22 or newer, and Go 1.27 for building the Go tools.
 
 ```sh
 npm install
-npm run toolchains   # builds Go's compiler for the browser and packs the others
-npm test             # engine, runners, git simulator, design simulator
-npm run verify       # runs every answer in every lesson and problem
-python3 scripts/cases.py --check   # proves the problem test cases
+npm run toolchains   # once: prepares the compilers, about 60 MB
+npm run dev
 ```
+
+| Command | What it does |
+|---|---|
+| `npm run build` | builds the site into `dist/` |
+| `npm test` | unit tests: compilers, terminal, simulator, studio, spaced review, colour contrast |
+| `npm run verify` | runs every answer in every lesson, problem and project (needs Chrome and a build) |
+| `npm run workshop` | checks every kind of web workspace in Chrome |
+| `npm run e2e` | a robot learner completes the whole site through its pages. `npm run e2e -- flows` runs only the journeys |
+
+Any static host works. It must allow cross-origin requests for files in `kits/`, as GitHub Pages does.
+
+## Publishing
+
+Every push to `main` is checked and then published by [the workflow](.github/workflows/site.yml), once **Settings > Pages > Source** is set to **GitHub Actions**.
+
+## Safety and privacy
+
+- Your code runs in a web worker or in a frame that can't reach the site, your progress or other tabs. Code from a shared link never runs until you press **Run it**.
+- The site loads only its own files. There's no tracking, no cookies and no third-party request.
+- Progress is stored in your browser. **Me > Save my progress** writes it to a file.
+
+## Writing lessons
+
+Lessons are Markdown files in `content/`. [docs/authoring.md](docs/authoring.md) explains the format, how to teach something here, and how to check your work. The research behind the design is in [docs/research](docs/research).
 
 ## Licence
 
-MIT
+MIT. All lessons, problems and projects are original.

@@ -37,6 +37,7 @@ input, select { padding: 0.45rem 0.65rem; background: #fff; border: 1px solid #7
 .board { display: grid; grid-template-columns: repeat(3, 4.5rem); gap: 6px; }
 .square { height: 4.5rem; padding: 0; font-size: 2rem; font-weight: 700; }
 .square.win { color: #fff; background: #2f6f62; }
+ol { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; list-style: none; }
 [aria-current="step"] { font-weight: 700; background: #e6efec; }
 == lock src/main.jsx
 import { createRoot } from 'react-dom/client';

@@ -7,6 +7,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   const keep = async (name, r) => { if (r.ok && r.status === 200) { const c = await caches.open(name); await c.put(e.request, r.clone()).catch(() => {}); } return r; };
   if (e.request.mode === 'navigate') { e.respondWith(fetch(e.request).then((r) => keep(APP, r)).catch(async () => (await caches.match('./')) ?? Response.error())); return; }
+  if (u.pathname.endsWith('/kits/frame.html')) return;
   const name = u.pathname.includes('/tc/') ? TC : APP;
   e.respondWith(caches.open(name).then(async (c) => (await c.match(e.request)) ?? fetch(e.request).then((r) => keep(name, r))));
 });

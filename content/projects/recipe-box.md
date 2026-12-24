@@ -444,7 +444,7 @@ How clever should the matching be? Cutting off a final "s" would turn "hummus" i
 @milestone Find the right recipe
 Add a search box labelled **Search recipes** that keeps recipes whose name **or any ingredient** contains the text, ignoring capitals. Add one toggle button per tag (`aria-pressed`); with several pressed, a recipe needs all of them. Search and tags work together.
 
-The recipe buttons stay in the list named **Recipes**. When nothing matches, show `No recipes match`. Whatever recipe is open stays open.
+The recipe buttons are items of a list named **Recipes**. When nothing matches, show `No recipes match`. Whatever recipe is open stays open.
 == tests
 {
 const names = () => {

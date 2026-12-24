@@ -164,7 +164,7 @@ app.get('/api/flags', (req, res) => res.json(allFlags()));
 
 app.post('/api/flags', (req, res) => {
   const { key, description } = req.body ?? {};
-  if (!/^[a-z0-9-]{1,40}$/.test(key) || typeof description !== 'string' || !description.trim()) {
+  if (typeof key !== 'string' || !/^[a-z0-9-]{1,40}$/.test(key) || typeof description !== 'string' || !description.trim()) {
     return res.status(422).json({ error: 'A key in small letters, digits and dashes, and a description.' });
   }
   if (getFlag(key)) return res.status(409).json({ error: 'That key is taken.' });
@@ -231,7 +231,7 @@ app.get('/api/flags', (req, res) => res.json(allFlags()));
 
 app.post('/api/flags', (req, res) => {
   const { key, description } = req.body ?? {};
-  if (!/^[a-z0-9-]{1,40}$/.test(key) || typeof description !== 'string' || !description.trim()) {
+  if (typeof key !== 'string' || !/^[a-z0-9-]{1,40}$/.test(key) || typeof description !== 'string' || !description.trim()) {
     return res.status(422).json({ error: 'A key in small letters, digits and dashes, and a description.' });
   }
   if (getFlag(key)) return res.status(409).json({ error: 'That key is taken.' });
@@ -381,7 +381,7 @@ app.get('/api/flags', (req, res) => res.json(allFlags()));
 
 app.post('/api/flags', (req, res) => {
   const { key, description } = req.body ?? {};
-  if (!/^[a-z0-9-]{1,40}$/.test(key) || typeof description !== 'string' || !description.trim()) {
+  if (typeof key !== 'string' || !/^[a-z0-9-]{1,40}$/.test(key) || typeof description !== 'string' || !description.trim()) {
     return res.status(422).json({ error: 'A key in small letters, digits and dashes, and a description.' });
   }
   if (getFlag(key)) return res.status(409).json({ error: 'That key is taken.' });
@@ -445,7 +445,7 @@ export function isOn(flag, user) {
   return flag.allow.includes(user) || bucket(flag.key, user) < flag.percent;
 }
 == why
-Nothing is stored per user. The answer is recalculated from the key and the id, so it's the same on every server and after every restart, and ten million users cost no rows. The price: you can't move one unlucky person out of a rollout except by the allow list's opposite, which this service doesn't have yet.
+Nothing is stored per user. The answer is recalculated from the key and the id, so it's the same on every server and after every restart, and ten million users cost no rows. The price: you can't take one person out of a rollout. That needs a block list, which this service doesn't have.
 @end
 
 @milestone Who changed what
@@ -575,7 +575,7 @@ app.get('/api/flags', (req, res) => res.json(allFlags()));
 
 app.post('/api/flags', actor, (req, res) => {
   const { key, description } = req.body ?? {};
-  if (!/^[a-z0-9-]{1,40}$/.test(key) || typeof description !== 'string' || !description.trim()) {
+  if (typeof key !== 'string' || !/^[a-z0-9-]{1,40}$/.test(key) || typeof description !== 'string' || !description.trim()) {
     return res.status(422).json({ error: 'A key in small letters, digits and dashes, and a description.' });
   }
   if (getFlag(key)) return res.status(409).json({ error: 'That key is taken.' });
@@ -689,7 +689,7 @@ app.get('/api/flags', (req, res) => res.json(allFlags()));
 
 app.post('/api/flags', actor, (req, res) => {
   const { key, description } = req.body ?? {};
-  if (!/^[a-z0-9-]{1,40}$/.test(key) || typeof description !== 'string' || !description.trim()) {
+  if (typeof key !== 'string' || !/^[a-z0-9-]{1,40}$/.test(key) || typeof description !== 'string' || !description.trim()) {
     return res.status(422).json({ error: 'A key in small letters, digits and dashes, and a description.' });
   }
   if (getFlag(key)) return res.status(409).json({ error: 'That key is taken.' });
@@ -889,7 +889,7 @@ app.get('/api/flags', (req, res) => res.json(allFlags()));
 
 app.post('/api/flags', actor, (req, res) => {
   const { key, description } = req.body ?? {};
-  if (!/^[a-z0-9-]{1,40}$/.test(key) || typeof description !== 'string' || !description.trim()) {
+  if (typeof key !== 'string' || !/^[a-z0-9-]{1,40}$/.test(key) || typeof description !== 'string' || !description.trim()) {
     return res.status(422).json({ error: 'A key in small letters, digits and dashes, and a description.' });
   }
   if (getFlag(key)) return res.status(409).json({ error: 'That key is taken.' });
@@ -1038,7 +1038,7 @@ app.get('/api/flags', (req, res) => res.json(allFlags()));
 
 app.post('/api/flags', actor, (req, res) => {
   const { key, description } = req.body ?? {};
-  if (!/^[a-z0-9-]{1,40}$/.test(key) || typeof description !== 'string' || !description.trim()) {
+  if (typeof key !== 'string' || !/^[a-z0-9-]{1,40}$/.test(key) || typeof description !== 'string' || !description.trim()) {
     return res.status(422).json({ error: 'A key in small letters, digits and dashes, and a description.' });
   }
   if (getFlag(key)) return res.status(409).json({ error: 'That key is taken.' });

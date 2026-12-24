@@ -69,7 +69,7 @@ Blocks start with `@kind` and end with `@end` on its own line. `== name` starts 
 
 **`@demo KIT Title`** a live example they can edit, with `== file`s, `== tests` that prove what the text says about it (learners don't see them), and `== why`.
 
-**Pictures**: only `.svg` files from the workspace or data addresses load. `EventSource` reconnects after 3 seconds, or what `retry:` says, and `close()` reaches the server. **Server stop**: `process.on('SIGTERM', ...)` works, and a check can call `process.emit('SIGTERM')`.
+**Dialogs**: Escape closes an open modal or popover and Tab stays inside it, as in a browser. **Pictures**: only `.svg` files from the workspace or data addresses load. `EventSource` reconnects after 3 seconds, or what `retry:` says, and `close()` reaches the server. **Server stop**: `process.on('SIGTERM', ...)` works, and a check can call `process.emit('SIGTERM')`.
 
 **`@spot LANG Question`** `== code` where the guilty line ends in `//!!` (or `#!!`, `--!!`, `<!--!!-->`, `/*!!*/`), and innocent lines people suspect end in two spaces and `~~ why it's fine`. Then `== why`. One guilty line is best.
 

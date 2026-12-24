@@ -102,7 +102,7 @@ The cache doesn't watch your database. You tell it, in the server function that 
 | `revalidateTag('tours', 'max')` | The entry is marked stale. The next visitor still gets the old copy while a new one is made. | A short delay is fine, such as a webhook. |
 | `revalidatePath('/tours')` | Refreshes what that address shows. | You don't know which tags it uses. |
 
-In the preview, `revalidateTag` drops the entry at once, so it can't show you the stale copy a real server would give.
+The console shows the difference: `cache: dropped` for the first, `cache: marked stale` for the second.
 
 @web next Cache the prices, and keep them true
 Every visit reads the database. Cache `getTours` with the tag `tours`, and make a new price show at once to the person who saves it.

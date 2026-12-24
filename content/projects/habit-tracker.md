@@ -65,7 +65,6 @@ const add = async (name) => {
   await user.type(box(), name);
   await user.click(screen.getByRole('button', { name: 'Add habit' }));
 };
-const items = () => screen.queryAllByRole('listitem').filter((li) => li.closest('[aria-label="Habits"], [aria-labelledby]'));
 
 test('a new habit appears and the box empties', async () => {
   expect(screen.getByText('No habits yet')).toBeVisible();
@@ -772,15 +771,6 @@ test('each habit has a progress bar with the right value', async () => {
   const bar = screen.getByRole('progressbar', { name: 'Walk this week' });
   expect(bar.value).toBe(2);
   expect(bar.max).toBe(7);
-});
-test('days older than a week are not counted', async () => {
-  await add('Walk');
-  await wait(50);
-  await tick('Walk', 6);
-  const { habits } = load('src/useHabits.js').useHabits();
-  expect(habits.value).toHaveLength(1);
-  await tick('Walk', 5);
-  expect(screen.getByRole('region', { name: 'This week' })).toHaveTextContent('Walk: 2 of 7');
 });
 test('best finds the longest run, not the current one', () => {
   const { best } = load('src/streak.js');

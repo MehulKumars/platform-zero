@@ -139,6 +139,23 @@ interface Opts {
   on: (m: FrameMsg) => void;
   frame?: HTMLIFrameElement;
 }
+/** Remembers the framework files this device has used, so previews keep working without a connection. */
+const kept = new Set<string>();
+const keep = (html: string) => {
+  const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f) : setTimeout(f, 2000));
+  if (navigator.serviceWorker?.controller)
+    for (const [, u] of html.matchAll(/<script crossorigin src="([^"]+)"/g))
+      if (!kept.has(u)) idle(() => void (kept.add(u), fetch(u).catch(() => kept.delete(u))));
+};
+/** Offline, a sealed frame can't load files itself, so they're written into the page it receives. */
+async function selfContained(html: string): Promise<string> {
+  const urls = [...html.matchAll(/<script crossorigin src="([^"]+)"><\/script>/g)];
+  const text = await Promise.all(urls.map(([, u]) => fetch(u).then((r) => r.text())));
+  return urls.reduce(
+    (h, [tag], i) => h.replace(tag, () => `<script>${text[i].replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--')}</script>`),
+    html,
+  );
+}
 /** Boots one preview into a frame. The frame has no access to this page, its storage or its cookies. */
 export async function start(o: Opts): Promise<Session> {
   const f = o.frame ?? document.createElement('iframe'),
@@ -163,11 +180,15 @@ export async function start(o: Opts): Promise<Session> {
     wasm: bin,
     test: o.test,
   };
-  let n = 0;
+  let n = 0,
+    heard = false;
   const calls = new Map<number, (a: ApiAnswer) => void>();
   const hear = (e: MessageEvent) => {
     if (!e.data || !e.source || e.source !== f.contentWindow) return;
-    if (e.data.pz === 'hello') return void f.contentWindow?.postMessage({ pz: 'boot', boot }, '*');
+    if (e.data.pz === 'hello') {
+      heard = true;
+      return void f.contentWindow?.postMessage({ pz: 'boot', boot }, '*');
+    }
     if (e.data.pz !== id) return;
     const m = e.data as FrameMsg;
     if (m.t === 'answer') {
@@ -178,7 +199,17 @@ export async function start(o: Opts): Promise<Session> {
     o.on(m);
   };
   addEventListener('message', hear);
-  f.src = `${KITS()}frame.html?${id}`;
+  /* Without a connection: a small page of ours, which the offline cache can serve, holds the sealed frame inside it. */
+  const viaShell = async () => {
+    boot.html = await selfContained(boot.html);
+    f.removeAttribute('sandbox');
+    f.src = `${KITS()}shell.html`;
+  };
+  if (navigator.onLine) {
+    f.src = `${KITS()}frame.html?${id}`;
+    keep(boot.html);
+    if (navigator.serviceWorker?.controller) setTimeout(() => !heard && f.isConnected && void viaShell().catch(() => {}), 6000);
+  } else await viaShell();
   return {
     frame: f,
     post: (m) => f.contentWindow?.postMessage(m, '*'),

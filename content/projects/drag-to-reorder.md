@@ -51,7 +51,7 @@ input, select { padding: 0.45rem 0.65rem; background: #fff; border: 1px solid #7
 .songs { padding: 0; list-style: none; counter-reset: song; }
 .songs li { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 8px; padding: 0.35rem; background: #fff; border: 1px solid #d8dde3; border-radius: 10px; }
 .songs li.dragging { border-color: #2f6f62; box-shadow: 0 6px 18px rgb(31 41 51 / 0.14); }
-.handle { min-width: 2.75rem; min-height: 2.75rem; border: 0; cursor: grab; touch-action: none; user-select: none; }
+.handle { min-width: 2.75rem; min-height: 2.75rem; border: 0; cursor: grab; user-select: none; }
 .quiet { min-height: 1.5rem; color: #52606d; }
 == lock src/main.jsx
 import { createRoot } from 'react-dom/client';
@@ -62,7 +62,7 @@ createRoot(document.getElementById('root')).render(<App />);
 @end
 
 @milestone Drag it or arrow it
-- Each row has a button named `Move` and the song, such as `Move Slow Train`. It's the drag handle.
+- Each row has a button named `Move` and the song, such as `Move Slow Train`. It's the drag handle. Give it the class `handle` for its size and cursor.
 - Use **pointer events**, so that mouse, touch and pen all work. Dragging a handle up or down onto another row puts the song in that row's place. Letting go ends the drag. The browser mustn't scroll the page when the drag starts on a handle.
 - On a focused handle, ↑ and ↓ move the song one place. Focus stays on that song's handle, and at either end nothing happens.
 - A `role="status"` line, always on the page, reports a keyboard move: `Slow Train moved to position 2 of 4`.
@@ -140,7 +140,7 @@ test('a keyboard move is announced', async () => {
 == hint
 Write `moveTo(song, index)` first: take the song out of a copy of the array and `splice` it back in. Both the pointer and the keys use it.
 == hint
-On `pointerdown`, remember the song. While one is remembered, listen for `pointermove` and `pointerup` on `window`. The new index is the number of *other* rows whose middle is above the pointer.
+On `pointerdown`, remember the song. While one is remembered, listen for `pointermove` and `pointerup` on `window`. The new index is the number of *other* rows whose middle is above the pointer. On a touch screen, the handle also needs `touch-action: none`.
 == hint
 Key each row by its song, not its position. Then the row itself moves, and the focused handle goes with it.
 == solve src/Setlist.jsx
@@ -209,6 +209,17 @@ export default function Setlist({ songs, onChange }) {
     </>
   );
 }
+== solve src/style.css
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1f2933; background: #f6f5f2; }
+main { max-width: 28rem; margin: 0 auto; padding: 2rem 1rem; }
+h1 { margin-top: 0; font-size: 1.4rem; }
+button { font: inherit; color: inherit; background: #fff; border-radius: 8px; }
+:focus-visible { outline: 3px solid #1c6dd0; outline-offset: 2px; }
+.songs { padding: 0; list-style: none; }
+.songs li { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 8px; padding: 0.35rem; background: #fff; border: 1px solid #d8dde3; border-radius: 10px; }
+.songs li.dragging { border-color: #2f6f62; box-shadow: 0 6px 18px rgb(31 41 51 / 0.14); }
+.handle { min-width: 2.75rem; min-height: 2.75rem; border: 0; cursor: grab; touch-action: none; user-select: none; }
+.quiet { min-height: 1.5rem; color: #52606d; }
 == wrong src/Setlist.jsx | keying rows by position, so focus stays in place while the song moves away
 import { useEffect, useRef, useState } from 'react';
 

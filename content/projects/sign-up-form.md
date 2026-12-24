@@ -76,6 +76,7 @@ The HTML is ready. Write `app.js`.
 
 - **Password rules.** While typing, each item in the list has `data-met="true"` or `"false"`.
 - **Email errors** go in `#email-error`. Nothing appears while someone types for the first time. It appears when they leave the field with a bad address. Once it shows, it goes away the moment the address is good.
+- **The password error** also goes as soon as all three rules are met.
 - **Empty fields** stay quiet when someone only tabs past them.
 - **Submitting** shows every problem (`#password-error` for a password that misses a rule), and moves focus to the first field with one.
 - A field with an error has `aria-invalid="true"`, and its `aria-describedby` includes the id of its error. The password keeps `rules` in there too.

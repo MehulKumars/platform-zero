@@ -17,11 +17,14 @@ for (const { src: _src, ...p } of problems) { writeFileSync(`${OUT}/p/${p.id}.js
 mkdirSync(`${OUT}/j`, { recursive: true });
 for (const p of projects) { writeFileSync(`${OUT}/j/${p.id}.json`, JSON.stringify(p)); search.push({ id: p.id, kind: 'project', title: p.title, text: `${p.pitch} ${p.skills.join(', ')}` }); }
 const idx: ContentIndex = {
-  lines, routes, areas, search, projects: projects.map((p) => ({ id: p.id, kind: p.kind, title: p.title, pitch: p.pitch, line: p.line, kit: p.kit, level: p.level, hours: p.hours, skills: p.skills, milestones: p.milestones.length })), built: new Date().toISOString().slice(0, 10),
+  lines, routes, areas, projects: projects.map((p) => ({ id: p.id, kind: p.kind, title: p.title, pitch: p.pitch, line: p.line, kit: p.kit, level: p.level, hours: p.hours, skills: p.skills, milestones: p.milestones.length })), built: new Date().toISOString().slice(0, 10),
   lessons: lessons.map(({ steps, cards: _c, ...m }) => ({ ...m, activities: steps.filter((s) => s.t !== 'text' && s.t !== 'ask').length })),
   problems: problems.map((p) => ({ id: p.id, title: p.title, pattern: p.pattern, level: p.level, core: p.core, lesson: p.lesson })),
-  cards: lessons.flatMap((l) => l.cards.map((c) => ({ ...c, lesson: l.id }))),
+  cards: lessons.flatMap((l) => l.cards.map((c) => ({ id: c.id, lesson: l.id }))),
 };
 writeFileSync(`${OUT}/index.json`, JSON.stringify(idx));
+/* Loaded only when they're needed: the search text, and the words on the review cards. */
+writeFileSync(`${OUT}/search.json`, JSON.stringify(search));
+writeFileSync(`${OUT}/cards.json`, JSON.stringify(Object.fromEntries(lessons.flatMap((l) => l.cards.map((c) => [c.id, [c.front, c.back]])))));
 const acts = lessons.flatMap((l) => l.steps).reduce<Record<string, number>>((m, s) => { m[s.t] = (m[s.t] ?? 0) + 1; return m; }, {});
 console.log(`${lessons.length} lessons, ${problems.length} problems, ${projects.length} projects, ${idx.cards.length} cards`, acts);

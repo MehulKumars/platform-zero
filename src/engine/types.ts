@@ -59,4 +59,7 @@ export interface ProblemMeta { id: string; title: string; pattern: string; level
 export interface LineDef { id: string; name: string; short: string; color: string; dark: string; about: string; terminus: string; area: string }
 export interface RouteDef { id: string; name: string; about: string; stops: string[]; basis: string }
 export interface SearchDoc { id: string; kind: 'lesson' | 'problem' | 'question' | 'project'; title: string; text: string }
-export interface ContentIndex { lines: LineDef[]; lessons: LessonMeta[]; problems: ProblemMeta[]; routes: RouteDef[]; cards: (Card & { lesson: string })[]; projects: ProjectMeta[]; areas: { id: string; name: string; about: string }[]; search: SearchDoc[]; built: string }
+export interface ContentIndex { lines: LineDef[]; lessons: LessonMeta[]; problems: ProblemMeta[]; routes: RouteDef[]; cards: { id: string; lesson: string }[]; projects: ProjectMeta[]; areas: { id: string; name: string; about: string }[]; built: string }
+
+/** Front and back of every review card, by id. */
+export type CardText = Record<string, [string, string]>;

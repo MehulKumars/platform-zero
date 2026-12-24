@@ -56,6 +56,9 @@ button, input, select { font: inherit; color: inherit; }
 button { padding: 0.35rem 0.75rem; background: #fff; border: 1px solid #7b8794; border-radius: 8px; cursor: pointer; }
 input, select { padding: 0.45rem 0.65rem; background: #fff; border: 1px solid #7b8794; border-radius: 8px; }
 :focus-visible { outline: 3px solid #1c6dd0; outline-offset: 2px; }
+li { margin: 2px 0; }
+ul { list-style: none; }
+ul ul { margin-left: 0.6rem; border-left: 1px solid #d8dde3; }
 .folder { border: 0; background: none; font-weight: 600; }
 .folder::before { content: "▸ " / ""; }
 .folder[aria-expanded="true"]::before { content: "▾ " / ""; }

@@ -52,6 +52,7 @@ input, select { padding: 0.45rem 0.65rem; background: #fff; border: 1px solid #7
 .tags { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; list-style: none; }
 .tags li { display: flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.25rem 0.1rem 0.75rem; background: #e6efec; border-radius: 999px; }
 .tags button { min-width: 1.75rem; min-height: 1.75rem; padding: 0; background: none; border: 0; border-radius: 999px; }
+label input { margin-left: 0.5rem; }
 .said { min-height: 1.5rem; color: #52606d; }
 == lock src/main.jsx
 import { createRoot } from 'react-dom/client';
