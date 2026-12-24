@@ -4,7 +4,9 @@ goal: Pick the right elements and predict which rule wins when several disagree.
 min: 16
 needs: web/first-page, web/meaning
 ---
-A CSS rule is a **selector**, which picks elements, and some **declarations**, which style them. Trouble starts when two rules pick the same element. Make a guess before reading on.
+**CSS** is the language that says how a page looks. A `<link rel="stylesheet" href="style.css">` line in the `head` loads a file of it. A CSS rule is a **selector**, which picks elements, and some **declarations**, which style them.
+
+Trouble starts when two rules pick the same element. The browser's way of settling that is called the **cascade**. Make a guess before reading on.
 
 @quiz A link is written `<a class="special">` inside `<nav id="menu">`. These are the only rules. What colour is it?
 
@@ -125,7 +127,7 @@ Roughly, properties about text are inherited and properties about boxes aren't. 
 
 ## Who wins
 
-**Specificity** is counted in three columns: ids, then classes (with attributes and pseudo-classes), then element names. Compare left to right. `.a.b` beats `.a`, and one id beats ten classes. If all three match, the later rule wins. Inline `style` beats them all.
+**Specificity** is counted in three columns: ids, then classes (with attributes and pseudo-classes), then element names. Compare left to right. `.a.b` beats `.a`, and one id beats ten classes. If all three match, the later rule wins. A `style` attribute on the element beats any selector.
 
 `:is()` counts as its most specific argument, so `:is(#side, .note) a` weighs as much as an id. `:where()` counts as zero, which makes it good for defaults that other rules should be able to override.
 
@@ -226,7 +228,7 @@ How weak can the first selector be and still reach both buttons?
 Styles from a library often use heavy selectors. **Cascade layers** let you rank whole groups. You name the order once, and a later layer beats an earlier one, however specific the earlier selectors are.
 
 ```css
- @layer library, site;
+@layer library, site;
 ```
 
 @web html Outrank the library without a fight

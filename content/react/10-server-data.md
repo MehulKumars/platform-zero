@@ -70,7 +70,7 @@ test('the slow answer overwrites the newer one', async () => {
 Both requests were sent, and whichever answers last wins. This is a **race**. On a fast office network you may never see it, and on a phone in a car park you will.
 @end
 
-The fix belongs in the effect's clean-up, which runs when `id` changes. There you can cancel the old request with an `AbortController`.
+The fix belongs in the effect's clean-up, which runs when `id` changes. There you can cancel the old request with an `AbortController`, a built-in object whose `abort()` stops any `fetch` that was given its `signal`.
 
 @web react Only the latest answer counts
 Make the record match the last button pressed. Cancelling makes `fetch` throw an `AbortError`, which is expected, so don't let it surface as a crash.
@@ -875,7 +875,7 @@ You don't edit the list by hand. You say it's stale, and the server stays the on
 
 @quiz With TanStack Query's default settings, cached data is considered stale at once. What does that mean on screen?
 - It's deleted, so you see "Loading" on every visit | Stale data is kept and shown.
-+ You see it straight away while a fresh copy is fetched behind it | Right. `staleTime` sets how long it counts as fresh, so no new request is made.
++ You see it straight away while a fresh copy is fetched behind it | Right. `staleTime`, 0 unless you change it, sets how long data counts as fresh. While it's fresh, no new request is made.
 - It's never fetched again unless you call `refetch` | Opening the screen again or returning to the window also triggers a fetch.
 
 @end

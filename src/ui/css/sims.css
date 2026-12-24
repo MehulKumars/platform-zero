@@ -541,4 +541,11 @@
   .history p {
     margin: 0.15rem 0;
   }
+  .legend i {
+    display: inline-block;
+    width: 18px;
+    height: 4px;
+    border-radius: 2px;
+    margin: 0 6px 3px 0;
+  }
 }

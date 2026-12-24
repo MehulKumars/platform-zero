@@ -2,7 +2,7 @@
 title: CSS that reacts
 goal: Style by container and contents, open dialogs without a library and check what browsers support.
 min: 15
-needs: web/grid
+needs: web/grid, web/responsive
 ---
 The same "class card" appears twice on a studio's site: wide in the main column and narrow in the sidebar. A media query can't help, because the screen is the same width for both.
 
@@ -186,6 +186,13 @@ A nested selector means "a descendant" unless you say otherwise, so this is `.ca
 
 A `<dialog>` opened with `showModal()` sits above the page, keeps focus inside, closes with Escape and makes the rest unusable. A **popover** is a lighter panel for menus and tips: add `popover` to an element and `popovertarget` to a button. Clicking outside closes it, with no script at all.
 
+Opening a dialog takes a little JavaScript, which the browser line teaches properly. For now you need one shape: find the two elements, then say what a click on one does to the other.
+
+```js
+const menu = document.querySelector('#menu');
+document.querySelector('#more').addEventListener('click', () => menu.showModal());
+```
+
 @web html Cancel with care
 The "Cancel booking" button should open the dialog as a modal. "Keep it" closes it. The "?" button should open the help popover without any JavaScript.
 == file index.html
@@ -253,7 +260,7 @@ test('the help popover opens from its button', async () => {
 == hint
 The popover needs two attributes: `popover` on the `div` and `popovertarget="help"` on the button.
 == why
-You wrote two lines of JavaScript and got focus handling, the Escape key and a backdrop. Building that by hand is where many custom modals go wrong.
+You wrote two lines of JavaScript and got focus handling, the Escape key and a backdrop. Building that by hand is where many custom modals go wrong. The newest browsers can even open it with no script, using `commandfor="confirm"` and `command="show-modal"` on the button.
 @end
 
 ## Can you use it?

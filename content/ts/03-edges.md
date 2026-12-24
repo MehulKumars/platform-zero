@@ -114,7 +114,7 @@ Run checks like this when the program starts. A missing setting should stop the 
 Hand-written guards drift from their types. A schema library such as **Zod** is one definition that both checks data and produces the type.
 
 @web api Refuse bad orders
-`POST /orders` accepts anything. Write the schema in `schema.ts`: `item` is text with at least one character, and `qty` is a whole number above zero. Bad bodies get status 400, good ones 201 with the parsed order.
+`POST /orders` accepts anything. Write the schema in `schema.ts`: `item` is text with at least one character, and `qty` is a whole number above zero. Bad bodies get status 400, good ones 201 with the parsed order, without any fields you didn't list.
 == file schema.ts
 import { z } from 'zod';
 

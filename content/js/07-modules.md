@@ -117,7 +117,7 @@ A missing `export` and a mix-up between default and named are the two usual impo
 
 ## Loading later
 
-`import(...)` with brackets loads a module while the program runs, and gives a promise. It's how large pages avoid downloading a chart or an editor until someone asks for it.
+`import(...)` with brackets loads a module while the program runs. It gives a **promise**, an object for a value that arrives later, and `await` inside an `async` function waits for it. A later lesson covers both. It's how large pages avoid downloading a chart or an editor until someone asks for it.
 
 @web html Load it only when asked
 The allergy list is big and rarely opened. Change `main.js` so `allergies.js` is loaded when the button is pressed, not before. Keep using `show` to put the items on the page.
@@ -172,7 +172,7 @@ A module runs once, the first time anyone imports it. Later clicks get the same 
 @spot js `cart.js` is loaded first and the page crashes. Which line reads a value too early?
 == code
 // cart.js
-import { shelfPrice } from './catalog.js';  ~~ Importing a function across a loop is allowed.
+import { shelfPrice } from './catalog.js';  ~~ Importing from a file that imports you back is allowed.
 export const TAX = 0.2;  ~~ The declaration is fine. It just hasn't run yet.
 
 // catalog.js
@@ -196,7 +196,7 @@ A **package** is code published to a registry, mostly npm. In a project on your 
 }
 ```
 
-`^4.6.0` accepts 4.6.0 and later 4.x, not 5. A second file, the lock file, records the exact versions installed. Commit both, and not `node_modules`.
+`"type": "module"` tells Node that these files use `import`. `^4.6.0` accepts 4.6.0 and later 4.x, not 5. A second file, the lock file, records the exact versions installed. Commit both, and not `node_modules`.
 
 @sort Where does each belong?
 == buckets

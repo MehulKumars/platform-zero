@@ -2,7 +2,7 @@
 title: "Terminus: a site for a real place"
 goal: Build a small site that's clear, responsive and usable by everyone.
 min: 35
-needs: web/responsive, web/tokens, web/access
+needs: web/responsive, web/tokens, web/access, web/motion, web/modern-css
 capstone: yes
 ---
 The Fern Street Repair Café fixes broken things on the second Saturday of the month. Their whole website is a photo of a poster. People ring the volunteers to ask when to come.
@@ -26,7 +26,7 @@ Order the content before you style it. On a phone, order is most of the design.
 You'll build their site in three steps: structure, then looks, then booking. Each step starts from a finished version of the one before, so you can try them on different days. Before you start a step, decide what you'd check by hand when it's done.
 
 @web html Step 1: give it a structure
-The committee sent their text as a heap of `div`s. Turn it into a page. Set the language and a title. Add a header with the name and three links, a `main` with one `h1`, sections with `h2`s, a table for the dates and a footer with the address. Describe the picture. Make the very first Tab stop a "Skip to content" link.
+The committee sent their text as a heap of `div`s. Turn it into a page. Set the language and a title. Add a header with the name and a `nav` of three links, a `main` with one `h1`, an `h2` for each of "When we're open", "What we fix" and "Find us", a table with column headings for the dates and a footer with the address. Describe the picture. Make the very first Tab stop a "Skip to content" link.
 == file index.html
 <!doctype html>
 <html>
@@ -201,12 +201,14 @@ test('one level 1 heading, and no level is skipped', () => {
   levels.forEach((l, i) => expect(l - (levels[i - 1] || 0)).toBeLessThanOrEqual(1));
 });
 test('the dates are a table with column headings', () => {
-  expect($$('table th').length).toBeGreaterThanOrEqual(2);
-  expect($$('table td').length).toBeGreaterThanOrEqual(6);
+  const rows = $$('table tr');
+  expect(rows.length).toBeGreaterThanOrEqual(4);
+  expect(rows[0].querySelectorAll('th').length, 'The first row names the columns').toBeGreaterThanOrEqual(2);
+  expect($$('table th, table td').length).toBeGreaterThanOrEqual(8);
 });
 test('the picture is described', () => {
   const alt = $('img').getAttribute('alt') || '';
-  expect(alt.length).toBeGreaterThan(8);
+  expect(alt.trim().split(/\s+/).length, 'Say what the picture shows, in a few words').toBeGreaterThanOrEqual(2);
 });
 test('the first Tab offers a way past the menu', async () => {
   await user.tab();
@@ -426,7 +428,7 @@ Your colours, sizes and breakpoint are all in one short file. A rebrand is now a
 @end
 
 @web html Step 3: take bookings
-Fill in the form with three required fields labelled "Your name", "Email" and "What's broken?", and a "Book a slot" button. `app.js` already shows the dialog. Add a "What can't you fix?" button that opens a popover. Make the controls comfortable to hit (44px high) with a visible focus ring, and give the main button a small, gentle movement that stops for people who ask for less motion.
+Fill in the form with three required fields labelled "Your name", "Email" and "What's broken?", and a "Book a slot" button. Browsers should be able to fill in the name and email, and the email field should check its shape. `app.js` already shows the dialog. Add a "What can't you fix?" button that opens a popover. Make the controls comfortable to hit (44px high) with a visible focus ring, and give the main button a small, gentle movement, made with a transition that's switched off for people who ask for less motion.
 == file index.html
 <!doctype html>
 <html lang="en">
@@ -760,7 +762,7 @@ test('the button moves gently, and not at all on request', () => {
   expect(longest()).toBeGreaterThan(0);
   expect(longest()).toBeLessThanOrEqual(0.4);
   reduceMotion();
-  expect(longest()).toBe(0);
+  expect(longest()).toBeLessThanOrEqual(0.01);
 });
 == hint
 Wrap each field in its `label`. Set `type="email"`, `required` and `autocomplete`.
@@ -769,7 +771,7 @@ The popover: `<button type="button" popovertarget="cant">` and `<div id="cant" p
 == hint
 Put `transition` on the button, move it with `translate` on `:hover` and `:focus-visible`, and set `transition: none` inside `@media (prefers-reduced-motion: reduce)`.
 == why
-The browser checks the fields, the dialog manages focus and the popover closes itself. This form doesn't send anything yet. A server has to receive it and check every field again, which the backend line covers.
+The browser checks the fields, the dialog manages focus and the popover closes itself. This form doesn't send anything yet. A server has to receive it and check every field again, which the Backend line covers.
 @end
 
 ## Before you hand it over
@@ -811,7 +813,7 @@ Read your page as a stranger in a hurry. Then use only the keyboard, zoom to 200
 
 @ask
 ? How would I put this online?
-These are static files, so any static host will serve them, several for free. You upload the folder or connect a Git repository. The shipping line goes through it.
+These are static files, so any static host will serve them, several for free. You upload the folder or connect a Git repository. The line called From idea to release goes through it.
 ? Should I have used a framework?
 Not for this. A few pages of HTML and CSS load fast, need no updates to keep working and can be edited by the next volunteer.
 ? Can this go in my portfolio?

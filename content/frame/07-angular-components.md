@@ -287,6 +287,22 @@ Import `input` and `model` from `@angular/core`.
 `[(value)]="food"` is short for an input named `value` plus an output named `valueChange`. You pass the signal `food` itself, without calling it.
 @end
 
+@sort The same job in React and Angular. Which Angular tool does it?
+== buckets
+input()
+output()
+computed()
+== items
+1 A `title` prop | Data coming down from the parent.
+2 An `onClose` callback prop | News going up from the child.
+3 A total worked out while drawing | A value derived from other values.
+1 An `items` array the child only reads | It comes from the parent.
+2 Calling `onPick(id)` when a row is clicked | The child announces, and the parent decides.
+3 `useMemo` around a filtered list | `computed` remembers until what it read changes.
+== why
+The design questions haven't changed: who owns the data, and who needs to hear about it.
+@end
+
 @ask
 ? Where do styles go?
 In the component's `styles` or a linked stylesheet. They apply to that component's template only, unless you ask otherwise.

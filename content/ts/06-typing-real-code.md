@@ -119,7 +119,7 @@ The implementation's own signature is hidden from callers. If the shapes differ 
 
 @quiz `onSave` has the type `(id: string) => void`. May you pass `(id) => list.push(id)`, which returns a number?
 + Yes: a `void` callback may return something, and the caller ignores it | Right. It means "I won't use what you give back".
-- No, the number doesn't match `void` | That rule applies to a function you declare as returning `void`, not to callbacks passed where `void` is expected.
+- No, the number doesn't match `void` | A function you write with `: void` may not return a value. A callback passed where a `void` function type is expected may.
 - Only with `as any` | Nothing needs silencing.
 
 @end
@@ -129,7 +129,7 @@ The implementation's own signature is hidden from callers. If the shapes differ 
 Props are one object type. Event handlers get their type from React, such as `ChangeEvent<HTMLInputElement>`. Written inline, the type is inferred. The preview runs the code without checking types, so here your checks are about behaviour.
 
 @web react A typed quantity picker
-`Quantity` shows a number box and a **+** button. Typing 3 and pressing + should give 4. It gives 31 now, because the box's text is passed on as if it were a number. Fix it and type the props, with an optional `max`.
+`Quantity` shows a number box and a **+** button. Typing 3 and pressing + should give 4. It gives 31 now, because the box's text is passed on as if it were a number. Fix it and type the props, with an optional `max`. **+** is disabled once the value reaches it.
 == file src/Quantity.tsx
 export default function Quantity(props: any) {
   return (

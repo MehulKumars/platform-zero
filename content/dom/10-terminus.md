@@ -10,7 +10,7 @@ A two-person guesthouse tracks room turnovers on paper, and the paper gets lost.
 You'll build it in four steps, each starting where the last one ended. One rule holds it together: **the data is the truth, and the screen is drawn from it.** You change the array, then draw. You never read the board back off the page.
 
 @web html Step 1: draw the board and add tasks
-Write `draw()` so each column lists its cards and shows how many. Then let the form add a task to **To do**. Blank titles add nothing.
+Write `draw()` so each column lists its cards and shows how many. Each card is an `<li>` with its title in a `<span>`. Then let the form add a task to **To do**. Blank titles add nothing.
 == file app.js
 const COLUMNS = ['todo', 'doing', 'done'];
 const NAMES = { todo: 'To do', doing: 'Doing', done: 'Done' };
@@ -163,7 +163,7 @@ There's one array and one function that shows it. Every feature from here is "ch
 @end
 
 @web html Step 2: move cards by button and by keyboard
-Give each card two buttons named **Move (title) left** and **Move (title) right**, disabled where there's nowhere to go. With focus on a card's button, the arrow keys move it too. Keep focus on the moved card, and say what happened in `#status`.
+Give each card two buttons named **Move (title) left** and **Move (title) right**, disabled where there's nowhere to go. With focus on a card's button, the arrow keys move it too. Keep focus on the moved card, and say in `#status` which task moved and to which column.
 == file app.js
 const COLUMNS = ['todo', 'doing', 'done'];
 const NAMES = { todo: 'To do', doing: 'Doing', done: 'Done' };
@@ -396,7 +396,8 @@ test('arrow keys move the card, and focus stays with it', async () => {
 });
 test('the move is announced', async () => {
   await user.click(screen.getByRole('button', { name: 'Move Fix the shower head right' }));
-  expect($('#status')).toHaveTextContent(/Fix the shower head.*Done/i);
+  expect($('#status')).toHaveTextContent('Fix the shower head');
+  expect($('#status')).toHaveTextContent(/done/i);
 });
 == hint
 Store the card's id on its `<li>` as `data-id`, and use one `click` and one `keydown` listener on `#board`.
@@ -1307,7 +1308,7 @@ The board would move to a server: load it with `fetch`, and send each change to 
 
 @ask
 ? Why redraw everything instead of moving one `li`?
-It can't drift out of step with the data. For a few dozen cards the cost is nothing. The price is restoring focus, which you did by hand. Frameworks update only what changed, so it comes for free.
+It can't drift out of step with the data. For a few dozen cards the cost is nothing. The price is restoring focus, which you did by hand. Frameworks update only what changed, so focus usually stays where it was.
 ? How would I add dragging?
 Listen for pointer events on a card, follow the pointer, and on release call the same `move` logic. Keep the buttons.
 @end

@@ -265,14 +265,17 @@ export function NotesPage({ idx, id }: X & { id?: string }) {
             {idx.lessons
               .filter((l) => l.line === line && s.lessons[l.id])
               .map((l) => {
-                const cs = idx.cards.filter((c) => c.lesson === l.id && words[c.id]).map((c) => ({ id: c.id, front: words[c.id][0], back: words[c.id][1] })).filter(hit),
+                const cs = idx.cards
+                    .filter((c) => c.lesson === l.id && words[c.id])
+                    .map((c) => ({ id: c.id, front: words[c.id][0], back: words[c.id][1] }))
+                    .filter(hit),
                   mine = s.notes[l.id];
                 return (
                   (cs.length > 0 || (mine && hit({ front: mine, back: '' }))) && (
                     <section key={l.id}>
-                      <h3>
+                      <h2 className="t">
                         <a href={`#/learn/${l.id}`}>{l.title}</a>
-                      </h3>
+                      </h2>
                       <dl>
                         {cs.map((c) => (
                           <div key={c.id}>

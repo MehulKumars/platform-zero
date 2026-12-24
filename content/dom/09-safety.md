@@ -31,7 +31,7 @@ This is **cross-site scripting**, XSS. The image fails to load, so its `onerror`
 The first defence is to treat data as data: `textContent`, `append` and `setAttribute` on harmless attributes. One trap remains. A link's address can be code too: `javascript:...` runs when clicked.
 
 @web html Show reviews safely
-Each review has a name, a text and a website. Show all three without any of them becoming markup or code. Only link websites that start with `http:` or `https:`.
+Each review has a name, a text and a website. Show all three without any of them becoming markup or code. Keep one `li` per review, with the name in it and the text in a `p`. Only link websites that start with `http:` or `https:`.
 == file app.js
 const reviews = [
   { name: 'Lena', text: 'Quiet rooms, <great> breakfast.', site: 'https://lena.example/' },
@@ -131,7 +131,8 @@ function escapeHtml(text) {
     .replaceAll("'", '&#39;');
 }
 == tests
-const back = (s) => s.replace(/&(lt|gt|quot|amp|apos|#39|#x27);/g, (m, k) => ({ lt: "<", gt: ">", quot: '"', amp: "&", apos: "'", "#39": "'", "#x27": "'" })[k]);
+const codes = { lt: "<", gt: ">", quot: '"', amp: "&", apos: "'", "#39": "'", "#x27": "'", "#34": '"', "#x22": '"', "#38": "&", "#x26": "&", "#60": "<", "#x3c": "<", "#62": ">", "#x3e": ">" };
+const back = (s) => s.replace(/&(#?\w+);/g, (m, k) => codes[k.toLowerCase()] ?? m);
 check("no tags survive", /[<>]/.test(escapeHtml("<img src=x>")), false);
 check("quotes can't end an attribute", /["']/.test(escapeHtml(`a"b'c`)), false);
 check("it reads the same on screen", back(escapeHtml(`Tom & "Jo" <3 'x'`)), `Tom & "Jo" <3 'x'`);

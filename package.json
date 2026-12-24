@@ -64,6 +64,7 @@
     "@types/sql.js": "^1.16.1",
     "@vitejs/plugin-react": "^6.4.0",
     "@yowasp/clang": "^22.0.0-git20695-13",
+    "axe-core": "^4.14.1",
     "buffer": "^6.0.3",
     "esbuild": "^0.28.2",
     "events": "^3.3.0",

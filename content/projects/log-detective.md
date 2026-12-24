@@ -42,7 +42,7 @@ def parse_line(line):
 @end
 
 @milestone Read one line
-Write `parse_line(line)`. For a good line, return a dictionary with `time` (a `datetime`), `level`, `service` and `message`. For anything else, return `None`.
+Write `parse_line(line)`. For a good line, return a dictionary with `time` (a `datetime`), `level`, `service` and `message`. For anything else, return `None`. A good line has all four: a time, a level, a one-word service and a message, with any amount of space between them.
 
 - A time looks like `2026-03-14 02:09:58` or `2026-03-14T02:09:58`, sometimes followed by `Z` or an offset such as `+05:30`. Return it in UTC, without time zone information. No suffix means it's already UTC.
 - Levels are `DEBUG`, `INFO`, `WARN` and `ERROR`, in any mix of capitals. `WARNING` means `WARN`.
@@ -193,7 +193,7 @@ You sort **after** reading, never before. Indented lines only make sense next to
 @milestone Group what repeats
 A thousand failed charges are one problem, not a thousand. Write `signature(message)` and `top_errors(entries, limit=3)`.
 
-`signature` replaces each standalone number with `<n>` (so `3000ms` becomes `<n>ms`, while `s3` and `v2` stay), and each long id of 8 or more characters made of `0-9a-f`, with at least one digit, with `<id>`.
+`signature` replaces each standalone number with `<n>` (a number with no letter right before it, so `3000ms` becomes `<n>ms`, while `s3` and `v2` stay), and each long id of 8 or more characters made of `0-9a-f`, with at least one digit, with `<id>`.
 
 `top_errors` looks only at `ERROR` entries and groups them by service and signature. Each group is a dictionary with `service`, `signature`, `count`, `first` and `last` (times). Biggest first; ties go to whichever started earlier.
 == tests
@@ -417,8 +417,8 @@ Write `report(text)`, which returns a short piece of text, 12 lines at most:
 
 - when the incident was (start and end as `HH:MM`, and say UTC)
 - how many errors there were, and which service most of them came from
-- the most common problems **during the incident**, grouped, with counts
-- the first `WARN` or `ERROR` from that service in the 10 minutes before the start, with its time, if there is one
+- the most common problems **during the incident**, grouped, each shown as its signature with its count
+- the first `WARN` or `ERROR` from that service in the 10 minutes before the start, with its time and message, if there is one
 - how many lines couldn't be read, written like `4 lines`
 
 With no incident, say "No incident" and still report the unreadable lines. No tracebacks.
@@ -434,7 +434,7 @@ def night_log():
     return "\n".join(rows)
 
 text = report(night_log())
-check("says when, in UTC", "02:10" in text and "02:12" in text, True)
+check("says when, in UTC", "02:10" in text and "02:12" in text and "UTC" in text, True)
 check("says which service and how many errors", "payments" in text and "13" in text, True)
 check("groups the errors instead of listing them", "charge failed for order <n>: gateway timeout" in text, True)
 check("points at the first warning", "02:04" in text and "gateway slow" in text, True)

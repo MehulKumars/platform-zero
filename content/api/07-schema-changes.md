@@ -18,7 +18,7 @@ On Friday someone renames the column `name` to `full_name` on the live database,
 A **migration** is a small, numbered change to the schema, kept in Git with the code. The database records which ones it has had, so each runs exactly once, on your laptop, in testing and in production. Once a migration has run anywhere that matters, don't edit it. Write a new one.
 
 @web api Write the runner
-`migrate(db, migrations)` should apply, in order, only the migrations not yet listed in `schema_migrations`. Each one and its record go in one transaction. If one fails, throw, and leave no half of it behind.
+`migrate(db, migrations)` should apply, in order, only the migrations not yet listed in `schema_migrations`, a table with an `id` column. Each one and its record go in one transaction. If one fails, throw, and leave no half of it behind.
 == file migrate.js
 export function migrate(db, migrations) {
   for (const m of migrations) {
@@ -100,7 +100,7 @@ SQLite and PostgreSQL can roll back schema changes like this. Some databases, My
 == code
 alter table members add column joined_on text;  ~~ It may be empty, so existing rows are fine.
 alter table members add column tier text not null; --!!
-create index members_email on members (email);  ~~ An index changes no rows. On a very large table it can take a while.
+create index members_email on members (email);  ~~ Changes no rows. On a huge PostgreSQL table, add `concurrently` so writes aren't blocked.
 == why
 Existing rows would have no `tier`, and the column forbids that. Add it with a `default`, or add it empty, backfill, and tighten later. Test migrations on a copy with data in it.
 @end

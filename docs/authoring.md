@@ -149,7 +149,7 @@ What to build now, and any rule that matters.
 @end
 ```
 
-Each milestone builds on the solution of the one before. All earlier tests are run again, so nothing may break. For `py js ts go cpp sql` kits there is one file: `@start` has `== starter`, and a milestone has `== solution` (the whole program so far) and `== tests` in the same form as `@code`.
+Each milestone's web checks have their own scope, so helpers can share names. `expect.any(Number)`, `expect.stringMatching(/x/)`, `expect.objectContaining({})` work inside `toEqual`. Each milestone builds on the solution of the one before. All earlier tests are run again, so nothing may break. For `py js ts go cpp sql` kits there is one file: `@start` has `== starter`, and a milestone has `== solution` (the whole program so far) and `== tests` in the same form as `@code`.
 A capstone should feel like real work: messy input, an edge case the brief mentions in passing, one decision with a trade-off.
 
 ## Check your work

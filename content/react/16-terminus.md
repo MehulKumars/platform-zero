@@ -22,7 +22,7 @@ Filter and search text go in the address, so they can be shared and survive a re
 ## The list
 
 @web react Filters you can send to a colleague
-Add a search box labelled **Search** and a select labelled **Status** (All, open, doing, done), both kept in the address as `q` and `status`. In `IssueList`, show the matching issues in a list with `aria-label="Issues"`, with loading, empty and error states. The error state has a **Try again** button.
+Add a search box labelled **Search** and a select labelled **Status** (All, open, doing, done), both kept in the address as `q` and `status`. In `IssueList`, show the matching issues in a list with `aria-label="Issues"`, with loading, empty and error states. The empty state says **No issues match**. The error state has a **Try again** button.
 == file src/App.jsx
 export default function App() {
   return (
@@ -336,7 +336,7 @@ The address holds what you're looking at, and the cache holds what the server sa
 ## New issues
 
 @web react Create, with the server's answer
-In `NewIssue`, make a form with **Title**, **Priority** (low, medium, high) and an **Add issue** button. The server checks everything, including that no unfinished issue has the same title. Show its title message beside the box and mark the box invalid. Keep what was typed until it succeeds.
+In `NewIssue`, make a form with **Title**, **Priority** (low, medium, high) and an **Add issue** button. The server checks everything, including that no unfinished issue has the same title. Show its title message beside the box and mark the box invalid. Keep what was typed until it succeeds, then empty the title. Pressing the button twice must add one issue.
 == file src/NewIssue.jsx
 export default function NewIssue() {
   return null;
@@ -748,7 +748,7 @@ test('a duplicate title is refused', async () => {
 test('a new issue joins the list and the box empties', async () => {
   await add('Printer jams on page two');
   expect(await within(screen.getByRole('list', { name: 'Issues' })).findByText('Printer jams on page two')).toBeVisible();
-  expect(screen.getByLabelText('Title')).toHaveValue('');
+  await waitFor(() => expect(screen.getByLabelText('Title')).toHaveValue(''));
 });
 test('pressing twice adds one issue', async () => {
   network.slow(300);

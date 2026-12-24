@@ -51,7 +51,7 @@ clicking
 
 ## One listener for a whole list
 
-Bubbling means you don't need a listener on every button. Put one on the list and ask where the click came from. It's called **delegation**, and it also covers items added later.
+Bubbling means you don't need a listener on every button. Put one on the list and ask where the click came from. `event.target.closest('li')` starts at the element that was touched and walks up until it finds an `li`, or gives `null`. This is called **delegation**, and it also covers items added later.
 
 @web html Rent any bike, even new ones
 Every **Rent** button should change its bike's line to **Rented**. That includes bikes added with **Add a bike**. Use one listener on the list.

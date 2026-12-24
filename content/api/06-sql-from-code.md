@@ -142,7 +142,7 @@ A `?` can't stand for a column name. Keep an object of the sorts you allow, and 
 == hint
 Name the columns you select, then `map` each row to the shape you promised.
 == why
-Values go in parameters. Names of columns and tables can't, so they come from a list you wrote. Mapping rows keeps private columns such as `cost_price` out of replies.
+Values go in parameters. Names of columns and tables can't, so they come from a list you wrote. Mapping rows keeps private columns such as `cost_price` out of replies. Inside `like`, a `%` or `_` in `q` still matches anything. It can't change the query, but escape them if that matters.
 @end
 
 @spot js Three queries from a shop. Which one can be injected?

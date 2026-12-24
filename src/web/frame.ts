@@ -669,6 +669,7 @@ W.WebSocket = class extends EventTarget {
     super();
     this.url = String(url);
     later(() => {
+      if (this.readyState === 3) return; // closed before it ever connected
       const s = [...sockets].at(-1);
       const n = ++netN;
       if (!s) {

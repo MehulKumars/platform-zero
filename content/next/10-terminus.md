@@ -8,7 +8,7 @@ capstone: yes
 Three steps, one app: browse, book, then manage your bookings. Each step starts from a working version of the one before, so you can't get stuck behind your own earlier code.
 
 @web next Step 1: browse the classes
-A pottery studio takes bookings by text message and keeps double-booking. Start with what people see. Write the two queries in `lib/classes.js`, list the classes with a link to each, and show one class at `/classes/1`, with its name in the tab title. An unknown id needs a not-found page with a link **See all classes**.
+A pottery studio takes bookings by text message and keeps double-booking. Start with what people see. Write the two queries in `lib/classes.js`. On the front page, give each class a list item, in `id` order, with its title as a link and the number of places left. Show one class at `/classes/1`, with its title as the heading and in the tab title. An unknown id needs a not-found page with a link **See all classes**.
 == file lib/classes.js
 import { connection } from 'next/server';
 import { db } from './db';
@@ -175,9 +175,10 @@ export async function getClass(id) {
 test('all three classes, with places left', async () => {
   await waitFor(() => expect($$('li')).toHaveLength(3));
   const rows = $$('li').map((li) => li.textContent);
-  expect(rows[0]).toMatch(/Wheel throwing.*\b6\b/);
-  expect(rows[1]).toMatch(/Glazing.*\b2\b/);
-  expect(rows[2]).toMatch(/Hand building.*\b10\b/);
+  [['Wheel throwing', 6], ['Glazing', 2], ['Hand building', 10]].forEach(([title, left], i) => {
+    expect(rows[i]).toContain(title);
+    expect(rows[i]).toMatch(new RegExp(`(^|\\D)${left}(\\D|$)`));
+  });
 });
 test('a class has its own page and tab title', async () => {
   await user.click(await screen.findByRole('link', { name: 'Glazing' }));
@@ -779,7 +780,7 @@ The page check decides what's shown, and the check in `cancel` guards the data. 
 
 @open Two people press **Book** for the last place at the same moment. Your function reads the places left, then inserts. In a real app with several servers and a networked database, what can go wrong, and what would you change?
 == model
-Both requests can read "1 left" before either inserts, so both succeed and the class is overbooked. The check and the write have to happen as one step: a transaction that locks the class row (or runs at serializable isolation and retries), or a single statement that inserts only if places remain, with the database as the judge. Then show the loser a clear "just taken" message. In this preview one process runs the query and insert with nothing in between, so it can't happen here, which is why the tests can't catch it.
+Both requests can read "1 left" before either inserts, so both succeed and the class is overbooked. The check and the write have to happen as one step: a transaction that locks the class row (or runs at serializable isolation and retries), or a single statement that inserts only if places remain, with the database as the judge. Then show the loser a clear "just taken" message. The checks here press one button at a time, so they can't catch it.
 == rubric
 - Says both requests can pass the check before either write
 - Makes the database enforce it, with a transaction, lock or conditional write

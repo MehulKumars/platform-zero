@@ -250,7 +250,7 @@ None of the three flags helps once someone holds the value. That's what expiry a
 Logging out means deleting the row. Clearing the cookie is politeness: it tidies one browser, while a copy of the id elsewhere keeps working for as long as the row exists. "Log out everywhere", for a lost phone, deletes every row for that user. You can do that because the server holds the list.
 
 @web api Log out here, and everywhere
-Add `POST /logout`, which ends this session and clears the cookie. Add `POST /logout-all`, which ends every session of the logged-in user, and answers `401` without one.
+Add `POST /logout`, which deletes this session's row and clears the cookie. Add `POST /logout-all`, which deletes every session row of the logged-in user, and answers `401` without one.
 == file server.js
 import express from 'express';
 import { db } from './db.js';

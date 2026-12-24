@@ -30,7 +30,7 @@ const items = JSON.parse(localStorage.getItem('pantry') ?? '[]');
 What you read back may be old, edited by hand or half written by an earlier version of your app. `JSON.parse` throws on bad text, and one throw at startup gives a blank page.
 
 @web html A pantry that survives a reload
-Show the saved items, save each new one, and remember the **Large text** choice. One saved value is damaged. Fall back to a default when that happens.
+Show the saved items, save each new one, and remember the **Large text** choice. The items live under the key `pantry`, as a list. The choice lives under `prefs`, as `{ large: true }` or `{ large: false }`. One saved value is damaged. Fall back to a default when that happens.
 == file app.js
 const list = document.querySelector('#items');
 const form = document.querySelector('#add');
@@ -142,7 +142,7 @@ Saving after every change is what makes it survive. There's no reliable "the pag
 @end
 
 @web html Keep a half-written message
-A renter is typing to the bike shop when the phone rings. Keep the draft as they type, put it back when the page opens, and forget it once the message is sent.
+A renter is typing to the bike shop when the phone rings. Keep the draft under the key `draft` as they type, put it back when the page opens, and forget it once the message is sent.
 == file app.js
 const form = document.querySelector('#contact');
 const box = document.querySelector('#message');

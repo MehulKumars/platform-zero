@@ -110,7 +110,7 @@ The `%s` is filled with the page's own title, so the site name lives in one plac
 
 ## Images that keep their place
 
-`Image` from `next/image` asks for a `width` and `height`, so the browser can reserve the space. A real build also resizes the file and serves modern formats. Images load lazily, as they come near the screen. For the big one at the top that's the wrong choice, so give it `preload`.
+`Image` from `next/image` asks for a `width` and `height`, so the browser can reserve the space. A real build also resizes the file and serves modern formats. Images load lazily, as they come near the screen. For the big one at the top that's the wrong choice. `preload` asks the browser to fetch it early. You can also write `loading="eager"` with `fetchPriority="high"`, which the Next.js docs suggest for most cases. Either passes here.
 
 @web next Stop the jumping
 Use `Image` for both pictures. The banner is 640 by 240 and should be preloaded. The map is 320 by 200. Both need useful `alt` text.

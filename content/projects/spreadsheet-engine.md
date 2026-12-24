@@ -742,7 +742,7 @@ The set holds the path you're on right now, not every cell you've ever visited. 
 @milestone Recalculate only what changed
 A 3,000 row quote can't recompute everything on every read. From now on, store each cell's **value** and update it when something it reads changes.
 
-`set` returns the list of cells it recalculated: the changed cell and everything that depends on it, each exactly once, inputs before the cells that read them. `get` only looks the value up. Long chains must not overflow the stack.
+`set` returns the list of cells it recalculated, as names in capitals: the changed cell (even if it holds a plain number) and everything that depends on it now, each exactly once, inputs before the cells that read them. `get` only looks the value up. Long chains must not overflow the stack.
 == tests
 {
 const s = createSheet();

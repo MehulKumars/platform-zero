@@ -332,7 +332,7 @@ Add to `Options`:
 
 - `Retries int`: how many extra attempts a failed job may have
 - `Backoff Duration`: the wait before the first retry, doubled before each later one
-- `Sleep func(ctx Ctx, d Duration) error`: how to wait. When it's `nil`, really wait, and give up early if `ctx` is cancelled.
+- `Sleep func(ctx Ctx, d Duration) error`: how to wait. When it's `nil`, really wait, and give up early if `ctx` is cancelled. If the sleep returns an error, stop retrying.
 
 An error that wraps `ErrPermanent` is never retried.
 == tests
@@ -865,5 +865,5 @@ func Since() func() int {
 	return func() int { return int(time.Since(start).Milliseconds()) }
 }
 == why
-There are now two signals with two meanings: `ctx` says "take nothing new", and the work context says "drop what you're doing". One signal for both would cancel half-printed orders on every deploy. Grace has to be shorter than the time your host waits before it kills the process, commonly 30 seconds, or the promise means nothing. Jobs that never started are reported, so they can be queued again.
+There are now two signals with two meanings: `ctx` says "take nothing new", and the work context says "drop what you're doing". One signal for both would cancel half-printed orders on every deploy. Grace has to be shorter than the time your host waits before it kills the process, often 10 to 30 seconds, or the promise means nothing. Jobs that never started are reported, so they can be queued again.
 @end

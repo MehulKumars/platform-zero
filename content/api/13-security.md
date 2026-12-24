@@ -398,7 +398,7 @@ This **fails open**: when the check breaks, everyone passes. Fail closed with `r
 
 ## Requests you didn't expect
 
-A cookie travels with requests to your site even when another site caused them. That's **CSRF**. `SameSite` blocks most of it, and checking the `Origin` header, which browsers add to cross-site POSTs, is a cheap second layer. Login also needs a **rate limit**, or a script can guess passwords all night.
+A cookie travels with requests to your site even when another site caused them. That's **CSRF**. `SameSite` blocks most of it, though another subdomain of your domain still counts as the same site. Checking the `Origin` header, which browsers add to cross-site POSTs, is a cheap second layer. Where a forged request would hurt, add your framework's CSRF tokens too. Login also needs a **rate limit**, or a script can guess passwords all night.
 
 @web api Guard the login
 Refuse a POST whose `Origin` exists and isn't `https://shop.example.com`, with `403`. After 5 wrong passwords for one name within 15 minutes, answer `429` with a `Retry-After` header in seconds, even to the right password. Read the time from `clock.now()`.
@@ -550,7 +550,7 @@ A limit per account alone lets someone lock another person out on purpose, so re
 
 @quiz Which habits lower your risk from packages? Choose all that apply.
 + Commit the lockfile and install with `npm ci` in builds | Right. You get exactly the versions you reviewed.
-- Always install the newest version the same day | A hijacked release is usually spotted within days. Waiting a little helps.
+- Always install the newest version the same day | Many hijacked releases are spotted within days. Waiting a little helps.
 + Read what a package is before approving its install script | Right. npm 12 doesn't run dependencies' install scripts unless you approve them.
 - Treat a clean `npm audit` as proof of safety | It only knows about problems somebody has already reported.
 

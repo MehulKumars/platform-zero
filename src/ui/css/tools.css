@@ -831,7 +831,7 @@
   overflow: hidden;
   margin: var(--s4) 0;
 }
-.fileview h4 {
+.fileview h3 {
   padding: 0.7rem 1rem 0.4rem;
 }
 .fileview .editor {
@@ -842,7 +842,7 @@
 .solution {
   margin-top: var(--s5);
 }
-.solution h4 {
+.solution h3 {
   margin-bottom: var(--s2);
 }
 .wschecks .checks {
@@ -960,7 +960,7 @@
 .palette {
   padding: var(--s2) var(--s2) var(--s3);
 }
-.palette h5 {
+.palette .x {
   margin: var(--s2) var(--s1) 3px;
   font-size: 0.78rem;
 }
@@ -1016,7 +1016,7 @@
 .inspector {
   padding: var(--s3) var(--s4) var(--s4);
 }
-.inspector h4 small {
+.inspector h2 small {
   color: var(--faint);
   font: 400 0.8rem var(--mono);
 }
@@ -1138,7 +1138,7 @@
 .critic li:last-child {
   border: 0;
 }
-.critic .fix h4 {
+.critic .fix h2 {
   color: var(--bad);
 }
 .critic p {
@@ -1183,7 +1183,7 @@
     display: flex;
     gap: 4px;
   }
-  .palette h5 {
+  .palette .x {
     display: none;
   }
   .palette button {
@@ -1224,4 +1224,17 @@
 }
 .stbar .tool:disabled:hover {
   background: none;
+}
+
+.gitgraph .head {
+  display: inline;
+  margin: 0;
+}
+
+.files > [role='tablist'],
+.panes > [role='tablist'] {
+  display: contents;
+}
+.critic h2 {
+  font-size: var(--t3);
 }

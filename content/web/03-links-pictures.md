@@ -171,7 +171,7 @@ Leaving out `alt` is not the same as `alt=""`. With no attribute at all, a scree
 @end
 
 @web html Show the kayak
-A boat hire page needs its photo, `images/kayak.svg`, which is 400 by 300. Put it in a `figure` with the caption "Two-seater on Lake Arden". Add the wave line, `images/wave.svg`, below as decoration. The photo must shrink on a narrow phone without stretching.
+A boat hire page needs its photo, `images/kayak.svg`, which is 400 by 300. Give it `alt` words that say what's in it, and put it in a `figure` with the caption "Two-seater on Lake Arden". Add the wave line, `images/wave.svg`, below as decoration. The photo must shrink on a narrow phone without stretching.
 == goal
 == file index.html
 <!doctype html>
@@ -235,7 +235,7 @@ const photo = () => $('figure img');
 test('the photo loads and has words that describe it', async () => {
   expect(photo()).toBeTruthy();
   await waitFor(() => expect(photo().naturalWidth).toBe(400));
-  expect(photo().alt.trim().length).toBeGreaterThan(8);
+  expect(photo().alt.trim().split(/\s+/).length, 'Say what the picture shows, in a few words').toBeGreaterThanOrEqual(2);
   expect(photo().alt).not.toMatch(/\.svg|\.jpg/i);
 });
 test('the figure has its caption', () => {

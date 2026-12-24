@@ -45,6 +45,8 @@ void operator delete(void* p) noexcept {
   std::free(block);
 }
 void operator delete(void* p, std::size_t) noexcept { operator delete(p); }
+void* operator new(std::size_t n, const std::nothrow_t&) noexcept { return operator new(n); }
+void operator delete(void* p, const std::nothrow_t&) noexcept { operator delete(p); }
 // ---------------------------------------------------------
 
 std::vector<std::string> tokenize(const std::string& text) {
@@ -106,6 +108,8 @@ void operator delete(void* p) noexcept {
   std::free(block);
 }
 void operator delete(void* p, std::size_t) noexcept { operator delete(p); }
+void* operator new(std::size_t n, const std::nothrow_t&) noexcept { return operator new(n); }
+void operator delete(void* p, const std::nothrow_t&) noexcept { operator delete(p); }
 // ---------------------------------------------------------
 
 std::vector<std::string> tokenize(const std::string& text) {
@@ -186,6 +190,8 @@ void operator delete(void* p) noexcept {
   std::free(block);
 }
 void operator delete(void* p, std::size_t) noexcept { operator delete(p); }
+void* operator new(std::size_t n, const std::nothrow_t&) noexcept { return operator new(n); }
+void operator delete(void* p, const std::nothrow_t&) noexcept { operator delete(p); }
 // ---------------------------------------------------------
 
 std::vector<std::string> tokenize(const std::string& text) {
@@ -314,6 +320,8 @@ void operator delete(void* p) noexcept {
   std::free(block);
 }
 void operator delete(void* p, std::size_t) noexcept { operator delete(p); }
+void* operator new(std::size_t n, const std::nothrow_t&) noexcept { return operator new(n); }
+void operator delete(void* p, const std::nothrow_t&) noexcept { operator delete(p); }
 // ---------------------------------------------------------
 
 std::vector<std::string> tokenize(const std::string& text) {
@@ -461,6 +469,8 @@ void operator delete(void* p) noexcept {
   std::free(block);
 }
 void operator delete(void* p, std::size_t) noexcept { operator delete(p); }
+void* operator new(std::size_t n, const std::nothrow_t&) noexcept { return operator new(n); }
+void operator delete(void* p, const std::nothrow_t&) noexcept { operator delete(p); }
 // ---------------------------------------------------------
 
 std::vector<std::string> tokenize(const std::string& text) {
@@ -643,6 +653,8 @@ void operator delete(void* p) noexcept {
   std::free(block);
 }
 void operator delete(void* p, std::size_t) noexcept { operator delete(p); }
+void* operator new(std::size_t n, const std::nothrow_t&) noexcept { return operator new(n); }
+void operator delete(void* p, const std::nothrow_t&) noexcept { operator delete(p); }
 // ---------------------------------------------------------
 
 std::vector<std::string> tokenize(const std::string& text) {

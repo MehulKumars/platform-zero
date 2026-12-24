@@ -318,7 +318,7 @@ It's deprecated in Next.js 16. Rename it to `proxy.js` and the function to `prox
 ? Can I query the database in proxy?
 You can, but it runs before every matched request, including prefetches of links. Keep it to what's in the request.
 ? Does a route handler's `GET` run every time?
-If it reads the request, yes. A `GET` that doesn't can be run once at build time, like a page. `await connection()` stops that.
+If it reads the request, yes. With Cache Components on, a `GET` that only does synchronous work, such as a `node:sqlite` query, can be run once at build time, like a page. `await connection()` stops that.
 @end
 
 @card When do you need a route handler? :: When something outside your app calls you, such as a webhook or a partner's site.

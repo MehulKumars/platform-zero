@@ -248,7 +248,7 @@ function Network({ list }: { list: NetMsg[] }) {
             <div>
               {n.reqHeaders && Object.keys(n.reqHeaders).length > 0 && (
                 <>
-                  <h5>Request headers</h5>
+                  <h3 className="x">Request headers</h3>
                   <pre>
                     {Object.entries(n.reqHeaders)
                       .map(([k, v]) => `${k}: ${v}`)
@@ -258,13 +258,13 @@ function Network({ list }: { list: NetMsg[] }) {
               )}
               {n.reqBody && (
                 <>
-                  <h5>Sent</h5>
+                  <h3 className="x">Sent</h3>
                   <pre>{n.reqBody}</pre>
                 </>
               )}
               {n.resHeaders && (
                 <>
-                  <h5>Response headers</h5>
+                  <h3 className="x">Response headers</h3>
                   <pre>
                     {Object.entries(n.resHeaders)
                       .map(([k, v]) => `${k}: ${v}`)
@@ -274,7 +274,7 @@ function Network({ list }: { list: NetMsg[] }) {
               )}
               {n.resBody !== undefined && (
                 <>
-                  <h5>Received</h5>
+                  <h3 className="x">Received</h3>
                   <pre>{pretty(n.resBody) || '(empty)'}</pre>
                 </>
               )}
@@ -297,12 +297,12 @@ const Tables = ({ list }: { list: DbTable[] }) =>
     <>
       {list.map((t) => (
         <section key={t.name}>
-          <h5>
+          <h3 className="x">
             {t.name}{' '}
             <small>
               {t.total} {t.total === 1 ? 'row' : 'rows'}
             </small>
-          </h5>
+          </h3>
           <div className="table">
             <table>
               <thead>
@@ -563,14 +563,16 @@ export function Workshop({
       </div>
       <div className="wsmain">
         <div className="wscode">
-          <div className="files" role="tablist" aria-label="Files">
-            {list.map((f) => (
-              <button key={f} role="tab" aria-selected={f === cur} title={f} onClick={() => setTab(f)}>
-                {f.split('/').slice(0, -1).join('/') && <small>{f.split('/').slice(0, -1).join('/')}/</small>}
-                {f.split('/').pop()}
-                {locked.includes(f) && <Icon n="lock" s={13} />}
-              </button>
-            ))}
+          <div className="files">
+            <div role="tablist" aria-label="Files">
+              {list.map((f) => (
+                <button key={f} role="tab" aria-selected={f === cur} title={f} onClick={() => setTab(f)}>
+                  {f.split('/').slice(0, -1).join('/') && <small>{f.split('/').slice(0, -1).join('/')}/</small>}
+                  {f.split('/').pop()}
+                  {locked.includes(f) && <Icon n="lock" s={13} />}
+                </button>
+              ))}
+            </div>
             {canAdd && (
               <button className="tool" onClick={add} aria-label="New file">
                 <Icon n="plus" s={16} />
@@ -590,13 +592,15 @@ export function Workshop({
           />
         </div>
         <div className="wsout">
-          <div className="panes" role="tablist" aria-label="Result">
-            {panes.map(([k, name, n]) => (
-              <button key={k} role="tab" aria-selected={pane === k} onClick={() => setPane(k)}>
-                {name}
-                {!!n && <em className={k === 'console' && bad ? 'bad' : ''}>{n}</em>}
-              </button>
-            ))}
+          <div className="panes">
+            <div role="tablist" aria-label="Result">
+              {panes.map(([k, name, n]) => (
+                <button key={k} role="tab" aria-selected={pane === k} onClick={() => setPane(k)}>
+                  {name}
+                  {!!n && <em className={k === 'console' && bad ? 'bad' : ''}>{n}</em>}
+                </button>
+              ))}
+            </div>
             <button className="tool expand" onClick={() => setFull(!full)} aria-label={full ? 'Leave the large view' : 'Large view'}>
               <Icon n={full ? 'shrink' : 'expand'} s={17} />
             </button>

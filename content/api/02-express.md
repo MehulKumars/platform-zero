@@ -92,7 +92,7 @@ Without a parser, `req.body` is `undefined`. And a catch-all answers everything 
 
 **Express** is a library on top of `node:http`. You give it a list of functions, and each request walks down the list. A function placed there with `app.use` is **middleware**: it can answer, or do a bit of work and call `next()` to pass the request on.
 
-`app.get('/hours', ...)` is the same thing, only picky about the method and path. `express.json()` is middleware that reads the body, parses it and puts the result on `req.body`.
+`app.get('/hours', ...)` is the same thing, only picky about the method and path. `express.json()` is middleware that reads a body labelled as JSON, parses it and puts the result on `req.body`.
 
 @predict js A tiny model of the line. What does this print?
 const stack = [

@@ -53,7 +53,7 @@ class Rental {
 `new Rental("Noor")` makes an empty object, links it to `Rental.prototype`, and runs the constructor with `this` set to it. A `get` method is read like a property: `rental.cost`, no brackets.
 
 @code js A dock that can't be tampered with
-Write `class Dock`. It starts with a list of bike ids. `take()` removes and returns the last id, or `null` when the dock is empty. `put(id)` adds one. `count` says how many are there. Nothing outside the class may reach the list, and changing the array you passed in must not change the dock.
+Write `class Dock`. It starts with a list of bike ids. `take()` removes and returns the last id, or `null` when the dock is empty. `put(id)` adds one. `count` says how many are there, and can't be set from outside. Nothing outside the class may reach the list, and changing the array you passed in must not change the dock.
 == starter
 class Dock {
   constructor(ids) {
@@ -115,7 +115,7 @@ A field whose name starts with `#` is private. Declare it at the top of the clas
 An underscore (`_ids`) is only a polite request. `#ids` is enforced by the language: outside the class, `dock.#ids` is a syntax error.
 @end
 
-@quiz `const greet = shop.greet; greet();` What happens in a module or a class?
+@quiz `shop.greet` reads `this.name`. In a module, what happens with `const greet = shop.greet; greet();`?
 + It throws, because `this` is `undefined` inside `greet` | Right. `this` comes from how the function is called, and a bare call has no object before the dot.
 - It works, because the function remembers it came from `shop` | Closures remember variables. They don't remember which object a method was read from.
 - `this` becomes `base`, where the function is defined | Where it's defined doesn't matter for a normal function. Only the call does.

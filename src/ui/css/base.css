@@ -634,3 +634,19 @@ dialog::backdrop {
 .seg [aria-pressed='true']:hover:not(:disabled) {
   background: var(--card);
 }
+
+h2.t,
+h3.t {
+  font-size: var(--t4);
+}
+h2.s,
+h3.s {
+  font-size: var(--t3);
+}
+h3.x,
+p.x {
+  font-size: var(--t2);
+  color: var(--soft);
+  font-weight: 600;
+  margin: var(--s3) 0 var(--s1);
+}

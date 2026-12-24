@@ -228,7 +228,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [shown, addSending] = useOptimistic(messages, (list, text) => [
     ...list,
-    { id: 'sending', text, sending: true },
+    { id: `sending-${list.length}`, text, sending: true },
   ]);
 
   async function send(formData) {
@@ -365,7 +365,7 @@ The optimistic list is thrown away when the action ends. Success adds the saved 
 A **transition** marks an update as able to wait. React can pause it when something urgent, like a key press, arrives. You start one with `startTransition`, or with `useTransition`, which also gives you an `isPending` flag. `useDeferredValue` does the same from the receiving end: it gives you a version of a value that lags behind when drawing is slow.
 
 @demo react A slow list, a quick box
-Type quickly. The box keeps up, and the list catches up after.
+Type quickly. The box keeps up, and the list catches up after. `memo` around `SlowList` tells React to skip it while its props are the same.
 == file src/App.jsx
 import { memo, useDeferredValue, useState } from 'react';
 
@@ -404,7 +404,7 @@ test('the list catches up with the box', async () => {
 `use(promise)` reads a promise while drawing. Until it resolves, the component **suspends**, and the closest `<Suspense>` above shows its `fallback`. The promise must be the same one on each drawing, so it comes from a cache, a framework or a library, never a new `fetch` during render.
 
 @web react Stops on demand
-Read the stop with `use(getStop(id))` and put a Suspense boundary around it, with a `role="status"` fallback. When you switch stops, keep the old one on screen until the new one is ready.
+Read the stop with `use(getStop(id))`. Show its `name` as a heading, with the `next` departure underneath. Put a Suspense boundary around it, with a `role="status"` fallback. When you switch stops, keep the old one on screen until the new one is ready.
 == file src/App.jsx
 import { useState } from 'react';
 import { getStop } from './api.js';

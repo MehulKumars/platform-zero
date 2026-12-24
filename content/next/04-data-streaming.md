@@ -98,7 +98,7 @@ test('the list comes from the database', () => {
 == hint
 Map the rows to `<li key={bike.id}>{bike.name}</li>`.
 == why
-The query runs on the server and only the finished list is sent. To hand rows to a client component, copy them first with `rows.map((r) => ({ ...r }))`: real `node:sqlite` rows aren't plain objects, and Next.js refuses to send them.
+The query runs on the server and only the finished list is sent. To hand rows to a client component, copy them first with `rows.map((r) => ({ ...r }))`: `node:sqlite` rows have no prototype, so they don't count as plain objects and React refuses to send them.
 @end
 
 ## Don't queue what could run together
@@ -261,10 +261,10 @@ export default function Error({ error, retry }) {
 }
 ```
 
-`retry()` fetches and renders the part again. The preview's model doesn't have `retry` yet, so leave the button out below.
+`retry()` fetches and renders the part again. You'll also see a `reset` prop, which renders again without fetching.
 
 @web next Keep the menu when tides fail
-The tide service is down. Show a message with `role="alert"` on that page, and keep the menu usable.
+The tide service is down. Show your own message with `role="alert"` on that page, and keep the menu usable. A **Try again** button is welcome.
 == file app/tides/error.jsx
 export default function TidesError() {
   return null;

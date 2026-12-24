@@ -2,7 +2,7 @@
 title: Components without a framework
 goal: Build your own HTML element, and know when that's worth doing.
 min: 15
-needs: dom/page-as-tree, js/functions
+needs: dom/page-as-tree, js/functions, js/objects-classes
 ---
 A gym's site shows a "places left" badge on 40 class cards, on three different pages. Someone copied the markup and its script everywhere, and now one copy says "1 places".
 
@@ -43,6 +43,8 @@ An **attribute** is what's written in the HTML, always text. A **property** is a
 @end
 
 A connected element doesn't notice later attribute changes unless you list the attributes to watch in `observedAttributes`. The browser then calls `attributeChangedCallback`.
+
+You can give your element a property of its own. In a class, `get count()` runs when someone reads `badge.count`, and `set count(value)` runs when they assign to it.
 
 @web html Keep up with changes
 The **Book** button lowers the `count` attribute, but the text stays as it was. Make the element redraw whenever `count` changes, and also give it a `count` **property** that reads and writes a number.

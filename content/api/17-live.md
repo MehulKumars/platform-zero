@@ -58,7 +58,7 @@ data: {"item": "Soup"}
 In the browser, `new EventSource('/events')` reads it. If the line drops, the browser reconnects by itself and sends the last `id` it saw in a `Last-Event-ID` header, so you can send what was missed.
 
 @web html Send orders to every screen
-`GET /events` must stay open. It sends the orders newer than `Last-Event-ID` (all of them without it), then each new one as it arrives, with `id` and JSON `data`. Forget a screen when its response closes. Nobody can see a forgotten screen from outside, so the checks read your code for that part.
+`GET /events` must stay open. It sends the orders newer than `Last-Event-ID` (all of them without it), then each new one as it arrives, with `id` and JSON `data`. Forget a screen when its response closes. `GET /screens` answers `{"open": 2}`, the number of screens connected now.
 == file server.js
 import express from 'express';
 
@@ -122,10 +122,13 @@ const send = (res, order) => res.write(`id: ${order.id}\ndata: ${JSON.stringify(
 app.get('/events', (req, res) => {
   res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
   const last = Number(req.get('last-event-id') ?? 0);
+  res.flushHeaders(); // tell the browser it's connected, even with nothing to send
   for (const order of orders) if (order.id > last) send(res, order);
   screens.add(res);
   res.on('close', () => screens.delete(res));
 });
+
+app.get('/screens', (req, res) => res.json({ open: screens.size }));
 
 app.post('/orders', (req, res) => {
   const order = { id: orders.length + 1, item: req.body.item };
@@ -152,6 +155,8 @@ app.get('/events', (req, res) => {
   res.on('close', () => { screen = undefined; });
 });
 
+app.get('/screens', (req, res) => res.json({ open: screen ? 1 : 0 }));
+
 app.post('/orders', (req, res) => {
   const order = { id: orders.length + 1, item: req.body.item };
   orders.push(order);
@@ -175,6 +180,25 @@ app.get('/events', (req, res) => {
   screens.add(res);
   res.on('close', () => screens.delete(res));
 });
+
+app.get('/screens', (req, res) => res.json({ open: screens.size }));
+== wrong server.js | never forgetting a screen that has gone
+import express from 'express';
+
+const orders = [];
+const screens = new Set();
+const app = express();
+app.use(express.json());
+const send = (res, order) => res.write(`id: ${order.id}\ndata: ${JSON.stringify(order)}\n\n`);
+
+app.get('/events', (req, res) => {
+  res.writeHead(200, { 'content-type': 'text/event-stream' });
+  const last = Number(req.get('last-event-id') ?? 0);
+  for (const order of orders) if (order.id > last) send(res, order);
+  screens.add(res);
+});
+
+app.get('/screens', (req, res) => res.json({ open: screens.size }));
 
 app.post('/orders', (req, res) => {
   const order = { id: orders.length + 1, item: req.body.item };
@@ -225,8 +249,16 @@ test('a screen that comes back gets only what it missed', async () => {
   expect(text).toContain('Cake');
   expect(text).not.toContain('Soup');
 });
-test('closed screens are removed', () => {
-  expect(source('server.js')).toMatch(/res\s*\.\s*(on|once)\(\s*['"]close['"]/);
+test('closed screens are removed', async () => {
+  const open = async () => (await api.get('/screens')).data.open;
+  const one = new EventSource('/events');
+  const two = new EventSource('/events');
+  await wait(100);
+  expect(await open()).toBe(2);
+  one.close();
+  two.close();
+  await wait(100);
+  expect(await open()).toBe(0);
 });
 == hint
 Start with `res.writeHead(200, { 'content-type': 'text/event-stream' })`, and don't call `end`.
@@ -235,7 +267,7 @@ Keep a `Set` of open responses. A new order is written to every one of them.
 == hint
 `res.write('id: 1\ndata: ...\n\n')`. The missed orders are those with `id` above `Number(req.get('last-event-id') ?? 0)`.
 == why
-Without the cleanup, every page ever opened stays in the set and you keep writing to dead connections. Behind a proxy, also send a comment line such as `: ping` now and then, so the quiet connection isn't cut.
+Without the cleanup, every page ever opened stays in the set and you keep writing to dead connections. `flushHeaders` sends the headers at once, so a screen with nothing to catch up on still knows it's connected. Behind a proxy, also send a comment line such as `: ping` now and then, so the quiet connection isn't cut.
 @end
 
 SSE goes one way. A **WebSocket** is a single connection where both sides can send at any time, which suits chat, shared editing and games. The server groups connections into **rooms** so that a message reaches the right people.
@@ -371,7 +403,7 @@ test('a broken message is ignored without an error', async () => {
 == hint
 Put `JSON.parse` in `try`, and check that `text` is a string before sending it on.
 == why
-A real Node server crashes on an error thrown in a message handler, so one bad message would disconnect everyone. A `Set` per room saves looping over all clients once there are many.
+A real Node server crashes on an error thrown in a message handler, so one bad message would disconnect everyone. On your own server, also listen for each socket's `error` event, and set `maxPayload`, because `ws` accepts very large messages by default. A `Set` per room saves looping over all clients once there are many.
 @end
 
 Connections drop: phones change networks and servers restart for each deploy. `EventSource` reconnects for you. A `WebSocket` doesn't.
@@ -430,6 +462,7 @@ app.get('/count', (req, res) => res.json({ open: wss.clients.size }));
 const status = document.querySelector('#status');
 let socket;
 let delay = 500;
+let timer;
 let leaving = false;
 
 function connect() {
@@ -449,7 +482,7 @@ function connect() {
       return;
     }
     status.textContent = 'Reconnecting';
-    setTimeout(connect, delay);
+    timer = setTimeout(connect, delay);
     delay = Math.min(delay * 2, 8000);
   };
 }
@@ -463,6 +496,8 @@ document.querySelector('form').addEventListener('submit', (event) => {
 
 document.querySelector('#leave').addEventListener('click', () => {
   leaving = true;
+  clearTimeout(timer); // we may be waiting to reconnect
+  status.textContent = 'Left';
   socket.close();
 });
 
@@ -541,10 +576,19 @@ test('after Leave it stays away', async () => {
   expect(status()).toBe('Left');
   expect((await api.get('/count')).data.open).toBe(0);
 });
+test('Leave also works while it is waiting to reconnect', async () => {
+  await restart();
+  await user.click(screen.getByRole('button', { name: 'Leave' }));
+  await wait(1200);
+  expect(status()).toBe('Left');
+  expect((await api.get('/count')).data.open).toBe(0);
+});
 == hint
 Put the socket and all its handlers inside a function `connect()`, so that every new socket gets them.
 == hint
 In `onclose`, call `setTimeout(connect, delay)` and then double `delay`. A flag set by **Leave** tells `onclose` not to.
+== hint
+**Leave** can be pressed while a timer is waiting. Keep what `setTimeout` returns, so you can `clearTimeout` it.
 == why
 Waiting longer each time spares a server that's struggling to come back. Messages sent while you were away are gone unless the server keeps them and you ask for them after reconnecting.
 @end

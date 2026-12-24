@@ -127,6 +127,8 @@ true
 Two objects with equal contents are still two objects. Objects, arrays and functions written inside a component are new on every render.
 @end
 
+Two hooks keep a value the same between renders: `useMemo` for a calculated value, `useCallback` for a function. Each recalculates only when its dependencies change.
+
 @spot jsx `Menu` is wrapped in `memo`, yet it renders on every key press. Which line undoes it?
 == code
 const Menu = memo(function Menu({ items, title, onPick }) { /* ... */ });
@@ -146,8 +148,6 @@ function Till({ items }) {
 == why
 The array is new each time, so one prop differs and `memo` renders anyway. Define it outside the component, since it never changes.
 @end
-
-Two hooks keep a value the same between renders: `useMemo` for a calculated value, `useCallback` for a function. Each recalculates only when its dependencies change.
 
 @web react Pin one, render one
 Pinning a ticket renders all three rows. Make it render only the row that changed.

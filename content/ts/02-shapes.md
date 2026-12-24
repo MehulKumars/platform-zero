@@ -91,7 +91,7 @@ function apply(booking: Booking, patch: Patch): Booking {
 == hint
 `"note" in patch` is true when the property was written, even with the value `undefined`.
 == why
-The type `note?: string` reads the same for both, but the object differs. JSON has no `undefined`, so over a network use `null` to mean "clear it".
+The type `note?: string` reads the same for both, but the object differs. Spread copies every property that was written, even an `undefined` one, and skips missing ones. JSON has no `undefined`, so over a network use `null` to mean "clear it".
 @end
 
 @predict ts The array is inside a readonly property.

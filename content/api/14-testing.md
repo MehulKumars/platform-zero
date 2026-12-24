@@ -207,7 +207,7 @@ A test is worth something only if it fails when the code is wrong.
 @web api Write tests that catch bugs
 Add tests to `bookings.test.js`. The checker runs them against the working app, then switches off one rule at a time: no double booking, the email, and the 15 minute expiry. Some test must fail each time. Use the `startApp` your test is given.
 == file bookings.test.js
-import { strict as assert } from 'node:assert';
+import assert from 'node:assert/strict';
 
 const rider = { bike: 1, email: 'sam@example.com' };
 
@@ -280,7 +280,7 @@ export function createDb() {
   return db;
 }
 == solve bookings.test.js
-import { strict as assert } from 'node:assert';
+import assert from 'node:assert/strict';
 
 const rider = { bike: 1, email: 'sam@example.com' };
 
@@ -311,7 +311,7 @@ export const tests = {
   },
 };
 == wrong bookings.test.js | checking only the happy path, more than once
-import { strict as assert } from 'node:assert';
+import assert from 'node:assert/strict';
 
 export const tests = {
   'bike 1 can be booked': async (startApp) => {
@@ -324,7 +324,7 @@ export const tests = {
   },
 };
 == wrong bookings.test.js | advancing the clock without ever checking that the hold existed or ended
-import { strict as assert } from 'node:assert';
+import assert from 'node:assert/strict';
 
 const rider = { bike: 1, email: 'sam@example.com' };
 
@@ -376,7 +376,7 @@ On your own machine, Node's built-in runner does the job with `node --test`:
 
 ```js
 import test from 'node:test';
-import { strict as assert } from 'node:assert';
+import assert from 'node:assert/strict';
 
 test('unknown bikes are free', async (t) => {
   const server = createApp(fakes()).listen(0); // 0 means any free port

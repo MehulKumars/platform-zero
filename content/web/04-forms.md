@@ -47,7 +47,9 @@ test('only the field with a name is sent', async () => {
 
 Every field needs a visible **label**. Clicking it puts the cursor in the field, and screen readers read it out. Grey `placeholder` text isn't a label: it vanishes as soon as someone types.
 
-The `type` picks the phone keyboard and switches on checks. `email` demands something shaped like an address. `tel` shows number keys and checks nothing, because phone numbers vary so much. `required` blocks an empty field, and `pattern` is a rule the whole value must match. `autocomplete` tells the browser what the field holds, so it can fill it in.
+The `type` picks the phone keyboard and switches on checks. `email` demands something shaped like an address. `tel` shows number keys and checks nothing, because phone numbers vary so much. `required` blocks an empty field. `autocomplete` tells the browser what the field holds, so it can fill it in.
+
+`pattern` is a rule that the whole value must match. It's written as a **regular expression**, a short code for describing text. `[0-9]` is one digit, `[A-Z]` is one capital letter, and `{3}` after either means three of them in a row.
 
 @web html Build the bike booking form
 A bike rental needs a form with three required fields: **Name**, **Email** and **Booking code**. The code is two capital letters and four digits, such as `BX4071`. Let browsers fill in the name and email.
@@ -383,7 +385,7 @@ GET suits searches and filters, which you might share as a link. POST suits anyt
 @end
 
 @studio Lay out a sign-up form
-A rowing club wants new members. Build a **main** area with a level 1 heading and a **form** holding two text fields, one for the name and one for an email, a checkbox and a button that says what it does.
+A rowing club wants new members. Build a **main** area with a level 1 heading and a **form** holding two text fields, one for the name and one for an email, a checkbox and a button that says what it does. Set the second field to the Email kind.
 == start
 main
 == solution

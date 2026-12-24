@@ -228,7 +228,7 @@ if (!user) redirect('/login');
 ```
 
 @web next Two leaks
-Asha is signed in. Two things are wrong: the whole user record reaches the browser, and editing the hidden id lets her cancel Ben's booking. Fix both.
+Asha is signed in. Two things are wrong: the whole user record reaches the browser, and editing the hidden id lets her cancel Ben's booking. Fix both, and send the badge only what it shows.
 == file app/page.jsx
 import { connection } from 'next/server';
 import { getCurrentUser } from '../lib/auth';

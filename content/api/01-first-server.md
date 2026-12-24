@@ -181,10 +181,13 @@ Path, then method, then input. Every branch ends the response exactly once. Fram
 A request body doesn't arrive in one piece. `req` is a **stream**, so you collect its chunks and parse once they're all here:
 
 ```js
+req.setEncoding('utf8'); // so a letter split across two chunks stays whole
 let text = '';
 for await (const chunk of req) text += chunk;
 const order = JSON.parse(text); // throws if the caller sent rubbish
 ```
+
+A real server also stops reading past a size limit, or one huge body can fill its memory.
 
 An error thrown in an `async` handler isn't caught by `node:http`. By default an unhandled rejection stops the whole process, so one bad body could take the café offline.
 

@@ -42,7 +42,7 @@ Every element is an object with a parent and children. You find one with a CSS s
 
 @end
 
-To change how something looks, add or remove a **class** and let CSS do the styling. To keep a small fact on an element, use a `data-` attribute. `data-stock="0"` in HTML is `element.dataset.stock` in JavaScript, and it's always a string.
+To change how something looks, add or remove a **class** and let CSS do the styling: `element.classList.add('open')` or `.remove('open')`. To add words after what an element already holds, use `element.append(' today')`. To keep a small fact on an element, use a `data-` attribute. `data-stock="0"` in HTML is `element.dataset.stock` in JavaScript, and it's always a string.
 
 @web html Mark what's sold out
 The kitchen keeps the stock count on each dish. Give every dish with **0** left the class `sold-out`, and add the words **sold out** to the end of its line. Dishes with stock stay as they are.
@@ -135,13 +135,14 @@ An array turned into text puts commas between its items, and they show up on the
 The safer habit is to create elements and set their `textContent`. Text stays text.
 
 ```js
+list.replaceChildren();   // empties the list
 const li = document.createElement('li');
 li.textContent = dish.name;
 list.append(li);          // element.remove() takes one away
 ```
 
 @web html A menu drawn from data
-Write `render(items)` so the list shows one `<li>` per dish, with its name and price. The two buttons call it with all dishes or the vegan ones. Pressing them must never leave old lines behind.
+Write `render(items)` so the list shows one `<li>` per dish, with its name and then its price. The two buttons call it with all dishes or the vegan ones. Pressing them must never leave old lines behind.
 == file app.js
 const dishes = [
   { name: 'Leek soup', price: 5, vegan: true },

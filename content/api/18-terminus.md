@@ -135,7 +135,7 @@ javascript:\ntrue
 javascript:
 false
 == why
-A `javascript:` address parses fine, so "is it a URL?" isn't enough. You have to check the protocol. And without a protocol, text is no full address at all.
+A `javascript:` address parses fine, so "is it a URL?" isn't enough. You have to check the protocol. And without a protocol, text isn't a full address.
 @end
 
 @web api Bad input and collisions
@@ -1125,6 +1125,8 @@ The `Map` of buckets is per copy, so a person gets about three times the limit, 
 Sequential codes are short and never collide, and they let anyone walk through every link. Use random ones when links shouldn't be guessable.
 ? What about links to harmful sites?
 Public shorteners get abused for this. You'd want accounts you can suspend, a way to report a link and checks against lists of known bad addresses.
+? Can a deleted code be used again?
+Here it can, so someone else could claim the code that's still on a printed menu. A real service keeps the row and marks it deleted.
 ? What's missing before real users?
 HTTPS, a database that persists, migrations, backups, logs and alerts. Then delete the practice keys.
 @end

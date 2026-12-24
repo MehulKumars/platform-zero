@@ -43,7 +43,7 @@ May do it twice
 `PUT` means "here is the whole thing now". A field you leave out is gone. `PATCH` means "change these parts and leave the rest".
 
 @web api A gym's member records
-`PUT /members/1` replaces the member: `name` and `email` are required (else `400`), and a missing `phone` becomes `null`. `PATCH /members/1` changes only the fields sent. Neither may change `id`. Both reply with the saved member.
+`PUT /members/1` replaces the member: `name` and `email` are required (else `400`), and a missing `phone` becomes `null`. `PATCH /members/1` changes only the fields sent. Neither may change `id` or add other fields. Both reply with the saved member.
 == file server.js
 import express from 'express';
 
@@ -218,7 +218,7 @@ Read the header with `c.req.header('idempotency-key')`. Keep a `Map` from key to
 == hint
 Check the map **before** creating anything, and only when there is a key.
 == why
-A real system keeps keys in the database, so they survive a restart and work across several servers. It also refuses a key that comes back with a different body.
+A real system keeps keys in the database, so they survive a restart and work across several servers. It also keeps each caller's keys apart, and refuses a key that comes back with a different body.
 @end
 
 ## Errors, lists and change

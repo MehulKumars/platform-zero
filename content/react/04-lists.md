@@ -278,7 +278,7 @@ The keys decide which row keeps which input. With `key={job.id}`, React moves th
 A search box tempts you to keep a second array called `shown`. Now there are two lists to keep in step. Keep the full list and the search text, and work out what to show while drawing.
 
 @web react The bike that goes missing
-In this rental desk, a bike added during a search never appears, even after you clear the box. Fix it so there's one list in state.
+At this rental desk, a bike added during a search doesn't show up, even when it matches. It appears only after you type in the box again. Fix it so there's one list in state.
 == file src/App.jsx
 import { useState } from 'react';
 

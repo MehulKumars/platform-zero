@@ -74,7 +74,7 @@ function Predict({ s }: { s: PredictStep }) {
   };
   return (
     <div className="block predict">
-      <h3>{s.ask}</h3>
+      <h2 className="t">{s.ask}</h2>
       <Html html={s.html} />
       {!done ? (
         opts ? (
@@ -431,7 +431,7 @@ export function CodeBlock({
         .join('; '));
   return (
     <div className="block codeblock">
-      {!bare && <h3>{s.title}</h3>}
+      {!bare && <h2 className="t">{s.title}</h2>}
       {!bare && <Html html={s.prompt} />}
       {tables.length > 0 && (
         <p className="schema">
@@ -539,7 +539,7 @@ export function CodeBlock({
         (st?.ok || (st && (st.tries >= 3 || hints >= s.hints.length))) &&
         (sol ? (
           <>
-            <h4>One way to do it</h4>
+            <h3 className="s">One way to do it</h3>
             <pre className="code">
               <code>{s.solution}</code>
             </pre>
@@ -655,7 +655,7 @@ function Open({ s }: { s: OpenStep }) {
         </div>
       ) : (
         <>
-          <h4>Did your answer…</h4>
+          <h3 className="s">Did your answer…</h3>
           <ul className="rubric">
             {s.rubric.map((x, i) => (
               <li key={i}>
@@ -675,7 +675,7 @@ function Open({ s }: { s: OpenStep }) {
               </li>
             ))}
           </ul>
-          <h4>One good answer</h4>
+          <h3 className="s">One good answer</h3>
           <Html html={s.model} className="model" />
         </>
       )}
@@ -693,7 +693,7 @@ export const setNote = (id: string, v: string) =>
 
 const Ask = ({ s }: { s: AskStep }) => (
   <div className="block ask">
-    <h3>You might be wondering</h3>
+    <h2 className="t">You might be wondering</h2>
     {s.items.map((x) => (
       <details key={x.q}>
         <summary>{x.q}</summary>
@@ -989,7 +989,7 @@ function Term({ s }: { s: TermStep }) {
   };
   return (
     <div className="block termblock">
-      <h3>{s.title}</h3>
+      <h2 className="t">{s.title}</h2>
       <Html html={s.prompt} />
       <ul className="goals" aria-live="polite">
         {s.goals.map((g, i) => (
@@ -1059,7 +1059,7 @@ function Chat({ s }: { s: ChatStep }) {
   );
   return (
     <div className="block chat">
-      <h3>{s.title}</h3>
+      <h2 className="t">{s.title}</h2>
       <Html html={s.prompt} />
       <div className="talk">
         {trail.map((t, k) => {
@@ -1111,7 +1111,7 @@ function Design({ s }: { s: DesignStep }) {
   const st = useSt(s.id);
   return (
     <div className="block">
-      <h3>{s.title}</h3>
+      <h2 className="t">{s.title}</h2>
       <Html html={s.prompt} />
       <DesignLab mission={s.mission} onWin={() => attempt(s.id, true, KM.mission)} />
       {st?.ok && <Why html={s.why} ok />}

@@ -4,9 +4,16 @@ import { LANG_NAME } from '../engine/types.ts';
 import { explain } from '../engine/errors.ts';
 import type { RunResult, Table, TraceFrame, TraceVal } from '../run/protocol.ts';
 
-export const Html = ({ html, className }: { html: string; className?: string }) => (
-  <div className={`prose ${className ?? ''}`} dangerouslySetInnerHTML={{ __html: html }} />
-);
+export function Html({ html, className }: { html: string; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  /* Code or tables wider than the screen can be scrolled with the keyboard too. */
+  useEffect(() => {
+    ref.current?.querySelectorAll<HTMLElement>('pre, .table').forEach((e) => {
+      if (e.scrollWidth > e.clientWidth + 1) e.tabIndex = 0;
+    });
+  }, [html]);
+  return <div ref={ref} className={`prose ${className ?? ''}`} dangerouslySetInnerHTML={{ __html: html }} />;
+}
 export const Inline = ({ html }: { html: string }) => <span dangerouslySetInnerHTML={{ __html: html }} />;
 /** Turns `code` in plain strings into code tags without touching HTML. */
 export const Ticks = ({ text }: { text: string }) => (
@@ -76,7 +83,7 @@ export function Output({ r, lang }: { r: RunResult; lang: Lang }) {
                   ? 'Stopped'
                   : r.error.kind === 'internal'
                     ? 'It could not start'
-                  : 'It stopped with an error'}
+                    : 'It stopped with an error'}
             </b>
             {r.error.line ? ` on line ${r.error.line}` : ''}
           </p>

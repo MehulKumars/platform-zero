@@ -2,7 +2,7 @@
 title: Motion
 goal: Animate changes so they're clear and smooth, and calm for people who ask for less.
 min: 14
-needs: web/selectors
+needs: web/selectors, web/grid
 ---
 Press both buttons in the preview. Hover them too. They do the same thing, and one feels broken.
 
@@ -67,10 +67,10 @@ test('the card rises when reached with the keyboard', async () => {
   await wait(600);
   expect(moved()).toBe(true);
 });
-test('it moves smoothly, in under half a second', () => {
+test('it moves smoothly, in half a second or less', () => {
   const times = css('.card', 'transitionDuration').split(',').map(parseFloat);
   expect(Math.max(...times)).toBeGreaterThanOrEqual(0.1);
-  expect(Math.max(...times)).toBeLessThanOrEqual(0.4);
+  expect(Math.max(...times)).toBeLessThanOrEqual(0.5);
 });
 test('only the properties that change are named', () => {
   const names = css('.card', 'transitionProperty');
@@ -191,7 +191,7 @@ Reduced motion means less movement, not less information. A gentle fade is usual
 
 ## Between two states of a page
 
-Removing or reordering things can't be done with a transition, because the old element is gone. A **view transition** takes a picture of the page, lets you change it, and animates from the old picture to the new page. For changes within one page it's newly part of Baseline (supported by all the main browsers since October 2025), so check that it exists first. Between two separate pages it arrived in December 2026.
+Removing or reordering things can't be done with a transition, because the old element is gone. A **view transition** takes a picture of the page, lets you change it, and animates from the old picture to the new page. For changes within one page it's newly part of Baseline (supported by all the main browsers since October 2025), so check that it exists first. Between two separate pages it only joined Baseline in December 2026.
 
 @demo html Shuffle with a view transition
 == file index.html

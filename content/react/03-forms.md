@@ -171,12 +171,12 @@ console.log(Number(guests) + 1);
 
 ## Submitting and saying what's wrong
 
-Listen on the `<form>`, not on the button's click. Then Enter works too. The browser would load a new page on submit, so call `e.preventDefault()`.
+Listen for `submit` on the `<form>`, not for a click on the button. It's the form that's sent, whether someone presses the button or Enter. The browser would load a new page on submit, so call `e.preventDefault()`.
 
 Don't store error messages in state. They follow from what was typed, so work them out while drawing. The one thing to remember is whether the person has tried to send yet. Telling someone their email is wrong after one letter helps nobody.
 
 @web react A bike booking that explains itself
-On submit, show **Enter an email address with an @** if the email has no `@`, and **Book between 1 and 8 hours** if the hours are outside that range. Show no errors before the first try. When all is well, replace the form with **Booked for** and the email.
+On submit, show **Enter an email address with an @** if the email has no `@`, and **Book between 1 and 8 hours** if the hours are outside that range. Show no errors before the first try. After it, give each wrong box `aria-invalid={true}`, the attribute that tells a screen reader the value is wrong. When all is well, replace the form with **Booked for** and the email.
 == file src/App.jsx
 import { useState } from 'react';
 

@@ -25,7 +25,7 @@ Expected errors shouldn't wake anyone up. If they're logged like bugs, the real 
 A **structured log** is one JSON object per line, so tools can filter by field. A **request id**, made for each request and sent back in a header, ties a user's report to those lines.
 
 @web api One handler, one trail
-Give every request an id (`randomUUID`), in an `x-request-id` header. When it finishes, log one JSON line with `requestId`, `method`, `path`, `status` and `ms`. Errors reply `{error, requestId}`: an `AppError` keeps its status and message, other 4xx errors keep their status, the rest are `500` with `"Something went wrong"`. Log the `stack` of the 500s.
+Give every request an id (`randomUUID`), in an `x-request-id` header. When it finishes, log one JSON line with `requestId`, `method`, `path`, `status` and `ms`. Errors reply `{error, requestId}`: an `AppError` keeps its status and message, other 4xx errors keep their status, the rest are `500` with `"Something went wrong"`. For each 500, also log a JSON line with its `requestId` and `stack`.
 == file server.js
 import express from 'express';
 import { randomUUID } from 'node:crypto';
@@ -248,7 +248,7 @@ process.on('SIGTERM', () => {
 });
 ```
 
-This preview can't send signals, so run that one on your own machine. A **health check** such as `GET /health` lets the host see whether to send traffic your way.
+Here no host will send the signal, but `process.emit('SIGTERM')` fires the handler. A **health check** such as `GET /health` lets the host see whether to send traffic your way.
 
 @predict js A model of a shutdown. What does this print?
 let stopping = false;

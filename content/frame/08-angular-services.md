@@ -184,9 +184,17 @@ test('the plain field changes without reaching the screen until a signal does', 
   await wait(100);
   expect($('#plain')).toHaveTextContent('waiting');
   await waitFor(() => expect($('#signal')).toHaveTextContent('arrived'), { timeout: 2500 });
+  await waitFor(() => expect($('#plain')).toHaveTextContent('arrived'));
 });
 == why
 The plain field did change. Nothing told Angular. When the signal later causes a redraw, the template is read again and both show up, which makes this kind of bug look random. Keep anything the screen shows in signals.
+@end
+
+@quiz In a zoneless app, which change reaches the screen without anything else happening?
+- A class field assigned after `await fetch(...)` | Nothing tells Angular the field changed.
++ A signal set after `await fetch(...)` | Right. The template read the signal, so Angular knows to redraw it.
+- A plain array that a `setInterval` pushes into | Same problem: no signal and no template event.
+
 @end
 
 ## Forms

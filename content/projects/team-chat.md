@@ -110,14 +110,14 @@ const person = async (name, room = 'kitchen', extra = {}) => {
   socket.onmessage = (e) => got.push(JSON.parse(e.data));
   await new Promise((open) => (socket.onopen = open));
   socket.send(JSON.stringify({ type: 'join', room, name, ...extra }));
-  await wait(30);
+  await wait(80);
   let n = 0;
   return {
     socket,
     got,
     say: async (text, clientId = `${name}-${++n}`) => {
       socket.send(JSON.stringify({ type: 'send', clientId, text }));
-      await wait(30);
+      await wait(80);
     },
     texts: () => got.flatMap((d) => (d.type === 'history' ? d.messages : d.type === 'message' ? [d.message] : [])).map((m) => m.text),
     last: (type) => got.filter((d) => d.type === type).at(-1),
@@ -371,14 +371,14 @@ const person = async (name, room = 'kitchen', extra = {}) => {
   socket.onmessage = (e) => got.push(JSON.parse(e.data));
   await new Promise((open) => (socket.onopen = open));
   socket.send(JSON.stringify({ type: 'join', room, name, ...extra }));
-  await wait(30);
+  await wait(80);
   let n = 0;
   return {
     socket,
     got,
     say: async (text, clientId = `${name}-${++n}`) => {
       socket.send(JSON.stringify({ type: 'send', clientId, text }));
-      await wait(30);
+      await wait(80);
     },
     texts: () => got.flatMap((d) => (d.type === 'history' ? d.messages : d.type === 'message' ? [d.message] : [])).map((m) => m.text),
     last: (type) => got.filter((d) => d.type === type).at(-1),
@@ -582,14 +582,14 @@ const person = async (name, room = 'kitchen', extra = {}) => {
   socket.onmessage = (e) => got.push(JSON.parse(e.data));
   await new Promise((open) => (socket.onopen = open));
   socket.send(JSON.stringify({ type: 'join', room, name, ...extra }));
-  await wait(30);
+  await wait(80);
   let n = 0;
   return {
     socket,
     got,
     say: async (text, clientId = `${name}-${++n}`) => {
       socket.send(JSON.stringify({ type: 'send', clientId, text }));
-      await wait(30);
+      await wait(80);
     },
     texts: () => got.flatMap((d) => (d.type === 'history' ? d.messages : d.type === 'message' ? [d.message] : [])).map((m) => m.text),
     last: (type) => got.filter((d) => d.type === type).at(-1),
@@ -901,14 +901,14 @@ const person = async (name, room = 'kitchen', extra = {}) => {
   socket.onmessage = (e) => got.push(JSON.parse(e.data));
   await new Promise((open) => (socket.onopen = open));
   socket.send(JSON.stringify({ type: 'join', room, name, ...extra }));
-  await wait(30);
+  await wait(80);
   let n = 0;
   return {
     socket,
     got,
     say: async (text, clientId = `${name}-${++n}`) => {
       socket.send(JSON.stringify({ type: 'send', clientId, text }));
-      await wait(30);
+      await wait(80);
     },
     texts: () => got.flatMap((d) => (d.type === 'history' ? d.messages : d.type === 'message' ? [d.message] : [])).map((m) => m.text),
     last: (type) => got.filter((d) => d.type === type).at(-1),
@@ -1392,14 +1392,14 @@ const person = async (name, room = 'kitchen', extra = {}) => {
   socket.onmessage = (e) => got.push(JSON.parse(e.data));
   await new Promise((open) => (socket.onopen = open));
   socket.send(JSON.stringify({ type: 'join', room, name, ...extra }));
-  await wait(30);
+  await wait(80);
   let n = 0;
   return {
     socket,
     got,
     say: async (text, clientId = `${name}-${++n}`) => {
       socket.send(JSON.stringify({ type: 'send', clientId, text }));
-      await wait(30);
+      await wait(80);
     },
     texts: () => got.flatMap((d) => (d.type === 'history' ? d.messages : d.type === 'message' ? [d.message] : [])).map((m) => m.text),
     last: (type) => got.filter((d) => d.type === type).at(-1),

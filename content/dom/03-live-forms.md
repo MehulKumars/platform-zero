@@ -70,6 +70,7 @@ form.addEventListener('submit', (event) => {
   event.preventDefault();
 });
 == file index.html
+<link rel="stylesheet" href="style.css">
 <form id="booking" novalidate>
   <label>Name <input name="name" required aria-describedby="name-error"></label>
   <small id="name-error"></small>
@@ -192,14 +193,19 @@ date.addEventListener('input', () => {
   error.textContent = date.validationMessage;
 });
 == tests
+// A real date picker fires both events, so either one is fine to listen for.
+const pick = (value) => {
+  fireEvent.input($('#date'), { target: { value } });
+  fireEvent.change($('#date'), { target: { value } });
+};
 test('a Sunday is refused with a message', () => {
-  fireEvent.input($('#date'), { target: { value: '2027-01-10' } });
+  pick('2027-01-10');
   expect($('#date').validity.customError).toBe(true);
   expect($('#date-error').textContent.trim().length).toBeGreaterThan(10);
 });
 test('a Monday after that is fine again', () => {
-  fireEvent.input($('#date'), { target: { value: '2027-01-10' } });
-  fireEvent.input($('#date'), { target: { value: '2027-01-11' } });
+  pick('2027-01-10');
+  pick('2027-01-11');
   expect($('#date').validity.valid).toBe(true);
   expect($('#date-error').textContent).toBe('');
 });

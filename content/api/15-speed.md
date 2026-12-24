@@ -172,7 +172,7 @@ test('the plan changes from a scan to an index search', async () => {
 Nobody needs 40,000 rows at once. `offset` paging counts rows from the start, so it gets slower on deep pages, and it repeats rows when new ones arrive. A **cursor** says "continue after this one".
 
 @web api Pages that stay put
-`GET /books?limit=3` returns `{ "items": [...], "next": 58 }`, newest first. `?after=58` continues from there. `next` is `null` on the last page. The limit is 20 unless asked, and never more than 50.
+`GET /books?limit=3` returns `{ "items": [...], "next": 58 }`, newest first. `?after=58` continues from there. `next` is `null` on the last page. The limit is 20 unless asked, and never more than 50. A limit that isn't a whole number above 0 counts as not asked.
 == file server.js
 import express from 'express';
 import { db } from './db.js';

@@ -270,7 +270,7 @@ export function ProblemPage({ idx, id, interview, onSolved }: X & { id: string; 
         <Html html={p.statement} />
         {p.examples.map((e, i) => (
           <div key={i} className="example">
-            <h4>Example {i + 1}</h4>
+            <h2 className="s">Example {i + 1}</h2>
             <pre>{inputs(p, e.in)}</pre>
             <p>
               gives <code>{short(e.out)}</code>
@@ -280,7 +280,7 @@ export function ProblemPage({ idx, id, interview, onSolved }: X & { id: string; 
         ))}
         {p.limits.length > 0 && (
           <>
-            <h4>Limits</h4>
+            <h2 className="s">Limits</h2>
             <ul>
               {p.limits.map((x) => (
                 <li key={x}>{x}</li>
@@ -826,7 +826,7 @@ export function Interview({ idx }: X) {
           You get an unseen problem and a clock. Talk out loud as if someone were listening. That part feels silly, and it's what helps
           most.
         </p>
-        <h3>Length</h3>
+        <h2 className="t">Length</h2>
         <Seg
           label="Length"
           value={mins}
@@ -837,7 +837,7 @@ export function Interview({ idx }: X) {
           ]}
           set={setMins}
         />
-        <h3>Difficulty</h3>
+        <h2 className="t">Difficulty</h2>
         <Seg
           label="Difficulty"
           value={lvl}

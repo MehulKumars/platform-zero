@@ -168,7 +168,7 @@ This is a **throttle** tied to the screen. A **debounce**, which waits for a pau
 
 ## Long tasks block everything
 
-While your code runs, the browser can't respond to a tap. Anything over **50 ms** counts as a **long task**. Break it up and hand control back between pieces, or move it to a Web Worker.
+While your code runs, the browser can't respond to a tap. Anything over **50 ms** counts as a **long task**. Break it up and hand control back between pieces, or move it to a **Web Worker**, a script that runs on a separate thread.
 
 @web html Let the page breathe
 Pricing 150 rooms takes half a second, and the page freezes. Do the work in pieces with a pause between them, show progress in `#status`, and finish with **Done**.
@@ -251,7 +251,7 @@ A resolved promise continues in a microtask, and all microtasks run before the b
 
 ## Measure what people feel
 
-Three **Core Web Vitals** score a page, judged at the 75th percentile of real visits, phones and computers separately. **LCP**, Largest Contentful Paint, is when the biggest thing appears: good is 2.5 s or less. **INP**, Interaction to Next Paint, is how long a tap takes to show: 200 ms or less. **CLS**, Cumulative Layout Shift, is how much things jump: 0.1 or less.
+Three **Core Web Vitals** score a page, judged at the 75th percentile of real visits, phones and computers separately. **LCP**, Largest Contentful Paint, is when the biggest thing appears: good is 2.5 s or less. **INP**, Interaction to Next Paint, is how long the page takes to show a response to a tap, click or key press: 200 ms or less. **CLS**, Cumulative Layout Shift, is how much things jump: 0.1 or less.
 
 @sort Which score does each problem hurt most?
 == buckets

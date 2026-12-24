@@ -4,7 +4,7 @@ goal: Set up a project so the checker catches what you'd expect it to.
 min: 13
 needs: js/types
 ---
-@predict ts What does the checker say about an empty list?
+@predict ts The list is empty and the checker is strict. What happens?
 const names: string[] = [];
 const first = names[0];
 console.log(typeof first);

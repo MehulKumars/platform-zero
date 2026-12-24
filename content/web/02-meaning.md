@@ -65,7 +65,7 @@ Many screen reader users move through a page by jumping from heading to heading.
 Some elements mark out the regions of a page. `header`, `nav`, `main` and `footer` can become **landmarks**, which screen readers can jump between. A `header` or `footer` counts when it belongs to the whole page, not to one article. `article` is something that stands on its own, such as one news post. `section` is a part with its own heading. A `div` means nothing, and that's fine when you only need a box for styling.
 
 @web html Turn boxes into landmarks
-This physiotherapy page is all `div`s. Change the tags so that software can find the header, the menu, the main content, the two headings and the footer. The classes can stay, so it keeps its look.
+This physiotherapy page is all `div`s. Change the tags so that software can find the header, the menu, the main content, the two headings and the footer. Make the two sentences paragraphs. The classes can stay, so it keeps its look.
 == file index.html
 <!doctype html>
 <html lang="en">
@@ -189,7 +189,7 @@ Both `strong` and `em` change how it looks, but that's a side effect. For bold o
 If information has rows **and** columns, it's a table. A `caption` names it, and `th` marks header cells. With `scope`, a screen reader can say "Tuesday, closes, 19:00" instead of a bare number.
 
 @web html Make the clinic hours a table
-Replace the three lines with a table captioned "Clinic hours". It needs column headers Day, Opens and Closes, and each day should be a row header.
+Replace the three lines with a table captioned "Clinic hours". It needs column headers Day, Opens and Closes, and each day should be a row header. Mark which way each header points with `scope`.
 == file index.html
 <!doctype html>
 <html lang="en">

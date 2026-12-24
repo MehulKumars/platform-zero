@@ -2,7 +2,7 @@
 title: Where pages are made
 goal: Say where and when a page's HTML is made, and fix a hydration mismatch.
 min: 13
-needs: react/state
+needs: react/state, react/effects
 ---
 A café's menu page opens on a phone with a weak signal. In the React apps you've built so far, the server sends an almost empty HTML file, and the phone has to download and run JavaScript before any menu appears.
 
@@ -48,7 +48,7 @@ In the browser
 3 The preview that redraws while you drag a photo to crop it | It reacts to your hand many times a second. Only the browser can.
 1 A help article that changes twice a year | A rebuild or a cache refresh is enough.
 2 Search results for whatever was typed in the address | Each request is different.
-3 A game of chess against a friend's moves, as you drag pieces | The dragging happens on your screen.
+3 A chess piece following your finger as you drag it | It has to move the instant your finger does, on your screen.
 == why
 One app usually mixes all three, often on one page.
 @end
@@ -200,7 +200,7 @@ No. A page behind a login that's mostly buttons and dragging gains little from i
 ? Does hydration download the HTML again?
 No. The HTML stays. The browser downloads JavaScript, then React walks the existing elements and attaches handlers to them.
 ? How do I start a real project?
-Run `npx create-next-app@latest` with Node 20.9 or newer. Say yes to the App Router. That's the router used in every lesson here.
+Run `npx create-next-app@latest` with Node 20.9 or newer. Accept the recommended defaults. They set up the App Router, which every lesson here uses, and TypeScript, which these lessons leave out.
 @end
 
 @card What is hydration? :: React attaching event handlers to HTML that was already made, so the page becomes interactive.

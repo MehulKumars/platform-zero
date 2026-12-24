@@ -73,7 +73,7 @@ console.log([..."👍"].length);
 `length` counts 16-bit units, and many emoji take two. Spreading splits by code point instead. Some emoji are built from several code points, so for "what a person sees as one letter", use `Intl.Segmenter`.
 @end
 
-A **regular expression** describes a shape of text. `^` and `$` pin it to the start and end, `\d` is a digit, `+` means one or more, and brackets capture a part.
+A **regular expression** describes a shape of text. `^` and `$` pin it to the start and end, `\d` is a digit, `[A-Z]` is any capital letter, `+` means one or more, and round brackets capture a part.
 
 @fill js Pull the parts out of a booking code
 Booking codes look like `TBL-0420`: letters, a dash, digits. Name the two parts.

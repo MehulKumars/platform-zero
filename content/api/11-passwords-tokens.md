@@ -40,7 +40,7 @@ Equal hashes say "these two have the same password", and one correct guess opens
 A salt isn't enough alone. SHA-256 is built to be fast, so an attacker can try billions of guesses. A password hash such as **scrypt** is built to be slow and to need a lot of memory.
 
 @web api Store and check passwords
-In `auth.js`, `hashPassword` returns `salt:hash`, both in hex, with a fresh 16 byte salt and a 64 byte scrypt hash. `verifyPassword` hashes the attempt with the stored salt and compares with `timingSafeEqual`. Then make `/login` give one answer, `401`, for an unknown name and for a wrong password. Keep `N` at 1024 so the preview stays quick.
+In `auth.js`, `hashPassword` returns `salt:hash`, both in hex, with a fresh 16 byte salt and a 64 byte scrypt hash. `verifyPassword` hashes the attempt with the stored salt and compares with `timingSafeEqual`. A stored value that isn't in that form gives `false`, not a crash. Then make `/login` give one answer, `401`, for an unknown name and for a wrong password. Keep `N` at 1024 so the preview stays quick.
 == file auth.js
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
@@ -216,7 +216,7 @@ Unreadable encrypted bytes
 == output
 staff
 == why
-The payload is encoded, not encrypted. The signature stops people changing it. It doesn't stop them reading it, so keep secrets out. A server must verify the signature, with an algorithm it chose itself, and check the expiry before it believes anything inside.
+The payload is encoded, not encrypted. The signature stops people changing it. It doesn't stop them reading it, so keep secrets out. A server must verify the signature, with an algorithm it chose itself, and check the expiry and who the token was made for before it believes anything inside.
 @end
 
 @sort A session in your database, or a short-lived signed token?
@@ -390,7 +390,8 @@ const hash = () => db('select password_hash from users')[0].password_hash;
 test('a known and an unknown address get the same reply', async () => {
   const known = await ask();
   const unknown = await ask('nobody@example.com');
-  expect(known.status).toBe(200);
+  expect(known.status).toBeLessThan(300);
+  expect(unknown.status).toBe(known.status);
   expect(unknown.data).toEqual(known.data);
   expect(load('mail.js').outbox).toHaveLength(1);
 });
@@ -438,7 +439,7 @@ A real app would also delete the user's sessions here. And notice that the link'
 
 ## Signing in without a password of yours
 
-**OAuth** lets a user allow your app to use something at another service. **OpenID Connect** builds sign-in on top of it: "Sign in with Google" gives you a signed statement of who the person is. A **passkey** is a key pair made by the user's device for your site. The device keeps the private half and signs a fresh challenge at each login.
+**OAuth** lets a user allow your app to use something at another service. **OpenID Connect** builds sign-in on top of it: "Sign in with Google" gives you a signed statement of who the person is. A **passkey** is a key pair made for your site on the user's side. The private half stays there, on the device or in a password manager that syncs it, and signs a fresh challenge at each login.
 
 @quiz For a passkey, what does your server keep?
 - The user's fingerprint or face data | That stays on the device. It only unlocks the key there.
@@ -451,7 +452,7 @@ A real app would also delete the user's sessions here. And notice that the link'
 ? Should I build login myself?
 Know how it works, then use a maintained library such as Better Auth or your framework's recommended one, or an identity provider. The risk is in the details you didn't think of.
 ? What rules should passwords follow?
-NIST's 2025 guidance: at least 15 characters when the password is the only factor, allow long ones, no "one capital and one symbol" rules, and no forced changes unless there's evidence of a leak.
+NIST's 2025 guidance: at least 15 characters when the password is the only factor, allow at least 64, refuse ones that are common or known from leaks, no "one capital and one symbol" rules, and no forced changes unless there's evidence of a break-in. Also limit how many guesses anyone gets.
 ? Why is plain SHA-256 fine for reset tokens?
 The token is 32 random bytes. Nobody can guess it, so there's nothing for a slow hash to protect. People's passwords can be guessed.
 @end

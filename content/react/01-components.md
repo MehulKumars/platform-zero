@@ -68,7 +68,7 @@ object Soup
 JSX is a value. You can store it in a variable, pass it to a function or return it. No HTML text is built, and React reads these objects to decide what to change on the page.
 @end
 
-That explains the rules. A function returns one value, so JSX needs one outer tag. Use an empty `<>` and `</>`, a **fragment**, when you don't want an extra `div`. Every tag closes, including `<img />`. Attribute names are JavaScript names, so it's `className` and `htmlFor`. Curly braces drop a JavaScript value into the markup.
+Because each tag is a value, a few rules follow. A function returns one value, so JSX needs one outer tag. Use an empty `<>` and `</>`, a **fragment**, when you don't want an extra `div`. Every tag closes, including `<img />`. Attribute names are JavaScript names, so it's `className` and `htmlFor`. Curly braces drop a JavaScript value into the markup.
 
 @sort What can go inside `{ }` between two tags?
 == buckets
@@ -90,7 +90,7 @@ Braces take anything that produces a value React can draw: text, numbers, JSX, o
 Whatever you put between a component's opening and closing tags arrives as the `children` prop. That lets one component supply the frame and another the contents.
 
 @web react One card, many contents
-A bike rental repeats the same box by hand. Write a `Card` component that shows a `title` as a level 2 heading, with anything you give it underneath. Use it for both boxes, and add a third titled **Deposit** that says **€40, returned with the bike**.
+A bike rental repeats the same box by hand. Write a `Card` component that shows a `title` as a level 2 heading, with anything you give it underneath. Keep the `card` class on the box, which the stylesheet uses. Use `Card` for both boxes, and add a third titled **Deposit** that says **€40, returned with the bike**.
 == file src/App.jsx
 export default function App() {
   return (
@@ -179,7 +179,7 @@ test('all three are drawn by Card', () => {
 == hint
 `Card` receives `{ title, children }`. Return the `section` with both inside it.
 == hint
-Don't forget `import Card from './Card.jsx';` at the top of `App.jsx`.
+Keep `className="card"` on the `section`, and add `import Card from './Card.jsx';` at the top of `App.jsx`.
 == why
 `Card` knows about the frame and nothing about bikes, so it works for hours, prices and whatever comes next. Building bigger things by putting components inside each other is called **composition**.
 @end

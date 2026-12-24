@@ -2,7 +2,7 @@
 title: Routing
 goal: Give each screen its own address, with links, parameters and pages that behave like pages.
 min: 16
-needs: react/lists, react/effects
+needs: react/lists, react/refs
 ---
 A bike rental site built as one component has one address. Nobody can bookmark the cargo bikes, the Back button leaves the site, and a shared link opens the front page.
 
@@ -136,7 +136,7 @@ Swap each `<a href>` for `<Link to>`. The route `path="*"` catches everything el
 `path="bikes/:id"` matches `/bikes/2`, and `useParams()` gives `{ id: '2' }`. Routes can nest: the outer one draws the shared layout and puts the matching inner one where it renders `<Outlet />`.
 
 @web react A page for each bike
-Keep the list on screen and show the chosen bike below it, at `/bikes/1` and so on. An unknown number should say that there's no such bike.
+Make each name in the list a link. Keep the list on screen and show the chosen bike below it, at `/bikes/1` and so on, with its name as a heading. For an unknown number, show **No such bike**.
 == file src/App.jsx
 import { Link, Route, Routes } from 'react-router';
 import { BIKES } from './bikes.js';
@@ -198,7 +198,7 @@ function Layout() {
 function BikeDetail() {
   const { id } = useParams();
   const bike = BIKES.find((b) => b.id === Number(id));
-  if (!bike) return <p>No bike with that number.</p>;
+  if (!bike) return <p>No such bike.</p>;
   return (
     <section>
       <h2>{bike.name}</h2>
@@ -237,7 +237,7 @@ function Layout() {
 function BikeDetail() {
   const { id } = useParams();
   const bike = BIKES.find((b) => b.id === id);
-  if (!bike) return <p>No bike with that number.</p>;
+  if (!bike) return <p>No such bike.</p>;
   return (
     <section>
       <h2>{bike.name}</h2>
@@ -273,7 +273,7 @@ test('a bike has its own address', async () => {
 });
 test('an unknown number is handled', async () => {
   await go('/bikes/99');
-  expect(await screen.findByText(/no bike/i)).toBeVisible();
+  expect(await screen.findByText(/no (such )?bike/i)).toBeVisible();
 });
 == hint
 Make the list a layout route at `/`, with `<Outlet />` where the detail goes, and a child route `bikes/:id`.

@@ -1,6 +1,22 @@
 /** A small expect(). Messages say what was wanted and what was there, in words a beginner can act on. */
 type Any = any; // eslint-disable-line
+/** Stands in for a value inside toEqual and friends: expect.any(Number), expect.stringMatching(/x/). */
+class Like {
+  test: (v: Any) => boolean;
+  constructor(test: (v: Any) => boolean) {
+    this.test = test;
+  }
+}
+export const LIKE = {
+  anything: () => new Like((v) => v !== null && v !== undefined),
+  any: (c: Any) => new Like((v) => (v !== null && v !== undefined && Object(v) instanceof c) || v?.constructor === c),
+  stringContaining: (s: string) => new Like((v) => typeof v === 'string' && v.includes(s)),
+  stringMatching: (r: RegExp | string) => new Like((v) => typeof v === 'string' && new RegExp(r).test(v)),
+  arrayContaining: (xs: Any[]) => new Like((v) => Array.isArray(v) && xs.every((x) => v.some((y) => same(y, x)))),
+  objectContaining: (o: Any) => new Like((v) => partial(v, o)),
+};
 export function same(a: Any, b: Any): boolean {
+  if (b instanceof Like) return b.test(a);
   if (Object.is(a, b)) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false;
   if (a instanceof Date && b instanceof Date) return +a === +b;
@@ -12,11 +28,13 @@ export function same(a: Any, b: Any): boolean {
   return ka.length === kb.length && ka.every((k) => same(a[k], b[k]));
 }
 const partial = (a: Any, b: Any): boolean =>
-  b && typeof b === 'object' && !Array.isArray(b)
-    ? !!a && typeof a === 'object' && Object.keys(b).every((k) => partial(a[k], b[k]))
-    : Array.isArray(b)
-      ? Array.isArray(a) && a.length === b.length && b.every((x, i) => partial(a[i], x))
-      : same(a, b);
+  b instanceof Like
+    ? b.test(a)
+    : b && typeof b === 'object' && !Array.isArray(b)
+      ? !!a && typeof a === 'object' && Object.keys(b).every((k) => partial(a[k], b[k]))
+      : Array.isArray(b)
+        ? Array.isArray(a) && a.length === b.length && b.every((x, i) => partial(a[i], x))
+        : same(a, b);
 const visible = (e: Any) => {
   if (!(e instanceof Element) || !e.isConnected) return false;
   for (let x: Element | null = e; x; x = x.parentElement) {
@@ -41,7 +59,7 @@ export function makeExpect(
   nameOf: (e: Any) => string = (e) => e?.getAttribute?.('aria-label') ?? e?.textContent ?? '',
 ) {
   const s = (v: Any) => show(v, 1);
-  return (got: Any, note?: string) => {
+  const expect = (got: Any, note?: string) => {
     const build = (not: boolean) => {
       const say = (ok: boolean, m: string) => {
         if (ok === not) throw new Error(note ?? (not ? m.replace('Expected ', 'Did not expect ') : m));
@@ -96,7 +114,12 @@ export function makeExpect(
         toHaveAttribute: (n: string, v?: Any) =>
           say(
             !!got?.hasAttribute?.(n) &&
-              (v === undefined || (v instanceof RegExp ? v.test(got.getAttribute(n)) : got.getAttribute(n) === String(v))),
+              (v === undefined ||
+                (v instanceof RegExp
+                  ? v.test(got.getAttribute(n))
+                  : v instanceof Like
+                    ? v.test(got.getAttribute(n))
+                    : got.getAttribute(n) === String(v))),
             `Expected ${n}${v === undefined ? '' : `=${s(v)}`}, got ${got?.hasAttribute?.(n) ? s(got.getAttribute(n)) : 'no such attribute'}`,
           ),
         toHaveValue: (v: Any) =>
@@ -133,4 +156,5 @@ export function makeExpect(
     };
     return { ...build(false), not: build(true) };
   };
+  return Object.assign(expect, LIKE);
 }

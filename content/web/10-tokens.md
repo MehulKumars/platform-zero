@@ -155,7 +155,7 @@ Components should use the job names. The raw palette sits behind them, and a the
 `light-dark(a, b)` gives `a` when the page's `color-scheme` is light and `b` when it's dark. With `color-scheme: light dark`, the reader's system setting decides. Set it to `light` or `dark` and you decide.
 
 @web html Light, dark and system
-The three choices already set `data-theme` on `<html>`. Write the CSS: give `--surface` and `--text` a light and a dark value, follow the system by default, and obey the choice when there is one. Text must stay readable in both.
+The three choices already set `data-theme` on `<html>`. Write the CSS: give `--surface` and `--text` a light and a dark value, follow the system by default, and obey the choice when there is one. Use `color-scheme` and `light-dark()`, which are explained just above. Text must stay readable in both.
 == file style.css
 :root {
   --surface: white;

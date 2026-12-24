@@ -99,8 +99,10 @@ The cache doesn't watch your database. You tell it, in the server function that 
 | Call | What happens | Use it when |
 |---|---|---|
 | `updateTag('tours')` | The entry is gone now. The same response shows fresh data. Server functions only. | The person must see their own change. |
-| `revalidateTag('tours', 'max')` | The entry is marked stale. The next visitor still gets the old copy while a new one is made. | A short delay is fine, such as a webhook. |
+| `revalidateTag('tours', 'max')` | The entry is marked stale. The next visitor still gets the old copy while a new one is made. | A short delay is fine, such as an edit to a help article. |
 | `revalidatePath('/tours')` | Refreshes what that address shows. | You don't know which tags it uses. |
+
+A webhook can't call `updateTag`. If its change must show on the very next visit, use `revalidateTag('tours', { expire: 0 })`.
 
 The console shows the difference: `cache: dropped` for the first, `cache: marked stale` for the second.
 

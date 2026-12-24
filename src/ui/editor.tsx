@@ -91,6 +91,7 @@ export function Editor({ lang, value, onChange, onRun, line, label, readOnly, ta
           Prec.lowest(keymap.of([{ key: 'Escape', run: (x) => (x.contentDOM.blur(), true) }])),
           EditorView.contentAttributes.of({
             'aria-label': `${label}. ${readOnly ? 'Read only.' : 'Press Escape, then Tab, to leave the editor.'}`,
+            tabindex: '0',
             autocapitalize: 'off',
             autocorrect: 'off',
             spellcheck: 'false',

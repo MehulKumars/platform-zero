@@ -191,7 +191,7 @@ Under fifty lines, and JSX-shaped trees now appear on screen. A component is a f
 
 ## Updating is the hard part
 
-The easy way to update is to throw the page away and render again. Try it.
+The shortest way to write an update is to throw the page away and render it again. Try it.
 
 @demo html Redraw everything
 Type your name, one letter after another.
@@ -409,7 +409,7 @@ The ideas are the same, the engineering isn't. React keeps state per component i
 ? Is this the "virtual DOM"?
 Yes, that's the usual name for the description tree. It isn't faster than careful DOM code. It lets you write what you want and leave the steps to the library.
 ? How do Vue, Svelte and Angular differ?
-They track which values are read, so they know what a change affects and redo less work. React re-runs the component and what's under it, then compares.
+Vue, Svelte and Angular's signals track which values are read, so they know what a change affects and redo less work. React re-runs the component and what's under it, then compares.
 @end
 
 @card What is a React element? :: A plain object describing what should be on screen: a type, props and children.

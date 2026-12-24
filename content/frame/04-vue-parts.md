@@ -5,7 +5,7 @@ min: 16
 needs: frame/vue-basics, react/reducers-context, react/own-hooks
 ---
 @quiz A clinic's `AppointmentCard` gets `status` as a prop. A nurse presses **Arrived** on the card. What should the card do?
-- Set `status = 'arrived'` on its own prop | Props are read-only, as in React. Vue warns, and the parent's data doesn't change.
+- Set `status = 'arrived'` on its own prop | Props are read-only, as in React. Vue won't allow it, and the parent's data wouldn't change.
 + Send an event, and let the parent change its data | Right. Data goes down as props, and news goes up as events.
 - Keep a second copy of `status` and change that | Now the card and the list can disagree.
 

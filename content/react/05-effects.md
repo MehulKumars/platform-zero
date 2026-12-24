@@ -6,7 +6,7 @@ needs: react/state
 ---
 This counter should go up by one, twice a second. Guess what it does before you watch.
 
-@demo react Seconds, or something like them
+@demo react A timer that miscounts
 == file src/App.jsx
 import { useEffect, useState } from 'react';
 

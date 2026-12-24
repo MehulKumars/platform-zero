@@ -540,7 +540,7 @@ main:focus-visible {
   gap: var(--s2);
   margin-top: var(--s4);
 }
-  .picks button {
+.picks button {
   display: grid;
   justify-content: stretch;
   justify-items: start;
@@ -743,10 +743,10 @@ main:focus-visible {
   columns: 2 360px;
   column-gap: var(--s7);
 }
-.notebook h3 a {
+.notebook h2 a {
   text-decoration: none;
 }
-.notebook h3 a:hover {
+.notebook h2 a:hover {
   text-decoration: underline;
 }
 .notebook dl > div {

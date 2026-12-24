@@ -95,7 +95,7 @@ Returning inside `for...of` also closes the source, so its cleanup runs. Newer J
 
 ## Waiting between values
 
-An **async generator** can `await` between values, and `for await...of` reads it. That suits an API that returns results a page at a time.
+Some values take a while to arrive. An `async` function can `await` such a value, which means pause until it's there. An **async generator** can do that between values, and `for await...of` reads it. That suits an API that returns results a page at a time.
 
 @code js Read every page
 `getPage(cursor)` resolves to `{ items, next }`, where `next` is `null` on the last page. Write `allOrders(getPage)` so the caller can loop over single orders. Start with `cursor` set to `null`, and fetch a page only when the loop needs it.
@@ -174,7 +174,7 @@ An iterator is used up once. The Set still has both values: ask it again with `t
 @end
 
 @quiz You want to remember extra data about page elements without stopping removed ones from being freed. What fits?
-- A plain object keyed by the element | Object keys become text, so every element turns into the same key.
+- A plain object keyed by the element | Object keys become text, so every `div` turns into the same key.
 - A `Map` | It works, but it holds each element alive until you delete the entry yourself.
 + A `WeakMap` | Right. When nothing else refers to a key, the entry can be cleared away.
 

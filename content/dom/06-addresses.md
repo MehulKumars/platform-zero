@@ -26,7 +26,7 @@ red
 The **path** names the page. The **query** after `?` holds `name=value` pairs, and a name can repeat. `get` returns the first one, always as a string, so `'2' + 1` is `'21'`. The part after `#` is never sent to the server.
 @end
 
-Don't glue addresses together with `+`. A search for "fish & chips" contains a character that means "next pair".
+Don't glue addresses together with `+`. A search for "fish & chips" contains a character that means "next pair". `URLSearchParams`, the object behind `url.searchParams`, can build a query for you.
 
 @fill js Build a query that survives spaces and symbols.
 == code
@@ -158,7 +158,7 @@ Read from the address, draw, and write back. The address is now the one place th
 A **router** looks at the path and draws the matching screen. It has three jobs: draw on start, handle link clicks, and handle Back and Forward, which fire `popstate`.
 
 @web html Route a guesthouse site
-Make the links swap the text in `main` without a page load, and make Back work. Unknown paths show **Not found**. Set `document.title` to the screen's heading and move focus to the heading after a click. Leave Ctrl or Cmd clicks alone.
+Make the links swap the text in `main` without a page load, and make Back work. Unknown paths show an `h1` that says **Not found**. Set `document.title` to the screen's heading and move focus to the heading after a click. Leave Ctrl or Cmd clicks alone.
 == file app.js
 const pages = {
   '/': ['Welcome', 'Four rooms by the river.'],

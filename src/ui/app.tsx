@@ -265,8 +265,8 @@ export function App() {
         Skip to the content
       </a>
       <header className="top">
-        <a href="#/" className="logo" aria-label={`${NAME}, home`}>
-          <i>0</i>
+        <a href="#/" className="logo">
+          <i aria-hidden="true">0</i>
           <span>{NAME}</span>
         </a>
         <nav aria-label="Main">

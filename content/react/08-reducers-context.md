@@ -258,7 +258,7 @@ test('the reader of the context is redrawn and the footer is not', async () => {
   expect(logs().filter((l) => l === 'Footer drawn')).toHaveLength(1);
 });
 == why
-`{ name: 'Ada' }` is a new object on each drawing, so `Badge` is told the value changed. Move the object outside `Provider` and tick again. The React Compiler or `useMemo` can keep a value the same, and splitting fast-changing and slow-changing values into two contexts helps too.
+`{ name: 'Ada' }` is a new object on each drawing, so `Badge` is told the value changed. Move the object outside `Provider` and tick again. When the value has to be built inside the component, the Speed lesson shows how to keep it the same. Putting fast-changing and slow-changing values in two contexts helps too.
 @end
 
 For state that many distant parts change often, a small **store** outside React is another choice. With **zustand**, each component picks the slice it wants and draws again only when that slice changes.

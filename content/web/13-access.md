@@ -4,7 +4,7 @@ goal: Make a page work with a keyboard, a screen reader, weak eyes and unsteady 
 min: 16
 needs: web/forms
 ---
-Put your mouse aside. In the preview below, click once on the text, then try to add the loaf to your basket using only Tab, Enter and Space.
+Put your mouse aside. In the preview below, click once on the text, then try to add the loaf to your basket using only Tab, Enter and Space. On a phone there's no Tab key, so read the code instead. The checks press the keys for you.
 
 @web html Unplug the mouse
 Make "Add to basket" and the heart both reachable and usable by keyboard, give the heart a name, and make it visible which one has focus.
@@ -73,8 +73,9 @@ test('Space presses it too', async () => {
   await user.keyboard(' ');
   expect($('#out')).toHaveTextContent('Added to basket');
 });
-test('the heart says what it does', () => {
-  expect(screen.getByRole('button', { name: /save|favou?rite|wish|like/i })).toBeVisible();
+test('the heart is a button with a name in words', () => {
+  expect(screen.getAllByRole('button')).toContain($('#like'));
+  expect($('#like')).toHaveAccessibleName(/[a-z]{3}/i);
 });
 test('you can see where the focus is', async () => {
   await user.tab();
@@ -135,7 +136,7 @@ WCAG, the Web Content Accessibility Guidelines, is the standard most laws and co
 - **Targets** at least 24 by 24 CSS pixels, or with enough space around them. Around 44 is kinder to thumbs.
 - A focused element that isn't entirely hidden behind a sticky header or banner.
 - Meaning that doesn't rest on colour alone.
-- Another way to do anything that needs dragging.
+- A way to do with plain taps or clicks anything that needs dragging.
 
 @web html Read it and hit it
 The delivery note is too faint, and the quantity buttons are tiny. Fix both. Then add hidden words so the two buttons are announced as "Remove one rye loaf" and "Add one rye loaf".

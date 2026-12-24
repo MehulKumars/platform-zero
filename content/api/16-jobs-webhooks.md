@@ -97,7 +97,7 @@ Real queues also add **jitter**, a little randomness, so that a thousand failed 
 
 ## Doing it once
 
-Retries have a catch: the first try may have worked, with only the reply lost. So anything that can be retried must be safe to repeat. That property is called **idempotency**. For a `POST`, the caller sends an `Idempotency-Key`, one per intended action, and the server remembers its answer.
+Retries have a catch: the first try may have worked, with only the reply lost. So anything that can be retried must be safe to repeat, which is the **idempotency** you met in API design. For a `POST`, the caller sends an `Idempotency-Key`, one per intended action, and the server remembers its answer.
 
 @web api No double orders
 Require the header, else `400`. A new key creates the order. A repeated key with the same body returns the first reply with `201` and creates nothing. A repeated key with a different body gets `422`.
@@ -218,13 +218,13 @@ Before doing anything, look the key up in `replies`.
 == hint
 Store `JSON.stringify(req.body)` with the key, so you can compare it next time, and the reply so you can send it again.
 == why
-In production, write the order and the reply in one database transaction, and let the unique key settle two requests that arrive together. Real services also forget old keys after a day or so.
+In production, write the order and the reply in one database transaction, and let the unique key settle two requests that arrive together. Real services also keep each customer's keys apart, and forget old ones after a day or so.
 @end
 
 A **webhook** is the reverse of your usual traffic: another service, say a payment provider, calls you. Anyone can find that address. So the provider signs each message with a secret you share, using an **HMAC**, a hash that needs a key.
 
 @web api Trust only signed payments
-Check `x-signature`, the HMAC-SHA256 of the raw body in hex, with `timingSafeEqual`. Bad or missing gets `401`. Then mark the order paid, once per event id, and answer `200`, for repeats too.
+The body looks like `{"id": "evt_1", "order": 1}`. Check `x-signature`, the HMAC-SHA256 of the raw body in hex, keyed with `process.env.WEBHOOK_SECRET`, using `timingSafeEqual`. Bad or missing gets `401`. Then mark the order paid, once per event id, and answer `200`, for repeats too.
 == file server.js
 import express from 'express';
 import { createHmac, timingSafeEqual } from 'node:crypto';
@@ -271,9 +271,16 @@ app.post('/webhooks/payments', express.raw({ type: 'application/json' }), (req, 
   }
 
   const event = JSON.parse(req.body.toString());
-  const { changes } = db.prepare('insert or ignore into events (id) values (?)').run(event.id);
-  if (changes) {
-    db.prepare("update orders set status = 'paid', payments = payments + 1 where id = ?").run(event.order);
+  db.exec('begin');
+  try {
+    const { changes } = db.prepare('insert or ignore into events (id) values (?)').run(event.id);
+    if (changes) {
+      db.prepare("update orders set status = 'paid', payments = payments + 1 where id = ?").run(event.order);
+    }
+    db.exec('commit');
+  } catch (error) {
+    db.exec('rollback');
+    throw error;
   }
   res.json({ received: true });
 });
@@ -352,7 +359,7 @@ Check the lengths before `timingSafeEqual`, and parse the JSON only after the si
 == hint
 `insert or ignore into events` reports `changes: 0` when you've seen the id before.
 == why
-Providers resend until they get a `2xx`, so repeats are normal. Answer quickly and do slow work in a job. Most providers also sign a timestamp, so you can refuse an old message that someone captured and replayed. Follow your provider's exact scheme, or use its library.
+Providers resend until they get a `2xx`, so repeats are normal. Record the event and mark the order in one transaction. Otherwise a crash between the two loses the payment, because the resend looks like a repeat. Answer quickly and do slow work in a job. Most providers also sign a timestamp, so you can refuse an old message that someone captured and replayed. Follow your provider's exact scheme, or use its library.
 @end
 
 @quiz Your server saves an order, then crashes before it can queue the email. What prevents this?

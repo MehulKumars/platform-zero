@@ -80,7 +80,7 @@ export function DesignLab({ mission, onWin }: { mission: string; onWin: () => vo
                     </button>
                     {d.max > 10 && (
                       <>
-                        <button onClick={() => set(k, Math.min(d.max, v + 5))} disabled={v >= d.max} aria-label={`Five more: ${d.name}`}>
+                        <button onClick={() => set(k, Math.min(d.max, v + 5))} disabled={v >= d.max} aria-label={`+5: ${d.name}`}>
                           +5
                         </button>
                       </>

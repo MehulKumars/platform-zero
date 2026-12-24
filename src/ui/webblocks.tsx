@@ -57,7 +57,7 @@ export function FileView({ files, title }: { files: Files; title: string }) {
     [t, setT] = useState(names[0]);
   return (
     <div className="fileview">
-      <h4>One way to do it</h4>
+      <h3 className="s">One way to do it</h3>
       <div className="files" role="tablist" aria-label="Files">
         {names.map((f) => (
           <button key={f} role="tab" aria-selected={f === t} onClick={() => setT(f)}>
@@ -77,7 +77,7 @@ export function WebBlock({ s }: { s: WebStep }) {
   return (
     <div className="block web wide">
       <div className="ask">
-        <h3>{s.title}</h3>
+        <h2 className="t">{s.title}</h2>
         <Html html={s.prompt} />
       </div>
       <Workshop
@@ -114,7 +114,7 @@ export function WebBlock({ s }: { s: WebStep }) {
 export const DemoBlock = ({ s }: { s: DemoStep }) => (
   <div className="block demo wide">
     <div className="ask">
-      <h3>{s.title}</h3>
+      <h2 className="t">{s.title}</h2>
       <Html html={s.prompt} />
     </div>
     <Workshop
@@ -136,7 +136,7 @@ export function StudioBlock({ s }: { s: StudioStep }) {
   return (
     <div className="block web wide">
       <div className="ask">
-        <h3>{s.title}</h3>
+        <h2 className="t">{s.title}</h2>
         <Html html={s.prompt} />
       </div>
       <Studio
@@ -164,7 +164,7 @@ export function StudioBlock({ s }: { s: StudioStep }) {
       />
       {help.open && (
         <div className="solution">
-          <h4>One way to do it</h4>
+          <h3 className="s">One way to do it</h3>
           <Studio id={`${s.id}/ours`} start={s.solution} title={s.title} />
           <button className="link" onClick={() => setAgain(again + 1)}>
             Reload mine
@@ -428,7 +428,7 @@ export function InspectBlock({ s }: { s: InspectStep }) {
   }, [found, s]);
   return (
     <div className="block inspect">
-      <h3>{s.title}</h3>
+      <h2 className="t">{s.title}</h2>
       <Html html={s.prompt} />
       <div className="mock" ref={host} />
       <p className="quietnote" role="status">

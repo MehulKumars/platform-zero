@@ -322,6 +322,7 @@ export function Studio({ id, start, title, tests, names: goals = [], palette, on
     const p = x.props,
       common = {
         'data-id': x.id,
+        'data-kind': x.kind,
         'data-sel': x.id === sel || undefined,
         'data-holds': KINDS[x.kind].holds || undefined,
         className: drag?.id === x.id ? 'dragging' : undefined,
@@ -338,10 +339,13 @@ export function Studio({ id, start, title, tests, names: goals = [], palette, on
         },
       };
     let el: ReactNode;
-    const T = KINDS[x.kind].tag as 'div';
+
     if (x.kind === 'heading') {
-      const H = `h${p.level ?? 2}` as 'h2';
-      el = <H {...common}>{x.text}</H>;
+      el = (
+        <div {...common} style={{ fontWeight: 700, lineHeight: 1.2, ...common.style }}>
+          {x.text}
+        </div>
+      );
     } else if (x.kind === 'text') el = <p {...common}>{x.text}</p>;
     else if (x.kind === 'badge')
       el = (
@@ -390,15 +394,15 @@ export function Studio({ id, start, title, tests, names: goals = [], palette, on
       );
     else
       el = (
-        <T {...common}>
+        <div {...common}>
           {x.kids.length ? (
             x.kids.map((k) => draw(k, x.kind === 'list'))
           ) : (
             <div className="empty">{KINDS[x.kind].name}: drop something here</div>
           )}
-        </T>
+        </div>
       );
-    return inList ? <li key={x.id}>{el}</li> : <Frag key={x.id}>{el}</Frag>;
+    return <Frag key={x.id}>{el}</Frag>;
   };
   const layers: { x: Node; d: number }[] = [];
   walk(root, (x, up) => layers.push({ x, d: up.length }));
@@ -442,7 +446,7 @@ export function Studio({ id, start, title, tests, names: goals = [], palette, on
               return (
                 ks.length > 0 && (
                   <section key={g}>
-                    <h5>{g}</h5>
+                    <p className="x">{g}</p>
                     {ks.map((k) => (
                       <button
                         key={k}
@@ -466,6 +470,8 @@ export function Studio({ id, start, title, tests, names: goals = [], palette, on
               <Shadow hostRef={(r) => (shadow.current = r)}>
                 <div
                   className="canvas"
+                  role="group"
+                  aria-label="Your page, drawn. The outline below lists its elements."
                   data-id={root.id}
                   data-holds=""
                   data-sel={sel === root.id || undefined}
@@ -487,10 +493,10 @@ export function Studio({ id, start, title, tests, names: goals = [], palette, on
             </div>
           </div>
           <div className="inspector" ref={box}>
-            <h4>
+            <h2 className="s">
               {info.name}
               {node.id !== root.id && <small> .{cls.get(node.id)}</small>}
-            </h4>
+            </h2>
             <p className="about">{info.about}</p>
             {node.id !== root.id && (
               <div className="acts">
@@ -683,7 +689,7 @@ const Critic = ({ notes, pick }: { notes: Note[]; pick: (id: string) => void }) 
       <ul>
         {notes.map((n, i) => (
           <li key={i} className={n.level}>
-            <h4>{n.title}</h4>
+            <h2 className="s">{n.title}</h2>
             <p>{n.why}</p>
             {n.id && (
               <button className="link" onClick={() => pick(n.id!)}>

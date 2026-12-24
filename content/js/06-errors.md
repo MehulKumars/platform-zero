@@ -42,6 +42,8 @@ class OutOfStockError extends Error {
 
 A class of your own lets the caller tell cases apart with `instanceof`, and read fields such as `sku` without picking them out of the message.
 
+The next one waits for a slow save. `await` pauses an `async` function until that work has finished, and throws if it failed. A later lesson covers both words.
+
 @spot js Orders sometimes vanish without a trace. Which line is the reason?
 == code
 async function placeOrder(order) {
@@ -120,7 +122,7 @@ Rethrowing keeps the original stack, so the bug is still reported where it happe
 Low-level errors are precise and useless: "Unexpected token". Wrap them in one that says what you were doing, and attach the original as `cause`.
 
 @code js Say what was being done
-`loadBooking(json)` should return the parsed booking. If parsing fails, throw a `BookingError` with the message `"Could not read booking"` and the original error as its `cause`. A booking without a `guest` is also a `BookingError`, with the message `"Booking has no guest"`.
+`loadBooking(json)` should return the parsed booking. If parsing fails, throw a `BookingError` with the message `"Could not read booking"` and the original error as its `cause`. A booking without a `guest` is also a `BookingError`, with the message `"Booking has no guest"`. That includes text such as `"null"`, which parses fine.
 == starter
 class BookingError extends Error {}
 
@@ -168,7 +170,7 @@ function loadBooking(json) {
 == hint
 Put only `JSON.parse` inside the `try`. Check the guest after it.
 == hint
-The second argument of `Error` is `{ cause: err }`. Your class passes it on with `super(message, options)`.
+The second argument of `Error` is `{ cause: err }`. A class with no constructor passes it on by itself. If you write one, use `super(message, options)`.
 == why
 A wide `try` catches your own "no guest" error and relabels it. Keep `try` blocks around the one thing that can fail in the way you're handling.
 @end

@@ -2,7 +2,7 @@
 title: Tailwind
 goal: Style with Tailwind's utility classes, set up your own theme and judge when utilities fit.
 min: 15
-needs: web/tokens
+needs: web/tokens, web/responsive
 ---
 This card has no stylesheet of its own. Every style is a class in the HTML. Before reading on, guess what `p-4` and `text-slate-600` do, then change them and see.
 

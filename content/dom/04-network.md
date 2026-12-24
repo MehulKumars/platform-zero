@@ -166,7 +166,7 @@ Set "Loading…" before the `await`. Wrap the request in `try` and `catch`.
 == hint
 Inside `try`, throw when `!response.ok`, so bad statuses land in the same `catch`.
 == why
-Open the network panel while you press Search: the request succeeded in every technical sense and carried a 500.
+Open the network panel and press Search. The request got its answer, and the answer was 500. Only your `ok` check noticed.
 @end
 
 ## When answers arrive out of order

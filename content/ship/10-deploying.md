@@ -142,22 +142,32 @@ A server that refuses to start is noticed during the deploy. One that starts wit
 ## A Dockerfile, line by line
 
 ```
-FROM node:26-slim AS build            # an image with Node, used only for building
-WORKDIR /app                          # work in this folder
+# An image with Node, used only for building
+FROM node:26-slim AS build
+# Work in this folder
+WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci                            # install, including build tools
-COPY . .                              # now the source
-RUN npm run build                     # writes dist/
+# Install everything, build tools included
+RUN npm ci
+# Now the source, then build it into dist/
+COPY . .
+RUN npm run build
 
-FROM node:26-slim                     # start again, clean
+# Start again from a clean image
+FROM node:26-slim
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev                 # only what's needed to run
-COPY --from=build /app/dist ./dist    # take the result, leave the tools
-USER node                             # don't run as the administrator
-EXPOSE 3000                           # a note: the app listens here
-CMD ["node", "dist/server.js"]        # what a new container runs
+# Only what's needed to run
+RUN npm ci --omit=dev
+# Take the result, leave the tools behind
+COPY --from=build /app/dist ./dist
+# Don't run as the administrator
+USER node
+# A note that the app listens here. It opens nothing by itself
+EXPOSE 3000
+# What a new container runs
+CMD ["node", "dist/server.js"]
 ```
 
 A `.dockerignore` file keeps `.env` and `node_modules` out of `COPY . .`.

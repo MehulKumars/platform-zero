@@ -147,6 +147,13 @@ In the callback, check `entry.isIntersecting`, then `unobserve` so the box is wo
 Script that hasn't run costs the visitor nothing yet. In a real build each island's code is also downloaded only when it's needed.
 @end
 
+@quiz A server-rendered page shows its **Book** button, but presses in the first two seconds do nothing. What's most likely?
+- The server is still building the page | The button is already on screen, so its HTML arrived.
++ The script hasn't attached to the button yet | Right. The page is visible before hydration finishes. Send less script, or make the button work as a plain form.
+- The button was escaped | Escaping would show the tag as text, and there'd be no button.
+
+@end
+
 @sort Moving from one meta-framework to another, what comes with you?
 == buckets
 Carries over
