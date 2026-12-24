@@ -73,6 +73,8 @@ Line colours (light L .52 C .13; dark L .76 C .11; work and quant muted), light/
 Sign yellow is 1.44:1 on light bg: use it only as a fill with dark text or a dark outline, never as the sole state cue.
 
 ### Type
+*Superseded in December 2026 by the choices in [design.md](../design.md). Kept as a record.*
+
 Keep Overpass and Overpass Mono (the signage heritage suits the concept). Body 17px/1.6; small 15/1.45; meta 13/1.4 (floor); h3 18/1.35; h2 22/1.3; h1 28→36/1.15; hero 34→52/1.05. Weights 400, 600, 750. Prose max 34rem (check it renders 60–75 characters). Code default 15px on desktop, 16px minimum on touch, line height 1.6.
 
 ### Space, shape, depth

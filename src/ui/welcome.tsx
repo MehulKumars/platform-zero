@@ -38,8 +38,8 @@ export function Welcome({ idx }: X) {
       <Shipped idx={idx} />
       <footer className="last">
         <p>
-          Free and open source. Your work stays in this browser until you save it to a file.{' '}
-          <a href="https://github.com/MehulKumars/platform-zero">See the code</a>
+          Free and open source. Your work stays in this browser until you save it to a file. <a href="film/demo.mp4">Watch the film</a> or{' '}
+          <a href="https://github.com/MehulKumars/platform-zero">see the code</a>.
         </p>
         <ImportButton>I have a saved file</ImportButton>
       </footer>

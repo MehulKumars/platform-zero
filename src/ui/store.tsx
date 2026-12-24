@@ -190,8 +190,18 @@ export function useLoad<T>(f: () => Promise<T>, key: string): { data?: T; error?
 const listeners = new Set<() => void>();
 addEventListener('hashchange', () => {
   const tell = () => listeners.forEach((f) => f());
-  if (!document.startViewTransition || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return tell();
-  const t = document.startViewTransition(() => flushSync(tell)),
+  if (
+    !document.startViewTransition ||
+    document.hidden ||
+    !document.querySelector('[style*="view-transition-name"]') ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+    return tell();
+  const late = setTimeout(() => t.skipTransition(), 100), // A browser that is slow to draw must not hold the page back.
+    t = document.startViewTransition(() => {
+      clearTimeout(late);
+      flushSync(tell);
+    }),
     quiet = () => {};
   t.ready.catch(quiet);
   t.finished.catch(quiet);
