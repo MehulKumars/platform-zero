@@ -14,7 +14,7 @@ export const get = () => state;
 export function set(f: (s: Saved) => Saved) { const n = f(state); if (n === state) return; state = n; subs.forEach((x) => x()); timer ??= setTimeout(flush, 250); }
 addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 // Another tab saved: take its version so two open tabs don't overwrite each other.
-addEventListener('storage', (e) => { if (e.key !== STORE_KEY || !e.newValue) return; try { const s = revive(JSON.parse(e.newValue), dayKey()); if (s) { state = s; subs.forEach((x) => x()); } } catch { /* ignore a broken write */ } });
+window.addEventListener('storage', (e) => { if (e.key !== STORE_KEY || !e.newValue) return; try { const s = revive(JSON.parse(e.newValue), dayKey()); if (s) { state = s; subs.forEach((x) => x()); } } catch { /* ignore a broken write */ } });
 export const useStore = <T,>(sel: (s: Saved) => T): T => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => sel(state));
 
 type Ping = { km: number; text: string; n: number };
