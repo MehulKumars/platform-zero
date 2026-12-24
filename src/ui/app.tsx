@@ -69,6 +69,14 @@ function Search({ close }: { close: () => void }) {
   useEffect(() => {
     ref.current?.showModal();
   }, []);
+  /* Enter pressed before the list has arrived still counts. */
+  const [early, setEarly] = useState(false);
+  useEffect(() => {
+    if (early && docs) {
+      setEarly(false);
+      if (hits[0]) open(hits[0]);
+    }
+  }, [early, docs, hits]);
   const open = (d: SearchDoc) => {
     go(
       d.id.startsWith('labs/')
@@ -91,7 +99,8 @@ function Search({ close }: { close: () => void }) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (hits[k]) open(hits[k]);
+          if (!docs) setEarly(true);
+          else if (hits[k]) open(hits[k]);
         }}
       >
         <Icon n="search" />
@@ -130,7 +139,9 @@ function Search({ close }: { close: () => void }) {
           </li>
         ))}
       </ul>
-      {q && !hits.length && <p>Nothing found for “{q}”. Try a single word, such as “join” or “state”.</p>}
+      {q && !docs && !error && <p role="status">Fetching the list…</p>}
+      {q && error && <p role="alert">The search list couldn't be fetched. Check your connection, then open search again.</p>}
+      {q && docs && !hits.length && <p>Nothing found for “{q}”. Try a single word, such as “join” or “state”.</p>}
       {!q && <p className="quietnote">Try “closure”, “flexbox”, or a question like “why does my”.</p>}
     </dialog>
   );
@@ -183,6 +194,8 @@ export function App() {
   }, [theme]);
   useEffect(() => {
     settleScroll();
+    setFind(false);
+    setHelp(false);
     if (first.current) {
       first.current = false;
       return;

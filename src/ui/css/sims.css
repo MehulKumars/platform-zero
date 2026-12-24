@@ -383,6 +383,7 @@
   }
   .tokens {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
   }
   .tokens i {
@@ -417,14 +418,16 @@
     width: 100%;
   }
   .toks {
-    line-height: 2.2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 3px;
     margin: 0.7rem 0;
   }
   .toks span {
     font: 500 1rem var(--mono);
     padding: 0.2rem 0.3rem;
     border-radius: 4px;
-    margin-right: 3px;
+    white-space: pre;
   }
   .t0 {
     background: color-mix(in srgb, var(--py) 24%, transparent);
