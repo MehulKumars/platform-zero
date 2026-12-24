@@ -19,6 +19,25 @@
 .cm-editor.cm-focused {
   outline: none;
 }
+/* The same lines in the same places as the real editor, so nothing jumps when it arrives. */
+.editor .plain {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 10px 2px 10px calc(28px + var(--digits, 1) * 1ch);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 400 var(--code-size, 15px) / 1.6 var(--mono);
+  white-space: pre;
+  overflow: auto;
+  min-height: 96px;
+  max-height: 62vh;
+  resize: vertical;
+}
+.editor textarea.plain {
+  padding-left: 12px;
+}
 .cm-editor .cm-scroller {
   font-family: var(--mono);
   line-height: 1.6;
@@ -96,7 +115,8 @@
   .editor {
     --code-size: max(16px, var(--code-size));
   }
-  .cm-editor {
+  .cm-editor,
+  .editor .plain {
     font-size: max(16px, var(--code-size, 15px));
   }
   .keys {
