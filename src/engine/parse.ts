@@ -1,4 +1,6 @@
-import type { Card, ChatNode, Cmp, Lang, Lesson, Problem, Sig, SigType, Step } from './types.ts';
+import type { Files, Kit } from '../web/types.ts';
+import { testNames } from '../web/names.ts';
+import type { Project, Milestone, Card, ChatNode, Cmp, Lang, Lesson, Problem, Sig, SigType, Step } from './types.ts';
 
 export type Md = (src: string) => string;
 const LANGS = new Set(['py', 'js', 'ts', 'sql', 'go', 'cpp']);
@@ -28,6 +30,19 @@ export function sections(body: string): { head: string; get: (n: string) => stri
   }
   const all = (n: string) => parts.filter((p) => p[0] === n).map((p) => strip(p[1].join('\n')));
   return { head: strip(parts[0][1].join('\n')), get: (n) => all(n)[0] ?? '', all, names: parts.map((p) => p[0]) };
+}
+
+const KITS = new Set(['html', 'react', 'vue', 'svelte', 'angular', 'next', 'api', 'fullstack']);
+/** Reads "== file path", "== solve path", "== wrong path | note", "== lock path" and the plain sections of a workspace. */
+export function workspace(body: string, file: string, at: number) {
+  const files: Files = {}, solution: Files = {}, wrong: { files: Files; note: string }[] = [], locked: string[] = [], plain: string[] = [], flags = new Set<string>(); let open = '', sink: string[] = plain; const done: [string[], (s: string) => void][] = [];
+  body.split('\n').forEach((l, i) => {
+    const m = /^== (file|solve|wrong|lock|also) (\S+)(?: \| (.*))?\s*$/.exec(l), flag = /^== (goal|url (\S+))\s*$/.exec(l); if (flag) { flags.add(flag[1]); sink = plain; return; } if (!m) { if (/^== /.test(l)) sink = plain; sink.push(l); return; }
+    const [, kind, path, note] = m; sink = []; const put = (o: Files) => done.push([sink, (s) => { o[path] = s; }]);
+    if (kind === 'file') { open ||= path; put(files); } else if (kind === 'lock') { locked.push(path); put(files); } else if (kind === 'solve') put(solution); else if (kind === 'wrong') { const w = { files: {} as Files, note: note ?? '' }; wrong.push(w); put(w.files); if (!note) fail(file, at + i, '"== wrong path" needs " | what the learner misunderstood"'); } else { if (!wrong.length) fail(file, at + i, '"== also" must follow "== wrong"'); put(wrong[wrong.length - 1].files); }
+  });
+  for (const [b, f] of done) f(b.join('\n').replace(/^\n+/, '').replace(/\s+$/, '') + '\n');
+  return { files, solution, wrong, locked, open, goal: flags.has('goal'), url: [...flags].find((f) => f.startsWith('url '))?.slice(4), s: sections(plain.join('\n')) };
 }
 
 function options(src: string, md: Md) {
@@ -61,7 +76,7 @@ function parseChat(src: string, file: string, at: number): { start: string; node
   return { start, nodes };
 }
 
-export function parseLesson(src: string, file: string, id: string, line: string, n: number, md: Md): Lesson {
+export function parseLesson(src: string, file: string, id: string, line: string, n: number, md: Md, hl?: (code: string, lang: string) => string): Lesson {
   const { meta, body, offset } = frontMatter(src, file);
   for (const k of ['title', 'goal', 'min']) if (!meta[k]) fail(file, 1, `front matter needs "${k}"`);
   const steps: Step[] = [];
@@ -111,6 +126,19 @@ export function parseLesson(src: string, file: string, id: string, line: string,
         needLang();
         push({ t: 'code', lang, title, prompt: md(s.head), starter: s.get('starter'), solution: s.get('solution'), tests: s.get('tests'), hints: s.all('hint').map(md), wrong: s.all('wrong'), seed: s.get('seed') || undefined, seed2: s.get('seed2') || undefined, ordered: s.names.includes('ordered'), why: md(s.get('why')) });
         break;
+      case 'web': case 'demo': {
+        if (!KITS.has(w0)) fail(file, at, `unknown kit "${w0}"`); const w = workspace(raw, file, at); if (!w.open) fail(file, at, `@${kind} has no "== file"`); const base = { kit: w0 as Kit, title, prompt: md(w.s.head), files: w.files, tests: w.s.get('tests'), open: w.s.get('open') || Object.keys(w.solution)[0] || w.open, url: w.url, why: md(w.s.get('why')) };
+        push(kind === 'demo' ? { t: 'demo', ...base } : { t: 'web', ...base, solution: w.solution, names: testNames(base.tests), hints: w.s.all('hint').map(md), wrong: w.wrong, locked: w.locked, goal: w.goal }); break;
+      }
+      case 'spot': {
+        const code: string[] = [], answers: number[] = [], near: Record<number, string> = {}; s.get('code').split('\n').forEach((l) => { const hit = / ?(?:\/\/|#|--|<!--|\/\*)!!(?: -->| \*\/)?$/.exec(l), no = /  ~~ (.*)$/.exec(l); code.push(hit ? l.slice(0, hit.index) : no ? l.slice(0, no.index) : l); if (hit) answers.push(code.length); if (no) near[code.length] = no[1]; });
+        if (!answers.length) fail(file, at, '@spot needs one line ending in a "!!" comment'); push({ t: 'spot', lang: w0, prompt: md(s.head || title), code: code.join('\n'), html: (hl?.(code.join('\n'), w0) ?? code.join('\n')).split('\n'), answers, near, why: md(s.get('why')) }); break;
+      }
+      case 'sort': {
+        const buckets = s.get('buckets').split('\n').filter(Boolean); push({ t: 'sort', prompt: md(s.head || arg), buckets, items: s.get('items').split('\n').filter(Boolean).map((l) => { const m = /^(\d+) (.*?) \| (.*)$/.exec(l); if (!m || !buckets[+m[1] - 1]) fail(file, at, `sort item needs "bucket-number text | why": ${l}`); return { html: inline(md(m![2])), bucket: +m![1] - 1, why: inline(md(m![3])) }; }), why: md(s.get('why')) }); break;
+      }
+      case 'inspect': push({ t: 'inspect', title: arg, prompt: md(s.head), html: s.get('html'), css: s.get('css'), issues: s.get('issues').split('\n').filter(Boolean).map((l) => { const m = /^(.+?) :: (.+?) \| (.+)$/.exec(l); if (!m) fail(file, at, `issue needs "selector :: label | why": ${l}`); return { sel: m![1], label: inline(md(m![2])), why: inline(md(m![3])) }; }), why: md(s.get('why')) }); break;
+      case 'studio': push({ t: 'studio', title: arg, prompt: md(s.head), start: s.get('start'), solution: s.get('solution'), tests: s.get('tests'), names: testNames(s.get('tests')), hints: s.all('hint').map(md), palette: s.get('palette') ? s.get('palette').split(/[\s,]+/) : undefined, why: md(s.get('why')) }); break;
       case 'sim': push({ t: 'sim', name: w0, props: title ? JSON.parse(title) : {}, prompt: md(s.head), why: md(s.get('why')) }); break;
       case 'open': push({ t: 'open', prompt: md(s.head || arg), model: md(s.get('model')), rubric: s.get('rubric').split('\n').map((r) => inline(md(r.replace(/^- /, '')))) }); break;
       case 'ask': {
@@ -131,6 +159,16 @@ export function parseLesson(src: string, file: string, id: string, line: string,
   flush();
   steps.forEach((st, i) => { st.id = `${id}#${i}`; });
   return { id, line, n, title: meta.title, goal: meta.goal, min: +meta.min, needs: meta.needs ? meta.needs.split(/,\s*/) : [], capstone: meta.capstone === 'yes', steps, cards };
+}
+
+/** A project: front matter, the brief, "@start" with the first files, then "@milestone Title" blocks. */
+export function parseProject(src: string, file: string, id: string, md: Md): Project {
+  const { meta, body, offset } = frontMatter(src, file); for (const k of ['title', 'pitch', 'line', 'kit', 'level', 'hours', 'skills']) if (!meta[k]) fail(file, 1, `front matter needs "${k}"`);
+  const intro: string[] = [], milestones: Milestone[] = []; let base: ReturnType<typeof workspace> | undefined; const lines = body.split('\n');
+  for (let i = 0; i < lines.length; i++) { const m = /^@(start|milestone)(?: (.*))?$/.exec(lines[i]); if (!m) { intro.push(lines[i]); continue; } const at = i + 1 + offset, inner: string[] = []; while (++i < lines.length && lines[i] !== '@end') inner.push(lines[i]); if (i >= lines.length) fail(file, at, `@${m[1]} has no @end`);
+    const w = workspace(inner.join('\n'), file, at); if (m[1] === 'start') { base = w; continue; } const tests = w.s.get('tests'), sol = Object.keys(w.solution).length ? w.solution : w.s.get('solution') ? { main: `${w.s.get('solution')}\n` } : {}; milestones.push({ title: m[2] ?? '', brief: md(w.s.head), tests, names: testNames(tests), hints: w.s.all('hint').map(md), solution: sol as Files, wrong: w.wrong, why: md(w.s.get('why')) }); }
+  if (!base) return fail(file, 1, 'a project needs @start'); if (!milestones.length) fail(file, 1, 'a project needs at least one @milestone');
+  return { id, kind: meta.kind === 'challenge' ? 'challenge' : 'capstone', title: meta.title, pitch: meta.pitch, line: meta.line, kit: meta.kit as Project['kit'], level: +meta.level as 1 | 2 | 3, hours: +meta.hours, skills: meta.skills.split(/,\s*/), needs: meta.needs ? meta.needs.split(/,\s*/) : [], intro: md(intro.join('\n')), files: Object.keys(base.files).length ? base.files : { main: `${base.s.get('starter')}\n` }, open: base.open || 'main', locked: base.locked, goal: base.goal, url: base.url, milestones, stretch: meta.stretch ? md(meta.stretch.split(/;\s*/).map((x) => `- ${x}`).join('\n')) : '' };
 }
 
 /** "find(nums:int[], target:int)->int" or "class LRU(cap:int); get(k:int)->int; put(k:int, v:int)" */

@@ -1,3 +1,4 @@
+import type { Files, Kit } from '../web/types.ts';
 export type Lang = 'py' | 'js' | 'ts' | 'sql' | 'go' | 'cpp';
 export const LANG_NAME: Record<Lang, string> = { py: 'Python', js: 'JavaScript', ts: 'TypeScript', sql: 'SQL', go: 'Go', cpp: 'C++' };
 
@@ -17,13 +18,27 @@ export interface ChatStep { id: string; t: 'chat'; title: string; prompt: string
 export interface ChatNode { who?: string; say: string; picks?: { text: string; to: string; pts: number; note: string }[]; end?: string }
 export interface DesignStep { id: string; t: 'design'; title: string; prompt: string; mission: string; why: string }
 
-export type Step = (TextStep | PredictStep | QuizStep | FillStep | OrderStep | CodeStep | SimStep | OpenStep | AskStep | TermStep | ChatStep | DesignStep) & { id: string };
+/** A small website or server the learner edits, with a live preview and checks. */
+export interface WebStep { id: string; t: 'web'; kit: Kit; title: string; prompt: string; files: Files; solution: Files; tests: string; names: string[]; hints: string[]; wrong: { files: Files; note: string }[]; open: string; locked: string[]; goal: boolean; url?: string; why: string }
+/** A live example to play with. The checks only prove that what the text says about it is true. */
+export interface DemoStep { id: string; t: 'demo'; kit: Kit; title: string; prompt: string; files: Files; tests: string; open: string; url?: string; why: string }
+export interface SpotStep { id: string; t: 'spot'; lang: string; prompt: string; code: string; html: string[]; answers: number[]; near: Record<number, string>; why: string }
+export interface SortStep { id: string; t: 'sort'; prompt: string; buckets: string[]; items: { html: string; bucket: number; why: string }[]; why: string }
+export interface InspectStep { id: string; t: 'inspect'; title: string; prompt: string; html: string; css: string; issues: { sel: string; label: string; why: string }[]; why: string }
+export interface StudioStep { id: string; t: 'studio'; title: string; prompt: string; start: string; solution: string; tests: string; names: string[]; hints: string[]; palette?: string[]; why: string }
+
+export type Step = (WebStep | DemoStep | SpotStep | SortStep | InspectStep | StudioStep | TextStep | PredictStep | QuizStep | FillStep | OrderStep | CodeStep | SimStep | OpenStep | AskStep | TermStep | ChatStep | DesignStep) & { id: string };
 
 export interface Card { id: string; front: string; back: string }
 export interface Lesson {
   id: string; line: string; n: number; title: string; goal: string; min: number; needs: string[]; capstone: boolean;
   steps: Step[]; cards: Card[];
 }
+
+/** A longer build in milestones. 'capstone' projects take hours; 'challenge' ones are a single screen, like a front-end interview. */
+export interface Milestone { title: string; brief: string; tests: string; names: string[]; hints: string[]; solution: Files; wrong: { files: Files; note: string }[]; why: string }
+export interface Project { id: string; kind: 'capstone' | 'challenge'; title: string; pitch: string; line: string; kit: Kit | Lang; level: 1 | 2 | 3; hours: number; skills: string[]; needs: string[]; intro: string; files: Files; open: string; locked: string[]; goal: boolean; url?: string; milestones: Milestone[]; stretch: string }
+export interface ProjectMeta { id: string; kind: Project['kind']; title: string; pitch: string; line: string; kit: string; level: 1 | 2 | 3; hours: number; skills: string[]; milestones: number }
 
 export type SigType = 'int' | 'float' | 'bool' | 'str' | 'void' | 'List' | 'Tree' | `${string}[]`;
 export interface FnSig { kind: 'fn'; name: string; args: { name: string; type: SigType }[]; ret: SigType }
@@ -41,7 +56,7 @@ export interface Problem {
 
 export interface LessonMeta { id: string; line: string; n: number; title: string; goal: string; min: number; needs: string[]; capstone: boolean; activities: number }
 export interface ProblemMeta { id: string; title: string; pattern: string; level: 1 | 2 | 3; core: boolean; lesson?: string }
-export interface LineDef { id: string; name: string; short: string; color: string; dark: string; about: string; terminus: string }
+export interface LineDef { id: string; name: string; short: string; color: string; dark: string; about: string; terminus: string; area: string }
 export interface RouteDef { id: string; name: string; about: string; stops: string[]; basis: string }
-export interface SearchDoc { id: string; kind: 'lesson' | 'problem' | 'question'; title: string; text: string }
-export interface ContentIndex { lines: LineDef[]; lessons: LessonMeta[]; problems: ProblemMeta[]; routes: RouteDef[]; cards: (Card & { lesson: string })[]; search: SearchDoc[]; built: string }
+export interface SearchDoc { id: string; kind: 'lesson' | 'problem' | 'question' | 'project'; title: string; text: string }
+export interface ContentIndex { lines: LineDef[]; lessons: LessonMeta[]; problems: ProblemMeta[]; routes: RouteDef[]; cards: (Card & { lesson: string })[]; projects: ProjectMeta[]; areas: { id: string; name: string; about: string }[]; search: SearchDoc[]; built: string }

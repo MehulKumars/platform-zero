@@ -4,8 +4,12 @@ import { javascriptLanguage, typescriptLanguage } from '@codemirror/lang-javascr
 import { StandardSQL } from '@codemirror/lang-sql';
 import { goLanguage } from '@codemirror/lang-go';
 import { cppLanguage } from '@codemirror/lang-cpp';
+import { cssLanguage } from '@codemirror/lang-css';
+import { htmlLanguage } from '@codemirror/lang-html';
+import { jsxLanguage, tsxLanguage } from '@codemirror/lang-javascript';
+import { vueLanguage } from '@codemirror/lang-vue';
 import { Marked } from 'marked';
-const P = { py: pythonLanguage.parser, js: javascriptLanguage.parser, ts: typescriptLanguage.parser, sql: StandardSQL.language.parser, go: goLanguage.parser, cpp: cppLanguage.parser } as Record<string, { parse(s: string): import('@lezer/common').Tree }>;
+const P = { py: pythonLanguage.parser, js: javascriptLanguage.parser, ts: typescriptLanguage.parser, sql: StandardSQL.language.parser, go: goLanguage.parser, cpp: cppLanguage.parser, html: htmlLanguage.parser, css: cssLanguage.parser, jsx: jsxLanguage.parser, tsx: tsxLanguage.parser, vue: vueLanguage.parser, svelte: vueLanguage.parser, json: javascriptLanguage.parser } as Record<string, { parse(s: string): import('@lezer/common').Tree }>;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export function highlight(code: string, lang: string): string {
   const p = P[lang]; if (!p) return esc(code);

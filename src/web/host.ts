@@ -1,5 +1,6 @@
 /** The page's side of the preview: compiles, builds the document, starts sandboxed frames and collects results. */
 import { INLINE } from './inline.ts';
+import { testNames } from './names.ts';
 import type { ApiAnswer, ApiCall, Boot, Compiled, Files, FrameMsg, Kit, TestResult } from './types.ts';
 
 const KITS = () => new URL('kits/', document.baseURI).href;
@@ -38,7 +39,6 @@ export async function start(o: Opts): Promise<Session> {
   addEventListener('message', hear); f.src = `${KITS()}frame.html?${id}`;
   return { frame: f, post: (m) => f.contentWindow?.postMessage(m, '*'), call: (call) => new Promise((done) => { const i = ++n; calls.set(i, done); f.contentWindow?.postMessage({ pz: 'call', n: i, call }, '*'); }), close: () => { removeEventListener('message', hear); f.src = 'about:blank'; } };
 }
-export const testNames = (tests: string) => [...tests.matchAll(/^\s*test\(\s*(['"`])((?:\\.|(?!\1).)+)\1/gm)].map((m) => m[2].replace(/\\(.)/g, '$1'));
 
 let stage: HTMLElement | undefined;
 /** Runs each check in its own fresh preview, so checks can't affect each other. */

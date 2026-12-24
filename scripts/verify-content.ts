@@ -7,10 +7,10 @@ import { starter } from '../src/run/harness.ts';
 import { Shell } from '../src/sims/shell.ts';
 import { MISSIONS } from '../src/sims/design.ts';
 import { SIMS } from '../src/sims/names.ts';
-import type { ChatStep, CodeStep, Lang } from '../src/engine/types.ts';
+import type { ChatStep, CodeStep, Lang, Step } from '../src/engine/types.ts';
 
 const only = process.argv.slice(2);
-const { lines, routes, lessons, problems } = loadContent();
+const { lines, routes, lessons, problems, projects } = loadContent();
 const R = makeRunners(nodeAssets);
 const bad: string[] = []; let ran = 0;
 const say = (id: string, m: string) => { bad.push(`${id}: ${m}`); console.log(`  ✗ ${id}: ${m}`); };
@@ -43,6 +43,9 @@ function chat(id: string, s: ChatStep) {
   for (const n of Object.keys(s.nodes)) if (!reach.has(n)) say(id, `chat node ${n} can't be reached`);
 }
 
+const strip = (h: string) => h.replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<code>[\s\S]*?<\/code>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+const proseOf = (s: Step): string => strip(s.t === 'text' ? s.html : s.t === 'ask' ? s.items.map((x) => `${x.q} ${x.a}`).join(' ') : s.t === 'quiz' ? `${s.q} ${s.options.map((o) => `${o.html} ${o.why}`).join(' ')}` : 'prompt' in s ? `${s.prompt} ${'why' in s ? s.why : ''}` : '');
+const STYLE: [string, RegExp][] = [['em dash or en dash in prose', /[—]|\s–\s/], ['a phrase to avoid', /\b(delve|dive (in|into)|let's explore|in this lesson,? (we|you) will|simply put|it's important to note|leverag(e|ing)|seamless(ly)?|robust|powerful|under the hood|game.?changer|unlock the|supercharge|cutting.edge|at the end of the day|in today's)\b/i]];
 const ids = new Set(lessons.map((l) => l.id)), lineIds = new Set(lines.map((l) => l.id));
 for (const r of routes) for (const s of r.stops) if (!ids.has(s) && !(s.endsWith('/*') && lineIds.has(s.slice(0, -2)))) say(`route ${r.id}`, `unknown stop ${s}`);
 for (const l of lessons) {
@@ -53,6 +56,7 @@ for (const l of lessons) {
   if (!l.steps.some((s) => s.t === 'ask')) say(l.id, 'no anticipated questions');
   if (!l.cards.length) say(l.id, 'no review cards');
   if (l.steps[0]?.t === 'ask') say(l.id, 'starts with questions');
+  for (const [w, re] of STYLE) for (const s of l.steps) { const m = re.exec(proseOf(s)); if (m) say(s.id, `${w}: “…${proseOf(s).slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, ' ')}…”`); }
   for (const s of l.steps) {
     const id = s.id;
     if (s.t === 'predict') { if (!s.why) say(id, 'no explanation'); if (s.options && !s.options.some((o) => clean(o) === clean(s.output))) say(id, 'the right answer is not among the options'); await output(id, s.lang, s.code, s.output, 'code'); }
@@ -63,6 +67,9 @@ for (const l of lessons) {
     if (s.t === 'chat') chat(id, s);
     if (s.t === 'design' && !MISSIONS.some((m) => m.id === s.mission)) say(id, `unknown mission ${s.mission}`);
     if (s.t === 'sim' && !SIMS.has(s.name)) say(id, `unknown simulation ${s.name}`);
+    if (s.t === 'spot') { if (!s.why) say(id, 'no explanation'); if (Object.keys(s.near).length < 1) say(id, 'mark at least one innocent line with "  ~~ why it is fine"'); }
+    if (s.t === 'sort') { if (s.items.length < 4) say(id, 'needs at least 4 items'); if (new Set(s.items.map((x) => x.bucket)).size !== s.buckets.length) say(id, 'a bucket is never used'); }
+    if (s.t === 'web' || s.t === 'studio') { if (!s.hints.length) say(id, 'no hints'); if (s.names.length < 2) say(id, 'needs at least two checks'); if (!s.why) say(id, 'no explanation'); if (new Set(s.names).size !== s.names.length) say(id, 'two checks share a name'); }
     if (s.t === 'open' && s.rubric.length < 2) say(id, 'rubric too short');
     if (s.t === 'term') {
       ran++; try {
@@ -72,6 +79,16 @@ for (const l of lessons) {
       } catch (e) { say(id, String(e)); }
     }
   }
+}
+for (const p of projects) {
+  if (only.length && !only.includes('projects') && !only.includes(p.id) && !only.includes(`projects/${p.id}`)) continue;
+  if (!lineIds.has(p.line)) say(p.id, `unknown line ${p.line}`); for (const n of p.needs) if (!ids.has(n)) say(p.id, `needs unknown lesson ${n}`);
+  for (const [w, re] of STYLE) for (const [i, m] of p.milestones.entries()) { const x = re.exec(strip(`${m.brief} ${m.why} ${m.hints.join(' ')}`)); if (x) say(`${p.id}#${i + 1}`, `${w}: "${x[0]}"`); }
+  if (p.kind === 'capstone' && p.milestones.length < 4) say(p.id, 'a capstone needs at least four milestones'); for (const [i, m] of p.milestones.entries()) { if (!m.hints.length) say(`${p.id}#${i + 1}`, 'no hints'); if (!m.why) say(`${p.id}#${i + 1}`, 'no explanation'); }
+  if (!(p.kit in R)) continue; const lang = p.kit as Lang; let before = p.files.main, tests = '';
+  for (const [i, m] of p.milestones.entries()) { const id = `${p.id}#${i + 1}`; tests += `\n${m.tests}`; const go = (c: string, t: string) => { ran++; return R[lang].run({ lang, code: c, tests: t }); }; if (!m.solution.main) { say(id, 'no "== solution"'); break; }
+    const pass = (r: Awaited<ReturnType<typeof go>>) => !r.error && r.checks.length > 0 && r.checks.every((x) => x.ok); const good = await go(m.solution.main, tests); if (good.error) say(id, `solution: ${good.error.message} (line ${good.error.line})`); else for (const c of good.checks.filter((x) => !x.ok)) say(id, `solution fails "${c.label}": got ${c.got}, want ${c.want}`); if (!good.error && !good.checks.length) say(id, 'no checks ran');
+    if (pass(await go(before, m.tests))) say(id, 'the work from the milestone before already passes'); before = m.solution.main; }
 }
 if (!only.length || only.includes('problems')) for (const p of problems) {
   const run = (lang: Lang, c: string) => { ran++; return R[lang].run({ lang, code: c, problem: { sig: p.sig, cmp: p.cmp, cases: p.cases } }); };

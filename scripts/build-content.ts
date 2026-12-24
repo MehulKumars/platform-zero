@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { loadContent } from './load-content.ts';
 import type { ContentIndex, SearchDoc } from '../src/engine/types.ts';
-const { lines, routes, lessons, problems } = loadContent();
+const { lines, routes, areas, lessons, problems, projects } = loadContent();
 const OUT = 'public/content'; rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
 const text = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 const search: SearchDoc[] = [];
@@ -12,12 +12,14 @@ for (const l of lessons) {
 }
 mkdirSync(`${OUT}/p`, { recursive: true });
 for (const { src: _src, ...p } of problems) { writeFileSync(`${OUT}/p/${p.id}.json`, JSON.stringify(p)); search.push({ id: p.id, kind: 'problem', title: p.title, text: text(p.statement).slice(0, 400) }); }
+mkdirSync(`${OUT}/j`, { recursive: true });
+for (const p of projects) { writeFileSync(`${OUT}/j/${p.id}.json`, JSON.stringify(p)); search.push({ id: p.id, kind: 'project', title: p.title, text: `${p.pitch} ${p.skills.join(', ')}` }); }
 const idx: ContentIndex = {
-  lines, routes, search, built: new Date().toISOString().slice(0, 10),
+  lines, routes, areas, search, projects: projects.map((p) => ({ id: p.id, kind: p.kind, title: p.title, pitch: p.pitch, line: p.line, kit: p.kit, level: p.level, hours: p.hours, skills: p.skills, milestones: p.milestones.length })), built: new Date().toISOString().slice(0, 10),
   lessons: lessons.map(({ steps, cards: _c, ...m }) => ({ ...m, activities: steps.filter((s) => s.t !== 'text' && s.t !== 'ask').length })),
   problems: problems.map((p) => ({ id: p.id, title: p.title, pattern: p.pattern, level: p.level, core: p.core, lesson: p.lesson })),
   cards: lessons.flatMap((l) => l.cards.map((c) => ({ ...c, lesson: l.id }))),
 };
 writeFileSync(`${OUT}/index.json`, JSON.stringify(idx));
 const acts = lessons.flatMap((l) => l.steps).reduce<Record<string, number>>((m, s) => { m[s.t] = (m[s.t] ?? 0) + 1; return m; }, {});
-console.log(`${lessons.length} lessons, ${problems.length} problems, ${idx.cards.length} cards`, acts);
+console.log(`${lessons.length} lessons, ${problems.length} problems, ${projects.length} projects, ${idx.cards.length} cards`, acts);

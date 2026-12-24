@@ -3,3 +3,6 @@ dist
 public/tc
 public/content
 *.log
+
+.check
+public/kits
