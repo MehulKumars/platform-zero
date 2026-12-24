@@ -1,0 +1,46 @@
+/** One small icon set: 24 px grid, 1.8 px lines, round ends. */
+const P: Record<string, string> = {
+  today: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
+  learn: 'M4 6h9a4 4 0 0 1 0 8h-2a3 3 0 0 0 0 6h9M4 6a1.8 1.8 0 1 0 0 .01M20 20a1.8 1.8 0 1 0 0 .01',
+  practice: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14',
+  build: 'M3 8.5L12 4l9 4.5-9 4.5zM3 8.5V16l9 4.5 9-4.5V8.5M12 13v7.5',
+  me: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.8-3.6 3.8-5.5 7.500-5.500s6.700 1.900 7.500 5.500',
+  search: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L20 20',
+  close: 'M6 6l12 12M18 6L6 18',
+  back: 'M14.500 5.500L8 12l6.500 6.500',
+  next: 'M9.500 5.500L16 12l-6.500 6.500',
+  down: 'M6 9.500l6 6 6-6',
+  up: 'M6 14.500l6-6 6 6',
+  reload: 'M19 12a7 7 0 1 1-2.100-5M19 4v4h-4',
+  lock: 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z',
+  file: 'M7 3h7l4 4v14H7zM14 3v4h4',
+  phone: 'M8 3h8v18H8zM11 18h2',
+  tablet: 'M5 4h14v16H5zM11 17.500h2',
+  wide: 'M3 5h18v12H3zM9 21h6',
+  check: 'M5 12.500l4.500 4.500L19 7.500',
+  cross: 'M7 7l10 10M17 7L7 17',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  download: 'M12 4v11M7.500 11L12 15.500 16.500 11M5 20h14',
+  link: 'M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.700 5.700l1-1',
+  expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+  shrink: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5',
+  bookmark: 'M7 4h10v16l-5-4-5 4z',
+  note: 'M5 4h14v11l-5 5H5zM14 20v-5h5',
+  sound: 'M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11',
+  pause: 'M8 5v14M16 5v14',
+  hint: 'M9.500 18h5M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2V16h5v-.1c0-.8.4-1.500 1-2A6 6 0 0 0 12 3z',
+  undo: 'M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3',
+  trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
+  copy: 'M9 9h11v11H9zM15 9V4H4v11h5',
+  plus: 'M12 5v14M5 12h14',
+  play: 'M8 5l11 7-11 7z',
+  drag: 'M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01',
+  keyboard: 'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M8 14h8',
+  sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600L19 19M5 19l1.400-1.400M17.600 6.400L19 5',
+  moon: 'M19 14.500A8 8 0 0 1 9.500 5a7.500 7.500 0 1 0 9.500 9.500z',
+};
+export const Icon = ({ n, s = 20 }: { n: keyof typeof P | string; s?: number }) => (
+  <svg className="icon" width={s} height={s} viewBox="0 0 24 24" aria-hidden="true">
+    <path d={P[n]} />
+  </svg>
+);

@@ -2,7 +2,12 @@ import { StrictMode, Component, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/overpass/index.css';
 import '@fontsource-variable/overpass-mono/index.css';
-import './ui/style.css';
+import './ui/css/tokens.css';
+import './ui/css/base.css';
+import './ui/css/pages.css';
+import './ui/css/lesson.css';
+import './ui/css/tools.css';
+import './ui/css/sims.css';
 import { App } from './ui/app.tsx';
 import { exportFile } from './ui/store.tsx';
 

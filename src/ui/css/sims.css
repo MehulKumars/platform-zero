@@ -1,0 +1,544 @@
+/* Simulations and the system design lab. Nested, so these short class names can't touch the rest of the app. */
+:is(.stage, .design, .labstage) {
+  .flow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin: 1rem 0;
+    align-items: center;
+  }
+  .flow div {
+    border: 1px solid var(--border);
+    border-radius: var(--r1);
+    padding: 0.45rem 0.7rem;
+    position: relative;
+    background: var(--field);
+    line-height: 1.25;
+  }
+  .flow small {
+    display: block;
+    color: var(--soft);
+  }
+  .flow div + div::before {
+    content: '';
+    position: absolute;
+    left: -1.5rem;
+    width: 1.35rem;
+    top: 50%;
+    border-top: 3px solid var(--soft);
+  }
+  .flow .hot {
+    background: color-mix(in srgb, var(--sign) 45%, var(--card));
+  }
+  .flow .over {
+    background: var(--bad-bg);
+    border-color: var(--bad);
+  }
+  .flow em {
+    font-style: normal;
+    color: var(--soft);
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 1.4rem;
+  }
+  .knob {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.2rem 0.6rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--rule);
+    align-items: center;
+  }
+  .knob p {
+    grid-column: 1/-1;
+    margin: 0.2rem 0;
+    font-size: 0.95rem;
+  }
+  .knob .name {
+    all: unset;
+    cursor: pointer;
+    font-weight: 700;
+    text-decoration: underline dotted;
+    text-underline-offset: 0.25em;
+    display: block;
+  }
+  .knob .name:focus-visible {
+    outline: 3px solid var(--focus);
+  }
+  .count {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .count button {
+    min-height: 40px;
+    min-width: 40px;
+    padding: 0 0.5rem;
+    background: none;
+    color: var(--ink);
+    border-color: var(--rule);
+  }
+  .count output {
+    min-width: 2.1rem;
+    text-align: center;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .switch {
+    background: none;
+    color: var(--ink);
+    border-color: var(--rule);
+    min-width: 74px;
+  }
+  .switch.on {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: var(--on-line);
+  }
+
+  .stage {
+    margin-top: 0.9rem;
+  }
+  .slider {
+    display: block;
+    margin: 0.6rem 0;
+  }
+  .slider span {
+    display: block;
+  }
+  .graph {
+    width: 100%;
+    height: auto;
+    display: block;
+    margin: 0.4rem 0;
+  }
+  .graph line,
+  .graph path {
+    fill: none;
+    stroke: var(--soft);
+    stroke-width: 2;
+  }
+  .graph circle {
+    fill: var(--card);
+    stroke: var(--ink);
+    stroke-width: 2.5;
+  }
+  .graph text {
+    text-anchor: middle;
+    font: 700 14px var(--sans);
+    fill: var(--ink);
+  }
+  .graph g[role='button'] {
+    cursor: pointer;
+  }
+  .graph .on circle {
+    fill: var(--ink);
+  }
+  .graph .on text {
+    fill: var(--card);
+  }
+  .graph .bad circle {
+    fill: var(--bad-bg);
+    stroke: var(--bad);
+  }
+  .embed .hit {
+    fill: transparent;
+    stroke: none;
+  }
+  .embed .on text,
+  .embed .near text {
+    fill: var(--ink);
+    font-weight: 850;
+  }
+  .embed text {
+    font-weight: 500;
+    font-size: 13px;
+  }
+  .embed .on circle:not(.hit) {
+    fill: var(--sign);
+  }
+  .graph.lines {
+    background: var(--field);
+    border-radius: var(--r1);
+  }
+  .lines path {
+    stroke-width: 1.4;
+    opacity: 0.55;
+    stroke: var(--py);
+  }
+  .lines .now {
+    opacity: 1;
+    stroke-width: 2.6;
+  }
+  .lines .truth {
+    stroke-dasharray: 6 5;
+    stroke: var(--ink);
+  }
+  .load path {
+    opacity: 1;
+    stroke-width: 3;
+  }
+  .load .a,
+  .legend .a {
+    stroke: var(--py);
+    background: var(--py);
+  }
+  .load .b,
+  .legend .b {
+    stroke: var(--fde);
+    background: var(--fde);
+  }
+  .descent .ball {
+    fill: var(--sign);
+  }
+  .descent .trail {
+    opacity: 0.35;
+  }
+  .legend {
+    padding-left: 0;
+  }
+  .network .legend {
+    padding-left: 1rem;
+  }
+  .bars {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0.8rem 0;
+  }
+  .bar {
+    display: grid;
+    grid-template-columns: 4.6rem 1fr;
+    align-items: center;
+    gap: 0 0.6rem;
+  }
+  .bar i {
+    height: 18px;
+    border-radius: 0 4px 4px 0;
+    display: block;
+    background: var(--py);
+    transition: width 0.2s;
+  }
+  .bar em {
+    grid-column: 2;
+    font-style: normal;
+    font-size: 0.92rem;
+    color: var(--soft);
+  }
+  .v-a {
+    background: var(--sys) !important;
+  }
+  .v-c {
+    background: var(--js) !important;
+  }
+  .v-d {
+    background: var(--dsa) !important;
+  }
+  .cells {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0.7rem 0;
+  }
+  .cell {
+    min-width: 44px;
+    height: 46px;
+    min-height: 0;
+    display: grid;
+    place-content: center;
+    border: 1px solid var(--border);
+    border-radius: var(--r1);
+    font: 700 1rem var(--mono);
+    text-align: center;
+    background: var(--card);
+    color: var(--ink);
+    padding: 0 0.3rem;
+    margin-bottom: 1.1rem;
+    position: relative;
+  }
+  .cell small {
+    position: absolute;
+    top: 100%;
+    left: -8px;
+    right: -8px;
+    font: 700 0.78rem var(--sans);
+    color: var(--dsa);
+  }
+  .cell.on {
+    border-color: var(--ink);
+    background: var(--sign);
+    color: var(--sign-ink);
+  }
+  .cell.gone {
+    opacity: 0.35;
+  }
+  .cell.bad {
+    border-color: var(--bad);
+    background: var(--bad-bg);
+  }
+  .cell.ok {
+    border-color: var(--ok);
+    background: var(--ok-bg);
+  }
+  .cells.tiny .cell {
+    min-width: 38px;
+    height: 40px;
+    margin: 0;
+    font-size: 0.9rem;
+  }
+  .cell:disabled {
+    opacity: 1;
+  }
+  .cell.gone:disabled,
+  .cell.gone {
+    opacity: 0.35;
+  }
+  .big {
+    font-size: 1.4rem;
+  }
+  .buckets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+    gap: 0.4rem;
+  }
+  .bucket {
+    border: 1px solid var(--border);
+    border-radius: var(--r1);
+    padding: 0.3rem;
+    min-height: 74px;
+  }
+  .bucket small {
+    color: var(--soft);
+  }
+  .bucket span {
+    display: block;
+    background: var(--sign);
+    color: var(--sign-ink);
+    border-radius: 4px;
+    padding: 0.05rem 0.4rem;
+    margin-top: 0.2rem;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dp {
+    margin: 0.6rem 0;
+  }
+  .dp th,
+  .dp td {
+    width: 46px;
+    height: 42px;
+    text-align: center;
+    border: 1px solid var(--rule);
+    padding: 0;
+    vertical-align: middle;
+    font-weight: 700;
+  }
+  .dp .now {
+    background: var(--sign);
+    color: var(--sign-ink);
+  }
+  .dp .near {
+    background: color-mix(in srgb, var(--sign) 25%, transparent);
+  }
+  .dp .hot {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .split {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    align-items: center;
+  }
+  .ringsvg .track {
+    fill: none;
+    stroke: var(--rule);
+    stroke-width: 4;
+  }
+  .s0 {
+    fill: var(--py);
+  }
+  .s1 {
+    fill: var(--dsa);
+  }
+  .s2 {
+    fill: var(--sys);
+  }
+  .s3 {
+    fill: var(--js);
+  }
+  .s4 {
+    fill: var(--ai);
+  }
+  .s5 {
+    fill: var(--go);
+  }
+  .s6 {
+    fill: var(--quant);
+  }
+  .s7 {
+    fill: var(--cpp);
+  }
+  .tokens {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .tokens i {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 3px solid var(--ink);
+    background: linear-gradient(0deg, var(--sign) calc(var(--f) * 100%), transparent 0);
+  }
+  .log {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  .log span {
+    font: 600 0.85rem var(--mono);
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+  }
+  .log .ok {
+    background: var(--ok-bg);
+    color: var(--ok);
+  }
+  .log .bad {
+    background: var(--bad-bg);
+    color: var(--bad);
+  }
+  .wide {
+    width: 100%;
+  }
+  input.wide {
+    width: 100%;
+  }
+  .toks {
+    line-height: 2.2;
+    margin: 0.7rem 0;
+  }
+  .toks span {
+    font: 500 1rem var(--mono);
+    padding: 0.2rem 0.3rem;
+    border-radius: 4px;
+    margin-right: 3px;
+  }
+  .t0 {
+    background: color-mix(in srgb, var(--py) 24%, transparent);
+  }
+  .t1 {
+    background: color-mix(in srgb, var(--sys) 24%, transparent);
+  }
+  .t2 {
+    background: color-mix(in srgb, var(--sign) 45%, transparent);
+  }
+  .t3 {
+    background: color-mix(in srgb, var(--ai) 22%, transparent);
+  }
+  .t4 {
+    background: color-mix(in srgb, var(--fde) 24%, transparent);
+  }
+  .attn {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .attn button {
+    background: color-mix(in srgb, var(--sign) calc(var(--a) * 100%), var(--card));
+    color: var(--ink);
+    border-color: var(--rule);
+    font-weight: 600;
+    padding: 0.4rem 0.7rem;
+  }
+  .attn .on {
+    border-color: var(--ink);
+  }
+  .attn .later {
+    opacity: 0.45;
+  }
+  .people {
+    display: grid;
+    grid-template-columns: repeat(50, 1fr);
+    gap: 1px;
+  }
+  .people i {
+    aspect-ratio: 1;
+    background: var(--rule);
+    border-radius: 50%;
+  }
+  .ill {
+    background: var(--dsa) !important;
+  }
+  .alarm {
+    background: var(--js) !important;
+  }
+  .mem {
+    display: grid;
+    grid-template-columns: repeat(16, 1fr);
+    gap: 2px;
+    max-width: 460px;
+  }
+  .mem i {
+    aspect-ratio: 1;
+    background: var(--rule);
+    border-radius: 2px;
+  }
+  .mem i:nth-child(8n + 1) {
+    margin-left: 2px;
+  }
+  .mem .miss {
+    background: var(--fde);
+  }
+  .mem .hit {
+    background: var(--sys);
+  }
+  .mem .now {
+    outline: 2px solid var(--ink);
+  }
+  .book td {
+    text-align: center;
+    min-width: 80px;
+  }
+  .book .p {
+    font-weight: 800;
+  }
+  .book span {
+    display: inline-block;
+    padding: 0.05rem 0.5rem;
+    border-radius: 4px;
+    margin: 0 2px;
+    font-weight: 600;
+  }
+  .qB span {
+    background: var(--ok-bg);
+    color: var(--ok);
+  }
+  .qS span {
+    background: var(--bad-bg);
+    color: var(--bad);
+  }
+  .book .me {
+    outline: 2px solid var(--ink);
+  }
+  .quote {
+    display: flex;
+    gap: 1rem;
+  }
+  .quote div {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: var(--r1);
+    text-align: center;
+    padding: 0.6rem;
+  }
+  .quote b {
+    display: block;
+    font-size: 1.7rem;
+  }
+  .history p {
+    margin: 0.15rem 0;
+  }
+}

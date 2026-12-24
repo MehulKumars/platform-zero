@@ -11,4 +11,7 @@ const offline = (): Plugin => ({ name: 'offline', apply: 'build', closeBundle() 
   const shell = files.filter((f) => /^(index\.html|icon|manifest|content\/index)/.test(f) || (/^assets\/(index|overpass).*\.(js|css|woff2)$/.test(f) && !/cyrillic|vietnamese/.test(f)));
   writeFileSync('dist/sw.js', readFileSync('src/sw.js', 'utf8').replace('__APP__', h.digest('hex').slice(0, 12)).replace('__TC__', t.digest('hex').slice(0, 12)).replace('__SHELL__', JSON.stringify(shell)));
 } });
-export default defineConfig({ base: './', plugins: [react(), offline()], worker: { format: 'es' }, build: { target: 'es2023', chunkSizeWarningLimit: 6000 }, optimizeDeps: { exclude: ['pyodide'] }, test: { include: ['tests/*.test.ts'], testTimeout: 60000 } } as never);
+export default defineConfig({
+  // The preview frame has no origin of its own, so its scripts need open cross-origin access. GitHub Pages allows it too.
+  server: { cors: true },
+  preview: { cors: true }, base: './', plugins: [react(), offline()], worker: { format: 'es' }, build: { target: 'es2023', chunkSizeWarningLimit: 6000 }, optimizeDeps: { exclude: ['pyodide'] }, test: { include: ['tests/*.test.ts'], testTimeout: 60000 } } as never);

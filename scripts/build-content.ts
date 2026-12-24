@@ -1,7 +1,9 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { loadContent } from './load-content.ts';
+import { broken, loadContent } from './load-content.ts';
 import type { ContentIndex, SearchDoc } from '../src/engine/types.ts';
 const { lines, routes, areas, lessons, problems, projects } = loadContent();
+for (const b of broken) console.error(`  ✗ ${b.file}: ${b.message}`);
+if (broken.length && process.env.CI) process.exit(1);
 const OUT = 'public/content'; rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
 const text = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 const search: SearchDoc[] = [];

@@ -84,8 +84,10 @@ export function parseLesson(src: string, file: string, id: string, line: string,
   const lines = body.split('\n');
   let buf: string[] = [];
   const flush = () => { const s = strip(buf.join('\n')); buf = []; if (s) steps.push({ t: 'text', html: md(s), id: '' }); };
+  let fence = false;
   for (let i = 0; i < lines.length; i++) {
-    const m = /^@(\w+)(?: (.*))?$/.exec(lines[i]);
+    if (/^```/.test(lines[i])) fence = !fence;
+    const m = fence ? null : /^@(\w+)(?: (.*))?$/.exec(lines[i]);
     if (!m) { buf.push(lines[i]); continue; }
     const kind = m[1], arg = (m[2] ?? '').trim(), at = i + 1 + offset;
     if (kind === 'card') {
@@ -131,7 +133,7 @@ export function parseLesson(src: string, file: string, id: string, line: string,
         push(kind === 'demo' ? { t: 'demo', ...base } : { t: 'web', ...base, solution: w.solution, names: testNames(base.tests), hints: w.s.all('hint').map(md), wrong: w.wrong, locked: w.locked, goal: w.goal }); break;
       }
       case 'spot': {
-        const code: string[] = [], answers: number[] = [], near: Record<number, string> = {}; s.get('code').split('\n').forEach((l) => { const hit = / ?(?:\/\/|#|--|<!--|\/\*)!!(?: -->| \*\/)?$/.exec(l), no = /  ~~ (.*)$/.exec(l); code.push(hit ? l.slice(0, hit.index) : no ? l.slice(0, no.index) : l); if (hit) answers.push(code.length); if (no) near[code.length] = no[1]; });
+        const code: string[] = [], answers: number[] = [], near: Record<number, string> = {}; s.get('code').split('\n').forEach((l) => { const hit = / ?(?:\/\/|#|--|<!--|\/\*)!!(?: ?--> ?| ?\*\/)?\s*$/.exec(l), no = /  ~~ (.*)$/.exec(l); code.push(hit ? l.slice(0, hit.index) : no ? l.slice(0, no.index) : l); if (hit) answers.push(code.length); if (no) near[code.length] = no[1]; });
         if (!answers.length) fail(file, at, '@spot needs one line ending in a "!!" comment'); push({ t: 'spot', lang: w0, prompt: md(s.head || title), code: code.join('\n'), html: (hl?.(code.join('\n'), w0) ?? code.join('\n')).split('\n'), answers, near, why: md(s.get('why')) }); break;
       }
       case 'sort': {
@@ -157,7 +159,8 @@ export function parseLesson(src: string, file: string, id: string, line: string,
     }
   }
   flush();
-  steps.forEach((st, i) => { st.id = `${id}#${i}`; });
+  const seen: Record<string, number> = {};
+  steps.forEach((st) => { seen[st.t] = (seen[st.t] ?? 0) + 1; st.id = `${id}#${st.t}${seen[st.t]}`; });
   return { id, line, n, title: meta.title, goal: meta.goal, min: +meta.min, needs: meta.needs ? meta.needs.split(/,\s*/) : [], capstone: meta.capstone === 'yes', steps, cards };
 }
 

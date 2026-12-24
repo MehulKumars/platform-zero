@@ -1,33 +1,304 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { ContentIndex, SearchDoc } from '../engine/types.ts';
 import { NAME } from '../brand.ts';
 import { due } from '../engine/progress.ts';
-import { Failed, Home, Interview, Labs, LessonPage, LinePage, Me, Missing, ProblemPage, Problems, Review, Routes } from './pages.tsx';
-import { go, loadIndex, useLoad, usePing, useRoute, useStore } from './store.tsx';
+import { Courses, LinePage, NotesPage, RoutesPage } from './courses.tsx';
+import { Home } from './home.tsx';
+import { Icon } from './icons.tsx';
+import { Failed, Loading, Missing } from './shared.tsx';
+import { go, loadIndex, settleScroll, useLoad, useRoute, useStorageOk, useStore } from './store.tsx';
+import { Toasts } from './toast.tsx';
 
-const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
-const NAV: [string, string, string][] = [['/', 'Map', 'M5 5h7a4 4 0 0 1 0 8h-1a3.5 3.5 0 0 0 0 7h8M5 5m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M19 20m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0'], ['/problems', 'Problems', 'M9 7 4 12l5 5M15 7l5 5-5 5'], ['/review', 'Review', 'M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5'], ['/labs', 'Labs', 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9'], ['/me', 'Me', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0']];
+const LessonPage = lazy(() => import('./lesson.tsx').then((m) => ({ default: m.LessonPage })));
+const practice = () => import('./practice.tsx'),
+  build = () => import('./build.tsx');
+const Problems = lazy(() => practice().then((m) => ({ default: m.Problems }))),
+  Screens = lazy(() => practice().then((m) => ({ default: m.Screens }))),
+  ProblemPage = lazy(() => practice().then((m) => ({ default: m.ProblemPage }))),
+  Review = lazy(() => practice().then((m) => ({ default: m.Review }))),
+  Interview = lazy(() => practice().then((m) => ({ default: m.Interview })));
+const Build = lazy(() => build().then((m) => ({ default: m.Build }))),
+  ProjectPage = lazy(() => build().then((m) => ({ default: m.ProjectPage }))),
+  Labs = lazy(() => build().then((m) => ({ default: m.Labs }))),
+  Shared = lazy(() => build().then((m) => ({ default: m.Shared })));
+const Me = lazy(() => import('./me.tsx').then((m) => ({ default: m.Me })));
+
+const NAV: [string, string, string, string[]][] = [
+  ['/', 'Today', 'today', ['']],
+  ['/courses', 'Courses', 'learn', ['courses', 'routes', 'line', 'learn', 'notes']],
+  ['/problems', 'Practice', 'practice', ['problems', 'problem', 'screens', 'review', 'interview']],
+  ['/build', 'Build', 'build', ['build', 'project', 'labs', 'shared']],
+  ['/me', 'Me', 'me', ['me']],
+];
 
 export function search(docs: SearchDoc[], q: string): SearchDoc[] {
-  const ws = q.toLowerCase().split(/\s+/).filter(Boolean); if (!ws.length) return [];
-  return docs.map((d) => { const t = d.title.toLowerCase(), x = d.text.toLowerCase(); let s = 0; for (const w of ws) { const a = t.startsWith(w) ? 12 : new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(t) ? 8 : t.includes(w) ? 4 : 0, b = x.includes(w) ? 1 : 0; if (!a && !b) return [0, d] as const; s += a + b; } return [s + (d.kind === 'lesson' ? 1 : 0), d] as const; }).filter((x) => x[0]).sort((a, b) => b[0] - a[0]).slice(0, 12).map((x) => x[1]);
+  const ws = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!ws.length) return [];
+  const score = (d: SearchDoc) => {
+    const t = d.title.toLowerCase(),
+      x = d.text.toLowerCase();
+    let s = d.kind === 'lesson' ? 1 : 0;
+    for (const w of ws) {
+      const a = t.startsWith(w) ? 12 : new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(t) ? 8 : t.includes(w) ? 4 : 0,
+        b = x.includes(w) ? 1 : 0;
+      if (!a && !b) return 0;
+      s += a + b;
+    }
+    return s;
+  };
+  return docs
+    .map((d) => [score(d), d] as const)
+    .filter((x) => x[0])
+    .sort((a, b) => b[0] - a[0])
+    .slice(0, 12)
+    .map((x) => x[1]);
 }
+const KIND = { lesson: 'Lesson', problem: 'Problem', question: 'Question', project: 'Project' };
+const TOOLS: SearchDoc[] = [
+  ['Page studio', 'studio', 'design drag drop layout html css'],
+  ['Web playground', 'web', 'react vue svelte angular next server'],
+  ['Code playground', 'code', 'python javascript typescript sql go c++'],
+  ['Terminal and git', 'terminal', 'shell command line'],
+].map(([title, id, text]) => ({ id: `labs/${id}`, kind: 'question', title, text }));
 function Search({ idx, close }: { idx: ContentIndex; close: () => void }) {
-  const [q, setQ] = useState(''), [k, setK] = useState(0), ref = useRef<HTMLDialogElement>(null), hits = useMemo(() => search(idx.search, q), [q, idx]); useEffect(() => { ref.current?.showModal(); }, []);
-  const open = (d: SearchDoc) => { go(d.kind === 'problem' ? `/problem/${d.id}` : `/learn/${d.id}`); close(); };
-  return <dialog ref={ref} className="search" onClose={close} onClick={(e) => e.target === ref.current && close()} aria-label="Search"><form onSubmit={(e) => { e.preventDefault(); if (hits[k]) open(hits[k]); }}><input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setK(0); }} onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setK(Math.min(hits.length - 1, k + 1)); } if (e.key === 'ArrowUp') { e.preventDefault(); setK(Math.max(0, k - 1)); } }} placeholder="Search lessons, problems and questions" aria-label="Search" /><button type="button" className="quiet" onClick={close}>Close</button></form><ul>{hits.map((d, i) => <li key={d.kind + d.id + d.title}><button className={i === k ? 'on' : ''} onClick={() => open(d)}><small>{d.kind === 'question' ? 'Question' : d.kind === 'lesson' ? 'Lesson' : 'Problem'}</small><b>{d.title}</b><span>{d.kind === 'question' ? d.text.slice(0, 110) + ' …' : ''}</span></button></li>)}</ul>{q && !hits.length && <p>Nothing found for “{q}”. Try a single word, such as “join” or “heap”.</p>}</dialog>;
+  const [q, setQ] = useState(''),
+    [k, setK] = useState(0),
+    ref = useRef<HTMLDialogElement>(null),
+    hits = useMemo(() => search([...idx.search, ...TOOLS], q), [q, idx]);
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  const open = (d: SearchDoc) => {
+    go(
+      d.id.startsWith('labs/')
+        ? `/${d.id}`
+        : d.kind === 'problem'
+          ? `/problem/${d.id}`
+          : d.kind === 'project'
+            ? `/project/${d.id}`
+            : `/learn/${d.id}`,
+    );
+    close();
+  };
+  const keys = (e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    setK(Math.max(0, Math.min(hits.length - 1, k + (e.key === 'ArrowDown' ? 1 : -1))));
+  };
+  return (
+    <dialog ref={ref} className="search" onClose={close} onClick={(e) => e.target === ref.current && close()} aria-label="Search">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (hits[k]) open(hits[k]);
+        }}
+      >
+        <Icon n="search" />
+        <input
+          autoFocus
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setK(0);
+          }}
+          onKeyDown={keys}
+          placeholder="Lessons, problems, projects, questions"
+          aria-label="Search"
+          role="combobox"
+          aria-expanded={hits.length > 0}
+          aria-controls="hits"
+          aria-activedescendant={hits[k] ? `hit${k}` : undefined}
+        />
+        <button type="button" className="tool" onClick={close} aria-label="Close">
+          <Icon n="close" />
+        </button>
+      </form>
+      <ul id="hits" role="listbox">
+        {hits.map((d, i) => (
+          <li
+            key={d.kind + d.id + d.title}
+            id={`hit${i}`}
+            role="option"
+            aria-selected={i === k}
+            onMouseEnter={() => setK(i)}
+            onClick={() => open(d)}
+          >
+            <small>{d.id.startsWith('labs/') ? 'Bench' : KIND[d.kind]}</small>
+            <b>{d.title}</b>
+            {d.kind === 'question' && !d.id.startsWith('labs/') && <span>{d.text.slice(0, 110)}…</span>}
+          </li>
+        ))}
+      </ul>
+      {q && !hits.length && <p>Nothing found for “{q}”. Try a single word, such as “join” or “state”.</p>}
+      {!q && <p className="quietnote">Try “closure”, “flexbox”, or a question like “why does my”.</p>}
+    </dialog>
+  );
 }
-function Ping() { const p = usePing(), [show, setShow] = useState(false); useEffect(() => { if (!p) return; setShow(true); const t = setTimeout(() => setShow(false), 2200); return () => clearTimeout(t); }, [p?.n]); return <div className={`ping ${show ? 'show' : ''}`} role="status">{show && p ? <><b>+{p.km} km</b> {p.text}</> : ''}</div>; }
+const KEYS: [string, string][] = [
+  ['/', 'Search'],
+  ['g then t, c, p, b, m', 'Go to Today, Courses, Practice, Build, Me'],
+  ['Ctrl Enter', 'Check or submit your code'],
+  ['Esc, then Tab', 'Leave an editor'],
+  ['Space, then 1 to 4', 'Turn a review card, then grade it'],
+  ['Arrow keys', 'Walk along the route map'],
+  ['?', 'This list'],
+];
+function Shortcuts({ close }: { close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  return (
+    <dialog ref={ref} className="keysheet" onClose={close} onClick={(e) => e.target === ref.current && close()} aria-labelledby="ks">
+      <h2 id="ks">Keyboard shortcuts</h2>
+      <dl>
+        {KEYS.map(([k, t]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{t}</dd>
+          </div>
+        ))}
+      </dl>
+      <button onClick={close}>Close</button>
+    </dialog>
+  );
+}
 
 export function App() {
-  const { data: idx, error, retry } = useLoad(loadIndex, 'index'), at = useRoute(), theme = useStore((s) => s.settings.theme), cards = useStore((s) => s.cards), [find, setFind] = useState(false), main = useRef<HTMLElement>(null), first = useRef(true);
+  const { data: idx, error, retry } = useLoad(loadIndex, 'index'),
+    at = useRoute(),
+    theme = useStore((s) => s.settings.theme),
+    cards = useStore((s) => s.cards),
+    live = useStore((s) => !!s.drafts.interview && s.drafts.interview !== 'null'),
+    ok = useStorageOk();
+  const [find, setFind] = useState(false),
+    [help, setHelp] = useState(false),
+    main = useRef<HTMLElement>(null),
+    first = useRef(true),
+    g = useRef(0);
   const n = useMemo(() => due({ cards } as never, new Date()).length, [cards, at]);
-  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
-  useEffect(() => { if (first.current) { first.current = false; return; } scrollTo(0, 0); main.current?.focus({ preventScroll: true }); }, [at]);
-  useEffect(() => { const f = (e: KeyboardEvent) => { if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !(e.target as HTMLElement).closest('input,textarea,select,.cm-editor'))) { e.preventDefault(); setFind(true); } }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
-  const [, a, b, c] = at.split('/'); let page;
-  if (!idx) page = error ? <Failed retry={retry} /> : <div className="page" aria-busy="true"><p className="hintline">Loading …</p></div>;
-  else page = !a ? <Home idx={idx} /> : a === 'line' ? <LinePage idx={idx} id={b} /> : a === 'learn' && !idx.lessons.some((l) => l.id === `${b}/${c}`) ? <Missing what="lesson" /> : a === 'problem' && !idx.problems.some((p) => p.id === b) ? <Missing what="problem" /> : a === 'learn' ? <LessonPage idx={idx} id={`${b}/${c}`} /> : a === 'problems' ? <Problems idx={idx} /> : a === 'problem' ? <ProblemPage key={b} idx={idx} id={b} /> : a === 'review' ? <Review idx={idx} /> : a === 'labs' ? <Labs sub={at.slice(6) || undefined} /> : a === 'interview' ? <Interview idx={idx} /> : a === 'routes' ? <Routes idx={idx} /> : a === 'me' ? <Me idx={idx} /> : <Missing what="page" />;
-  const on = (to: string) => (to === '/' ? !a || ['line', 'learn', 'routes'].includes(a) : to === '/problems' ? ['problems', 'problem', 'interview'].includes(a) : at.startsWith(to));
-  return <><a className="skip" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>Skip to the content</a><header className="top"><a href="#/" className="logo" aria-label={`${NAME}, home`}><i>0</i>{NAME}</a><nav aria-label="Main">{NAV.map(([to, t, d]) => <a key={to} href={`#${to}`} aria-current={on(to) ? 'page' : undefined}><Icon d={d} /><span>{t}</span>{to === '/review' && n > 0 && <em aria-label={`${n} due`}>{n > 99 ? '99+' : n}</em>}</a>)}</nav><button className="find" onClick={() => setFind(true)} aria-label="Search"><Icon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4" /><span>Search</span></button></header><main id="main" ref={main} tabIndex={-1}>{page}</main><Ping />{find && idx && <Search idx={idx} close={() => setFind(false)} />}</>;
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+  useEffect(() => {
+    settleScroll();
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    main.current?.focus({ preventScroll: true });
+  }, [at]);
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement).closest?.('input, textarea, select, dialog, .cm-editor, .studio');
+      if (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        setFind(true);
+        return;
+      }
+      if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === '/') {
+        e.preventDefault();
+        setFind(true);
+      } else if (e.key === '?') setHelp(true);
+      else if (e.key === 'g') g.current = Date.now();
+      else if (Date.now() - g.current < 1200) {
+        const to = { t: '/', c: '/courses', p: '/problems', b: '/build', m: '/me' }[e.key];
+        g.current = 0;
+        if (to) go(to);
+      }
+    };
+    addEventListener('keydown', f);
+    return () => removeEventListener('keydown', f);
+  }, []);
+  const [, a, b, c] = at.split('/');
+  const page = () => {
+    if (!idx) return error ? <Failed retry={retry} /> : <Loading />;
+    switch (a) {
+      case '':
+        return <Home idx={idx} />;
+      case 'courses':
+        return <Courses idx={idx} />;
+      case 'routes':
+        return <RoutesPage idx={idx} />;
+      case 'notes':
+        return <NotesPage idx={idx} id={b} />;
+      case 'line':
+        return <LinePage idx={idx} id={b} />;
+      case 'learn':
+        return idx.lessons.some((l) => l.id === `${b}/${c}`) ? <LessonPage idx={idx} id={`${b}/${c}`} /> : <Missing what="lesson" />;
+      case 'problems':
+        return <Problems idx={idx} />;
+      case 'screens':
+        return <Screens idx={idx} />;
+      case 'problem':
+        return idx.problems.some((p) => p.id === b) ? <ProblemPage key={b} idx={idx} id={b} /> : <Missing what="problem" />;
+      case 'review':
+        return <Review idx={idx} />;
+      case 'interview':
+        return <Interview idx={idx} />;
+      case 'build':
+        return <Build idx={idx} />;
+      case 'project':
+        return idx.projects.some((p) => p.id === b) ? <ProjectPage idx={idx} id={b} /> : <Missing what="project" />;
+      case 'labs':
+        return <Labs sub={at.slice(6) || undefined} />;
+      case 'shared':
+        return <Shared key={b} code={b ?? ''} />;
+      case 'me':
+        return <Me idx={idx} />;
+      default:
+        return <Missing what="page" />;
+    }
+  };
+  return (
+    <>
+      <a
+        className="skip"
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          main.current?.focus();
+        }}
+      >
+        Skip to the content
+      </a>
+      <header className="top">
+        <a href="#/" className="logo" aria-label={`${NAME}, home`}>
+          <i>0</i>
+          <span>{NAME}</span>
+        </a>
+        <nav aria-label="Main">
+          {NAV.map(([to, t, i, own]) => (
+            <a key={to} href={`#${to}`} aria-current={own.includes(a) ? 'page' : undefined}>
+              <Icon n={i} />
+              <span>{t}</span>
+              {to === '/problems' && n > 0 && <em aria-label={`${n} due for review`}>{n > 99 ? '99+' : n}</em>}
+            </a>
+          ))}
+        </nav>
+        <button className="find" onClick={() => setFind(true)} aria-label="Search">
+          <Icon n="search" />
+          <span>Search</span>
+          <kbd>/</kbd>
+        </button>
+      </header>
+      {!ok && (
+        <p className="banner bad" role="alert">
+          This browser isn't saving your work. <a href="#/me">Download your progress</a> before you close the page.
+        </p>
+      )}
+      {live && a !== 'interview' && (
+        <p className="banner">
+          Your mock interview is still running. <a href="#/interview">Go back to it</a>
+        </p>
+      )}
+      <main id="main" ref={main} tabIndex={-1}>
+        <Suspense fallback={<Loading />}>{page()}</Suspense>
+      </main>
+      <Toasts />
+      {find && idx && <Search idx={idx} close={() => setFind(false)} />}
+      {help && <Shortcuts close={() => setHelp(false)} />}
+    </>
+  );
 }

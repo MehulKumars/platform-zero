@@ -1,0 +1,252 @@
+/* Made by hand, checked by tests/tokens.test.ts: every pair of text and background meets WCAG AA in both themes. */
+:root {
+  color-scheme: light;
+  --bg: #f3f6f5;
+  --card: #fdfefd;
+  --field: #ebf0ee;
+  --ink: #1d2a2e;
+  --soft: #4c5b60;
+  --faint: #5d6c71;
+  --rule: #d8dfdc;
+  --border: #7c8b8b;
+  --act: #1c5b58;
+  --act-ink: #fbfdfc;
+  --act-soft: #deebe9;
+  --sign: #f5c647;
+  --sign-ink: #1d2a2e;
+  --focus: #1f6fb5;
+  --ok: #1f6b41;
+  --ok-bg: #e0f0e6;
+  --bad: #a63229;
+  --bad-bg: #fae9e6;
+  --warn: #7a5410;
+  --warn-bg: #f9efd6;
+  --code: #eef2f1;
+  --kw: #6d409c;
+  --str: #14664d;
+  --num: #944a10;
+  --com: #596a6c;
+  --fnc: #1f5b9e;
+  --on-line: #fbfdfc;
+  --deep: #17292c;
+  --deep-ink: #e3ecea;
+  --deep-soft: #a9bab8;
+  --py: #2f6bb8;
+  --js: #8a6410;
+  --ts: #3a5fc4;
+  --sql: #13756b;
+  --go: #0f7391;
+  --cpp: #6350ac;
+  --web: #b8491f;
+  --dom: #95600a;
+  --react: #0b7285;
+  --next: #4a5568;
+  --frame: #2b7a4b;
+  --api: #5a6b1a;
+  --ux: #a83a74;
+  --ship: #7a5230;
+  --work: #56616f;
+  --dsa: #b03a37;
+  --sys: #2a7342;
+  --ai: #8e3f9e;
+  --fde: #b0500f;
+  --quant: #6f5a1e;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 72px;
+  --r1: 6px;
+  --r2: 10px;
+  --r3: 16px;
+  --t1: 0.84rem;
+  --t2: 0.94rem;
+  --t3: 1.0625rem;
+  --t4: 1.2rem;
+  --t5: 1.45rem;
+  --t6: 1.95rem;
+  --t7: 2.6rem;
+  --fast: 110ms;
+  --med: 160ms;
+  --enter: 240ms;
+  --ease: cubic-bezier(0.2, 0, 0.3, 1);
+  --lift: 0 1px 2px rgb(20 40 40 / 0.05), 0 8px 24px -12px rgb(20 40 40 / 0.16);
+  --float: 0 2px 6px rgb(10 25 25 / 0.1), 0 24px 60px -12px rgb(10 25 25 / 0.35);
+  --sans: 'Overpass Variable', system-ui, sans-serif;
+  --mono: 'Overpass Mono Variable', ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #12191b;
+    --card: #192225;
+    --field: #0f1517;
+    --ink: #dbe3e2;
+    --soft: #b1bebd;
+    --faint: #98a7a6;
+    --rule: #2a3538;
+    --border: #687878;
+    --act: #86c9bf;
+    --act-ink: #0e1d1d;
+    --act-soft: #1f3436;
+    --sign: #eec65c;
+    --sign-ink: #142022;
+    --focus: #7ab8ee;
+    --ok: #7fcf9d;
+    --ok-bg: #193425;
+    --bad: #f0968c;
+    --bad-bg: #432420;
+    --warn: #e6bd73;
+    --warn-bg: #3a2e15;
+    --code: #0f1517;
+    --kw: #c3a8ea;
+    --str: #85d0b0;
+    --num: #e8ad7d;
+    --com: #93a2a1;
+    --fnc: #8bbbe9;
+    --on-line: #12191b;
+    --deep: #0d1416;
+    --deep-ink: #dbe3e2;
+    --deep-soft: #9fb0ae;
+    --py: #86b4ee;
+    --js: #dcb75c;
+    --ts: #9bb2f2;
+    --sql: #66c5b8;
+    --go: #6cc3dd;
+    --cpp: #b3a4ef;
+    --web: #f0a184;
+    --dom: #e2b062;
+    --react: #66c9d8;
+    --next: #b4bfce;
+    --frame: #7fcf9d;
+    --api: #b9cb6e;
+    --ux: #ee9ac4;
+    --ship: #d4ab84;
+    --work: #a9b5c4;
+    --dsa: #f09a94;
+    --sys: #84cd9c;
+    --ai: #dba0e6;
+    --fde: #eda673;
+    --quant: #cdb872;
+    --lift: 0 1px 2px rgb(0 0 0 / 0.3);
+    --float: 0 24px 60px -8px rgb(0 0 0 / 0.7);
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #12191b;
+  --card: #192225;
+  --field: #0f1517;
+  --ink: #dbe3e2;
+  --soft: #b1bebd;
+  --faint: #98a7a6;
+  --rule: #2a3538;
+  --border: #687878;
+  --act: #86c9bf;
+  --act-ink: #0e1d1d;
+  --act-soft: #1f3436;
+  --sign: #eec65c;
+  --sign-ink: #142022;
+  --focus: #7ab8ee;
+  --ok: #7fcf9d;
+  --ok-bg: #193425;
+  --bad: #f0968c;
+  --bad-bg: #432420;
+  --warn: #e6bd73;
+  --warn-bg: #3a2e15;
+  --code: #0f1517;
+  --kw: #c3a8ea;
+  --str: #85d0b0;
+  --num: #e8ad7d;
+  --com: #93a2a1;
+  --fnc: #8bbbe9;
+  --on-line: #12191b;
+  --deep: #0d1416;
+  --deep-ink: #dbe3e2;
+  --deep-soft: #9fb0ae;
+  --py: #86b4ee;
+  --js: #dcb75c;
+  --ts: #9bb2f2;
+  --sql: #66c5b8;
+  --go: #6cc3dd;
+  --cpp: #b3a4ef;
+  --web: #f0a184;
+  --dom: #e2b062;
+  --react: #66c9d8;
+  --next: #b4bfce;
+  --frame: #7fcf9d;
+  --api: #b9cb6e;
+  --ux: #ee9ac4;
+  --ship: #d4ab84;
+  --work: #a9b5c4;
+  --dsa: #f09a94;
+  --sys: #84cd9c;
+  --ai: #dba0e6;
+  --fde: #eda673;
+  --quant: #cdb872;
+  --lift: 0 1px 2px rgb(0 0 0 / 0.3);
+  --float: 0 24px 60px -8px rgb(0 0 0 / 0.7);
+}
+.l-py {
+  --line: var(--py);
+}
+.l-js {
+  --line: var(--js);
+}
+.l-ts {
+  --line: var(--ts);
+}
+.l-sql {
+  --line: var(--sql);
+}
+.l-go {
+  --line: var(--go);
+}
+.l-cpp {
+  --line: var(--cpp);
+}
+.l-web {
+  --line: var(--web);
+}
+.l-dom {
+  --line: var(--dom);
+}
+.l-react {
+  --line: var(--react);
+}
+.l-next {
+  --line: var(--next);
+}
+.l-frame {
+  --line: var(--frame);
+}
+.l-api {
+  --line: var(--api);
+}
+.l-ux {
+  --line: var(--ux);
+}
+.l-ship {
+  --line: var(--ship);
+}
+.l-work {
+  --line: var(--work);
+}
+.l-dsa {
+  --line: var(--dsa);
+}
+.l-sys {
+  --line: var(--sys);
+}
+.l-ai {
+  --line: var(--ai);
+}
+.l-fde {
+  --line: var(--fde);
+}
+.l-quant {
+  --line: var(--quant);
+}

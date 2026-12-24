@@ -69,6 +69,8 @@ Blocks start with `@kind` and end with `@end` on its own line. `== name` starts 
 
 **`@demo KIT Title`** a live example they can edit, with `== file`s, `== tests` that prove what the text says about it (learners don't see them), and `== why`.
 
+**Pictures**: only `.svg` files from the workspace or data addresses load. `EventSource` reconnects after 3 seconds, or what `retry:` says, and `close()` reaches the server. **Server stop**: `process.on('SIGTERM', ...)` works, and a check can call `process.emit('SIGTERM')`.
+
 **`@spot LANG Question`** `== code` where the guilty line ends in `//!!` (or `#!!`, `--!!`, `<!--!!-->`, `/*!!*/`), and innocent lines people suspect end in two spaces and `~~ why it's fine`. Then `== why`. One guilty line is best.
 
 **`@sort Prompt`** `== buckets` (one per line, 2 to 4), `== items` as `1 text | why it goes there` where 1 is the bucket number, `== why`.
@@ -112,7 +114,7 @@ Written in JavaScript. Every `test('name', async () => {})` runs in a fresh page
 - `expect(x)`: `toBe toEqual toMatchObject toContain toMatch toHaveLength toBeTruthy toBeNull toBeUndefined toBeGreaterThan(OrEqual) toBeLessThan(OrEqual) toBeCloseTo toThrow toBeInTheDocument toBeVisible toHaveTextContent toHaveAttribute toHaveValue toBeChecked toBeDisabled toBeEnabled toHaveFocus toHaveClass toHaveStyle toBeInvalid toHaveAccessibleName`, and `.not`. A second argument to `expect` replaces the message: `expect(x, 'The list should stay sorted').toBe(true)`
 - `api.get(url)`, `api.post(url, body, headers)`, `put patch delete options`: gives `{ status, data, text, headers, cookies }`. Redirects aren't followed. Cookies are kept between calls in one test.
 - `db('select ...', ...params)` reads the exercise's database. `load('src/cart.js')` imports a file (server files on the server side). `source('src/App.jsx')` is the learner's text; use it rarely, only for things that can't be observed.
-- `logs()`, `errors()`, `submits` (forms the page sent), `network.slow(200)`, `network.offline(true)`, `location`, `history`, `await wait(50)`, `await frame()`
+- `logs()`, `errors()`, `submits` (forms the page sent), `network.slow(200)`, `network.offline(true)` (also changes `navigator.onLine`), `location`, `history`, `await wait(50)`, `await frame()`
 
 Test behaviour, not wording: accept any sensible solution, never one exact way of writing it. Find elements by role and name, as a person would. Think of three different correct solutions and make sure all of them would pass.
 

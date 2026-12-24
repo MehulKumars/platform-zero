@@ -1,5 +1,5 @@
 /** Runs every answer in the course. A lesson can't ship if its own solution fails, its starter already passes, or a known-wrong answer gets through. */
-import { loadContent } from './load-content.ts';
+import { broken, loadContent } from './load-content.ts';
 import { makeRunners } from '../src/run/runners.ts';
 import { nodeAssets } from './node-assets.ts';
 import { fillBlanks } from '../src/engine/parse.ts';
@@ -46,6 +46,7 @@ function chat(id: string, s: ChatStep) {
 const strip = (h: string) => h.replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<code>[\s\S]*?<\/code>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 const proseOf = (s: Step): string => strip(s.t === 'text' ? s.html : s.t === 'ask' ? s.items.map((x) => `${x.q} ${x.a}`).join(' ') : s.t === 'quiz' ? `${s.q} ${s.options.map((o) => `${o.html} ${o.why}`).join(' ')}` : 'prompt' in s ? `${s.prompt} ${'why' in s ? s.why : ''}` : '');
 const STYLE: [string, RegExp][] = [['em dash or en dash in prose', /[—]|\s–\s/], ['a phrase to avoid', /\b(delve|dive (in|into)|let's explore|in this lesson,? (we|you) will|simply put|it's important to note|leverag(e|ing)|seamless(ly)?|robust|powerful|under the hood|game.?changer|unlock the|supercharge|cutting.edge|at the end of the day|in today's)\b/i]];
+for (const b of broken) if (!only.length || only.some((o) => b.file.startsWith(o))) say(b.file, b.message);
 const ids = new Set(lessons.map((l) => l.id)), lineIds = new Set(lines.map((l) => l.id));
 for (const r of routes) for (const s of r.stops) if (!ids.has(s) && !(s.endsWith('/*') && lineIds.has(s.slice(0, -2)))) say(`route ${r.id}`, `unknown stop ${s}`);
 for (const l of lessons) {
@@ -100,5 +101,6 @@ if (!only.length || only.includes('problems')) for (const p of problems) {
   }
   const st = await run('py', starter(p.sig, 'py')); if (st.cases?.every((c) => c.ok)) say(p.id, 'the empty starter passes');
 }
+if (only.length && !ran && !bad.length) say(only.join(' '), 'nothing matches. Use the id, such as react/state, not the file number');
 console.log(bad.length ? `\n${bad.length} problems found in ${ran} runs` : `\nAll good: ${ran} programs run, nothing wrong.`);
 process.exit(bad.length ? 1 : 0);
