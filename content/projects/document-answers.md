@@ -323,8 +323,9 @@ Keyword search is old, fast and explainable: you can say exactly why a passage m
 @milestone Vectors and hybrid search
 Real systems also turn text into vectors with an embedding model. You can't call one here, so build a stand-in.
 
-- `embed(text, dim=512)`: for every token, wrap it as `^word$`, take each run of three characters, hash it with `md5` into one of `dim` slots and add 1. Scale the vector to length 1.
+- `embed(text, dim=512)`: for every token, wrap it as `^word$`, take each run of three characters, hash it with `md5` into one of `dim` slots (use at least four bytes of the hash) and add 1. Scale the vector to length 1.
 - `cosine(a, b)`.
+- The index embeds the same heading plus text that keywords search.
 - `index.vector(question, k=3, floor=0.15)`: `[(similarity, id)]` at or above `floor`.
 - `index.search(question, k=3, mode="hybrid")` returns ids. `"keyword"` and `"vector"` use one ranking. `"hybrid"` takes the top 10 of both and adds `1 / (60 + place)` for each appearance.
 == tests
@@ -1158,5 +1159,5 @@ def choose(index, cases, current, candidate):
         return "candidate"
     return "current"
 == why
-Made up and wrong answers are counted before right ones, because of what Meera said. That is a decision about the product, written as code, and someone can disagree with it in a review. It has a cost: a version that answers much more and makes one new mistake is turned down. Refusing everything scores zero harm, and loses only when the other version has zero harm too and more right answers, so look at both numbers. Six cases are far too few to trust. Fifty real questions would be a start.
+Made up and wrong answers are counted before right ones, because of what Meera said. That is a decision about the product, written as code, and someone can disagree with it in a review. It has a cost: a version that answers much more and makes one new mistake is turned down. Refusing everything scores zero harm, and loses only when the other version has zero harm too and more right answers, so look at both numbers. Six cases are far too few to trust. Fifty real questions would be a start, with some kept aside that you never tune `need` against, so the final number isn't flattering.
 @end

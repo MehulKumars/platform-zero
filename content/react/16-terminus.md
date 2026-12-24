@@ -752,8 +752,10 @@ test('a new issue joins the list and the box empties', async () => {
 });
 test('pressing twice adds one issue', async () => {
   network.slow(300);
-  await add('Printer jams on page two');
-  await user.click(screen.getByRole('button', { name: 'Add issue' }));
+  await user.type(screen.getByLabelText('Title'), 'Printer jams on page two');
+  const button = screen.getByRole('button', { name: 'Add issue' });
+  await user.click(button);
+  await user.click(button);
   await wait(1500);
   const all = await api.get('/api/issues');
   expect(all.data).toHaveLength(5);

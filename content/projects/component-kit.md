@@ -152,7 +152,9 @@ test('a busy button ignores a second press and keeps focus', async () => {
   await user.click(book);
   await user.click(book);
   expect(book).toHaveAttribute('aria-busy', 'true');
+  await frame();
   expect(book, 'Focus jumped away from the busy button').toHaveFocus();
+  expect(book.matches(':disabled'), 'A disabled button drops out of the keyboard order. Mark it busy another way').toBe(false);
   await waitFor(() => expect(s.getByText(/booked 1 time/i)).toBeVisible(), { timeout: 3000 });
   await wait(100);
   expect(s.getByText(/booked \d+ time/i)).toHaveTextContent('Booked 1 time');
@@ -424,8 +426,6 @@ A red box says nothing to someone who can't see red, and a message floating near
 @milestone A dialog that behaves
 `Dialog` takes `open`, `title`, `onClose` and children. While open, the page behind it can't be reached, focus is inside, Escape closes it, and afterwards focus goes back to whatever opened it.
 
-The preview's checks press keys without the browser's built-in actions, so handle Escape in `onKeyDown` yourself.
-
 In the **Dialog** section, **Delete record** opens "Delete this record?" with **Keep record** and **Delete for good**. Show "Record kept." or "Record deleted." afterwards.
 == tests
 function section(name) { return within(screen.getByRole('region', { name })); }
@@ -470,7 +470,7 @@ The `dialog` element with `showModal()` does most of the work: it blocks the pag
 == hint
 Keep the `dialog` in the page and open or close it. If you remove it from the page instead, the browser can't return focus.
 == hint
-When the dialog closes itself, your state has to hear about it. Route Escape and `onCancel` to `onClose`. Focus goes to the first button, so put **Keep record** first.
+When the dialog closes itself, your state has to hear about it. Escape fires `onCancel`, so call `e.preventDefault()` there and then `onClose()`. Focus goes to the first button, so put **Keep record** first.
 == solve src/kit/Dialog.jsx
 import { useEffect, useId, useRef } from 'react';
 import './dialog.css';
@@ -491,11 +491,6 @@ export default function Dialog({ open, title, onClose, children }) {
       className="dialog"
       aria-labelledby={titleId}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape') return;
-        e.preventDefault();
-        onClose();
-      }}
     >
       <h3 id={titleId}>{title}</h3>
       {children}

@@ -406,7 +406,7 @@ A person is `{"name", "email", "phone", "joined", "sources"}`. Take each value f
 good, rejected = prepare(read_all(FILES))
 people, review = dedupe(good)
 by = {p["name"]: p for p in people}
-check("six real people, and one to ask about", sorted(by), ["Anita Rao", "Deepa Iyer", "Imran Khan", "Meera Nair", "P. Sharma", "Priya Sharma", "Rohan Rao"])
+check("six real people, one of them still listed twice until someone says so", sorted(by), ["Anita Rao", "Deepa Iyer", "Imran Khan", "Meera Nair", "P. Sharma", "Priya Sharma", "Rohan Rao"])
 check("a mother and child on one phone stay two people", "Rohan Rao" in by and "Anita Rao" in by, True)
 check("shared contacts are listed for a person to decide", review, [{"reason": "same email", "names": ["P. Sharma", "Priya Sharma"]}, {"reason": "same phone", "names": ["Anita Rao", "Rohan Rao"]}])
 check("billing wins when exports disagree", by["Meera Nair"]["phone"], "+919845098765")
@@ -792,7 +792,7 @@ Write `load(db, people, dry_run=False)`. `db` maps ids (`M0001`, `M0002`, ...) t
 Find an existing member with the same rule as `dedupe`, against `data` or `imported`. For each field with a new value from the files:
 - unchanged since last time: leave it
 - changed there, and ours still equals the old import: take theirs
-- changed on both sides: keep ours, and add `(id, field, ours, theirs)` to `kept`
+- changed on both sides, to different values: keep ours, and add `(id, field, ours, theirs)` to `kept`
 
 Return `{"added", "updated", "unchanged", "kept"}`. With `dry_run`, change nothing.
 == tests

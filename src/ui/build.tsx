@@ -1,8 +1,8 @@
 /** Build: projects with milestones, and the workbenches: page studio, playgrounds, terminal, system design and simulations. */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { dayKey } from '../engine/dates.ts';
-import { KM } from '../engine/progress.ts';
-import { LANG_NAME, type CodeStep, type Lang, type Project } from '../engine/types.ts';
+import { KM, stops } from '../engine/progress.ts';
+import { LANG_NAME, type CodeStep, type Lang, type Project, type ProjectMeta } from '../engine/types.ts';
 import { run, stop } from '../run/client.ts';
 import type { RunResult } from '../run/protocol.ts';
 import { MISSIONS } from '../sims/design.ts';
@@ -44,7 +44,15 @@ export function Build({ idx }: X) {
   const st = useStore((s) => s.projects),
     missions = useStore((s) => s.missions),
     [area, setArea] = useDraft('filters/build', ''),
-    caps = idx.projects.filter((p) => p.kind === 'capstone'),
+    on = useStore((s) => s.settings.route),
+    /* Started ones first, then your route in the order you'd reach them, then the rest in course order. */
+    [caps, mine] = useMemo(() => {
+      const r = idx.routes.find((x) => x.id === on),
+        way = r ? [...new Set(stops(r, idx).map((l) => l.line))] : [],
+        order = [...way, ...idx.lines.map((l) => l.id)],
+        rank = (p: ProjectMeta) => (st[p.id] ? (st[p.id].done ? 0 : -1000) : 0) + order.indexOf(p.line) * 10 + p.level;
+      return [idx.projects.filter((p) => p.kind === 'capstone').sort((a, b) => rank(a) - rank(b)), new Set(way)] as const;
+    }, [idx, on, st]),
     of = (p: { line: string }) => LINE(idx, p.line).area,
     list = caps.filter((p) => !area || of(p) === area),
     areas = idx.areas.filter((a) => caps.some((p) => of(p) === a.id));
@@ -97,6 +105,7 @@ export function Build({ idx }: X) {
                 <a href={`#/project/${p.id}`}>
                   <small>
                     {[...new Set([LINE(idx, p.line).name, p.kit === 'html' ? '' : KIT_NAME[p.kit]])].filter(Boolean).join(', ')}
+                    {mine.has(p.line) && <i>on your route</i>}
                   </small>
                   <b>{p.title}</b>
                   <span>{p.pitch}</span>

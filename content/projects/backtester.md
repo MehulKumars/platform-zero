@@ -116,7 +116,7 @@ check("out when the short average is below", signals([9, 8, 7, 6, 5], 2, 4), [0,
 check("a flat price is not a signal", signals([7] * 8, 2, 4), [0] * 8)
 full = signals(walk, 5, 20)
 check("a day's signal never depends on later days", all(signals(walk[:k], 5, 20) == full[:k] for k in range(1, len(walk))), True)
-check("you earn from the day after the signal", daily_returns([100, 110, 121], [0, 1, 1]), [0.0, 121 / 110 - 1])
+check("you earn from the day after the signal", [round(x, 9) for x in daily_returns([100, 110, 121], [0, 1, 1])], [0.0, 0.1])
 check("one return fewer than prices", len(daily_returns(walk, full)), len(walk) - 1)
 check("fast must be shorter than slow", raises(ValueError, signals, walk, 20, 5), True)
 == hint
@@ -281,7 +281,7 @@ Write `stats(returns)` for daily returns:
 - `sharpe`: average over standard deviation, times `sqrt(252)`, or 0 when nothing varies
 - `max_drawdown`: the biggest fall from a highest point so far, as a positive share
 
-With no returns, everything is 0.
+With no returns, everything is 0. When every return is the same, `vol` and `sharpe` are exactly 0, even if rounding leaves a tiny rest.
 == tests
 s = stats([0.10, -0.50, 0.20])
 check("returns multiply, they don't add", round(s["total"], 6), -0.34)

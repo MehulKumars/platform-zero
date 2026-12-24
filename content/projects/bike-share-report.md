@@ -92,7 +92,7 @@ def monthly(db):
 @end
 
 @milestone Decide what a ride is
-Every later number depends on this, so write it down once, as a view. In `setup(db)`, create the view `real_rides`: all columns of `rides`, plus `minutes`, for rides that have an end and lasted at least 60 seconds.
+Every later number depends on this, so write it down once, as a view. In `setup(db)`, create the view `real_rides`: all columns of `rides`, plus `minutes`, for rides that have an end and lasted at least 60 seconds. A ride of exactly 60 seconds counts, so compare whole seconds with `unixepoch`. `julianday` gives fractions of a day, which can come out a hair under.
 
 Then write `monthly(db)`, returning rows of `(month, rides, average_minutes)` from the view, oldest first. Months look like `'2025-03'`, and the average has one decimal.
 == tests
@@ -111,7 +111,7 @@ db = tiny([(1, 1, 2, "01-05 08:00:00", "01-05 08:10:00"),
            (1, 1, 2, "01-08 08:00:00", None),
            (1, 2, 1, "02-01 23:59:30", "02-02 00:00:30")])
 check("the view keeps only finished rides of a minute or more", db.execute("select id from real_rides order by id").fetchall(), [(1,), (2,), (5,)])
-check("it knows how long each took", db.execute("select minutes from real_rides order by id").fetchall(), [(10.0,), (20.0,), (1.0,)])
+check("it knows how long each took", db.execute("select round(minutes, 2) from real_rides order by id").fetchall(), [(10.0,), (20.0,), (1.0,)])
 check("rides and average minutes by month", monthly(db), [("2025-01", 2, 15.0), ("2025-02", 1, 1.0)])
 year = year_db(); setup(year)
 real = [r for r in year.execute("select started_at, ended_at from rides where ended_at is not null") if (datetime.fromisoformat(r[1]) - datetime.fromisoformat(r[0])).total_seconds() >= 60]
@@ -311,7 +311,7 @@ Dev wants to know where to add docks, so raw ride counts mislead: a 24 dock stat
 @end
 
 @milestone The routes people ride
-Write `top_routes(db, n=3)`: the `n` most ridden routes in each district, where the district is that of the start station. Rows are `(district, from_name, to_name, rides, place)`.
+Write `top_routes(db, n=3)`: the `n` most ridden routes in each district, counting real rides, where the district is that of the start station. Rows are `(district, from_name, to_name, rides, place)`.
 
 - A to B and B to A are different routes. Round trips don't count as routes.
 - Equal counts share a place, as in a race: 1, 2, 2, 4.

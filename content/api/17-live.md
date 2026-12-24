@@ -251,14 +251,16 @@ test('a screen that comes back gets only what it missed', async () => {
 });
 test('closed screens are removed', async () => {
   const open = async () => (await api.get('/screens')).data.open;
+  await wait(100);
+  const before = await open(); // the page's own screen
   const one = new EventSource('/events');
   const two = new EventSource('/events');
   await wait(100);
-  expect(await open()).toBe(2);
+  expect(await open()).toBe(before + 2);
   one.close();
   two.close();
   await wait(100);
-  expect(await open()).toBe(0);
+  expect(await open()).toBe(before);
 });
 == hint
 Start with `res.writeHead(200, { 'content-type': 'text/event-stream' })`, and don't call `end`.

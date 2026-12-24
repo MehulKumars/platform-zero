@@ -859,8 +859,9 @@ test('pressing twice while it saves books once', async () => {
   await screen.findByText(/Biscuit/);
   network.slow(300);
   await user.type(screen.getByLabelText('Pet'), 'Pepper');
-  await user.click(screen.getByRole('button', { name: /add/i }));
-  await user.click(screen.getByRole('button', { name: /add/i }));
+  const button = screen.getByRole('button');
+  await user.click(button);
+  await user.click(button);
   await wait(1500);
   const all = await api.get('/api/appointments');
   expect(all.data.filter((a) => a.pet === 'Pepper')).toHaveLength(1);

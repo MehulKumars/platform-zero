@@ -824,6 +824,15 @@ main:focus-visible {
 .projects small {
   color: var(--line);
   font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.projects small i {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--act);
+  white-space: nowrap;
 }
 .projects b {
   font-size: var(--t4);

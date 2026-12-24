@@ -34,7 +34,7 @@ interface Run {
   spots: Spot[];
 }
 /** Lays stations along a path that runs right, turns, and comes back, like a folded timetable map. */
-function lay(list: LessonMeta[], width: number): { runs: Run[]; height: number } {
+function lay(list: LessonMeta[], width: number, name: (line: string) => string): { runs: Run[]; height: number } {
   const gap = width < 520 ? 25 : 27,
     edge = 26,
     r = 22,
@@ -82,6 +82,10 @@ function lay(list: LessonMeta[], width: number): { runs: Run[]; height: number }
   const runs: Run[] = [];
   let maxY = 0;
   for (const seg of segs) {
+    /* A line whose name (or first two stations) would land on a bend starts on the next row instead. */
+    const q = d % per,
+      need = Math.max(name(seg[0].line).length * 7.4 - edge, seg.length > 1 ? gap : 0);
+    if (runs.length && q + need > inner) d += per - q + 2;
     const from = d,
       spots: Spot[] = [];
     for (const l of seg) {
@@ -91,12 +95,18 @@ function lay(list: LessonMeta[], width: number): { runs: Run[]; height: number }
       maxY = Math.max(maxY, y);
       d += gap;
     }
+    /* Stations are always on the straight, so each end gets a short straight stub, even right beside a bend. */
     const to = d - gap,
-      pts: string[] = [];
-    for (let q = Math.max(0, from - (runs.length ? 13 : 0)); q <= to + (flat(to + 11) ? 0 : 11); q += 3) {
+      stub = (q: number, side: 1 | -1) => {
+        const [x, y, row] = at(q);
+        return `${(x + side * (row % 2 ? -11 : 11)).toFixed(1)} ${y.toFixed(1)}`;
+      },
+      pts: string[] = [stub(from, -1)];
+    for (let q = from; q <= to; q += 3) {
       const [x, y] = at(q);
       pts.push(`${x.toFixed(1)} ${y.toFixed(1)}`);
     }
+    pts.push(stub(to, 1));
     const [lx, ly, row] = at(from);
     runs.push({ line: seg[0].line, path: `M${pts.join('L')}`, label: { x: lx, y: ly - 17, end: row % 2 === 1 }, spots });
     d += Math.max(26, 118 - (seg.length - 1) * gap);
@@ -113,9 +123,9 @@ export function RouteMap({ idx, list, next, plain }: { idx: ContentIndex; list: 
     o.observe(box.current!);
     return () => o.disconnect();
   }, []);
-  const { runs, height } = useMemo(() => (w ? lay(list, w) : { runs: [], height: 200 }), [list, w]),
+  const name = (id: string) => idx.lines.find((l) => l.id === id)!.name;
+  const { runs, height } = useMemo(() => (w ? lay(list, w, name) : { runs: [], height: 200 }), [list, w, idx]),
     shown = sel ?? next,
-    name = (id: string) => idx.lines.find((l) => l.id === id)!.name,
     all = runs.flatMap((r) => r.spots);
   useEffect(() => setSel(undefined), [list]);
   const keys = (e: React.KeyboardEvent) => {

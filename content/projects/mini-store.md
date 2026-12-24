@@ -102,7 +102,7 @@ With `hash(key) % 4`, going from 4 servers to 5 moves about 80% of all keys. On 
 @end
 
 @milestone Three copies
-Write `Unavailable(Exception)`, `Node` (with `up` and `data`) and `Cluster(names, n=3, w=2, r=2)`:
+Write `Unavailable(Exception)`, `Node` (with `up` and `data`) and `Cluster(names, n=3, w=2, r=2)`. A cluster keeps its nodes in `.nodes`, a dictionary from name to `Node`, and its `Ring` in `.ring`.
 
 - `put(key, value)` writes to every **live** owner of the key. With fewer than `w` live owners it raises `Unavailable` and writes nothing. `None` is not a value: raise `ValueError`.
 - `get(key)` asks the live owners, needs at least `r`, and returns the newest value, or `None`.
@@ -831,5 +831,5 @@ class Gateway:
         except Unavailable as e:
             return 503, str(e)
 == why
-Refusing while a node is down is the cautious choice: a key's only newest copy might be on it, and dropping the others' copies could lose the write. The price is that you can't grow during an outage, which is sometimes when you want to most. Real systems move data gradually and keep serving while they do. This one stops the world, and it is worth saying so to Farah.
+Refusing while a node is down is the cautious choice: you can't see what it holds, and it would come back with keys placed for the old ring. The price is that you can't grow during an outage, which is sometimes when you want to most. Real systems move data gradually and keep serving while they do. This one stops the world, and it is worth saying so to Farah.
 @end
