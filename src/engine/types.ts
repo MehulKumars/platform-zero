@@ -1,22 +1,21 @@
 export type Lang = 'py' | 'js' | 'ts' | 'sql' | 'go' | 'cpp';
 export const LANG_NAME: Record<Lang, string> = { py: 'Python', js: 'JavaScript', ts: 'TypeScript', sql: 'SQL', go: 'Go', cpp: 'C++' };
 
-export interface TextStep { t: 'text'; html: string }
-export interface PredictStep { t: 'predict'; lang: Lang; code: string; html: string; output: string; options?: string[]; why: string; ask: string }
-export interface QuizStep { t: 'quiz'; q: string; options: { html: string; ok: boolean; why: string }[]; multi: boolean }
-export interface FillStep { t: 'fill'; lang: Lang; prompt: string; code: string; blanks: string[][]; output: string; why: string }
-export interface OrderStep { t: 'order'; lang: Lang; prompt: string; lines: string[]; extra: string[]; output: string; why: string }
-export interface CodeStep {
-  t: 'code'; lang: Lang; title: string; prompt: string; starter: string; solution: string; tests: string;
+export interface TextStep { id: string; t: 'text'; html: string }
+export interface PredictStep { id: string; t: 'predict'; lang: Lang; code: string; html: string; output: string; options?: string[]; why: string; ask: string }
+export interface QuizStep { id: string; t: 'quiz'; q: string; options: { html: string; ok: boolean; why: string }[]; multi: boolean }
+export interface FillStep { id: string; t: 'fill'; lang: Lang; prompt: string; code: string; blanks: string[][]; output: string; why: string }
+export interface OrderStep { id: string; t: 'order'; lang: Lang; prompt: string; lines: string[]; extra: string[]; output: string; why: string }
+export interface CodeStep { id: string; t: 'code'; lang: Lang; title: string; prompt: string; starter: string; solution: string; tests: string;
   hints: string[]; wrong: string[]; seed?: string; seed2?: string; ordered?: boolean; why: string; expectError?: string;
 }
-export interface SimStep { t: 'sim'; name: string; props: Record<string, unknown>; prompt: string; why: string }
-export interface OpenStep { t: 'open'; prompt: string; model: string; rubric: string[] }
-export interface AskStep { t: 'ask'; items: { q: string; a: string }[] }
-export interface TermStep { t: 'term'; title: string; prompt: string; setup: string; goals: { label: string; expr: string }[]; solution: string; hints: string[]; why: string }
-export interface ChatStep { t: 'chat'; title: string; prompt: string; start: string; nodes: Record<string, ChatNode>; goal: number; debrief: string }
+export interface SimStep { id: string; t: 'sim'; name: string; props: Record<string, unknown>; prompt: string; why: string }
+export interface OpenStep { id: string; t: 'open'; prompt: string; model: string; rubric: string[] }
+export interface AskStep { id: string; t: 'ask'; items: { q: string; a: string }[] }
+export interface TermStep { id: string; t: 'term'; title: string; prompt: string; setup: string; goals: { label: string; expr: string }[]; solution: string; hints: string[]; why: string }
+export interface ChatStep { id: string; t: 'chat'; title: string; prompt: string; start: string; nodes: Record<string, ChatNode>; goal: number; debrief: string }
 export interface ChatNode { who?: string; say: string; picks?: { text: string; to: string; pts: number; note: string }[]; end?: string }
-export interface DesignStep { t: 'design'; title: string; prompt: string; mission: string; why: string }
+export interface DesignStep { id: string; t: 'design'; title: string; prompt: string; mission: string; why: string }
 
 export type Step = (TextStep | PredictStep | QuizStep | FillStep | OrderStep | CodeStep | SimStep | OpenStep | AskStep | TermStep | ChatStep | DesignStep) & { id: string };
 

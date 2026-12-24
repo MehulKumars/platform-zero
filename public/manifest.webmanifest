@@ -1,0 +1,1 @@
+{"name":"Platform Zero","short_name":"Platform Zero","description":"Learn to build software by doing it.","start_url":"./","scope":"./","display":"standalone","background_color":"#e9eef2","theme_color":"#16233b","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml"},{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}

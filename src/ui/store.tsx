@@ -12,7 +12,8 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 const flush = () => { clearTimeout(timer); timer = undefined; try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); storageOk = true; } catch { storageOk = false; } };
 export const get = () => state;
 export function set(f: (s: Saved) => Saved) { const n = f(state); if (n === state) return; state = n; subs.forEach((x) => x()); timer ??= setTimeout(flush, 250); }
-addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+const pending = () => { if (timer) flush(); };
+addEventListener('pagehide', pending); document.addEventListener('visibilitychange', () => { if (document.hidden) pending(); });
 // Another tab saved: take its version so two open tabs don't overwrite each other.
 window.addEventListener('storage', (e) => { if (e.key !== STORE_KEY || !e.newValue) return; try { const s = revive(JSON.parse(e.newValue), dayKey()); if (s) { state = s; subs.forEach((x) => x()); } } catch { /* ignore a broken write */ } });
 export const useStore = <T,>(sel: (s: Saved) => T): T => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => sel(state));
