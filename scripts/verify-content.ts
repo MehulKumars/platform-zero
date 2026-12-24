@@ -81,7 +81,7 @@ for (const l of lessons) {
   }
 }
 for (const p of projects) {
-  if (only.length && !only.includes('projects') && !only.includes(p.id) && !only.includes(`projects/${p.id}`)) continue;
+  if (only.length && !only.some((o) => o === p.id || `projects/${p.id}`.startsWith(o))) continue;
   if (!lineIds.has(p.line)) say(p.id, `unknown line ${p.line}`); for (const n of p.needs) if (!ids.has(n)) say(p.id, `needs unknown lesson ${n}`);
   for (const [w, re] of STYLE) for (const [i, m] of p.milestones.entries()) { const x = re.exec(strip(`${m.brief} ${m.why} ${m.hints.join(' ')}`)); if (x) say(`${p.id}#${i + 1}`, `${w}: "${x[0]}"`); }
   if (p.kind === 'capstone' && p.milestones.length < 4) say(p.id, 'a capstone needs at least four milestones'); for (const [i, m] of p.milestones.entries()) { if (!m.hints.length) say(`${p.id}#${i + 1}`, 'no hints'); if (!m.why) say(`${p.id}#${i + 1}`, 'no explanation'); }
