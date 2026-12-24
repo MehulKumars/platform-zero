@@ -157,10 +157,18 @@ err := Pool(context.Background(), jobs, 4, func(ctx context.Context, j int) erro
 check("returns the error", errors.Is(err, bad), true)
 check("stopped early", ran.Load() < 30, true)
 ran.Store(0)
-t := time.Now()
-err = Pool(context.Background(), jobs, 20, func(ctx context.Context, j int) error { ran.Add(1); time.Sleep(4 * time.Millisecond); return nil })
+var busy, most atomic.Int64
+err = Pool(context.Background(), jobs, 20, func(ctx context.Context, j int) error {
+	ran.Add(1)
+	if n := busy.Add(1); n > most.Load() {
+		most.Store(n)
+	}
+	time.Sleep(4 * time.Millisecond)
+	busy.Add(-1)
+	return nil
+})
 check("all jobs run when nothing fails", err == nil && ran.Load() == 100, true)
-check("in parallel", time.Since(t) < 200*time.Millisecond, true)
+check("many jobs at once, never more than 20", most.Load() > 5 && most.Load() <= 20, true)
 ctx, cancel := context.WithCancel(context.Background())
 cancel()
 check("respects a cancelled caller", Pool(ctx, jobs, 4, func(context.Context, int) error { time.Sleep(time.Millisecond); return nil }) != nil, true)

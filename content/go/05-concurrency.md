@@ -71,9 +71,14 @@ func All(xs []int) []int {
 }
 == tests
 import "time"
-t := time.Now()
 check("right answers, in order", All([]int{1, 2, 3, 4, 5}), []int{1, 4, 9, 16, 25})
-check("at the same time, not one by one", time.Since(t) < 70*time.Millisecond, true)
+together := false
+for try := 0; try < 4 && !together; try++ { // a busy phone gets a few chances
+	t := time.Now()
+	All([]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}) // one by one, this takes at least 200 ms
+	together = time.Since(t) < 170*time.Millisecond
+}
+check("at the same time, not one by one", together, true)
 == hint
 Call `wg.Add(1)` before starting each goroutine, `defer wg.Done()` inside it, and `wg.Wait()` at the end.
 == hint

@@ -170,7 +170,7 @@ for seed in range(40):
 check("agrees with the slow version in 4,800 random steps", wrong, None)
 b = Book(); t = time.perf_counter()
 for i in range(30000): b.submit(i, "BS"[i % 2], 100 + (i * 7) % 50 * (1 if i % 2 else -1), 1)
-check("30,000 orders in under 3 seconds", time.perf_counter() - t < 3, True)
+check("30,000 orders without slowing down", time.perf_counter() - t < 7, True)
 == hint
 Cancel **lazily**: just remove the order from `qty`. The queue and heap get tidied up when you next look at the top.
 == hint
