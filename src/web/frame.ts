@@ -844,7 +844,11 @@ const SUB: Record<string, [string, string]> = {
   ),
 };
 const own: Record<string, () => Any> = {
-  ws: () => ({ __esModule: true, WebSocketServer, default: { Server: WebSocketServer, WebSocketServer } }),
+  ws: () => {
+    class WebSocket extends W.WebSocket {}
+    Object.assign(WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3, Server: WebSocketServer, WebSocketServer, WebSocket });
+    return { __esModule: true, WebSocketServer, WebSocket, default: WebSocket };
+  },
   '@hono/node-server': () => ({
     __esModule: true,
     serve: (o: Any, cb?: Any) => {
