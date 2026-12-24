@@ -98,6 +98,8 @@
   font-size: 0.9rem;
   line-height: 2.05;
   overflow: visible;
+  /* A drag that misses a number shouldn't select the code. */
+  user-select: none;
   align-self: center;
 }
 .benchbody .view {

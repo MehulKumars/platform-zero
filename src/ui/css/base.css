@@ -585,11 +585,16 @@ summary::marker {
     opacity: 0;
   }
 }
-/* Changing page: a short cross-fade, while a course's symbol travels from its card to the page it opens. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 200ms;
-  animation-timing-function: var(--ease);
+/* Changing page: the new one fades in, while a course's symbol travels from its card to the page it opens.
+   Only the symbol is captured. Capturing the whole page would leave it deaf to the pointer until the fade ends. */
+:root {
+  view-transition-name: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+main > * {
+  animation: appear 200ms var(--ease) backwards;
 }
 ::view-transition-group(*) {
   animation-duration: 420ms;
