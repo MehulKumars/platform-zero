@@ -207,7 +207,7 @@ On a slow connection, send less: small images, no video that starts by itself, t
 
 ## Refusing tricks
 
-A **dark pattern** is a design that pushes people into something they didn't mean to do. Some are illegal: the EU's Digital Services Act forbids them on online platforms, and India's consumer authority listed 13 in its 2023 guidelines.
+A **dark pattern** is a design that pushes people into something they didn't mean to do. Some are illegal. In the EU, consumer law, privacy law and the Digital Services Act each cover part of them, and India's consumer authority listed 13 in its 2023 guidelines.
 
 @inspect Tricks on one checkout
 Click each thing designed to work against the customer.

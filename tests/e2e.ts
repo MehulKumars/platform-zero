@@ -2,6 +2,7 @@
  *  Usage: npm run build && node tests/e2e.ts [prefix ...]
  *    node tests/e2e.ts react ux/parts        those lessons
  *    node tests/e2e.ts projects problems     every project, every problem
+ *    node tests/e2e.ts --shard=1/8            an eighth of everything, for running side by side
  *    node tests/e2e.ts flows                 the hand-written journeys only: drag and drop, saving, links, search
  *  PHONE=1 uses a phone-sized touch screen. */
 import { readFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ import type { ContentIndex, Lesson, Problem, Project, Step } from '../src/engine
 import { KNOBS, MISSIONS, type Knob } from '../src/sims/design.ts';
 import { chrome, serve } from './browser.ts';
 
-const only = process.argv.slice(2), phone = process.env.PHONE === '1', KEY = 'platform-zero.v1', bad: string[] = [];
+const share = /^--shard=(\d+)\/(\d+)$/.exec(process.argv.find((x) => x.startsWith('--shard')) ?? ''), part = (_: unknown, i: number) => !share || i % +share[2] === +share[1] - 1, only = process.argv.slice(2).filter((x) => !x.startsWith('--')), phone = process.env.PHONE === '1', KEY = 'platform-zero.v1', bad: string[] = [];
 const site = serve(), browser = await chrome();
 const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' } : { viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
 const page = await ctx.newPage(); page.setDefaultTimeout(20000);
@@ -49,7 +50,7 @@ const start = async (p: Page = page) => { await p.goto(site.url); await p.getByR
 await start();
 
 /* ---------- lessons ---------- */
-const special = ['problems', 'projects', 'flows', 'pages'], none = !only.length, lessons = idx.lessons.filter((l) => none || only.some((o) => !special.includes(o) && l.id.startsWith(o))); let acts = 0, t0 = Date.now();
+const special = ['problems', 'projects', 'flows', 'pages'], none = !only.length, lessons = idx.lessons.filter((l) => none || only.some((o) => !special.includes(o) && l.id.startsWith(o))).filter(part); let acts = 0, t0 = Date.now();
 for (const l of lessons) {
   where = l.id; const L = JSON.parse(readFileSync(`dist/content/${l.id}.json`, 'utf8')) as Lesson, code: Record<string, string> = {};
   for (const s of L.steps) { if (s.t === 'web') for (const [f, x] of Object.entries(s.solution)) code[`${s.id}/${f in s.files ? '' : '+'}${f}`] = x; if (s.t === 'studio') code[`${s.id}/studio`] = s.solution; if (s.t === 'code') code[s.id] = s.solution; }
@@ -60,7 +61,7 @@ for (const l of lessons) {
 if (lessons.length) { const n = Object.keys((await saved()).lessons).length; if (n !== lessons.length) say('saved', `${n} lessons saved, expected ${lessons.length}`); console.log(`${lessons.length} lessons, ${acts} activities completed in ${Math.round((Date.now() - t0) / 1000)} s`); }
 
 /* ---------- projects ---------- */
-const projects = idx.projects.filter((p) => none || only.includes('projects') || only.some((o) => `projects/${p.id}`.startsWith(o))); t0 = Date.now(); let steps = 0;
+const projects = idx.projects.filter((p) => none || only.includes('projects') || only.some((o) => `projects/${p.id}`.startsWith(o))).filter(part); t0 = Date.now(); let steps = 0;
 for (const p of projects) {
   where = `project ${p.id}`; const P = JSON.parse(readFileSync(`dist/content/j/${p.id}.json`, 'utf8')) as Project, web = !['py', 'js', 'ts', 'go', 'cpp', 'sql'].includes(P.kit); await page.goto(`${site.url}#/project/${p.id}`);
   for (const [i, m] of P.milestones.entries()) {
@@ -72,7 +73,7 @@ for (const p of projects) {
 if (projects.length) console.log(`${projects.length} projects, ${steps} milestones in ${Math.round((Date.now() - t0) / 1000)} s`);
 
 /* ---------- problems ---------- */
-const probs = idx.problems.filter((p) => none || only.includes('problems') || only.includes(p.id)); t0 = Date.now();
+const probs = idx.problems.filter((p) => none || only.includes('problems') || only.includes(p.id)).filter(part); t0 = Date.now();
 for (const p of probs) {
   where = p.id; const P = JSON.parse(readFileSync(`dist/content/p/${p.id}.json`, 'utf8')) as Problem; await page.goto(`${site.url}#/problem/${p.id}`); await page.locator('.read h1', { hasText: P.title }).waitFor(); await wide(p.id);
   try { if (phone) await page.getByRole('tab', { name: 'Code' }).click(); await type(page.locator('.write .editor'), P.solution); await page.getByRole('button', { name: 'Submit', exact: true }).click(); await page.locator('.verdict, .err').first().waitFor({ timeout: 60000 }); if (!(await page.getByText('Accepted.').count())) throw new Error((await page.locator('.write [aria-live]').innerText()).slice(0, 200)); if (phone) await page.getByRole('tab', { name: 'Problem' }).click(); await page.locator('.after .opt').filter({ hasText: P.time }).first().click(); await page.locator('.after .good').waitFor(); } catch (e) { say(p.id, (e as Error).message.split('\n')[0]); }
