@@ -1,0 +1,173 @@
+import type { Card, ChatNode, Cmp, Lang, Lesson, Problem, Sig, SigType, Step } from './types.ts';
+
+export type Md = (src: string) => string;
+const LANGS = new Set(['py', 'js', 'ts', 'sql', 'go', 'cpp']);
+
+export class ContentError extends Error {}
+const fail = (file: string, line: number, msg: string): never => { throw new ContentError(`${file}:${line}: ${msg}`); };
+
+export function frontMatter(src: string, file: string): { meta: Record<string, string>; body: string; offset: number } {
+  const m = /^---\n([\s\S]*?)\n---\n/.exec(src);
+  if (!m) return fail(file, 1, 'missing front matter');
+  const meta: Record<string, string> = {};
+  for (const l of m[1].split('\n')) {
+    const i = l.indexOf(':');
+    if (i > 0) meta[l.slice(0, i).trim()] = l.slice(i + 1).trim();
+  }
+  return { meta, body: src.slice(m[0].length), offset: m[0].split('\n').length - 1 };
+}
+
+const strip = (s: string) => s.replace(/^\n+/, '').replace(/\s+$/, '');
+
+/** Splits "text == name text == name text" blocks. Repeated names collect into arrays. */
+export function sections(body: string): { head: string; get: (n: string) => string; all: (n: string) => string[]; names: string[] } {
+  const parts: [string, string[]][] = [['', []]];
+  for (const line of body.split('\n')) {
+    const m = /^== ([a-z0-9]+)\s*$/.exec(line);
+    if (m) parts.push([m[1], []]); else parts[parts.length - 1][1].push(line);
+  }
+  const all = (n: string) => parts.filter((p) => p[0] === n).map((p) => strip(p[1].join('\n')));
+  return { head: strip(parts[0][1].join('\n')), get: (n) => all(n)[0] ?? '', all, names: parts.map((p) => p[0]) };
+}
+
+function options(src: string, md: Md) {
+  const out: { html: string; ok: boolean; why: string }[] = [];
+  for (const l of src.split('\n')) {
+    const m = /^([+-]) (.*?)(?: \| (.*))?$/.exec(l);
+    if (m) out.push({ html: inline(md(m[2])), ok: m[1] === '+', why: m[3] ? inline(md(m[3])) : '' });
+  }
+  return out;
+}
+const inline = (h: string) => h.trim().replace(/^<p>([\s\S]*)<\/p>$/, (all, x: string) => (x.includes('<p>') ? all : x));
+
+export function parseBlanks(code: string): string[][] {
+  return [...code.matchAll(/\[\[(.+?)\]\]/g)].map((m) => m[1].split('||'));
+}
+export const fillBlanks = (code: string, values: string[]) => { let i = 0; return code.replace(/\[\[(.+?)\]\]/g, () => values[i++] ?? ''); };
+
+function parseChat(src: string, file: string, at: number): { start: string; nodes: Record<string, ChatNode> } {
+  const nodes: Record<string, ChatNode> = {};
+  let cur: ChatNode | null = null, start = '';
+  for (const raw of src.split('\n')) {
+    const l = raw.trimEnd();
+    if (!l) continue;
+    let m: RegExpExecArray | null;
+    if ((m = /^\[([\w-]+)\](?: (\w[\w .]*):)? ?(.*)$/.exec(l))) { cur = { who: m[2], say: m[3] }; nodes[m[1]] = cur; start ||= m[1]; }
+    else if (!cur) fail(file, at, `chat line before first node: ${l}`);
+    else if ((m = /^> (.*?) -> ([\w-]+) \(([+-]?\d+)\) (.*)$/.exec(l))) (cur!.picks ??= []).push({ text: m[1], to: m[2], pts: +m[3], note: m[4] });
+    else if (l.startsWith('END ')) cur!.end = l.slice(4);
+    else cur!.say += (cur!.say ? ' ' : '') + l;
+  }
+  return { start, nodes };
+}
+
+export function parseLesson(src: string, file: string, id: string, line: string, n: number, md: Md): Lesson {
+  const { meta, body, offset } = frontMatter(src, file);
+  for (const k of ['title', 'goal', 'min']) if (!meta[k]) fail(file, 1, `front matter needs "${k}"`);
+  const steps: Step[] = [];
+  const cards: Card[] = [];
+  const lines = body.split('\n');
+  let buf: string[] = [];
+  const flush = () => { const s = strip(buf.join('\n')); buf = []; if (s) steps.push({ t: 'text', html: md(s), id: '' }); };
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^@(\w+)(?: (.*))?$/.exec(lines[i]);
+    if (!m) { buf.push(lines[i]); continue; }
+    const kind = m[1], arg = (m[2] ?? '').trim(), at = i + 1 + offset;
+    if (kind === 'card') {
+      const [front, back] = arg.split(' :: ');
+      if (!back) fail(file, at, 'card needs "front :: back"');
+      cards.push({ id: `${id}#c${cards.length}`, front: inline(md(front)), back: inline(md(back)) });
+      continue;
+    }
+    if (kind === 'break') { flush(); continue; }
+    flush();
+    const inner: string[] = [];
+    while (++i < lines.length && lines[i] !== '@end') inner.push(lines[i]);
+    if (i >= lines.length) fail(file, at, `@${kind} has no @end`);
+    const raw = inner.join('\n');
+    const s = sections(raw);
+    const [w0, ...rest] = arg.split(' ');
+    const lang = w0 as Lang, title = rest.join(' ');
+    const needLang = () => { if (!LANGS.has(w0)) fail(file, at, `unknown language "${w0}"`); };
+    const push = (st: Record<string, unknown>) => steps.push({ ...st, id: '' } as unknown as Step);
+    switch (kind) {
+      case 'predict': {
+        needLang();
+        const opts = s.get('options');
+        push({ t: 'predict', lang, ask: title || 'What does this print?', code: s.head, html: md('```' + lang + '\n' + s.head + '\n```'), output: s.get('output'), options: opts ? opts.split('\n').map((o) => o.replaceAll('\\n', '\n')) : undefined, why: md(s.get('why')) });
+        break;
+      }
+      case 'quiz': {
+        const qLines: string[] = [];
+        for (const l of inner) { if (/^[+-] /.test(l)) break; qLines.push(l); }
+        const opts = options(raw, md);
+        if (!opts.some((o) => o.ok)) fail(file, at, 'quiz has no right answer');
+        push({ t: 'quiz', q: md([arg, ...qLines].join('\n')), options: opts, multi: opts.filter((o) => o.ok).length > 1 });
+        break;
+      }
+      case 'fill': needLang(); push({ t: 'fill', lang, prompt: md(s.head || title), code: s.get('code'), blanks: parseBlanks(s.get('code')), output: s.get('output'), why: md(s.get('why')) }); break;
+      case 'order': needLang(); push({ t: 'order', lang, prompt: md(s.head || title), lines: s.get('lines').split('\n'), extra: s.get('extra') ? s.get('extra').split('\n') : [], output: s.get('output'), why: md(s.get('why')) }); break;
+      case 'code':
+        needLang();
+        push({ t: 'code', lang, title, prompt: md(s.head), starter: s.get('starter'), solution: s.get('solution'), tests: s.get('tests'), hints: s.all('hint').map(md), wrong: s.all('wrong'), seed: s.get('seed') || undefined, seed2: s.get('seed2') || undefined, ordered: s.names.includes('ordered'), why: md(s.get('why')) });
+        break;
+      case 'sim': push({ t: 'sim', name: w0, props: title ? JSON.parse(title) : {}, prompt: md(s.head), why: md(s.get('why')) }); break;
+      case 'open': push({ t: 'open', prompt: md(s.head || arg), model: md(s.get('model')), rubric: s.get('rubric').split('\n').map((r) => inline(md(r.replace(/^- /, '')))) }); break;
+      case 'ask': {
+        const items: { q: string; a: string }[] = [];
+        for (const l of inner) { if (l.startsWith('? ')) items.push({ q: l.slice(2), a: '' }); else if (items.length) items[items.length - 1].a += l + '\n'; }
+        push({ t: 'ask', items: items.map((x) => ({ q: x.q, a: md(x.a) })) });
+        break;
+      }
+      case 'term': push({
+        t: 'term', title: arg, prompt: md(s.head), setup: s.get('setup'), solution: s.get('solution'), hints: s.all('hint').map(md), why: md(s.get('why')),
+        goals: s.get('goals').split('\n').filter(Boolean).map((g) => { const [label, expr] = g.split(' :: '); if (!expr) fail(file, at, `goal needs "label :: check": ${g}`); return { label, expr }; }),
+      }); break;
+      case 'chat': push({ t: 'chat', title: arg, prompt: md(s.head), ...parseChat(s.get('script'), file, at), goal: +s.get('goal'), debrief: md(s.get('debrief')) }); break;
+      case 'design': push({ t: 'design', title, mission: w0, prompt: md(s.head), why: md(s.get('why')) }); break;
+      default: fail(file, at, `unknown block @${kind}`);
+    }
+  }
+  flush();
+  steps.forEach((st, i) => { st.id = `${id}#${i}`; });
+  return { id, line, n, title: meta.title, goal: meta.goal, min: +meta.min, needs: meta.needs ? meta.needs.split(/,\s*/) : [], capstone: meta.capstone === 'yes', steps, cards };
+}
+
+/** "find(nums:int[], target:int)->int" or "class LRU(cap:int); get(k:int)->int; put(k:int, v:int)" */
+export function parseSig(src: string): Sig {
+  const args = (s: string) => (s.trim() ? s.split(',').map((a) => { const [name, type] = a.split(':').map((x) => x.trim()); return { name, type: type as SigType }; }) : []);
+  if (src.startsWith('class ')) {
+    const [head, ...ms] = src.slice(6).split(';').map((x) => x.trim());
+    const h = /^(\w+)\((.*)\)$/.exec(head)!;
+    return { kind: 'class', name: h[1], ctor: args(h[2]), methods: ms.filter(Boolean).map((m) => { const x = /^(\w+)\((.*?)\)(?:->(\S+))?$/.exec(m)!; return { name: x[1], args: args(x[2]), ret: (x[3] ?? 'void') as SigType }; }) };
+  }
+  const m = /^(\w+)\((.*?)\)->(\S+)$/.exec(src);
+  if (!m) throw new ContentError(`bad signature: ${src}`);
+  return { kind: 'fn', name: m[1], args: args(m[2]), ret: m[3] as SigType };
+}
+
+export interface ProblemSource { problem: Omit<Problem, 'cases'>; given: { in: unknown[]; out?: unknown }[]; brute: string; gen: string; big: string; wrong: string[]; also: Partial<Record<Lang, string>> }
+
+export function parseProblem(src: string, file: string, id: string, md: Md): ProblemSource {
+  const { meta, body } = frontMatter(src, file);
+  for (const k of ['title', 'pattern', 'level', 'sig', 'time', 'space']) if (!meta[k]) fail(file, 1, `front matter needs "${k}"`);
+  const s = sections(body);
+  const given = s.get('cases').split('\n').filter(Boolean).map((l) => {
+    const [a, b] = l.split(' => ');
+    return { in: JSON.parse(`[${a}]`) as unknown[], out: b === undefined ? undefined : JSON.parse(b) as unknown };
+  });
+  const notes = s.get('notes').split('\n').filter(Boolean);
+  const time = meta.time;
+  const timeOptions = [...new Set([time, ...(meta.decoys ?? 'O(n), O(n log n), O(n²)').split(', ')])].slice(0, 4);
+  const also: Partial<Record<Lang, string>> = {};
+  for (const l of ['js', 'ts', 'go', 'cpp'] as Lang[]) if (s.get(l)) also[l] = s.get(l);
+  return {
+    problem: {
+      id, title: meta.title, pattern: meta.pattern, level: +meta.level as 1 | 2 | 3, core: meta.core === 'yes', lesson: meta.lesson, sig: parseSig(meta.sig), cmp: (meta.cmp ?? 'exact') as Cmp,
+      statement: md(s.head), examples: given.slice(0, Math.min(3, given.length)).map((g, i) => ({ in: g.in, out: g.out, note: notes[i] })), limits: (meta.limits ?? '').split(/;\s*/).filter(Boolean),
+      hints: s.all('hint').map(md), approach: md(s.get('approach')), time, space: meta.space, timeOptions, solution: s.get('solution'), pitfalls: md(s.get('pitfalls')),
+      followups: s.all('follow').map((f) => { const [q, ...a] = f.split('\n'); return { q, a: md(a.join('\n')) }; }),
+    },
+    given, brute: s.get('brute'), gen: s.get('gen'), big: s.get('big'), wrong: s.all('wrong'), also,
+  };
+}
