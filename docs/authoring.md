@@ -115,6 +115,7 @@ Written in JavaScript. Every `test('name', async () => {})` runs in a fresh page
 - `api.get(url)`, `api.post(url, body, headers)`, `put patch delete options`: gives `{ status, data, text, headers, cookies }`. Redirects aren't followed. Cookies are kept between calls in one test. Headers are always the third argument: `api.get('/me', undefined, { cookie })`.
 - `db('select ...', ...params)` reads the exercise's database. `load('src/cart.js')` imports a file (server files on the server side). `source('src/App.jsx')` is the learner's text; use it rarely, only for things that can't be observed.
 - Chrome tells an `IntersectionObserver` about changes only every 100 ms or so in these frames: wait 300 ms between scrolls.
+- Next.js with `'use cache'`: `await prerenders('/shop')` gives `null` when `next build` would accept the page, or the reason it wouldn't (request data awaited outside `<Suspense>`). Every page of a solution must give `null`.
 - `logs()`, `errors()`, `submits` (forms the page sent), `network.slow(200)`, `network.offline(true)` (also changes `navigator.onLine`), `location`, `history`, `await wait(50)`, `await frame()`
 
 Test behaviour, not wording: accept any sensible solution, never one exact way of writing it. Find elements by role and name, as a person would. Think of three different correct solutions and make sure all of them would pass.

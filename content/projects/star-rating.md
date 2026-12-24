@@ -43,7 +43,7 @@ createRoot(document.getElementById('root')).render(<App />);
 @end
 
 @milestone Build the control
-Show five buttons named "1 star", "2 stars" and so on. Stars up to the current value get the class `on`. Hovering previews a rating. Clicking the chosen star again clears it to 0.
+Show five buttons named "1 star", "2 stars" and so on. Stars up to the current value get the class `on`. The chosen star has `aria-pressed="true"` and the others `"false"`. Hovering previews a rating. Clicking the chosen star again clears it to 0.
 == tests
 test('five buttons with clear names', () => {
   expect(screen.getAllByRole('button')).toHaveLength(5);

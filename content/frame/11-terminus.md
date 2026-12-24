@@ -251,16 +251,16 @@ ul { list-style: none; padding: 0; }
 </style>
 == tests
 test('three items, two left to pack', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   expect($$('li')).toHaveLength(3);
 });
 test('ticking an item updates the count', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.click(screen.getByRole('checkbox', { name: 'Passport' }));
-  await screen.findByText('1 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('1 left to pack'));
 });
 test('the filters choose what is shown', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.click(screen.getByRole('button', { name: 'Packed' }));
   await waitFor(() => expect($$('li')).toHaveLength(1));
   expect($('li')).toHaveTextContent('Charger');
@@ -268,28 +268,28 @@ test('the filters choose what is shown', async () => {
   await waitFor(() => expect($$('li')).toHaveLength(3));
 });
 test('under To pack, a ticked item leaves the list', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.click(screen.getByRole('button', { name: 'To pack' }));
   await waitFor(() => expect($$('li')).toHaveLength(2));
   await user.click(screen.getByRole('checkbox', { name: 'Passport' }));
   await waitFor(() => expect($$('li')).toHaveLength(1));
 });
 test('the chosen filter is marked as pressed', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.click(screen.getByRole('button', { name: 'Packed' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Packed' })).toHaveAttribute('aria-pressed', 'true'));
   expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
 });
 test('adding puts an unpacked item on the list and empties the box', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   const box = screen.getByLabelText('New item');
   await user.type(box, 'Towel{Enter}');
-  await screen.findByText('3 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('3 left to pack'));
   expect(screen.getByRole('checkbox', { name: 'Towel' })).not.toBeChecked();
   await waitFor(() => expect(box).toHaveValue(''));
 });
 test('a blank name adds nothing', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.type(screen.getByLabelText('New item'), '   {Enter}');
   await wait(50);
   expect($$('li')).toHaveLength(3);
@@ -420,16 +420,16 @@ mount(App, { target: document.getElementById('app') });
 </style>
 == tests
 test('three items, two left to pack', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   expect($$('li')).toHaveLength(3);
 });
 test('ticking an item updates the count', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.click(screen.getByRole('checkbox', { name: 'Passport' }));
-  await screen.findByText('1 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('1 left to pack'));
 });
 test('the filters choose what is shown', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.click(screen.getByRole('button', { name: 'Packed' }));
   await waitFor(() => expect($$('li')).toHaveLength(1));
   expect($('li')).toHaveTextContent('Charger');
@@ -437,28 +437,28 @@ test('the filters choose what is shown', async () => {
   await waitFor(() => expect($$('li')).toHaveLength(3));
 });
 test('under To pack, a ticked item leaves the list', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.click(screen.getByRole('button', { name: 'To pack' }));
   await waitFor(() => expect($$('li')).toHaveLength(2));
   await user.click(screen.getByRole('checkbox', { name: 'Passport' }));
   await waitFor(() => expect($$('li')).toHaveLength(1));
 });
 test('the chosen filter is marked as pressed', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.click(screen.getByRole('button', { name: 'Packed' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Packed' })).toHaveAttribute('aria-pressed', 'true'));
   expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
 });
 test('adding puts an unpacked item on the list and empties the box', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   const box = screen.getByLabelText('New item');
   await user.type(box, 'Towel{Enter}');
-  await screen.findByText('3 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('3 left to pack'));
   expect(screen.getByRole('checkbox', { name: 'Towel' })).not.toBeChecked();
   await waitFor(() => expect(box).toHaveValue(''));
 });
 test('a blank name adds nothing', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.type(screen.getByLabelText('New item'), '   {Enter}');
   await wait(50);
   expect($$('li')).toHaveLength(3);
@@ -474,7 +474,7 @@ Most of this is the Vue version with different spelling. That's the part that tr
 @end
 
 @web angular Port it to Angular
-Last one. State lives in signals on the class, and the template uses `@for`.
+Last one, with the same rules: the three filters marked with `aria-pressed`, **N left to pack**, the checkboxes and the **New item** form. State lives in signals on the class, and the template uses `@for`.
 == file src/app.ts
 import { Component, signal } from '@angular/core';
 
@@ -623,16 +623,16 @@ export class App {
 }
 == tests
 test('three items, two left to pack', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   expect($$('li')).toHaveLength(3);
 });
 test('ticking an item updates the count', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.click(screen.getByRole('checkbox', { name: 'Passport' }));
-  await screen.findByText('1 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('1 left to pack'));
 });
 test('the filters choose what is shown', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.click(screen.getByRole('button', { name: 'Packed' }));
   await waitFor(() => expect($$('li')).toHaveLength(1));
   expect($('li')).toHaveTextContent('Charger');
@@ -640,28 +640,28 @@ test('the filters choose what is shown', async () => {
   await waitFor(() => expect($$('li')).toHaveLength(3));
 });
 test('under To pack, a ticked item leaves the list', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.click(screen.getByRole('button', { name: 'To pack' }));
   await waitFor(() => expect($$('li')).toHaveLength(2));
   await user.click(screen.getByRole('checkbox', { name: 'Passport' }));
   await waitFor(() => expect($$('li')).toHaveLength(1));
 });
 test('the chosen filter is marked as pressed', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.click(screen.getByRole('button', { name: 'Packed' }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Packed' })).toHaveAttribute('aria-pressed', 'true'));
   expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
 });
 test('adding puts an unpacked item on the list and empties the box', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   const box = screen.getByLabelText('New item');
   await user.type(box, 'Towel{Enter}');
-  await screen.findByText('3 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('3 left to pack'));
   expect(screen.getByRole('checkbox', { name: 'Towel' })).not.toBeChecked();
   await waitFor(() => expect(box).toHaveValue(''));
 });
 test('a blank name adds nothing', async () => {
-  await screen.findByText('2 left to pack');
+  await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.type(screen.getByLabelText('New item'), '   {Enter}');
   await wait(50);
   expect($$('li')).toHaveLength(3);

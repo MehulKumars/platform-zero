@@ -94,7 +94,7 @@ createRoot(document.getElementById('root')).render(<App />);
 const header = (name) => screen.getByRole('columnheader', { name: new RegExp(`^${name}`) });
 const sortBy = (name) => user.click(within(header(name)).getByRole('button'));
 const rows = () => within(screen.getByRole('table', { name: 'Orders' })).getAllByRole('row').slice(1)
-  .map((r) => within(r).queryAllByRole('cell').map((c) => c.textContent.trim()))
+  .map((r) => [...r.querySelectorAll('th, td')].map((c) => c.textContent.trim()))
   .filter((c) => c.length === 3);
 const shops = () => rows().map((r) => r[0]);
 const filter = () => screen.getByLabelText('Filter by shop or town');

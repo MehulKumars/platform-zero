@@ -193,8 +193,9 @@ const day = (name, ago) => screen.getByRole('button', { name: `${name} on ${key(
 test('each habit shows seven days ending today', async () => {
   await add('Walk');
   const item = within(screen.getByRole('list', { name: 'Habits' })).getByRole('listitem');
-  const names = within(item).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent.trim()).filter((n) => n.startsWith('Walk on'));
-  expect(names).toEqual([6, 5, 4, 3, 2, 1, 0].map((ago) => `Walk on ${key(ago)}`));
+  const buttons = within(item).getAllByRole('button', { name: /Walk on \d/ });
+  expect(buttons).toHaveLength(7);
+  [6, 5, 4, 3, 2, 1, 0].forEach((ago, i) => expect(buttons[i] === day('Walk', ago), 'oldest first, today last').toBe(true));
 });
 test('a day can be ticked and unticked', async () => {
   await add('Walk');
@@ -351,7 +352,7 @@ Counting backwards from today:
 - Today not ticked yet is not a miss. The day isn't over.
 - A single missed day is skipped, and the run goes on.
 - Two missed days in a row end it.
-- Only one miss can be forgiven in any seven days. If another falls within seven days of a forgiven one, the run ends there. Otherwise "every other day" would look perfect.
+- Two forgiven misses must be at least seven days apart. A second miss closer than that ends the run. Otherwise "every other day" would look perfect.
 == tests
 {
 const run = (done, today = '2026-03-10') => load('src/streak.js').streak(done.map((d) => '2026-' + d), today);
@@ -535,7 +536,7 @@ Forgiveness is a product decision, and every version has a price. A strict strea
 @end
 
 @milestone Keep it, in a composable
-Move the data into `src/useHabits.js`, which exports `useHabits()`. It returns `{ habits, add, remove, toggle }`, where `habits` is a ref of habits, each with a `name`.
+Move the data into `src/useHabits.js`, which exports `useHabits()`. It returns `{ habits, add, remove, toggle }`, where `habits` is a ref of habits. Each habit has a `name` and an `id` that stays unique after a reload, and `add(name)` adds one.
 
 Every change is saved in `localStorage`, and **each call to `useHabits()` reads what's saved**, so a reload brings everything back. If the saved text is damaged (it happens: a browser extension, a half-written value), start with an empty list and don't crash.
 == tests

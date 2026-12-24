@@ -64,7 +64,7 @@ createRoot(document.getElementById('root')).render(<App />);
 @milestone Drag it or arrow it
 - Each row has a button named `Move` and the song, such as `Move Slow Train`. It's the drag handle. Give it the class `handle` for its size and cursor.
 - Use **pointer events**, so that mouse, touch and pen all work. Dragging a handle up or down onto another row puts the song in that row's place. Letting go ends the drag. The browser mustn't scroll the page when the drag starts on a handle.
-- On a focused handle, ↑ and ↓ move the song one place. Focus stays on that song's handle, and at either end nothing happens.
+- On a focused handle, ↑ and ↓ move the song one place. Focus stays on that song's handle, the page doesn't scroll, and at either end the song stays put.
 - A `role="status"` line, always on the page, reports a keyboard move: `Slow Train moved to position 2 of 4`.
 - Keep the rows in an `<ol>` of `<li>`, with the song's name as text.
 == tests
@@ -131,6 +131,13 @@ test('arrows move a song and keep it focused', async () => {
   expect(handle(boats)).toHaveFocus();
   await user.keyboard('{ArrowDown}{ArrowUp}');
   expect(order()).toEqual([harbour, train, boats, market]);
+});
+test('the arrows move the song without scrolling the page', async () => {
+  let prevented;
+  window.addEventListener('keydown', (e) => { prevented = e.defaultPrevented; });
+  handle(boats).focus();
+  await user.keyboard('{ArrowDown}');
+  expect(prevented, 'Stop the arrow key from scrolling too').toBe(true);
 });
 test('a keyboard move is announced', async () => {
   handle(train).focus();

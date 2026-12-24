@@ -96,6 +96,13 @@ test('Best sorts by score at every level', async () => {
   await sortBy('Newest');
   expect(names()).toEqual(['Fay', 'Gus', 'Ana', 'Dev', 'Ben', 'Cleo', 'Eli']);
 });
+test('sorting leaves data.js as it was', async () => {
+  const { comments } = await load('src/data.js');
+  await sortBy('Best');
+  await sortBy('Newest');
+  expect(comments.map((c) => c.id), 'sort() changes the list it is given. Sort a copy.').toEqual([1, 5, 6]);
+  expect(comments[0].replies.map((c) => c.id)).toEqual([2, 4]);
+});
 test('only comments with replies can be folded', () => {
   expect(toggle('Ana')).toHaveTextContent('Hide replies');
   expect(toggle('Ana')).toHaveAttribute('aria-expanded', 'true');

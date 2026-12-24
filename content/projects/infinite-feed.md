@@ -156,7 +156,8 @@ test('a failed page keeps the posts and offers Try again', async () => {
   expect(posts()).toHaveLength(15);
   await wait(600);
   expect(asked(3), 'A failed page should wait to be asked again').toBe(1);
-  await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+  expect(alert).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Try again' }));
   await loaded(20);
   expect(screen.queryByRole('alert')).toBeNull();
 });

@@ -1,7 +1,7 @@
 ---
 title: Caching
 goal: Cache what many people share, refresh it when it changes, and keep personal data out.
-min: 16
+min: 21
 needs: next/server-functions
 ---
 A tour company's front page lists 30 tours that change twice a week. Querying the database for every visitor repeats the same work thousands of times. Add `'use cache'` to an async function and Next.js keeps its result.
@@ -349,6 +349,122 @@ In the page: read the cookie, then `await getPrices(currency)`.
 Two currencies, two entries, shared by everyone who picked the same one. The page reads the cookie, so it waits for the request, and `loading.jsx` covers that.
 @end
 
+## The page needs a part that never waits
+
+With `cacheComponents` on, `next build` prepares the start of every page ahead of time, called the **shell**. Visitors get it at once, and the rest streams in. So something must be ready before anyone visits. If the whole page waits for `cookies()`, `headers()`, `params`, `searchParams` or uncached data, there's no shell, and the build stops with an error.
+
+The fix is the one from streaming: put the part that waits in its own component inside `<Suspense>`.
+
+@web next Give this page a shell
+The page greets a signed-in customer by name, so it waits for a cookie before it shows anything. Open the console: `next build` would refuse it. Keep the greeting, and let the heading and the tours be ready ahead of time. While the name loads, show `Welcome`.
+== file app/page.jsx
+import { cookies } from 'next/headers';
+import { getTours } from '../lib/tours';
+
+export default async function Page() {
+  const name = (await cookies()).get('name')?.value ?? 'guest';
+  const tours = await getTours();
+  return (
+    <main>
+      <h1>Harbour Tours</h1>
+      <p>Welcome back, {name}</p>
+      <ul>
+        {tours.map((tour) => (
+          <li key={tour}>{tour}</li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+== lock lib/tours.js
+import { cacheLife } from 'next/cache';
+
+export async function getTours() {
+  'use cache';
+  cacheLife('hours');
+  return ['Sea caves', 'Old lighthouse', 'Seal bay'];
+}
+== lock app/layout.jsx
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
+== tests
+test('next build accepts the page', async () => {
+  expect(await prerenders('/')).toBeNull();
+});
+test('the greeting and the tours are still there', async () => {
+  expect(await screen.findByText(/Welcome back, guest/)).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Harbour Tours' })).toBeVisible();
+  expect(screen.getAllByRole('listitem')).toHaveLength(3);
+});
+test('a known customer sees their name', async () => {
+  document.cookie = 'name=Imani';
+  await history.pushState(null, '', '/?again');
+  window.dispatchEvent(new PopStateEvent('popstate'));
+  expect(await screen.findByText(/Welcome back, Imani/)).toBeVisible();
+});
+== hint
+Which line makes the whole page wait? Everything below it waits too.
+== hint
+Write `async function Greeting()` that reads the cookie and returns the paragraph. Use it as `<Greeting />` in the page.
+== hint
+Wrap it: `<Suspense fallback={<p>Welcome</p>}><Greeting /></Suspense>`. `Suspense` comes from `react`. The tours are cached, so they can stay in the page.
+== solve app/page.jsx
+import { Suspense } from 'react';
+import { cookies } from 'next/headers';
+import { getTours } from '../lib/tours';
+
+export default async function Page() {
+  const tours = await getTours();
+  return (
+    <main>
+      <h1>Harbour Tours</h1>
+      <Suspense fallback={<p>Welcome</p>}>
+        <Greeting />
+      </Suspense>
+      <ul>
+        {tours.map((tour) => (
+          <li key={tour}>{tour}</li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+
+async function Greeting() {
+  const name = (await cookies()).get('name')?.value ?? 'guest';
+  return <p>Welcome back, {name}</p>;
+}
+== wrong app/page.jsx | adding Suspense, but still reading the cookie above it
+import { Suspense } from 'react';
+import { cookies } from 'next/headers';
+import { getTours } from '../lib/tours';
+
+export default async function Page() {
+  const name = (await cookies()).get('name')?.value ?? 'guest';
+  const tours = await getTours();
+  return (
+    <main>
+      <h1>Harbour Tours</h1>
+      <Suspense fallback={<p>Welcome</p>}>
+        <p>Welcome back, {name}</p>
+      </Suspense>
+      <ul>
+        {tours.map((tour) => (
+          <li key={tour}>{tour}</li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+== why
+Cached data belongs in the shell, because it's known ahead of time. The cookie belongs to one visitor, so it has to wait for them. `<Suspense>` marks where one ends and the other starts, and a `loading.jsx` file does the same for a whole page.
+@end
+
 @sort Should it be cached and shared?
 == buckets
 Cache it
@@ -375,3 +491,4 @@ By default entries live in one server's memory. Serverless servers come and go. 
 @card What makes two calls to a `'use cache'` function share a result? :: The same function and the same arguments.
 @card `updateTag` or `revalidateTag(tag, 'max')`, when someone must see their own edit? :: `updateTag`. The other may serve the old copy once more.
 @card Can a cached function read cookies? :: No. Read them outside and pass the needed value as an argument.
+@card With caching on, why does `next build` refuse a page that awaits `cookies()` at the top? :: Nothing of it can be prepared ahead of time. Move that part into a component inside `<Suspense>`.

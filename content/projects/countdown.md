@@ -69,18 +69,18 @@ const set = async (n) => {
   await user.clear(box);
   await user.type(box, String(n));
 };
-let slept = 0;
+/* The check holds the clock still and moves it by hand, so a slow computer changes nothing. */
+const RealDate = Date;
+let clock = RealDate.now();
+let precise = Math.round(performance.now());
+globalThis.Date = class extends RealDate {
+  constructor(...a) { if (a.length) super(...a); else super(clock); }
+  static now() { return clock; }
+};
+performance.now = () => precise;
 const sleep = (seconds) => {
-  if (!slept) {
-    const RealDate = Date;
-    const realNow = performance.now.bind(performance);
-    globalThis.Date = class extends RealDate {
-      constructor(...a) { if (a.length) super(...a); else super(RealDate.now() + slept); }
-      static now() { return RealDate.now() + slept; }
-    };
-    performance.now = () => realNow() + slept;
-  }
-  slept += seconds * 1000;
+  clock += seconds * 1000;
+  precise += seconds * 1000;
 };
 test('Reset shows the number in the box as minutes and seconds', async () => {
   await set(75);
@@ -93,6 +93,7 @@ test('Reset shows the number in the box as minutes and seconds', async () => {
 test('Start counts down', async () => {
   await set(10);
   await press('Start');
+  sleep(1);
   await shows('0:09');
 });
 test('time still passes while the tablet is asleep', async () => {
@@ -126,6 +127,9 @@ test('pressing Start twice does not leave a second timer running', async () => {
 test('it stops at zero and says so', async () => {
   await set(5);
   await press('Start');
+  sleep(4.5);
+  await shows('0:01');
+  expect(screen.getByRole('status'), 'A part second is left, so time is not up').not.toHaveTextContent(/Time.s up/);
   sleep(60);
   await shows('0:00');
   expect(screen.getByRole('status')).toHaveTextContent(/Time.s up/);

@@ -69,7 +69,7 @@ button:focus-visible { outline: 3px solid #2f6bb8; outline-offset: 2px; }
 - Show one picture at a time. The others are hidden from screen readers too (`hidden`, `display: none` or similar), not only moved off screen.
 - Buttons **Previous picture** and **Next picture** wrap round at the ends.
 - One dot button per picture, named **Go to picture 1** to **Go to picture 4**. The current dot has `aria-current="true"`.
-- A status line reads **Picture 1 of 4** and so on.
+- An element with `role="status"` reads **Picture 1 of 4** and so on.
 - With focus on any control, the left and right arrow keys change picture too.
 - Nothing ever changes on its own.
 == tests

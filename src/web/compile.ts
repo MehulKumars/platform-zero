@@ -346,6 +346,7 @@ export async function compile(files: Files, kit: Kit): Promise<Compiled> {
   if (kit === 'svelte') libs.add('svelte');
   if (kit === 'angular') libs.add('angular');
   if (kit === 'next') libs.add('rsc').add('next');
+  if (kit === 'next' && Object.values(files).some((f) => /['"]use cache/.test(f))) libs.add('react-html');
   /* A script the page loads with type=module is a module, whatever it looks like. */
   const asModule = new Set(
     Object.entries(files)

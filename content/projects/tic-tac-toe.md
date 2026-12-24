@@ -69,7 +69,7 @@ test('players take turns, and a taken square stays', async () => {
 test('three in a row wins, lights up and ends the game', async () => {
   await play(1, 4, 2, 5, 3);
   expect(status()).toHaveTextContent('Winner: X');
-  expect($$('.win').map((el) => el.getAttribute('aria-label'))).toEqual(['Square 1, X', 'Square 2, X', 'Square 3, X']);
+  expect($$('.win')).toEqual([square(1), square(2), square(3)]);
   await play(9);
   expect(square(9)).toHaveAccessibleName('Square 9, empty');
 });
@@ -77,6 +77,10 @@ test('a diagonal wins for O too', async () => {
   await play(1, 3, 2, 5, 9, 7);
   expect(status()).toHaveTextContent('Winner: O');
   expect($$('.win')).toHaveLength(3);
+});
+test('a line made with the last square is a win, not a draw', async () => {
+  await play(1, 3, 2, 4, 5, 7, 6, 8, 9);
+  expect(status()).toHaveTextContent('Winner: X');
 });
 test('a full board with no line is a draw', async () => {
   await play(1, 2, 3, 5, 4, 6, 8, 7, 9);

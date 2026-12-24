@@ -451,7 +451,7 @@ const names = () => {
   const list = screen.queryByRole('list', { name: 'Recipes' });
   return list ? within(list).queryAllByRole('button').map((b) => b.textContent.trim()) : [];
 };
-const search = () => screen.getByRole('searchbox', { name: 'Search recipes' });
+const search = () => screen.getByLabelText('Search recipes');
 const tag = (name) => screen.getByRole('button', { name });
 
 test('search looks in recipe names', async () => {
@@ -666,7 +666,7 @@ test('it fits a small phone', async () => {
   await add('Rice kheer');
   await viewport(390);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
-  expect(rect(screen.getByRole('searchbox', { name: 'Search recipes' })).width).toBeGreaterThan(150);
+  expect(rect(screen.getByLabelText('Search recipes')).width).toBeGreaterThan(150);
 });
 }
 == hint

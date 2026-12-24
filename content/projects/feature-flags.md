@@ -743,7 +743,7 @@ app.get('/api/flags/:key/history', (req, res) => {
 
 app.listen(3000);
 == why
-A change with no record is the one you'll be asked about. A transaction makes the pair all or nothing. The cost is that a broken log blocks changes, including turning something off. That's one reason an emergency path deserves thought, which is next.
+A change with no record is the one you'll be asked about. A transaction makes the pair all or nothing. The cost is that a broken log blocks changes, including turning something off. The kill switch you build next writes a record too, so a real team would plan what to do when the log is full or locked.
 @end
 
 @milestone The kill switch

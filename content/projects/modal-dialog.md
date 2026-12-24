@@ -148,7 +148,7 @@ test('Yes, cancel it closes and confirms', async () => {
   await open();
   await user.click(within(dialog()).getByRole('button', { name: 'Yes, cancel it' }));
   await closed();
-  expect(screen.getByRole('status')).toHaveTextContent('Booking cancelled');
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Booking cancelled'));
 });
 == hint
 `<dialog>` with `ref.current.showModal()` gives you the focus trap, Escape, the dimmed backdrop and the return of focus. Close it with `close()`. Removing it from the page skips the last part.

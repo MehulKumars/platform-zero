@@ -65,17 +65,19 @@ h2 { margin: 0; font-size: 1.1rem; }
 }
 == goal
 == tests
+// Waits until the resize has really happened.
+const size = async (w) => { await viewport(w); await waitFor(() => expect(window.innerWidth).toBe(w)); };
 const beside = (card) => card.querySelector('h2').getBoundingClientRect().left >= card.querySelector('.pic').getBoundingClientRect().right;
 test('the card in the wide column sits side by side', async () => {
-  await viewport(900);
+  await size(900);
   expect(beside($('main .card'))).toBe(true);
 });
 test('the card in the narrow column stacks, on the same screen', async () => {
-  await viewport(900);
+  await size(900);
   expect(beside($('aside .card'))).toBe(false);
 });
 test('the wide column stacks too when it gets narrow', async () => {
-  await viewport(390);
+  await size(390);
   expect(beside($('main .card'))).toBe(false);
 });
 == hint
@@ -111,8 +113,10 @@ Delete the `grid-template-rows: subgrid` line and watch the two descriptions.
   <article><h2>Glazing</h2><p>Fridays.</p></article>
 </div>
 == tests
+// Waits until the resize has really happened.
+const size = async (w) => { await viewport(w); await waitFor(() => expect(window.innerWidth).toBe(w)); };
 test('the descriptions start at the same height', async () => {
-  await viewport(360);
+  await size(360);
   const [a, b] = $$('p').map((p) => p.getBoundingClientRect().top);
   expect(Math.abs(a - b)).toBeLessThan(1);
 });

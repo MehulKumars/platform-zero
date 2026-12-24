@@ -20,8 +20,10 @@ Find the line that sets `width: 900px`. Change it to `max-width: 900px` and watc
 body { margin: 0; font: 1rem/1.5 system-ui; }
 main { width: 900px; margin: 0 auto; padding: 1rem; }
 == tests
+// Waits until the resize has really happened.
+const size = async (w) => { await viewport(w); await waitFor(() => expect(window.innerWidth).toBe(w)); };
 test('a fixed width spills off a phone', async () => {
-  await viewport(390);
+  await size(390);
   expect(rect('main').width).toBeGreaterThan(390);
 });
 == why
@@ -114,24 +116,26 @@ main { padding: 1rem; }
 .bikes li { border: 1px solid #c5ced9; border-radius: 0.5rem; padding: 1rem; }
 == goal
 == tests
+// Waits until the resize has really happened.
+const size = async (w) => { await viewport(w); await waitFor(() => expect(window.innerWidth).toBe(w)); };
 const boxes = () => $$('.bikes li').map((li) => li.getBoundingClientRect());
 const fits = () => expect(document.documentElement.scrollWidth, 'Something is wider than the screen').toBeLessThanOrEqual(window.innerWidth);
 test('on a phone the bikes stack in one column', async () => {
-  await viewport(390);
+  await size(390);
   const [a, b, c] = boxes();
   expect(b.top).toBeGreaterThanOrEqual(a.bottom);
   expect(c.top).toBeGreaterThanOrEqual(b.bottom);
   expect(a.width).toBeGreaterThan(300);
 });
 test('on a wide screen they sit side by side', async () => {
-  await viewport(900);
+  await size(900);
   const [a, b, c] = boxes();
   expect(Math.abs(a.top - c.top)).toBeLessThan(2);
   expect(b.left).toBeGreaterThanOrEqual(a.right);
   expect(c.left).toBeGreaterThanOrEqual(b.right);
 });
 test('nothing scrolls sideways from 320px to 1024px', async () => {
-  for (const w of [320, 390, 640, 700, 1024]) { await viewport(w); fits(); }
+  for (const w of [320, 390, 640, 700, 1024]) { await size(w); fits(); }
 });
 == hint
 Take away the `width: 300px`. A list item in a grid fills its column without being told.
@@ -166,27 +170,29 @@ h1 { font-size: 7vw; line-height: 1.1; margin: 0 0 1rem; }
 body { margin: 0; padding: 1rem; font: 1rem/1.5 system-ui; }
 h1 { font-size: clamp(32px, 7vw, 64px); line-height: 1.1; margin: 0 0 1rem; }
 == tests
-const size = () => parseFloat(css('h1', 'fontSize'));
+// Waits until the resize has really happened.
+const size = async (w) => { await viewport(w); await waitFor(() => expect(window.innerWidth).toBe(w)); };
+const fontSize = () => parseFloat(css('h1', 'fontSize'));
 test('about 2rem on a phone', async () => {
-  await viewport(390);
-  expect(size()).toBeGreaterThanOrEqual(30);
-  expect(size()).toBeLessThanOrEqual(40);
+  await size(390);
+  expect(fontSize()).toBeGreaterThanOrEqual(30);
+  expect(fontSize()).toBeLessThanOrEqual(40);
 });
 test('about 4rem on a very wide screen, and no bigger', async () => {
-  await viewport(1600);
-  expect(size()).toBeGreaterThanOrEqual(60);
-  expect(size()).toBeLessThanOrEqual(68);
+  await size(1600);
+  expect(fontSize()).toBeGreaterThanOrEqual(60);
+  expect(fontSize()).toBeLessThanOrEqual(68);
 });
 test('somewhere in between on a tablet', async () => {
-  await viewport(800);
-  expect(size()).toBeGreaterThan(36);
-  expect(size()).toBeLessThan(60);
+  await size(800);
+  expect(fontSize()).toBeGreaterThan(36);
+  expect(fontSize()).toBeLessThan(60);
 });
 test('grows when the reader asks for bigger text', async () => {
-  await viewport(390);
-  const before = size();
+  await size(390);
+  const before = fontSize();
   document.documentElement.style.fontSize = '32px';
-  expect(size()).toBeGreaterThanOrEqual(before * 1.5);
+  expect(fontSize()).toBeGreaterThanOrEqual(before * 1.5);
 });
 == hint
 `clamp(2rem, something, 4rem)` sets both limits. The middle part is what changes with the screen.

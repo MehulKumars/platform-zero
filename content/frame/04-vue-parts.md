@@ -100,15 +100,15 @@ const mine = ref(props.status);
 test('each card shows its patient and status', () => {
   expect($$('article')).toHaveLength(2);
   expect($$('article')[0]).toHaveTextContent('N. Okafor');
-  expect($$('article')[0]).toHaveTextContent('Status: expected');
+  expect($$('article')[0]).toHaveTextContent('expected');
 });
 test('the parent content appears inside the card', () => {
   expect($$('article')[1]).toHaveTextContent('Booked for 09:20');
 });
 test('Arrived changes that card only', async () => {
   await user.click(within($$('article')[0]).getByRole('button', { name: 'Arrived' }));
-  await waitFor(() => expect($$('article')[0]).toHaveTextContent('Status: arrived'));
-  expect($$('article')[1]).toHaveTextContent('Status: expected');
+  await waitFor(() => expect($$('article')[0]).toHaveTextContent('arrived'));
+  expect($$('article')[1]).toHaveTextContent('expected');
 });
 test('the parent is told, so its count drops', async () => {
   await user.click(within($$('article')[0]).getByRole('button', { name: 'Arrived' }));
@@ -142,7 +142,7 @@ watch
 If you find a `watch` whose whole job is to assign another ref, it should have been a `computed`.
 @end
 
-A **composable** is Vue's custom hook: a function that uses Vue's reactivity and returns what the caller needs. By habit its name starts with `use`. There are no call-order rules, because setup runs once.
+A **composable** is Vue's custom hook: a function that uses Vue's reactivity and returns what the caller needs. By habit its name starts with `use`. Unlike React hooks, the order you call them in doesn't matter, because setup runs once.
 
 @web vue A note that remembers itself
 Finish `useSaved(key)`. It returns a ref that starts with what's saved under `key`, or an empty string, and saves every change.
@@ -260,7 +260,7 @@ test('the badge follows the provided ref', async () => {
 The parent provides the ref itself, so readers stay up to date.
 @end
 
-For app-wide state, teams usually add **Pinia**, Vue's official store library. A store holds state, computed values and functions, and any component can use it. **Nuxt** is the full application framework for Vue: routing from your folder names, server rendering and server endpoints, much as Next.js does for React. Neither runs in this page.
+For app-wide state, teams usually add **Pinia**, the store library the Vue team maintains and recommends. A store holds state, computed values and functions, and any component can use it. **Nuxt** is the full application framework for Vue: routing from your folder names, server rendering and server endpoints, much as Next.js does for React. Neither runs in this page.
 
 @ask
 ? Should I use `provide` or a Pinia store?

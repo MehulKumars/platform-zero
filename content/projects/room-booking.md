@@ -1031,6 +1031,11 @@ Every visit reads the same three rooms. Cache `getRooms` with `'use cache'`, a l
 Then add to the front desk a form with **Room name**, **Seats** and **Add room**. The new room must show on the front page at once. A duplicate name gets a `role="alert"`, and success a `role="status"`.
 
 The console shows `cache hit` and `cache miss` lines so you can watch it work.
+
+Caching makes Next.js stricter in two ways, and `next build` stops at both.
+
+- A cached value is saved and sent on, so it has to be made of plain objects. Rows from `node:sqlite` have no prototype. Copy them with `.map((row) => ({ ...row }))`.
+- Every page needs a part that can be prepared before anyone visits. A page that awaits `params` or `cookies()` at the top has none. On the room page and the front desk, move the waiting part into its own component inside `<Suspense>`.
 == tests
 function booking(extra) { return api.post('/api/bookings', Object.assign({ roomId: 1, date: '2027-03-15', start: 10, hours: 2, name: 'Ada', email: 'ada@example.com' }, extra)); }
 async function times(room, date) { return (await api.get('/api/bookings?room=' + (room || 1) + '&date=' + (date || '2027-03-15'))).data; }
@@ -1055,6 +1060,10 @@ async function addRoom(name, seats) {
   await user.type(screen.getByLabelText(/seats/i), seats);
   await user.click(screen.getByRole('button', { name: /add room/i }));
 }
+test('next build can prepare the room pages and the front desk', async () => {
+  expect(await prerenders('/rooms/1')).toBeNull();
+  expect(await prerenders('/admin')).toBeNull();
+});
 test('the room list comes from the cache on a second visit', async () => {
   await openRoom('Kite');
   await user.click(within(screen.getByRole('navigation')).getByRole('link', { name: 'Rooms' }));
@@ -1085,7 +1094,11 @@ test('a second room with the same name is refused with a message', async () => {
 == hint
 Put `'use cache'` as the first line inside `getRooms`, then `cacheLife('hours')` and `cacheTag('rooms')`.
 == hint
+An error about plain objects or a null prototype means the database rows went into the cache as they were. Copy each one with `{ ...row }` before returning the list.
+== hint
 After inserting, the old list is still cached for hours. `updateTag('rooms')` in the server function drops it, and the next page shows the new one.
+== hint
+On the room page, `RoomPage` returns `<main><Suspense fallback={<p>Loading the room...</p>}><Room params={params} /></Suspense></main>`. It passes the promise on without awaiting it. `Room` is async and does what the page did. The front desk works the same way, with nothing to pass.
 == hint
 Cache what is the same for everyone and changes rarely. Never cache booked times here: a stale one sends two groups to one room.
 == solve lib/rooms.js
@@ -1098,11 +1111,53 @@ export async function getRooms() {
   'use cache';
   cacheLife('hours');
   cacheTag('rooms');
-  return db.prepare('select id, name, seats from rooms order by id').all();
+  // Cached values must be plain objects, and database rows aren't quite: copy them.
+  return db.prepare('select id, name, seats from rooms order by id').all().map((row) => ({ ...row }));
 }
 
 export async function getRoom(id) {
   return (await getRooms()).find((room) => String(room.id) === id);
+}
+== solve app/rooms/[id]/page.jsx
+import { Suspense } from 'react';
+import { notFound } from 'next/navigation';
+import { getRoom } from '../../../lib/rooms';
+import { bookedTimes, span } from '../../../lib/bookings';
+import BookingForm from './BookingForm';
+
+export async function generateMetadata({ params }) {
+  const room = await getRoom((await params).id);
+  return { title: room?.name ?? 'Room not found' };
+}
+
+/** Nothing here waits, so this much is ready before anyone visits. */
+export default function RoomPage({ params }) {
+  return (
+    <main>
+      <Suspense fallback={<p>Loading the room...</p>}>
+        <Room params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Room({ params }) {
+  const room = await getRoom((await params).id);
+  if (!room) notFound();
+  const times = bookedTimes(room.id);
+  return (
+    <>
+      <h1>{room.name}</h1>
+      <p>Seats {room.seats}</p>
+      <h2>Booked times</h2>
+      {times.length === 0 && <p>Nothing booked yet.</p>}
+      <ul aria-label="Booked times">
+        {times.map((t) => <li key={t.date + t.start}>{t.date}, {span(t)}</li>)}
+      </ul>
+      <h2>Book this room</h2>
+      <BookingForm roomId={room.id} />
+    </>
+  );
 }
 == solve app/admin/actions.js
 'use server';
@@ -1158,6 +1213,62 @@ export default function AddRoom() {
   );
 }
 == solve app/admin/page.jsx
+import { Suspense } from 'react';
+import { isStaff } from '../../lib/auth';
+import { allBookings, span } from '../../lib/bookings';
+import { cancel, signOut } from './actions';
+import SignIn from './SignIn';
+import AddRoom from './AddRoom';
+
+export const metadata = { title: 'Front desk' };
+
+export default function FrontDesk() {
+  return (
+    <main>
+      <h1>Front desk</h1>
+      <Suspense fallback={<p>Loading...</p>}>
+        <Desk />
+      </Suspense>
+    </main>
+  );
+}
+
+/** Reads the session cookie, so it can only be made when somebody asks. */
+async function Desk() {
+  if (!(await isStaff())) return <SignIn />;
+  const bookings = allBookings();
+  return (
+    <>
+      {bookings.length === 0 && <p>No bookings yet.</p>}
+      <div className="table-wrap">
+        <table aria-label="Bookings">
+          <thead>
+            <tr><th>Room</th><th>Date</th><th>Time</th><th>Name</th><th>Email</th><th>Change</th></tr>
+          </thead>
+          <tbody>
+            {bookings.map((b) => (
+              <tr key={b.id}>
+                <td>{b.room}</td><td>{b.date}</td><td>{span(b)}</td><td>{b.name}</td><td>{b.email}</td>
+                <td>
+                  <form action={cancel}>
+                    <input type="hidden" name="id" value={b.id} />
+                    <button aria-label={`Cancel booking for ${b.name}`}>Cancel</button>
+                  </form>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h2>Add a room</h2>
+      <AddRoom />
+      <form action={signOut}>
+        <button>Sign out</button>
+      </form>
+    </>
+  );
+}
+== wrong app/admin/page.jsx | reading the session at the top of the page, so nothing can be prepared ahead
 import { isStaff } from '../../lib/auth';
 import { allBookings, span } from '../../lib/bookings';
 import { cancel, signOut } from './actions';
@@ -1242,6 +1353,21 @@ export async function addRoom(previous, formData) {
   if (db.prepare('select 1 from rooms where name = ?').get(name)) return { error: 'There is already a room with that name.' };
   db.prepare('insert into rooms (name, seats) values (?, ?)').run(name, seats);
   return { message: `Added ${name}.` };
+}
+== wrong lib/rooms.js | caching the rows exactly as the database returns them, which are not plain objects
+import 'server-only';
+import { cacheLife, cacheTag } from 'next/cache';
+import { db } from './db';
+
+export async function getRooms() {
+  'use cache';
+  cacheLife('hours');
+  cacheTag('rooms');
+  return db.prepare('select id, name, seats from rooms order by id').all();
+}
+
+export async function getRoom(id) {
+  return (await getRooms()).find((room) => String(room.id) === id);
 }
 == why
 A cache is a second copy, and every second copy can be wrong. Tags let you say which copies a change spoils. The room list earns a cache. Booked times don't: they change often and being wrong about them is the problem you were hired to fix.

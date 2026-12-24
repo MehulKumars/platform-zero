@@ -119,6 +119,7 @@ test('a saved choice is applied before the body is drawn', () => {
 test('the right radio is checked on the next visit', async () => {
   visitAgain('dark');
   document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
+  window.dispatchEvent(new Event('load'));
   await waitFor(() => expect(radio('Dark')).toBeChecked());
 });
 == hint

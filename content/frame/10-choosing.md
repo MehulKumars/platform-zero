@@ -108,7 +108,7 @@ We'll build it with Vue and Nuxt. Two of our three developers already ship Vue, 
 
 @ask
 ? Which framework gets the most jobs?
-Surveys and job boards have long shown React ahead of Vue, Angular and Svelte by a wide margin. Your city or field may differ, so search current adverts before you decide what to study.
+React. A 2026 Huntr count of "web developer" adverts named it in 33% and Angular in 15%. In the 2026 Stack Overflow survey, React was used by more than twice as many people as Vue or Angular. Your city or field may differ, so search current adverts before you choose what to study.
 ? Should I learn all four?
 Learn one well. The ideas in this line, state, derived values, components, routing and rendering, transfer to the others in days or weeks.
 ? When is a rewrite right?

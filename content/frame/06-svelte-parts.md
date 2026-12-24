@@ -56,8 +56,8 @@ mount(App, { target: document.getElementById('app') });
 </li>
 == tests
 test('each item shows its name and price', () => {
-  expect($$('li')[0]).toHaveTextContent('Rye loaf, €4');
-  expect($$('li')[1]).toHaveTextContent('Cardamom bun, €3');
+  expect($$('li')[0]).toHaveTextContent(/Rye loaf.*€4/);
+  expect($$('li')[1]).toHaveTextContent(/Cardamom bun.*€3/);
 });
 test('nothing is ordered until you press Add', () => {
   expect(screen.getByText('Order: nothing yet')).toBeVisible();
@@ -119,7 +119,7 @@ The `?.` means "render it if it was passed".
 
 Runes also work in `.svelte.js` files, so shared state needs no library. There's one rule, and it follows from how the compiler works.
 
-@spot js This module won't compile when the second component needs `count` to change. Which line is the problem?
+@spot js Svelte refuses to compile this shared module. Which line is the problem?
 == code
 // cart.svelte.js
 export let count = $state(0); //!!

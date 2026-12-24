@@ -68,6 +68,37 @@ W.__pzNext = async (boot: Boot) => {
     return S.registerServerReference(f, id, null);
   };
   W.__pzAction = (f: Any) => register(f, `inline_${f.name || 'action'}_${++inline}`);
+  /* Next.js writes cached results down, so only values it can write are allowed. SQLite rows have no prototype, which is the usual surprise. */
+  const plain = (v: Any, id: string, seen = new Set<Any>()): void => {
+    if (v === null || typeof v !== 'object' || v.$$typeof || seen.has(v)) return;
+    seen.add(v);
+    if (
+      v instanceof Date ||
+      v instanceof Promise ||
+      v instanceof Error ||
+      v instanceof FormData ||
+      ArrayBuffer.isView(v) ||
+      v instanceof ArrayBuffer
+    )
+      return;
+    if (v instanceof Map) return [...v].flat().forEach((x) => plain(x, id, seen));
+    if (Array.isArray(v) || v instanceof Set) return [...v].forEach((x) => plain(x, id, seen));
+    if (Object.getPrototypeOf(v) !== Object.prototype)
+      throw new Error(
+        `The cached function ${id} returned something that isn't a plain object. Only plain objects, and a few built-ins, can be cached. Classes or null prototypes are not supported. Copy database rows first: rows.map((row) => ({ ...row })).`,
+      );
+    Object.values(v).forEach((x) => plain(x, id, seen));
+  };
+  /* While a page is being tried for prerendering, request data never arrives, as at build time. */
+  let trying: { asked: Set<string>; busy: number } | undefined;
+  const never = new Promise<never>(() => {});
+  const atRequest = <T>(name: string, v: T): Promise<T> => {
+    if (!trying || ctx.cacheScope) return Promise.resolve(v);
+    trying.asked.add(name);
+    return never;
+  };
+  const say = (level: string, text: string) => trying || net.log(level, 'server', text);
+  W.__pzServerFetch = (...a: Any[]) => (trying && !ctx.cacheScope ? atRequest('fetch()', null) : W.fetch(...a));
   W.__pzCache =
     (f: Any, id: string) =>
     async (...a: Any[]) => {
@@ -90,7 +121,9 @@ W.__pzNext = async (boot: Boot) => {
         const entry = { v: undefined as Any, tags: scope.tags, until: Infinity, stale: 0 };
         entry.v = (async () => {
           try {
-            return await f(...a);
+            const v = await f(...a);
+            plain(v, id);
+            return v;
           } finally {
             entry.until = Date.now() + scope.until * 1000;
             if (ctx.cacheScope === scope) ctx.cacheScope = outer;
@@ -101,7 +134,7 @@ W.__pzNext = async (boot: Boot) => {
       if (hit && now < hit.until) {
         ctx.cacheScope && hit.tags.forEach((t) => ctx.cacheScope!.tags.add(t));
         if (!hit.old) {
-          net.log('info', 'server', `cache hit: ${short}`);
+          say('info', `cache hit: ${short}`);
           return hit.v;
         }
         /* Marked stale by revalidateTag: this visitor still gets the old value while a new one is made for the next. */
@@ -116,8 +149,16 @@ W.__pzNext = async (boot: Boot) => {
         }, 0);
         return hit.v;
       }
-      net.log('info', 'server', `cache miss: ${short}`);
-      const entry = compute();
+      say('info', `cache miss: ${short}`);
+      const entry = compute(),
+        t = trying;
+      if (t) {
+        t.busy++;
+        entry.v.then(
+          () => t.busy--,
+          () => t.busy--,
+        );
+      }
       entry.v.catch(() => cache.delete(key));
       cache.set(key, entry);
       return entry.v;
@@ -141,6 +182,7 @@ W.__pzNext = async (boot: Boot) => {
   };
   const cookies = async () => {
     dynamicApi('cookies()');
+    await atRequest('cookies()', 0);
     const j = () =>
       Object.fromEntries(
         net
@@ -221,6 +263,7 @@ W.__pzNext = async (boot: Boot) => {
       cookies,
       headers: async () => {
         dynamicApi('headers()');
+        await atRequest('headers()', 0);
         return new Headers({ 'user-agent': navigator.userAgent, host: 'localhost:3000', ...ctx.headers });
       },
       draftMode: async () => ({ isEnabled: false }),
@@ -257,7 +300,10 @@ W.__pzNext = async (boot: Boot) => {
       NextResponse,
       NextRequest: W.Request,
       after: (f: Any) => setTimeout(() => void (typeof f === 'function' ? f() : f), 0),
-      connection: async () => dynamicApi('connection()'),
+      connection: async () => {
+        dynamicApi('connection()');
+        await atRequest('connection()', 0);
+      },
     },
     'server-only': {},
   };
@@ -586,8 +632,18 @@ W.__pzNext = async (boot: Boot) => {
     );
     let meta: Any = {};
     const search = Object.fromEntries(u.searchParams),
-      pr = () => Promise.resolve(params);
-    let tree: Any = P ? sh(P, { params: pr(), searchParams: Promise.resolve(search) }) : nfRoot ? sh(wrapFile(nfRoot)) : defaultNf;
+      /* With generateStaticParams the build knows some addresses, so params are there; without it they aren't. */
+      known =
+        !segs.some((s) => s.param) ||
+        segs.some((s) =>
+          ['layout', 'page'].some((n) => {
+            const f = any(`${root}${s.dir ? `${s.dir}/` : ''}${n}`);
+            return f && !mods[f].client && loadServer(f).generateStaticParams;
+          }),
+        ),
+      pr = () => (known ? Promise.resolve(params) : trying ? never : Promise.resolve(params)),
+      sr = () => (trying ? never : Promise.resolve(search));
+    let tree: Any = P ? sh(P, { params: pr(), searchParams: sr() }) : nfRoot ? sh(wrapFile(nfRoot)) : defaultNf;
     for (let i = segs.length - 1; i >= 0; i--) {
       const d = segs[i].dir,
         pre = `${root}${d ? `${d}/` : ''}`,
@@ -608,7 +664,7 @@ W.__pzNext = async (boot: Boot) => {
     if (segs.length && !any(`${root}layout`))
       throw new Error('app/layout is missing. Every app needs a root layout with <html> and <body>.');
     for (const f of [...segs.map((s) => any(`${root}${s.dir ? `${s.dir}/` : ''}layout`)), pageFile])
-      if (f && !mods[f].client) {
+      if (f && !mods[f].client && !trying) {
         const m = loadServer(f),
           x = m.generateMetadata
             ? await m.generateMetadata({ params: pr(), searchParams: Promise.resolve(search) }, Promise.resolve(meta))
@@ -713,6 +769,7 @@ W.__pzNext = async (boot: Boot) => {
     return { res: r, url: u };
   };
   const get = async (href: string) => {
+    await gate;
     let u = new URL(href, 'http://localhost:3000');
     const p = await runProxy(u, 'GET');
     if (p.to) return { redirect: p.to };
@@ -731,9 +788,74 @@ W.__pzNext = async (boot: Boot) => {
     });
   };
 
+  /* ----- would `next build` accept this page? ----- */
+  const strict = Object.values(boot.files).some((f) => /['"]use cache/.test(f as string)),
+    tried = new Set<string>();
+  let gate: Promise<unknown> = Promise.resolve();
+  /** Renders the page with no request data. If the part outside every Suspense boundary can't finish, the build would stop. */
+  const prerenders = async (href: string): Promise<string | null> => {
+    const u = new URL(href, 'http://localhost:3000'),
+      segs = match(u.pathname, 'page');
+    if (!strict || !segs) return null;
+    const files = segs
+      .flatMap((s) => ['layout', 'page'].map((n) => any(`${root}${s.dir ? `${s.dir}/` : ''}${n}`)))
+      .filter(Boolean) as string[];
+    if (files.some((f) => !mods[f].client && loadServer(f).instant === false)) return null;
+    const keep = ctx,
+      t = { asked: new Set<string>(), busy: 0 },
+      stop = new AbortController(),
+      quiet = { onError: () => {}, signal: stop.signal };
+    let open = () => {},
+      done = false;
+    gate = new Promise<void>((r) => {
+      open = r;
+    });
+    trying = t;
+    W.__pzQuiet = true;
+    ctx = { url: u, headers: {}, revalidated: false, action: false };
+    try {
+      const r = await renderRoute(u),
+        inner = C.createFromReadableStream(S.renderToReadableStream({ tree: r.tree }, clientMap, quiet), { callServer }),
+        Shell = () => (R.use(inner) as Any).tree;
+      W.__pzLib('react-dom/server')
+        .renderToReadableStream(h(RouterCtx.Provider, { value: { params: r.params } as Any }, h(Shell)), quiet)
+        .then(
+          () => (done = true),
+          () => (done = true),
+        );
+      for (let still = 0; !done && still < 14; still = t.busy ? 0 : still + 1) await new Promise((x) => setTimeout(x, 6));
+    } catch {
+      done = true; /* a real error: the page itself reports it */
+    } finally {
+      trying = undefined;
+      W.__pzQuiet = false;
+      ctx = keep;
+      stop.abort();
+      open();
+    }
+    if (done) return null;
+    const text = files.map((f) => boot.files[f]).join('\n');
+    if (segs.some((x) => x.param) && /\bparams\b/.test(text)) t.asked.add('params');
+    if (/\bsearchParams\b/.test(text)) t.asked.add('searchParams');
+    const what = [...t.asked].join(' and ') || 'data that is not cached';
+    return `${u.pathname} waits for ${what} outside of <Suspense>, so \`next build\` would stop here: it can't prepare any of this page ahead of time. Move the part that waits into its own component and wrap that in <Suspense fallback={...}>. If the data is the same for everyone, 'use cache' works too.`;
+  };
+  W.__pzPrerenders = prerenders;
+  W.__pzLoadServer = loadServer;
+  const tryOut = () => {
+    const { pathname } = net.here();
+    if (!strict || boot.test || tried.has(pathname)) return;
+    tried.add(pathname);
+    setTimeout(async () => {
+      const why = await prerenders(pathname);
+      if (why) net.log('error', 'server', why);
+    }, 400);
+  };
+
   /* ----- calling server functions ----- */
   let api: Any;
   const callServer = async (id: string, args: Any[]) => {
+    await gate;
     const body = await C.encodeReply(args),
       a = await S.decodeReply(body, new Proxy({}, { get: () => undefined })),
       f = actions.get(id);
@@ -777,6 +899,7 @@ W.__pzNext = async (boot: Boot) => {
 
   /* ----- route handlers ----- */
   W.__pzServe(3000, async (r: Any) => {
+    await gate;
     let u = new URL(r.url, 'http://localhost:3000');
     const p = await runProxy(u, r.method, r.headers);
     if (p.to) return new W.Response(null, { status: 307, headers: { location: p.to } });
@@ -850,6 +973,7 @@ W.__pzNext = async (boot: Boot) => {
     R.useEffect(() => {
       if (p.redirect) go(p.redirect, false);
       if (p.meta?.title) document.title = p.meta.title;
+      tryOut();
     }, [p]);
     return h(RouterCtx.Provider, { value: v }, p.redirect ? null : p.tree);
   };

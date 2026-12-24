@@ -443,7 +443,9 @@ app.get('/orders', function (req, res) {
 
 app.listen(3000);
 == why
-The tills can't change until spring, so the fix has to live with what they send. Ignoring an extra field keeps them working. Refusing it would be stricter and would close the shop's new till on a Saturday. The next milestone's cost of ignoring is that nobody finds out which till is sending odd prices, which is what logging is for.
+The tills can't change until spring, so the fix has to live with what they send. Ignoring an extra field keeps them working. Refusing it would be stricter and would close the shop's new till on a Saturday. The cost of ignoring it is that nobody finds out which till is sending odd prices, which the logging in the last milestone fixes.
+
+One door stays open. Anyone who can reach the server can read orders 1, 2, 3, or the history for any phone number. Closing it needs a login the tills don't have, so tell Lata and keep the server off the public internet.
 @end
 
 @milestone Fix the pennies
@@ -650,7 +652,7 @@ Fractions such as 0.05 can't be held exactly in the numbers JavaScript uses, so 
 Split the file, without changing any answer:
 
 - `pricing.js` exports `priceOrder(items, coupon)`, which returns `{ items, subtotal, tax, delivery, total }` in rupees. No database, no Express.
-- `store.js` exports `saveOrder(order)` (returns the new id), `getOrder(id)` and `ordersFor(phone)`.
+- `store.js` exports `saveOrder(order)`, `getOrder(id)` and `ordersFor(phone)`. `saveOrder` takes the priced order plus `name`, `phone` and `coupon`, and returns the new id. `getOrder` returns the order in the shape `GET /order/:id` replies with, or nothing.
 - `server.js` keeps the routes and uses both.
 
 The routes' replies must stay exactly as they are, including `{}` for an order that doesn't exist.

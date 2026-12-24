@@ -120,12 +120,12 @@ test('a wrong digit can be replaced', async () => {
 });
 test('pasting into any box fills all six', async () => {
   await user.click(box(3));
-  await user.paste('903 114');
+  await user.paste('9 03-114');
   await is('903114');
   done('903114');
 });
 test('a code filled in by the phone spreads across the boxes', async () => {
-  fireEvent.change(box(1), { target: { value: '558201' } });
+  fireEvent.input(box(1), { target: { value: '558201' } });
   await is('558201');
   done('558201');
 });

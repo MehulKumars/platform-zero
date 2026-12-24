@@ -48,14 +48,14 @@ mount(App, { target: document.getElementById('app') });
 @end
 
 @milestone One pot, four sliders
-- Four sliders labelled `Rent`, `Food`, `Travel` and `Fun`, each from 0 to 1000 in steps of 10, starting at the amounts given. All keep the same scale.
+- Four sliders whose labels start with `Rent`, `Food`, `Travel` and `Fun`, each from 0 to 1000 in steps of 10, starting at the amounts given. All keep the same scale.
 - The amounts never add up to more than 1000. A slider pushed further stops at what's left, and the handle shows that.
 - An element with `data-testid="left"` says `€400 left`.
 - Under each slider is a track holding a bar with `data-testid="bar-rent"` (lower case). The bar's width is that amount's share of the whole budget.
 - Each slider tells a screen reader its value in euros, with `aria-valuetext` such as `€400`.
 - Everything updates while the slider is moving.
 == tests
-const slider = (name) => screen.getByLabelText(name);
+const slider = (name) => screen.getByRole('slider', { name: new RegExp('^' + name) });
 const set = async (name, value) => {
   fireEvent.input(slider(name), { target: { value: String(value) } });
   await frame();

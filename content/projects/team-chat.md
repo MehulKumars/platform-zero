@@ -102,22 +102,28 @@ The protocol:
 - server to everyone in the room, sender included: `{"type":"message","message":{"id":1,"room":"kitchen","name":"Asha","text":"Behind you","clientId":"x1"}}`
 
 The `id` is a number that grows. `clientId` is a label the page makes up for each message. Ignore bad JSON, unknown rooms, blank names or text, and anything sent before joining.
+
+The `ws` package in this page gives you `WebSocketServer` only. To see whether a connection is open, compare `socket.readyState` with `socket.OPEN`.
 == tests
 {
+/* Each hop between page and server is a timer. A few short waits in a row always come after it, however slow the machine. */
+const delivered = async () => {
+  for (let i = 0; i < 8; i++) await wait(5);
+};
 const person = async (name, room = 'kitchen', extra = {}) => {
   const socket = new WebSocket('ws://localhost:3000');
   const got = [];
   socket.onmessage = (e) => got.push(JSON.parse(e.data));
   await new Promise((open) => (socket.onopen = open));
   socket.send(JSON.stringify({ type: 'join', room, name, ...extra }));
-  await wait(80);
+  await delivered();
   let n = 0;
   return {
     socket,
     got,
     say: async (text, clientId = `${name}-${++n}`) => {
       socket.send(JSON.stringify({ type: 'send', clientId, text }));
-      await wait(80);
+      await delivered();
     },
     texts: () => got.flatMap((d) => (d.type === 'history' ? d.messages : d.type === 'message' ? [d.message] : [])).map((m) => m.text),
     last: (type) => got.filter((d) => d.type === type).at(-1),
@@ -128,7 +134,7 @@ const join = async (name = 'Asha', room = 'kitchen') => {
   await user.selectOptions(screen.getByLabelText('Room'), room);
   await user.click(screen.getByRole('button', { name: 'Join' }));
   await screen.findByRole('list', { name: 'Messages' });
-  await wait(50);
+  await delivered();
 };
 const type = async (text) => {
   await user.type(screen.getByLabelText('Message'), text);
@@ -365,20 +371,24 @@ The server decides who hears what, and stamps each message with a name it rememb
 Keep messages in SQLite, in a table called `messages`. On joining, the server first sends `{"type":"history","messages":[...]}`: the latest **50** messages of that room, oldest first, each shaped like `message` above. The page shows them.
 == tests
 {
+/* Each hop between page and server is a timer. A few short waits in a row always come after it, however slow the machine. */
+const delivered = async () => {
+  for (let i = 0; i < 8; i++) await wait(5);
+};
 const person = async (name, room = 'kitchen', extra = {}) => {
   const socket = new WebSocket('ws://localhost:3000');
   const got = [];
   socket.onmessage = (e) => got.push(JSON.parse(e.data));
   await new Promise((open) => (socket.onopen = open));
   socket.send(JSON.stringify({ type: 'join', room, name, ...extra }));
-  await wait(80);
+  await delivered();
   let n = 0;
   return {
     socket,
     got,
     say: async (text, clientId = `${name}-${++n}`) => {
       socket.send(JSON.stringify({ type: 'send', clientId, text }));
-      await wait(80);
+      await delivered();
     },
     texts: () => got.flatMap((d) => (d.type === 'history' ? d.messages : d.type === 'message' ? [d.message] : [])).map((m) => m.text),
     last: (type) => got.filter((d) => d.type === type).at(-1),
@@ -389,7 +399,7 @@ const join = async (name = 'Asha', room = 'kitchen') => {
   await user.selectOptions(screen.getByLabelText('Room'), room);
   await user.click(screen.getByRole('button', { name: 'Join' }));
   await screen.findByRole('list', { name: 'Messages' });
-  await wait(50);
+  await delivered();
 };
 const type = async (text) => {
   await user.type(screen.getByLabelText('Message'), text);
@@ -576,20 +586,24 @@ History with a limit keeps joining fast when the table has a year of shouting in
 Whenever someone joins or leaves a room, send everyone in it `{"type":"presence","names":[...]}`: the names connected to that room, sorted, each **once** even with two tablets open. Show them in a list named **Online**.
 == tests
 {
+/* Each hop between page and server is a timer. A few short waits in a row always come after it, however slow the machine. */
+const delivered = async () => {
+  for (let i = 0; i < 8; i++) await wait(5);
+};
 const person = async (name, room = 'kitchen', extra = {}) => {
   const socket = new WebSocket('ws://localhost:3000');
   const got = [];
   socket.onmessage = (e) => got.push(JSON.parse(e.data));
   await new Promise((open) => (socket.onopen = open));
   socket.send(JSON.stringify({ type: 'join', room, name, ...extra }));
-  await wait(80);
+  await delivered();
   let n = 0;
   return {
     socket,
     got,
     say: async (text, clientId = `${name}-${++n}`) => {
       socket.send(JSON.stringify({ type: 'send', clientId, text }));
-      await wait(80);
+      await delivered();
     },
     texts: () => got.flatMap((d) => (d.type === 'history' ? d.messages : d.type === 'message' ? [d.message] : [])).map((m) => m.text),
     last: (type) => got.filter((d) => d.type === type).at(-1),
@@ -600,7 +614,7 @@ const join = async (name = 'Asha', room = 'kitchen') => {
   await user.selectOptions(screen.getByLabelText('Room'), room);
   await user.click(screen.getByRole('button', { name: 'Join' }));
   await screen.findByRole('list', { name: 'Messages' });
-  await wait(50);
+  await delivered();
 };
 const type = async (text) => {
   await user.type(screen.getByLabelText('Message'), text);
@@ -618,14 +632,14 @@ test('one person on two screens is listed once', async () => {
   const tablet = await person('Jo');
   expect(phone.last('presence').names).toEqual(['Jo']);
   tablet.socket.close();
-  await wait(50);
+  await delivered();
   expect(phone.last('presence').names).toEqual(['Jo']);
 });
 test('leaving takes you off the list', async () => {
   const sunil = await person('Sunil');
   const jo = await person('Jo');
   jo.socket.close();
-  await wait(50);
+  await delivered();
   expect(sunil.last('presence').names).toEqual(['Sunil']);
 });
 test('the page shows who is online and updates', async () => {
@@ -895,20 +909,24 @@ When the connection drops, show `Reconnecting` in an element with `role="status"
 Keep `export const wss` in the server: the checks close connections through it.
 == tests
 {
+/* Each hop between page and server is a timer. A few short waits in a row always come after it, however slow the machine. */
+const delivered = async () => {
+  for (let i = 0; i < 8; i++) await wait(5);
+};
 const person = async (name, room = 'kitchen', extra = {}) => {
   const socket = new WebSocket('ws://localhost:3000');
   const got = [];
   socket.onmessage = (e) => got.push(JSON.parse(e.data));
   await new Promise((open) => (socket.onopen = open));
   socket.send(JSON.stringify({ type: 'join', room, name, ...extra }));
-  await wait(80);
+  await delivered();
   let n = 0;
   return {
     socket,
     got,
     say: async (text, clientId = `${name}-${++n}`) => {
       socket.send(JSON.stringify({ type: 'send', clientId, text }));
-      await wait(80);
+      await delivered();
     },
     texts: () => got.flatMap((d) => (d.type === 'history' ? d.messages : d.type === 'message' ? [d.message] : [])).map((m) => m.text),
     last: (type) => got.filter((d) => d.type === type).at(-1),
@@ -919,7 +937,7 @@ const join = async (name = 'Asha', room = 'kitchen') => {
   await user.selectOptions(screen.getByLabelText('Room'), room);
   await user.click(screen.getByRole('button', { name: 'Join' }));
   await screen.findByRole('list', { name: 'Messages' });
-  await wait(50);
+  await delivered();
 };
 const type = async (text) => {
   await user.type(screen.getByLabelText('Message'), text);
@@ -1372,7 +1390,7 @@ export default function App() {
   );
 }
 == why
-A sender can't know whether a message arrived when the line drops just after sending. It can give up, and sometimes lose one, or send again, and sometimes double one. Resending **and** having the server recognise the `clientId` gets both right. Doing the same thing twice with the effect of once is called being **idempotent**.
+A sender can't know whether a message arrived when the line drops just after sending. It can give up, and sometimes lose one, or send again, and sometimes double one. Resending **and** having the server recognise the `clientId` gets both right. Doing the same thing twice with the effect of once is called being **idempotent**. One gap is left: a tablet that was away for more than 50 messages gets only the latest 50. Loading older ones closes it.
 @end
 
 @milestone Limits
@@ -1386,20 +1404,24 @@ One stuck key or one bored new starter shouldn't bury the room.
 The page shows the reason with `role="alert"` and puts the refused text back in the box.
 == tests
 {
+/* Each hop between page and server is a timer. A few short waits in a row always come after it, however slow the machine. */
+const delivered = async () => {
+  for (let i = 0; i < 8; i++) await wait(5);
+};
 const person = async (name, room = 'kitchen', extra = {}) => {
   const socket = new WebSocket('ws://localhost:3000');
   const got = [];
   socket.onmessage = (e) => got.push(JSON.parse(e.data));
   await new Promise((open) => (socket.onopen = open));
   socket.send(JSON.stringify({ type: 'join', room, name, ...extra }));
-  await wait(80);
+  await delivered();
   let n = 0;
   return {
     socket,
     got,
     say: async (text, clientId = `${name}-${++n}`) => {
       socket.send(JSON.stringify({ type: 'send', clientId, text }));
-      await wait(80);
+      await delivered();
     },
     texts: () => got.flatMap((d) => (d.type === 'history' ? d.messages : d.type === 'message' ? [d.message] : [])).map((m) => m.text),
     last: (type) => got.filter((d) => d.type === type).at(-1),
@@ -1410,7 +1432,7 @@ const join = async (name = 'Asha', room = 'kitchen') => {
   await user.selectOptions(screen.getByLabelText('Room'), room);
   await user.click(screen.getByRole('button', { name: 'Join' }));
   await screen.findByRole('list', { name: 'Messages' });
-  await wait(50);
+  await delivered();
 };
 const type = async (text) => {
   await user.type(screen.getByLabelText('Message'), text);
@@ -1780,5 +1802,5 @@ wss.on('connection', (socket) => {
 
 server.listen(3000);
 == why
-Limits belong on the server, because anyone can write their own page. Counting per name stops the second-tablet trick, and counting before storing keeps the table clean. The counts live in memory, so a restart forgives everyone and two servers would each allow five. For a restaurant that's fine, and worth knowing.
+Limits belong on the server, because anyone can write their own page. Counting per name stops the second-tablet trick, and counting before storing keeps the table clean. Someone who writes their own page can still join under a new name, so a limit that must hold counts by login. The counts live in memory, so a restart forgives everyone and two servers would each allow five. For a restaurant that's fine, and worth knowing.
 @end

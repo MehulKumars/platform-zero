@@ -149,7 +149,7 @@ In each component: `basket = inject(BasketService);`, with `inject` imported fro
 Since version 21, new Angular apps are **zoneless**: nothing watches your timers and requests. Angular draws again after a template event, or when a signal the template read changes. Since 22, components also use the `OnPush` strategy by default, which skips a component nobody has marked.
 
 @demo angular A clock that looks stuck
-Both fields change after half a second. Only one reaches the screen.
+`plain` changes after half a second, and `live` a second later. Watch when each one reaches the screen.
 == file src/app.ts
 import { Component, signal } from '@angular/core';
 
@@ -206,6 +206,7 @@ import { form, FormField, required, email } from '@angular/forms/signals';
 
 model = signal({ email: '' });
 f = form(this.model, (p) => { required(p.email); email(p.email); });
+// in the component: imports: [FormField]
 // in the template: <input [formField]="f.email">
 // and f.email().invalid() says whether it passes
 ```

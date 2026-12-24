@@ -98,7 +98,7 @@ Clean the sheet on the way in: codes in capitals, names without stray spaces, co
 {
 const table = () => screen.getByRole('table', { name: 'Spare parts' });
 const headers = () => within(table()).getAllByRole('columnheader').map((h) => h.textContent.trim());
-const bodyRows = () => Array.from(table().querySelectorAll('tbody tr'));
+const bodyRows = () => Array.from(table().querySelectorAll('tr')).filter((r) => r.querySelector('td'));
 const cell = (code, column) => {
   const i = headers().indexOf(column);
   if (i < 0) throw new Error(`The table has no column called ${column}.`);
@@ -232,7 +232,7 @@ Above the table show `Showing 2 of 6 parts`. When nothing matches, show `No part
 {
 const table = () => screen.getByRole('table', { name: 'Spare parts' });
 const headers = () => within(table()).getAllByRole('columnheader').map((h) => h.textContent.trim());
-const bodyRows = () => Array.from(table().querySelectorAll('tbody tr'));
+const bodyRows = () => Array.from(table().querySelectorAll('tr')).filter((r) => r.querySelector('td'));
 const cell = (code, column) => {
   const i = headers().indexOf(column);
   if (i < 0) throw new Error(`The table has no column called ${column}.`);
@@ -427,7 +427,7 @@ Refuse, with a message with `role="alert"`, when no part is chosen, the job is b
 {
 const table = () => screen.getByRole('table', { name: 'Spare parts' });
 const headers = () => within(table()).getAllByRole('columnheader').map((h) => h.textContent.trim());
-const bodyRows = () => Array.from(table().querySelectorAll('tbody tr'));
+const bodyRows = () => Array.from(table().querySelectorAll('tr')).filter((r) => r.querySelector('td'));
 const cell = (code, column) => {
   const i = headers().indexOf(column);
   if (i < 0) throw new Error(`The table has no column called ${column}.`);
@@ -725,7 +725,7 @@ All are needed. **Count** and **Minimum** are whole numbers, 0 or more. A code a
 {
 const table = () => screen.getByRole('table', { name: 'Spare parts' });
 const headers = () => within(table()).getAllByRole('columnheader').map((h) => h.textContent.trim());
-const bodyRows = () => Array.from(table().querySelectorAll('tbody tr'));
+const bodyRows = () => Array.from(table().querySelectorAll('tr')).filter((r) => r.querySelector('td'));
 const cell = (code, column) => {
   const i = headers().indexOf(column);
   if (i < 0) throw new Error(`The table has no column called ${column}.`);
@@ -1065,7 +1065,7 @@ At the top add a section with a list named **To reorder**, such as `CHN-009: ord
 {
 const table = () => screen.getByRole('table', { name: 'Spare parts' });
 const headers = () => within(table()).getAllByRole('columnheader').map((h) => h.textContent.trim());
-const bodyRows = () => Array.from(table().querySelectorAll('tbody tr'));
+const bodyRows = () => Array.from(table().querySelectorAll('tr')).filter((r) => r.querySelector('td'));
 const cell = (code, column) => {
   const i = headers().indexOf(column);
   if (i < 0) throw new Error(`The table has no column called ${column}.`);

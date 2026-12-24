@@ -89,13 +89,15 @@ function log(level: 'log' | 'info' | 'warn' | 'error', side: 'page' | 'server', 
   send({ t: 'log', level, side, text: text.slice(0, 5000), ...at });
 }
 const makeConsole = (side: 'page' | 'server') => {
+  /* Quiet while Next.js tries a page out behind the scenes. */
+  const out: typeof log = (...a) => (side === 'server' && W.__pzQuiet ? undefined : log(...a));
   const c = Object.create(console) as Any,
     counts: Record<string, number> = {},
     times: Record<string, number> = {};
   const f =
     (l: 'log' | 'info' | 'warn' | 'error') =>
     (...a: Any[]) =>
-      log(l, side, fmt(a), l === 'error' ? where(a.find((x) => x instanceof Error)) : {});
+      out(l, side, fmt(a), l === 'error' ? where(a.find((x) => x instanceof Error)) : {});
   return Object.assign(c, {
     log: f('log'),
     info: f('info'),
@@ -107,15 +109,15 @@ const makeConsole = (side: 'page' | 'server') => {
     group: f('log'),
     groupCollapsed: f('log'),
     groupEnd() {},
-    table: (x: Any) => log('log', side, Array.isArray(x) ? x.map((r) => show(r)).join('\n') : show(x)),
+    table: (x: Any) => out('log', side, Array.isArray(x) ? x.map((r) => show(r)).join('\n') : show(x)),
     assert: (ok: Any, ...a: Any[]) => {
-      if (!ok) log('error', side, `Assertion failed: ${fmt(a)}`);
+      if (!ok) out('error', side, `Assertion failed: ${fmt(a)}`);
     },
-    count: (k = 'default') => log('log', side, `${k}: ${(counts[k] = (counts[k] ?? 0) + 1)}`),
+    count: (k = 'default') => out('log', side, `${k}: ${(counts[k] = (counts[k] ?? 0) + 1)}`),
     time: (k = 'default') => {
       times[k] = performance.now();
     },
-    timeEnd: (k = 'default') => log('log', side, `${k}: ${(performance.now() - (times[k] ?? performance.now())).toFixed(1)} ms`),
+    timeEnd: (k = 'default') => out('log', side, `${k}: ${(performance.now() - (times[k] ?? performance.now())).toFixed(1)} ms`),
     clear() {},
   });
 };
@@ -1030,7 +1032,7 @@ export function load(path: string, layer = 'page', hook?: (path: string, layer: 
     if (!f) throw new Error(`Cannot find '${n}', imported from ${path}. Check the spelling and the folder.`);
     return hook?.(f, layer) ?? load(f, layer, hook);
   };
-  const fn = (0, eval)(`(function(require,module,exports,process,Buffer,console){${src.code}\n})\n//# sourceURL=${path}`);
+  const fn = (0, eval)(`(function(require,module,exports,process,Buffer,console,fetch){${src.code}\n})\n//# sourceURL=${path}`);
   try {
     fn(
       req,
@@ -1039,6 +1041,7 @@ export function load(path: string, layer = 'page', hook?: (path: string, layer: 
       proc,
       layer !== 'page' && 'node:buffer' in lib ? requireLib('buffer').Buffer : undefined,
       layer === 'page' ? pageConsole : serverConsole,
+      (layer === 'rsc' && W.__pzServerFetch) || W.fetch.bind(W),
     );
   } catch (e) {
     delete g[path];
@@ -1113,6 +1116,8 @@ const viewport = async (w: number, h?: number) => {
     send({ t: 'size', w, h, n });
     later(r, 1500);
   });
+  /* The host answers once it has changed the size, but this document may hear about it a moment later. */
+  for (let i = 0; i < 60 && (innerWidth !== Math.round(w) || (h && innerHeight !== Math.round(h))); i++) await wait(16);
   await frameTick();
 };
 /* Real browsers close dialogs with Escape and keep Tab inside them. Simulated keys don't, so do the same here. */
@@ -1232,6 +1237,7 @@ async function runTest(i: number, code: string) {
     load: (f: string) => {
       const p = resolveFile(`/${f}`, '');
       if (!p) throw new Error(`There's no file called ${f}.`);
+      if (boot.kit === 'next' && !boot.modules[p]?.client) return W.__pzLoadServer(p);
       return load(p, boot.kit === 'api' || p.startsWith('server/') ? 'server' : 'page');
     },
     /* So a check can use import('vue') or import('./src/cart.js') too. */
@@ -1243,6 +1249,8 @@ async function runTest(i: number, code: string) {
       return d.prepare(sql).all(...a);
     },
     goto: undefined,
+    /* Would `next build` accept this page? Gives null, or the reason it wouldn't. */
+    prerenders: (url = '/') => W.__pzPrerenders(url),
   };
   (0, eval)(`(function(${Object.keys(box).join(',')}){${code}\n})\n//# sourceURL=checks.js`)(...Object.values(box));
   if (i === 0) send({ t: 'tests', names: tests.map((t) => t.name) });

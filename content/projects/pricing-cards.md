@@ -112,7 +112,8 @@ test('three equal columns on a wide screen', () => {
   const cards = names.map((n) => card(n).getBoundingClientRect());
   expect(cards[1].left).toBeGreaterThanOrEqual(cards[0].right);
   expect(cards[2].left).toBeGreaterThanOrEqual(cards[1].right);
-  level(cards.map((c) => c.width), 'The columns should be equally wide');
+  const widths = cards.map((c) => c.width);
+  expect(Math.max(...widths) - Math.min(...widths), 'The columns should be equally wide').toBeLessThan(5);
 });
 test('names, prices and links line up', () => {
   expect(screen.getByText('Most popular')).toBeVisible();

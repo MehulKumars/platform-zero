@@ -105,7 +105,7 @@ Declare `days` and `helmet` with `$state`, and `total` with `$derived`.
 == hint
 `{#if days >= 1} ... {:else} ... {/if}`
 == why
-With `bind:value` on a number input, Svelte gives you a number, or `undefined` when it's empty. `undefined >= 1` is false, so the message shows.
+With `bind:value` on a number input, Svelte gives you a number, or `null` when it's empty. `null >= 1` is false, so the message shows.
 @end
 
 Deep reactivity has a limit that catches people: the tracking happens when you **read through** the object. Take a property out into a plain variable and you have a copy.

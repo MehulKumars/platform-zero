@@ -101,6 +101,6 @@ if (!only.length || only.includes('problems')) for (const p of problems) {
   }
   const st = await run('py', starter(p.sig, 'py')); if (st.cases?.every((c) => c.ok)) say(p.id, 'the empty starter passes');
 }
-if (only.length && !ran && !bad.length) say(only.join(' '), 'nothing matches. Use the id, such as react/state, not the file number');
+if (only.length && !ran && !bad.length) console.log(`${only.join(' ')}: no programs to run here (web exercises are checked by verify-web.ts). If you expected some, check the id, such as react/state.`);
 console.log(bad.length ? `\n${bad.length} problems found in ${ran} runs` : `\nAll good: ${ran} programs run, nothing wrong.`);
 process.exit(bad.length ? 1 : 0);

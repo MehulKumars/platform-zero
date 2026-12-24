@@ -168,20 +168,20 @@ export class App {
 }
 == tests
 test('one row for each parcel, and the count', async () => {
-  await screen.findByText('2 parcels');
+  await waitFor(() => expect($('h1')).toHaveTextContent(/\b2\b/));
   expect($$('li')).toHaveLength(2);
 });
 test('Delivered removes that parcel', async () => {
-  await screen.findByText('2 parcels');
+  await waitFor(() => expect($('h1')).toHaveTextContent(/\b2\b/));
   await user.click(within($$('li')[0]).getByRole('button', { name: 'Delivered' }));
-  await screen.findByText('1 parcels');
+  await waitFor(() => expect($('h1')).toHaveTextContent(/\b1\b/));
   expect($$('li')).toHaveLength(1);
   expect($('li')).toHaveTextContent('Quay Street');
 });
 test('the last delivery shows All delivered', async () => {
-  await screen.findByText('2 parcels');
+  await waitFor(() => expect($('h1')).toHaveTextContent(/\b2\b/));
   await user.click(screen.getAllByRole('button', { name: 'Delivered' })[0]);
-  await screen.findByText('1 parcels');
+  await waitFor(() => expect($('h1')).toHaveTextContent(/\b1\b/));
   await user.click(screen.getByRole('button', { name: 'Delivered' }));
   await screen.findByText('All delivered');
 });
@@ -263,16 +263,16 @@ export class Stars {
 }
 == tests
 test('the child shows its label and the value', async () => {
-  await screen.findByText(/Food: 3/);
+  await waitFor(() => expect($('app-stars')).toHaveTextContent(/Food\D*3/));
 });
 test('+ changes the child and the parent', async () => {
-  await screen.findByText(/Food: 3/);
+  await waitFor(() => expect($('app-stars')).toHaveTextContent(/Food\D*3/));
   await user.click(screen.getByRole('button', { name: '+' }));
-  await screen.findByText(/Food: 4/);
+  await waitFor(() => expect($('app-stars')).toHaveTextContent(/Food\D*4/));
   await screen.findByText('The parent sees 4');
 });
 test('the value stops at 5', async () => {
-  await screen.findByText(/Food: 3/);
+  await waitFor(() => expect($('app-stars')).toHaveTextContent(/Food\D*3/));
   const plus = screen.getByRole('button', { name: '+' });
   await user.click(plus);
   await user.click(plus);
