@@ -32,6 +32,9 @@ export default function App() {
   );
 }
 == file src/style.css
+body { font: 1.05rem/1.5 system-ui, sans-serif; color: #1d2733; background: #f4f6f8; margin: 0; }
+main { max-width: 22rem; margin: 3rem auto; padding: 1.5rem 1.75rem; background: white; border-radius: 1rem; box-shadow: 0 12px 32px -18px rgb(20 40 60 / 0.45); }
+h1 { font-size: 1.4rem; margin: 0 0 0.5rem; }
 .star { font-size: 2rem; background: none; border: 0; cursor: pointer; color: #8a94a0; }
 .star.on { color: #b7791f; }
 == lock src/main.jsx

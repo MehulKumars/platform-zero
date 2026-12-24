@@ -56,32 +56,83 @@ export default function App() {
   );
 }
 == file src/style.css
-:root {
-  color-scheme: light dark;
-  --bg: light-dark(#f4f6f6, #141718);
-  --card: light-dark(#ffffff, #1d2122);
-  --ink: light-dark(#1c2628, #e6ebec);
-  --muted: light-dark(#54666a, #9fb0b3);
-  --line: light-dark(#dae2e3, #323a3c);
-  --accent: light-dark(#176b74, #74c7cf);
-  --accent-ink: light-dark(#ffffff, #06282b);
-  --bad: light-dark(#a11d2a, #ff9aa2);
-}
+/* Back of house: dark like the pass at night, one amber heat lamp, quick to read from across the kitchen. */
+:root { color-scheme: dark; --bg: #16191a; --side: #0e1011; --raised: #202526; --ink: #eceae5; --muted: #9da7a6; --line: #30383a; --field: #6c7879; --lamp: #f5b84b; --lamp-ink: #241700; --on: #5fd58f; --bad: #ffa1a1; --ease: 160ms cubic-bezier(0.3, 0.7, 0.3, 1); }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
-main { max-width: 38rem; margin: 0 auto; padding: 1rem; }
-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
-label { display: grid; gap: 0.25rem; flex: 1; min-width: 8rem; }
-input, select, button { font: inherit; color: inherit; min-height: 2.75rem; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--card); padding: 0.4rem 0.8rem; }
-button { cursor: pointer; }
-button[type='submit'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.messages { list-style: none; padding: 0.75rem; height: 50vh; overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 0.8rem; overflow-wrap: anywhere; }
-.people { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; color: var(--muted); }
-.people li { border: 1px solid var(--line); border-radius: 2rem; padding: 0 0.7rem; }
-.muted { color: var(--muted); }
-.error { color: var(--bad); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.45 system-ui, sans-serif; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 1.05rem; letter-spacing: -0.01em; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+input, select, button { font: inherit; color: inherit; min-height: 2.75rem; border: 1px solid var(--field); border-radius: 0.5rem; background: var(--raised); padding: 0.4rem 0.8rem; transition: background-color var(--ease), border-color var(--ease), color var(--ease); }
+input:hover, select:hover { border-color: var(--muted); }
+button { cursor: pointer; border-color: var(--line); }
+button:hover { border-color: var(--field); background: #2b3233; }
+button[type='submit'] { background: var(--lamp); border-color: var(--lamp); color: var(--lamp-ink); font-weight: 700; }
+button[type='submit']:hover { background: #ffcb6b; }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+label { display: grid; gap: 0.3rem; min-width: 0; font-size: 0.875rem; color: var(--muted); }
+input, select { width: 100%; min-width: 0; font-size: 1rem; color: var(--ink); }
+
+/* Before joining: a small card under the lamp. */
+main { max-width: 24rem; margin: 0 auto; padding: 12vh 1rem 1rem; display: grid; gap: 1rem; align-content: start; }
+main > h1 { font-size: 1.75rem; }
+main:not(:has(.messages)) > form { display: grid; gap: 0.9rem; padding: 1.25rem; background: var(--raised); border-top: 3px solid var(--lamp); border-radius: 0.75rem; box-shadow: 0 -1.5rem 3rem -1.5rem rgb(245 184 75 / 0.35); }
+main:not(:has(.messages)) > form input, main:not(:has(.messages)) > form select { background: var(--side); }
+main:not(:has(.messages)) > form button { margin-top: 0.25rem; }
+
+/* In a room: rooms and people in a side column, the talk beside them. One column on a phone. */
+main:has(.messages) { max-width: none; height: 100vh; height: 100dvh; padding: 0; gap: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto auto; grid-template-areas: 'title' 'rooms' 'bar' 'state' 'people' 'messages' 'notice' 'composer'; }
+main:has(.messages) > h1 { grid-area: title; font-size: 1.05rem; padding: 0.75rem 1rem 0.25rem; background: var(--side); }
+.rooms { grid-area: rooms; display: flex; gap: 0.25rem; padding: 0.25rem 0.75rem 0.6rem; background: var(--side); overflow-x: auto; }
+.rooms button { flex: none; min-height: 2.25rem; text-align: left; text-transform: capitalize; background: transparent; border-color: transparent; color: var(--muted); }
+.rooms button::before { content: '#'; margin-right: 0.5rem; opacity: 0.6; }
+.rooms button:hover:enabled { background: var(--raised); color: var(--ink); }
+.rooms button[aria-current] { background: var(--raised); color: var(--ink); font-weight: 700; box-shadow: inset 3px 0 0 var(--lamp); }
+.rooms button:disabled { cursor: default; }
+.rooms button:disabled:not([aria-current]) { opacity: 0.55; }
+.bar { grid-area: bar; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.5rem 1rem; border-bottom: 1px solid var(--line); }
+.bar h2 { font-size: 1.25rem; text-transform: capitalize; }
+.bar button { min-height: 2.25rem; }
+[role='status'] { grid-area: state; display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 1rem; font-size: 0.8rem; color: var(--muted); }
+[role='status']::before { content: ''; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--on); transition: background-color var(--ease); }
+[role='status']:not([data-state='Connected']) { color: var(--lamp); }
+[role='status']:not([data-state='Connected'])::before { background: var(--lamp); animation: blink 1s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: 0.3; } }
+.people { grid-area: people; list-style: none; margin: 0; padding: 0.25rem 1rem 0.5rem; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.9rem; min-width: 0; overflow-wrap: anywhere; }
+.people li { display: flex; align-items: center; gap: 0.5rem; }
+.people li::before { content: ''; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--on); }
+
+.messages { grid-area: messages; list-style: none; margin: 0; padding: 0.5rem 1rem 0.75rem; overflow-y: auto; overflow-wrap: anywhere; min-height: 0; display: flex; flex-direction: column; }
+.messages li { margin-top: 0.9rem; padding: 0 0.6rem; border-radius: 0.35rem; transition: background-color var(--ease); animation: arrive 200ms ease-out; }
+.messages li { flex: none; }
+.messages li:first-child { margin-top: auto; }
+.messages li:hover { background: var(--raised); }
+.messages li.same { margin-top: 0.1rem; }
+.messages strong { display: block; font-size: 0.85rem; color: var(--on); }
+.messages .mine strong { color: var(--lamp); }
+.messages .same strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@keyframes arrive { from { opacity: 0.4; transform: translateY(4px); } }
+
+.error { grid-area: notice; margin: 0 1rem; padding: 0.5rem 0.8rem; border-left: 3px solid var(--bad); background: #35191b; color: var(--bad); border-radius: 0.35rem; }
+.composer { grid-area: composer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; padding: 0.75rem 1rem 1rem; }
+.composer label { font-size: 0; }
+.composer input { min-height: 3.25rem; }
+.composer button { min-width: 5rem; }
+
+@media (min-width: 44rem) {
+  main:has(.messages) { grid-template-columns: 15rem minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: 'title bar' 'rooms messages' 'people messages' 'state notice' 'state composer'; background: linear-gradient(90deg, var(--side) 15rem, var(--bg) 15rem); }
+  main:has(.messages) > h1 { align-self: stretch; display: flex; align-items: center; padding: 0 1.25rem; border-bottom: 1px solid var(--line); }
+  .rooms { flex-direction: column; padding: 0.75rem 0.6rem; overflow: visible; background: none; }
+  .bar { padding: 0.75rem 1.5rem; box-shadow: inset 0 3px 0 var(--lamp); background: linear-gradient(rgb(245 184 75 / 0.09), transparent); }
+  .people { flex-direction: column; flex-wrap: nowrap; align-content: start; overflow-y: auto; min-height: 0; padding: 0.75rem 1.25rem; border-top: 1px solid var(--line); }
+  .people::before { content: 'Here now'; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem; }
+  [role='status'] { align-self: end; padding: 0 1.25rem 1.9rem; }
+  .messages { padding: 1rem 1.5rem; }
+  .error { margin: 0 1.5rem; }
+  .composer { padding: 0.75rem 1.5rem 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 == lock server/clock.js
 // Read the time from here, so the checks can move it.
 export const clock = { now: () => Date.now() };
@@ -102,6 +153,8 @@ The protocol:
 - server to everyone in the room, sender included: `{"type":"message","message":{"id":1,"room":"kitchen","name":"Asha","text":"Behind you","clientId":"x1"}}`
 
 The `id` is a number that grows. `clientId` is a label the page makes up for each message. Ignore bad JSON, unknown rooms, blank names or text, and anything sent before joining.
+
+Classes ready to use: `messages` and `composer` (the list and the form), `bar` (the room's heading and **Leave**), `mine` and `same` on a message (yours, or from the same person as the one above), and `sr` to hide text from the eye but not from screen readers.
 
 The `ws` package in this page gives you `WebSocketServer` only. To see whether a connection is open, compare `socket.readyState` with `socket.OPEN`.
 == tests
@@ -237,7 +290,7 @@ import { useEffect, useRef, useState } from 'react';
 
 const ROOMS = ['kitchen', 'front', 'office'];
 
-function Chat({ name, room, onLeave }) {
+function Chat({ name, room, onRoom, onLeave }) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
   const socket = useRef(null);
@@ -271,15 +324,24 @@ function Chat({ name, room, onLeave }) {
 
   return (
     <>
+      <nav className="rooms" aria-label="Rooms">
+        {ROOMS.map((r) => (
+          <button key={r} type="button" aria-current={r === room ? 'page' : undefined} onClick={() => onRoom(r)}>{r}</button>
+        ))}
+      </nav>
       <div className="bar">
         <h2>{room}</h2>
         <button type="button" onClick={onLeave}>Leave</button>
       </div>
       <ul className="messages" aria-label="Messages">
-        {messages.map((m) => <li key={m.id} ref={end}><strong>{m.name}</strong>: {m.text}</li>)}
+        {messages.map((m, i) => (
+          <li key={m.id} ref={end} className={[m.name === name && 'mine', m.name === messages[i - 1]?.name && 'same'].filter(Boolean).join(' ')}>
+            <strong>{m.name}</strong><span className="sr">: </span>{m.text}
+          </li>
+        ))}
       </ul>
-      <form onSubmit={submit}>
-        <label>Message <input value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" /></label>
+      <form className="composer" onSubmit={submit}>
+        <label>Message <input value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" placeholder={`Message ${room}`} /></label>
         <button type="submit">Send</button>
       </form>
     </>
@@ -300,7 +362,7 @@ export default function App() {
     <main>
       <h1>Back of house</h1>
       {joined ? (
-        <Chat name={name.trim()} room={room} onLeave={() => setJoined(false)} />
+        <Chat key={room} name={name.trim()} room={room} onRoom={setRoom} onLeave={() => setJoined(false)} />
       ) : (
         <form onSubmit={join}>
           <label>Your name <input value={name} onChange={(e) => setName(e.target.value)} /></label>
@@ -583,7 +645,7 @@ History with a limit keeps joining fast when the table has a year of shouting in
 @end
 
 @milestone Who's online
-Whenever someone joins or leaves a room, send everyone in it `{"type":"presence","names":[...]}`: the names connected to that room, sorted, each **once** even with two tablets open. Show them in a list named **Online**.
+Whenever someone joins or leaves a room, send everyone in it `{"type":"presence","names":[...]}`: the names connected to that room, sorted, each **once** even with two tablets open. Show them in a list named **Online**. The class `people` gives each a green dot.
 == tests
 {
 /* Each hop between page and server is a timer. A few short waits in a row always come after it, however slow the machine. */
@@ -737,7 +799,7 @@ import { useEffect, useRef, useState } from 'react';
 
 const ROOMS = ['kitchen', 'front', 'office'];
 
-function Chat({ name, room, onLeave }) {
+function Chat({ name, room, onRoom, onLeave }) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
   const [online, setOnline] = useState([]);
@@ -773,6 +835,11 @@ function Chat({ name, room, onLeave }) {
 
   return (
     <>
+      <nav className="rooms" aria-label="Rooms">
+        {ROOMS.map((r) => (
+          <button key={r} type="button" aria-current={r === room ? 'page' : undefined} onClick={() => onRoom(r)}>{r}</button>
+        ))}
+      </nav>
       <div className="bar">
         <h2>{room}</h2>
         <button type="button" onClick={onLeave}>Leave</button>
@@ -781,10 +848,14 @@ function Chat({ name, room, onLeave }) {
         {online.map((person) => <li key={person}>{person}</li>)}
       </ul>
       <ul className="messages" aria-label="Messages">
-        {messages.map((m) => <li key={m.id} ref={end}><strong>{m.name}</strong>: {m.text}</li>)}
+        {messages.map((m, i) => (
+          <li key={m.id} ref={end} className={[m.name === name && 'mine', m.name === messages[i - 1]?.name && 'same'].filter(Boolean).join(' ')}>
+            <strong>{m.name}</strong><span className="sr">: </span>{m.text}
+          </li>
+        ))}
       </ul>
-      <form onSubmit={submit}>
-        <label>Message <input value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" /></label>
+      <form className="composer" onSubmit={submit}>
+        <label>Message <input value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" placeholder={`Message ${room}`} /></label>
         <button type="submit">Send</button>
       </form>
     </>
@@ -805,7 +876,7 @@ export default function App() {
     <main>
       <h1>Back of house</h1>
       {joined ? (
-        <Chat name={name.trim()} room={room} onLeave={() => setJoined(false)} />
+        <Chat key={room} name={name.trim()} room={room} onRoom={setRoom} onLeave={() => setJoined(false)} />
       ) : (
         <form onSubmit={join}>
           <label>Your name <input value={name} onChange={(e) => setName(e.target.value)} /></label>
@@ -1080,7 +1151,7 @@ import { useEffect, useRef, useState } from 'react';
 
 const ROOMS = ['kitchen', 'front', 'office'];
 
-function Chat({ name, room, onLeave }) {
+function Chat({ name, room, onRoom, onLeave }) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
   const [online, setOnline] = useState([]);
@@ -1149,19 +1220,28 @@ function Chat({ name, room, onLeave }) {
 
   return (
     <>
+      <nav className="rooms" aria-label="Rooms">
+        {ROOMS.map((r) => (
+          <button key={r} type="button" aria-current={r === room ? 'page' : undefined} disabled={status !== 'Connected' && r !== room} onClick={() => onRoom(r)}>{r}</button>
+        ))}
+      </nav>
       <div className="bar">
         <h2>{room}</h2>
         <button type="button" onClick={onLeave}>Leave</button>
       </div>
-      <p role="status" className="muted">{status}</p>
+      <p role="status" data-state={status}>{status}</p>
       <ul className="people" aria-label="Online">
         {online.map((person) => <li key={person}>{person}</li>)}
       </ul>
       <ul className="messages" aria-label="Messages">
-        {messages.map((m) => <li key={m.id} ref={end}><strong>{m.name}</strong>: {m.text}</li>)}
+        {messages.map((m, i) => (
+          <li key={m.id} ref={end} className={[m.name === name && 'mine', m.name === messages[i - 1]?.name && 'same'].filter(Boolean).join(' ')}>
+            <strong>{m.name}</strong><span className="sr">: </span>{m.text}
+          </li>
+        ))}
       </ul>
-      <form onSubmit={submit}>
-        <label>Message <input value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" /></label>
+      <form className="composer" onSubmit={submit}>
+        <label>Message <input value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" placeholder={`Message ${room}`} /></label>
         <button type="submit">Send</button>
       </form>
     </>
@@ -1182,7 +1262,7 @@ export default function App() {
     <main>
       <h1>Back of house</h1>
       {joined ? (
-        <Chat name={name.trim()} room={room} onLeave={() => setJoined(false)} />
+        <Chat key={room} name={name.trim()} room={room} onRoom={setRoom} onLeave={() => setJoined(false)} />
       ) : (
         <form onSubmit={join}>
           <label>Your name <input value={name} onChange={(e) => setName(e.target.value)} /></label>
@@ -1272,7 +1352,7 @@ import { useEffect, useRef, useState } from 'react';
 
 const ROOMS = ['kitchen', 'front', 'office'];
 
-function Chat({ name, room, onLeave }) {
+function Chat({ name, room, onRoom, onLeave }) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
   const [online, setOnline] = useState([]);
@@ -1340,19 +1420,28 @@ function Chat({ name, room, onLeave }) {
 
   return (
     <>
+      <nav className="rooms" aria-label="Rooms">
+        {ROOMS.map((r) => (
+          <button key={r} type="button" aria-current={r === room ? 'page' : undefined} disabled={status !== 'Connected' && r !== room} onClick={() => onRoom(r)}>{r}</button>
+        ))}
+      </nav>
       <div className="bar">
         <h2>{room}</h2>
         <button type="button" onClick={onLeave}>Leave</button>
       </div>
-      <p role="status" className="muted">{status}</p>
+      <p role="status" data-state={status}>{status}</p>
       <ul className="people" aria-label="Online">
         {online.map((person) => <li key={person}>{person}</li>)}
       </ul>
       <ul className="messages" aria-label="Messages">
-        {messages.map((m) => <li key={m.id} ref={end}><strong>{m.name}</strong>: {m.text}</li>)}
+        {messages.map((m, i) => (
+          <li key={m.id} ref={end} className={[m.name === name && 'mine', m.name === messages[i - 1]?.name && 'same'].filter(Boolean).join(' ')}>
+            <strong>{m.name}</strong><span className="sr">: </span>{m.text}
+          </li>
+        ))}
       </ul>
-      <form onSubmit={submit}>
-        <label>Message <input value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" /></label>
+      <form className="composer" onSubmit={submit}>
+        <label>Message <input value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" placeholder={`Message ${room}`} /></label>
         <button type="submit">Send</button>
       </form>
     </>
@@ -1373,7 +1462,7 @@ export default function App() {
     <main>
       <h1>Back of house</h1>
       {joined ? (
-        <Chat name={name.trim()} room={room} onLeave={() => setJoined(false)} />
+        <Chat key={room} name={name.trim()} room={room} onRoom={setRoom} onLeave={() => setJoined(false)} />
       ) : (
         <form onSubmit={join}>
           <label>Your name <input value={name} onChange={(e) => setName(e.target.value)} /></label>
@@ -1401,7 +1490,7 @@ One stuck key or one bored new starter shouldn't bury the room.
 - A refused message isn't stored or shown. The sender gets `{"type":"error","reason":"...","clientId":"..."}`.
 - Resending a message the server already has isn't counted.
 
-The page shows the reason with `role="alert"` and puts the refused text back in the box.
+The page shows the reason with `role="alert"` (class `error`) and puts the refused text back in the box.
 == tests
 {
 /* Each hop between page and server is a timer. A few short waits in a row always come after it, however slow the machine. */
@@ -1583,7 +1672,7 @@ import { useEffect, useRef, useState } from 'react';
 
 const ROOMS = ['kitchen', 'front', 'office'];
 
-function Chat({ name, room, onLeave }) {
+function Chat({ name, room, onRoom, onLeave }) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState('');
   const [online, setOnline] = useState([]);
@@ -1660,20 +1749,29 @@ function Chat({ name, room, onLeave }) {
 
   return (
     <>
+      <nav className="rooms" aria-label="Rooms">
+        {ROOMS.map((r) => (
+          <button key={r} type="button" aria-current={r === room ? 'page' : undefined} disabled={status !== 'Connected' && r !== room} onClick={() => onRoom(r)}>{r}</button>
+        ))}
+      </nav>
       <div className="bar">
         <h2>{room}</h2>
         <button type="button" onClick={onLeave}>Leave</button>
       </div>
-      <p role="status" className="muted">{status}</p>
+      <p role="status" data-state={status}>{status}</p>
       <ul className="people" aria-label="Online">
         {online.map((person) => <li key={person}>{person}</li>)}
       </ul>
       <ul className="messages" aria-label="Messages">
-        {messages.map((m) => <li key={m.id} ref={end}><strong>{m.name}</strong>: {m.text}</li>)}
+        {messages.map((m, i) => (
+          <li key={m.id} ref={end} className={[m.name === name && 'mine', m.name === messages[i - 1]?.name && 'same'].filter(Boolean).join(' ')}>
+            <strong>{m.name}</strong><span className="sr">: </span>{m.text}
+          </li>
+        ))}
       </ul>
       {notice && <p role="alert" className="error">{notice}</p>}
-      <form onSubmit={submit}>
-        <label>Message <input value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" /></label>
+      <form className="composer" onSubmit={submit}>
+        <label>Message <input value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" placeholder={`Message ${room}`} /></label>
         <button type="submit">Send</button>
       </form>
     </>
@@ -1694,7 +1792,7 @@ export default function App() {
     <main>
       <h1>Back of house</h1>
       {joined ? (
-        <Chat name={name.trim()} room={room} onLeave={() => setJoined(false)} />
+        <Chat key={room} name={name.trim()} room={room} onRoom={setRoom} onLeave={() => setJoined(false)} />
       ) : (
         <form onSubmit={join}>
           <label>Your name <input value={name} onChange={(e) => setName(e.target.value)} /></label>

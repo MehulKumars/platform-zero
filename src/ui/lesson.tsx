@@ -4,9 +4,10 @@ import { dayKey } from '../engine/dates.ts';
 import { KM, nextLesson } from '../engine/progress.ts';
 import type { LessonMeta, Step } from '../engine/types.ts';
 import { Block, passed, setNote } from './blocks.tsx';
+import { Tile } from './glyphs.tsx';
 import { Icon } from './icons.tsx';
-import { Stamp } from './routemap.tsx';
-import { Bullet, Failed, LEVEL, LINE, Loading, Mark, Missing, useTitle, type X } from './shared.tsx';
+import { Stamp } from './stations.tsx';
+import { Failed, LEVEL, LINE, Loading, Mark, Missing, useTitle, type X } from './shared.tsx';
 import { addCards, gain, get, loadLesson, restoring, set, setSettings, useLoad, useStore } from './store.tsx';
 
 const NAME: Partial<Record<Step['t'], string>> = {
@@ -144,7 +145,7 @@ export function LessonPage({ idx, id }: X & { id: string }) {
       <header className="sign">
         <div className="signline">
           <a href={`#/line/${meta.line}`}>
-            <Bullet idx={idx} id={meta.line} />
+            <Tile id={meta.line} s={30} />
             {L.name}
           </a>
           <span>

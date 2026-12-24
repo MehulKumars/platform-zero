@@ -18,8 +18,7 @@ Build the kit in `src/kit`. Each part gets a section on the documentation page f
 
 @start
 == file src/tokens.css
-body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; }
-main { max-width: 42rem; margin: 0 auto; padding: 1rem; display: grid; gap: 1.5rem; }
+/* Your tokens and the styles every control shares. The page layout is in docs.css. */
 == file src/App.jsx
 import { ToastProvider } from './kit/Toast.jsx';
 import ButtonDocs from './docs/ButtonDocs.jsx';
@@ -96,9 +95,44 @@ export default function Tabs({ label, tabs }) {
 export default function TabsDocs() {
   return null;
 }
+== lock src/docs.css
+/* The documentation page's own layout. Ready made, so your work goes into the kit.
+   It reads your tokens, so a new theme reaches it too. */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font: 1rem/1.55 system-ui, sans-serif; color: var(--color-text, #14262e); background: var(--color-page, #eef3f5); }
+main { max-width: 46rem; margin: 0 auto; padding: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+h1 { margin: 0; font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2rem); line-height: 1.15; letter-spacing: -0.025em; }
+h2 { margin: 0; font-size: 1.3rem; line-height: 1.2; letter-spacing: -0.01em; }
+main > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding-bottom: 1rem; border-bottom: 2px solid var(--color-text, #14262e); }
+header [aria-pressed]::before { content: ""; display: inline-block; width: 0.8em; height: 0.8em; margin-inline-end: 0.5em; border: 2px solid currentColor; border-radius: 50%; }
+header [aria-pressed="true"]::before { background: currentColor; }
+main > nav { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+main > nav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; color: var(--color-text, #14262e); border-inline-start: 3px solid transparent; text-underline-offset: 0.25em; text-decoration-color: transparent; transition: text-decoration-color 0.18s ease-out, border-color 0.18s ease-out; }
+main > nav a:hover { border-inline-start-color: var(--color-action, #0a5f73); text-decoration-color: currentColor; }
+section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; padding: 1.25rem; scroll-margin-top: 1rem; background: var(--color-surface, #fff); border: 1px solid color-mix(in srgb, var(--color-text, #14262e) 15%, transparent); border-radius: var(--radius, 0.5rem); }
+section > p { margin: 0; max-width: 65ch; color: var(--color-muted, #4a606b); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+
+/* A specimen frame: dotted paper that the examples sit on. */
+.specimen { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 1.25rem; border: 1px solid color-mix(in srgb, var(--color-text, #14262e) 15%, transparent); border-radius: var(--radius, 0.5rem); background-color: var(--color-page, #eef3f5); background-image: radial-gradient(color-mix(in srgb, var(--color-text, #14262e) 15%, transparent) 1px, transparent 1.5px); background-size: 1rem 1rem; }
+.specimen.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); align-items: start; gap: 1rem 1.25rem; }
+.fields form { display: grid; gap: 0.5rem; justify-items: start; align-content: start; }
+.fields form > :first-child { justify-self: stretch; }
+/* One line of code under an example, to copy. */
+.usage { font: 0.85rem/1.5 ui-monospace, monospace; color: var(--color-muted, #4a606b); overflow-wrap: anywhere; }
+
+@media (min-width: 62rem) {
+  main:has(> nav) { max-width: 68rem; grid-template-columns: 11rem minmax(0, 1fr); column-gap: 2rem; }
+  main:has(> nav) > * { grid-column: 2; }
+  main > header { grid-column: 1 / -1; }
+  main:has(> nav) > header { grid-column: 1 / -1; }
+  main:has(> nav) > nav { grid-column: 1; grid-row: 2 / span 5; position: sticky; top: 1rem; align-self: start; flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) { main > nav a { transition: none; } }
 == lock src/main.jsx
 import { createRoot } from 'react-dom/client';
 import './tokens.css';
+import './docs.css';
 import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(<App />);
@@ -106,6 +140,8 @@ createRoot(document.getElementById('root')).render(<App />);
 
 @milestone Tokens and the button
 In `src/tokens.css`, name the decisions as custom properties: `--color-page`, `--color-surface`, `--color-text`, `--color-action`, `--color-danger`, `--color-focus`, spacing and a corner radius. Components use these and never a raw colour.
+
+The page layout is ready made in `docs.css`. Classes ready to use: `specimen` frames a set of examples, and `usage` styles a `code` line under it.
 
 `Button` takes `variant` (`primary`, `secondary`, `danger`), `busy` and any button attribute. It is `type="button"` unless told otherwise, 44px tall or more, with a focus outline in `--color-focus`. A busy button sets `aria-busy`, ignores presses and keeps focus.
 
@@ -169,16 +205,16 @@ One class for the shape, one for each variant. `:focus-visible { outline: 3px so
 /* Tokens: every colour, space and corner the components use. Change one here and it changes everywhere. */
 :root {
   color-scheme: light;
-  --color-page: #f5f7f7;
+  --color-page: #eef3f5;
   --color-surface: #ffffff;
-  --color-text: #1b2830;
-  --color-muted: #4a5a64;
-  --color-border: #6f8088;
-  --color-action: #0b6266;
+  --color-text: #14262e;
+  --color-muted: #4a606b;
+  --color-border: #6a818b;
+  --color-action: #0a5f73;
   --color-on-action: #ffffff;
-  --color-danger: #a8271f;
+  --color-danger: #a4262c;
   --color-on-danger: #ffffff;
-  --color-focus: #8a5300;
+  --color-focus: #9a4d00;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 1rem;
@@ -186,13 +222,6 @@ One class for the shape, one for each variant. `:focus-visible { outline: 3px so
   --radius: 0.5rem;
   --control: 2.75rem;
 }
-body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: var(--color-text); background: var(--color-page); }
-main { max-width: 42rem; margin: 0 auto; padding: var(--space-3); display: grid; gap: var(--space-4); }
-h1, h2 { line-height: 1.2; margin: 0; }
-h2 { font-size: 1.25rem; }
-section { display: grid; gap: var(--space-3); padding: var(--space-3); background: var(--color-surface); border-radius: var(--radius); }
-section > p { margin: 0; color: var(--color-muted); }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 == solve src/kit/Button.jsx
 import './button.css';
@@ -213,16 +242,18 @@ export default function Button({ variant = 'primary', busy = false, onClick, chi
   );
 }
 == solve src/kit/button.css
-.button { min-height: var(--control); padding: 0 var(--space-3); font: inherit; font-weight: 600; border: 2px solid transparent; border-radius: var(--radius); cursor: pointer; }
+.button { min-height: var(--control); padding: 0 var(--space-3); font: inherit; font-weight: 600; border: 2px solid transparent; border-radius: var(--radius); cursor: pointer; transition: filter 0.16s ease-out, box-shadow 0.16s ease-out, translate 0.16s ease-out; }
 .button-primary { background: var(--color-action); color: var(--color-on-action); }
 .button-secondary { background: transparent; color: var(--color-action); border-color: var(--color-action); }
 .button-danger { background: var(--color-danger); color: var(--color-on-danger); }
-.button:hover:not(:disabled) { filter: brightness(1.08); }
+.button:hover:not(:disabled) { filter: brightness(1.12); box-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.4); }
+.button-secondary:hover:not(:disabled) { box-shadow: inset 0 0 0 3rem color-mix(in srgb, var(--color-action) 12%, transparent); }
+.button:active:not(:disabled) { translate: 0 1px; box-shadow: none; }
 .button[aria-busy="true"] { cursor: progress; }
 .button[aria-busy="true"]::after { content: ""; display: inline-block; width: 0.9em; height: 0.9em; margin-inline-start: var(--space-2); vertical-align: -0.1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
 .button:disabled { opacity: 0.5; cursor: default; }
 @keyframes spin { to { rotate: 1turn; } }
-@media (prefers-reduced-motion: reduce) { .button[aria-busy="true"]::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .button { transition: none; } .button[aria-busy="true"]::after { animation: none; } }
 == solve src/docs/ButtonDocs.jsx
 import { useState } from 'react';
 import Button from '../kit/Button.jsx';
@@ -243,30 +274,33 @@ export default function ButtonDocs() {
     <section id="button" aria-labelledby="button-title">
       <h2 id="button-title">Button</h2>
       <p>One primary button for each screen. Danger is for things that cannot be taken back.</p>
-      <div className="row">
+      <div className="specimen">
         <Button>Save appointment</Button>
         <Button variant="secondary">Cancel</Button>
         <Button variant="danger">Delete record</Button>
         <Button disabled>Unavailable</Button>
       </div>
-      <div className="row">
+      <div className="specimen">
         <Button busy={busy} onClick={book}>Book slot</Button>
         <span>Booked {booked} {booked === 1 ? 'time' : 'times'}</span>
       </div>
+      <code className="usage">{`<Button variant="primary | secondary | danger" busy={saving}>`}</code>
     </section>
   );
 }
 == wrong src/kit/button.css | writing the colours into the component, so the tokens change nothing
-.button { min-height: var(--control); padding: 0 var(--space-3); font: inherit; font-weight: 600; border: 2px solid transparent; border-radius: var(--radius); cursor: pointer; }
-.button-primary { background: #0b6266; color: var(--color-on-action); }
-.button-secondary { background: transparent; color: #0b6266; border-color: #0b6266; }
-.button-danger { background: #a8271f; color: var(--color-on-danger); }
-.button:hover:not(:disabled) { filter: brightness(1.08); }
+.button { min-height: var(--control); padding: 0 var(--space-3); font: inherit; font-weight: 600; border: 2px solid transparent; border-radius: var(--radius); cursor: pointer; transition: filter 0.16s ease-out, box-shadow 0.16s ease-out, translate 0.16s ease-out; }
+.button-primary { background: #0a5f73; color: var(--color-on-action); }
+.button-secondary { background: transparent; color: #0a5f73; border-color: #0a5f73; }
+.button-danger { background: #a4262c; color: var(--color-on-danger); }
+.button:hover:not(:disabled) { filter: brightness(1.12); box-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.4); }
+.button-secondary:hover:not(:disabled) { box-shadow: inset 0 0 0 3rem color-mix(in srgb, var(--color-action) 12%, transparent); }
+.button:active:not(:disabled) { translate: 0 1px; box-shadow: none; }
 .button[aria-busy="true"] { cursor: progress; }
 .button[aria-busy="true"]::after { content: ""; display: inline-block; width: 0.9em; height: 0.9em; margin-inline-start: var(--space-2); vertical-align: -0.1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
 .button:disabled { opacity: 0.5; cursor: default; }
 @keyframes spin { to { rotate: 1turn; } }
-@media (prefers-reduced-motion: reduce) { .button[aria-busy="true"]::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .button { transition: none; } .button[aria-busy="true"]::after { animation: none; } }
 == wrong src/kit/Button.jsx | using disabled for busy, which drops keyboard focus
 import './button.css';
 
@@ -291,6 +325,8 @@ A token names a job, not a colour: "action", not "teal". The clinic can rebrand,
 
 @milestone A field that explains itself
 `Field` takes `label`, `hint`, `error` and any input attribute. The label is joined to the input. Hint and error are listed in `aria-describedby`, and an error also sets `aria-invalid`. An error shows as words and a mark, not only a red border.
+
+Classes ready to use: `specimen fields` lays fields out in columns.
 
 In the **Field** section show:
 
@@ -390,13 +426,16 @@ export default function FieldDocs() {
     <section id="field" aria-labelledby="field-title">
       <h2 id="field-title">Field</h2>
       <p>Always a visible label. Say how to fix an error, next to the field it belongs to.</p>
-      <Field label="Patient name" hint="As written on their record" />
-      <form noValidate onSubmit={check} className="row">
-        <Field label="Phone number" type="tel" value={phone} error={error} onChange={(e) => setPhone(e.target.value)} />
-        <Button type="submit" variant="secondary">Check number</Button>
-      </form>
-      <Field label="Email" type="email" defaultValue="asha.rao" error="Enter an email address like name@example.com." />
-      <Field label="Clinic code" defaultValue="NS-01" disabled />
+      <div className="specimen fields">
+        <Field label="Patient name" hint="As written on their record" />
+        <form noValidate onSubmit={check}>
+          <Field label="Phone number" type="tel" value={phone} error={error} onChange={(e) => setPhone(e.target.value)} />
+          <Button type="submit" variant="secondary">Check number</Button>
+        </form>
+        <Field label="Email" type="email" defaultValue="asha.rao" error="Enter an email address like name@example.com." />
+        <Field label="Clinic code" defaultValue="NS-01" disabled />
+      </div>
+      <code className="usage">{`<Field label="…" hint="…" error={message} />`}</code>
     </section>
   );
 }
@@ -498,9 +537,13 @@ export default function Dialog({ open, title, onClose, children }) {
   );
 }
 == solve src/kit/dialog.css
-.dialog { width: min(26rem, calc(100% - 2rem)); padding: var(--space-4); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
-.dialog::backdrop { background: rgb(5 15 20 / 0.6); }
-.dialog h3 { margin: 0 0 var(--space-2); }
+.dialog { width: min(27rem, calc(100% - 2rem)); padding: var(--space-4); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-top: 0.375rem solid var(--color-danger); border-radius: var(--radius); box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.5); transition: translate 0.2s ease-out; }
+.dialog::backdrop { background: rgb(5 15 20 / 0.65); }
+.dialog h3 { margin: 0 0 var(--space-2); font-size: 1.25rem; }
+.dialog p { margin: 0 0 var(--space-4); }
+.dialog .row { justify-content: flex-end; }
+@starting-style { .dialog[open] { translate: 0 1rem; } }
+@media (prefers-reduced-motion: reduce) { .dialog { transition: none; } }
 == solve src/docs/DialogDocs.jsx
 import { useState } from 'react';
 import Button from '../kit/Button.jsx';
@@ -519,10 +562,11 @@ export default function DialogDocs() {
     <section id="dialog" aria-labelledby="dialog-title">
       <h2 id="dialog-title">Dialog</h2>
       <p>For a decision that cannot wait. The safe choice comes first and gets the focus.</p>
-      <div className="row">
+      <div className="specimen">
         <Button variant="danger" onClick={() => setOpen(true)}>Delete record</Button>
         <span>{result}</span>
       </div>
+      <code className="usage">{`<Dialog open={open} title="…" onClose={close}>`}</code>
       <Dialog open={open} title="Delete this record?" onClose={() => close('Record kept.')}>
         <p>Asha Rao's visits and notes will be removed. This cannot be undone.</p>
         <div className="row">
@@ -671,8 +715,11 @@ export function ToastProvider({ children }) {
 }
 == solve src/kit/toast.css
 .toasts { position: fixed; inset: auto var(--space-3) var(--space-3) auto; display: grid; gap: var(--space-2); max-width: calc(100% - 2rem); }
-.toast { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2); padding: var(--space-2) var(--space-3); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-inline-start: 0.4rem solid var(--color-action); border-radius: var(--radius); box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); }
+.toast { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2); padding: var(--space-2) var(--space-3); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-inline-start: 0.4rem solid var(--color-action); border-radius: var(--radius); box-shadow: 0 10px 28px -8px rgb(0 0 0 / 0.35); transition: translate 0.2s ease-out; }
 .toast-error { border-inline-start-color: var(--color-danger); }
+.toast > span { min-width: 0; margin-inline-end: auto; }
+@starting-style { .toast { translate: 0 0.75rem; } }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 == solve src/docs/ToastDocs.jsx
 import Button from '../kit/Button.jsx';
 import { useToast } from '../kit/Toast.jsx';
@@ -683,10 +730,11 @@ export default function ToastDocs() {
     <section id="toast" aria-labelledby="toast-title">
       <h2 id="toast-title">Toast</h2>
       <p>For news that needs no answer. Errors stay until dismissed.</p>
-      <div className="row">
+      <div className="specimen">
         <Button onClick={() => toast('Record saved')}>Save record</Button>
         <Button variant="secondary" onClick={() => toast('Could not save. Check the connection.', 'error')}>Lose connection</Button>
       </div>
+      <code className="usage">{`toast(message)  or  toast(message, 'error')`}</code>
     </section>
   );
 }
@@ -848,10 +896,13 @@ export default function Tabs({ label, tabs }) {
   );
 }
 == solve src/kit/tabs.css
-.tabs [role="tablist"] { display: flex; flex-wrap: wrap; gap: var(--space-1); border-bottom: 1px solid var(--color-border); }
-.tabs [role="tab"] { min-height: var(--control); padding: 0 var(--space-3); font: inherit; color: var(--color-muted); background: transparent; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
+.tabs { width: 100%; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.tabs [role="tablist"] { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: 0 var(--space-2); border-bottom: 1px solid var(--color-border); }
+.tabs [role="tab"] { min-height: var(--control); padding: 0 var(--space-3); font: inherit; color: var(--color-muted); background: transparent; border: 0; border-bottom: 3px solid transparent; cursor: pointer; transition: border-color 0.16s ease-out; }
+.tabs [role="tab"]:hover { border-bottom-color: var(--color-border); }
 .tabs [role="tab"][aria-selected="true"] { color: var(--color-text); font-weight: 700; border-bottom-color: var(--color-action); }
-.tabs [role="tabpanel"] { padding: var(--space-3) var(--space-1); }
+.tabs [role="tabpanel"] { padding: 0 var(--space-3); }
+@media (prefers-reduced-motion: reduce) { .tabs [role="tab"] { transition: none; } }
 == solve src/docs/TabsDocs.jsx
 import Tabs from '../kit/Tabs.jsx';
 
@@ -866,7 +917,10 @@ export default function TabsDocs() {
     <section id="tabs" aria-labelledby="tabs-title">
       <h2 id="tabs-title">Tabs</h2>
       <p>Views of the same thing, one at a time. Arrow keys move between tabs.</p>
-      <Tabs label="Patient record" tabs={record} />
+      <div className="specimen">
+        <Tabs label="Patient record" tabs={record} />
+      </div>
+      <code className="usage">{`<Tabs label="…" tabs={[{ id, label, content }]} />`}</code>
     </section>
   );
 }
@@ -923,7 +977,7 @@ Arrows within a group, Tab between groups: it is how native radio buttons alread
 @end
 
 @milestone The page that keeps everyone honest
-Finish the documentation page so Meera can review the kit on her own.
+Finish the documentation page so Meera can review the kit on her own. Put the `h1` and the theme button in a `header`, and the `nav` after it. On a wide screen the ready made layout turns the `nav` into a side menu.
 
 - A `nav` labelled **Components** with a link to each section.
 - A button **Dark theme** with `aria-pressed`, which swaps the token values.
@@ -986,16 +1040,16 @@ If something stays light, it has a colour of its own instead of a token. Buttons
 /* Tokens: every colour, space and corner the components use. Change one here and it changes everywhere. */
 :root {
   color-scheme: light;
-  --color-page: #f5f7f7;
+  --color-page: #eef3f5;
   --color-surface: #ffffff;
-  --color-text: #1b2830;
-  --color-muted: #4a5a64;
-  --color-border: #6f8088;
-  --color-action: #0b6266;
+  --color-text: #14262e;
+  --color-muted: #4a606b;
+  --color-border: #6a818b;
+  --color-action: #0a5f73;
   --color-on-action: #ffffff;
-  --color-danger: #a8271f;
+  --color-danger: #a4262c;
   --color-on-danger: #ffffff;
-  --color-focus: #8a5300;
+  --color-focus: #9a4d00;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 1rem;
@@ -1006,28 +1060,19 @@ If something stays light, it has a colour of its own instead of a token. Buttons
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-page: #10191d;
-  --color-surface: #19252b;
-  --color-text: #e6eef0;
-  --color-muted: #a7bac1;
-  --color-border: #8199a1;
-  --color-action: #6fd3cf;
-  --color-on-action: #062a2c;
-  --color-danger: #ffa39b;
-  --color-on-danger: #3d0905;
+  --color-page: #0d171c;
+  --color-surface: #142229;
+  --color-text: #e4eef1;
+  --color-muted: #a3b9c2;
+  --color-border: #7d97a1;
+  --color-action: #74cfe0;
+  --color-on-action: #04252e;
+  --color-danger: #ff9f98;
+  --color-on-danger: #3d0705;
   --color-focus: #ffc46b;
 }
-
-body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: var(--color-text); background: var(--color-page); }
-main { max-width: 42rem; margin: 0 auto; padding: var(--space-3); display: grid; gap: var(--space-4); }
-h1, h2 { line-height: 1.2; margin: 0; }
-h2 { font-size: 1.25rem; }
-section { display: grid; gap: var(--space-3); padding: var(--space-3); background: var(--color-surface); border-radius: var(--radius); }
-section > p { margin: 0; color: var(--color-muted); }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-nav { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-nav a { display: inline-flex; align-items: center; min-height: var(--control); padding: 0 var(--space-2); color: var(--color-action); }
+header [aria-pressed="true"] { background: var(--color-text); border-color: var(--color-text); color: var(--color-surface); }
 == solve src/App.jsx
 import { useEffect, useState } from 'react';
 import { ToastProvider } from './kit/Toast.jsx';
@@ -1049,8 +1094,10 @@ export default function App() {
   return (
     <ToastProvider>
       <main>
-        <h1>Northside Physio components</h1>
-        <Button variant="secondary" aria-pressed={dark} onClick={() => setDark(!dark)}>Dark theme</Button>
+        <header>
+          <h1>Northside Physio components</h1>
+          <Button variant="secondary" aria-pressed={dark} onClick={() => setDark(!dark)}>Dark theme</Button>
+        </header>
         <nav aria-label="Components">
           {SECTIONS.map((name) => <a key={name} href={`#${name.toLowerCase()}`}>{name}</a>)}
         </nav>
@@ -1067,16 +1114,16 @@ export default function App() {
 /* Tokens: every colour, space and corner the components use. Change one here and it changes everywhere. */
 :root {
   color-scheme: light;
-  --color-page: #f5f7f7;
+  --color-page: #eef3f5;
   --color-surface: #ffffff;
-  --color-text: #1b2830;
-  --color-muted: #4a5a64;
-  --color-border: #6f8088;
-  --color-action: #0b6266;
+  --color-text: #14262e;
+  --color-muted: #4a606b;
+  --color-border: #6a818b;
+  --color-action: #0a5f73;
   --color-on-action: #ffffff;
-  --color-danger: #a8271f;
+  --color-danger: #a4262c;
   --color-on-danger: #ffffff;
-  --color-focus: #8a5300;
+  --color-focus: #9a4d00;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 1rem;
@@ -1087,24 +1134,15 @@ export default function App() {
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-page: #10191d;
-  --color-surface: #19252b;
-  --color-text: #e6eef0;
-  --color-muted: #a7bac1;
-  --color-border: #8199a1;
+  --color-page: #0d171c;
+  --color-surface: #142229;
+  --color-text: #e4eef1;
+  --color-muted: #a3b9c2;
+  --color-border: #7d97a1;
   --color-focus: #ffc46b;
 }
-
-body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: var(--color-text); background: var(--color-page); }
-main { max-width: 42rem; margin: 0 auto; padding: var(--space-3); display: grid; gap: var(--space-4); }
-h1, h2 { line-height: 1.2; margin: 0; }
-h2 { font-size: 1.25rem; }
-section { display: grid; gap: var(--space-3); padding: var(--space-3); background: var(--color-surface); border-radius: var(--radius); }
-section > p { margin: 0; color: var(--color-muted); }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-nav { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-nav a { display: inline-flex; align-items: center; min-height: var(--control); padding: 0 var(--space-2); color: var(--color-action); }
+header [aria-pressed="true"] { background: var(--color-text); border-color: var(--color-text); color: var(--color-surface); }
 == why
 A documentation page is a test you run with your eyes. Every state sits side by side, so a designer can spot the one that looks wrong before a patient record screen does. It only stays true because it uses the real components, not pictures of them.
 @end

@@ -49,6 +49,7 @@ npm run dev
 | `npm run workshop` | checks every kind of web workspace in Chrome |
 | `npm run e2e` | a robot learner completes the whole site through its pages. `npm run e2e -- flows` runs only the journeys |
 | `npm run a11y` | checks every main page for accessibility problems, on a laptop and a phone, in both themes |
+| `node scripts/shots.ts` | photographs the finished projects for the front page |
 | `node tests/export.ts projects` | downloads finished web projects, then installs, builds and opens them like a learner would |
 
 Any static host works. It must allow cross-origin requests for files in `kits/`, as GitHub Pages does.

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import { STORE_KEY } from '../brand.ts';
 import { dayKey } from '../engine/dates.ts';
 import { earn, grade, newCard, totalKm, type Grade } from '../engine/progress.ts';
@@ -185,11 +186,21 @@ export function useLoad<T>(f: () => Promise<T>, key: string): { data?: T; error?
   };
 }
 
+/* Changing page cross-fades, and a course's symbol travels from its card to the page it opens. Without support, or with less motion asked for, it just changes. */
+const listeners = new Set<() => void>();
+addEventListener('hashchange', () => {
+  const tell = () => listeners.forEach((f) => f());
+  if (!document.startViewTransition || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return tell();
+  const t = document.startViewTransition(() => flushSync(tell)),
+    quiet = () => {};
+  t.ready.catch(quiet);
+  t.finished.catch(quiet);
+});
 export const useRoute = () =>
   useSyncExternalStore(
     (f) => {
-      addEventListener('hashchange', f);
-      return () => removeEventListener('hashchange', f);
+      listeners.add(f);
+      return () => listeners.delete(f);
     },
     () => decodeURIComponent(location.hash.replace(/^#/, '')) || '/',
   );

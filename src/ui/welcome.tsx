@@ -5,7 +5,7 @@ import { Bench } from './bench.tsx';
 import { Icon } from './icons.tsx';
 import { useGlide, useTween } from './motion.tsx';
 import { Network } from './network.tsx';
-import { ImportButton, Seg, type X } from './shared.tsx';
+import { ImportButton, Seg, Shot, type X } from './shared.tsx';
 import { go, setSettings } from './store.tsx';
 
 const Num = ({ v }: { v: number }) => <>{Math.round(useTween(v))}</>;
@@ -344,7 +344,7 @@ function Shipped({ idx }: X) {
         {ps.map((p) => (
           <li key={p.id}>
             <a href={`#/project/${p.id}`} className={`l-${p.line}`}>
-              <img src={`shots/${p.id}.webp`} alt="" width="720" height="480" loading="lazy" decoding="async" />
+              <Shot p={p} />
               <b>{p.title}</b>
               <span>{p.pitch}</span>
             </a>

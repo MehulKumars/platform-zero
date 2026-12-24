@@ -9,7 +9,8 @@ import type { RunResult } from '../run/protocol.ts';
 import { askTutor, clean, CopyButton, Html, Inline, Output, Progress, Tracer } from './bits.tsx';
 import { QuizCard } from './blocks.tsx';
 import { Editor } from './editor.tsx';
-import { Failed, Head, LEVEL, Loading, Mark, Missing, Seg, Tabs, useTitle, type X } from './shared.tsx';
+import { Icon } from './icons.tsx';
+import { Failed, Head, LEVEL, Loading, Mark, Missing, Seg, Tabs, useTitle, type X, Shot, LINE } from './shared.tsx';
 import {
   addCards,
   loadCards,
@@ -134,21 +135,29 @@ export function Screens({ idx }: X) {
         {n} of {all.length} screens built. These are the small interfaces that front-end interviews ask for, and products always need.
       </Head>
       <Tabs now="/screens" list={TABS} />
-      <ul className="rows ticks">
+      <ul className="projects small">
         {all.map((p) => (
-          <li key={p.id}>
+          <li key={p.id} className={`l-${p.line}`}>
             <a href={`#/project/${p.id}`}>
-              <i
-                className={`tick ${st[p.id]?.done ? 'full' : st[p.id] ? 'half' : ''}`}
-                role="img"
-                aria-label={st[p.id]?.done ? 'built' : 'not built'}
-              />
-              <span className="what">
-                <b>{p.title}</b>
-                <span>{p.pitch}</span>
-              </span>
-              <small>{idx.lines.find((l) => l.id === p.line)?.name}</small>
-              <em className={`lv${p.level}`}>{LEVEL[p.level]}</em>
+              <Shot p={p} />
+              <small>
+                {LINE(idx, p.line).name}
+                <i className={`lv${p.level}`}>{LEVEL[p.level]}</i>
+              </small>
+              <b>{p.title}</b>
+              <span>{p.pitch}</span>
+              {st[p.id] && (
+                <em className={st[p.id].done ? 'good' : ''}>
+                  {st[p.id].done ? (
+                    <>
+                      <Icon n="check" s={16} />
+                      Built
+                    </>
+                  ) : (
+                    'Started'
+                  )}
+                </em>
+              )}
             </a>
           </li>
         ))}

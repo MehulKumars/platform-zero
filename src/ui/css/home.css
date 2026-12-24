@@ -104,7 +104,7 @@
   margin: 14px 14px 0 0;
   padding: 20px;
   border-radius: 14px;
-  background: var(--field);
+  background: color-mix(in srgb, var(--line) 7%, var(--field));
   display: grid;
   align-content: center;
   min-width: 0;
@@ -891,7 +891,7 @@
   display: grid;
   text-decoration: none;
 }
-.built img {
+.shot {
   display: block;
   width: 100%;
   height: auto;
@@ -907,7 +907,7 @@
     transform var(--enter) var(--out),
     box-shadow var(--enter) var(--ease);
 }
-.built li a:hover img {
+a:hover > .shot {
   transform: translateY(-5px);
   box-shadow:
     0 0 0 1.5px color-mix(in srgb, var(--line) 65%, transparent),

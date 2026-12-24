@@ -5,8 +5,8 @@ import { ACTIVE_KM, totalKm } from '../engine/progress.ts';
 import { download } from '../web/export.ts';
 import { Week } from './home.tsx';
 import { Icon } from './icons.tsx';
-import { Stamp, useStations } from './routemap.tsx';
-import { Head, ImportButton, LINE, Seg, useTitle, type X } from './shared.tsx';
+import { Stamp, useStations } from './stations.tsx';
+import { Head, ImportButton, LINE, minutes, Seg, useTitle, type X } from './shared.tsx';
 import { erase, exportFile, get, go, set, setSettings, useStorageOk, useStore } from './store.tsx';
 import { toast } from './toast.tsx';
 
@@ -25,7 +25,11 @@ function Calendar() {
             {w.map((d) => {
               const k = days[d] ?? 0;
               return (
-                <i key={d} className={d > t ? 'later' : `h${k === 0 ? 0 : k < ACTIVE_KM ? 1 : k < 30 ? 2 : 3}`} title={`${d}: ${k} km`} />
+                <i
+                  key={d}
+                  className={d > t ? 'later' : `h${k === 0 ? 0 : k < ACTIVE_KM ? 1 : k < 30 ? 2 : 3}`}
+                  title={`${d}: ${k ? `about ${minutes(k)}` : 'nothing yet'}`}
+                />
               );
             })}
           </span>
@@ -84,7 +88,7 @@ export function Me({ idx }: X) {
     <div className="page">
       <Head title={s.settings.name || 'You'}>
         {totalKm(s)
-          ? `${totalKm(s)} km travelled since ${new Date(`${s.started}T12:00`).toLocaleDateString('en', { day: 'numeric', month: 'long' })}.`
+          ? `About ${minutes(totalKm(s))} of practice since ${new Date(`${s.started}T12:00`).toLocaleDateString('en', { day: 'numeric', month: 'long' })}.`
           : 'Your progress will collect here.'}
       </Head>
       <div className="split">

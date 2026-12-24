@@ -86,6 +86,7 @@ button[aria-pressed='true'] { background: var(--accent); border-color: var(--acc
 .day, .day[aria-pressed='true'] {
   --size: min(2.75rem, 100%);
   position: relative; isolation: isolate; display: grid; grid-template-rows: 1.25rem 2.75rem; place-items: center; gap: 0.2rem;
+  transition: transform 0.18s ease;
   min-width: 0; padding: 0; border: 0; border-radius: 1.5rem; background: transparent; color: var(--ink); font-size: 0.9375rem; font-variant-numeric: tabular-nums;
 }
 .day small { font-size: 0.75rem; color: var(--muted); }

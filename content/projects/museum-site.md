@@ -719,7 +719,7 @@ address { font-style: normal; }
 .card img { width: 100%; height: 16rem; object-fit: cover; }
 .card h2 { margin: 0.9rem 0 0.25rem; }
 .card p { margin: 0; color: var(--muted); }
-.card:not(:has(img)) { padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
+.card:not(:has(img)) { display: flex; flex-direction: column; justify-content: flex-end; padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
 .card:not(:has(img)) h2 { margin-top: 0; font-size: 2rem; line-height: 1.1; }
 .card:not(:has(img)) p { color: var(--on-band); }
 @media (min-width: 60rem) { .card:first-child, .card:last-child { grid-column: span 2; } }
@@ -783,7 +783,7 @@ address { font-style: normal; }
 .card img { width: 100%; height: 16rem; object-fit: cover; }
 .card h2 { margin: 0.9rem 0 0.25rem; }
 .card p { margin: 0; color: var(--muted); }
-.card:not(:has(img)) { padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
+.card:not(:has(img)) { display: flex; flex-direction: column; justify-content: flex-end; padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
 .card:not(:has(img)) h2 { margin-top: 0; font-size: 2rem; line-height: 1.1; }
 .card:not(:has(img)) p { color: var(--on-band); }
 @media (min-width: 60rem) { .card:first-child, .card:last-child { grid-column: span 2; } }
@@ -847,7 +847,7 @@ address { font-style: normal; }
 .card img { width: 100%; height: 16rem; object-fit: cover; }
 .card h2 { margin: 0.9rem 0 0.25rem; }
 .card p { margin: 0; color: var(--muted); }
-.card:not(:has(img)) { padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
+.card:not(:has(img)) { display: flex; flex-direction: column; justify-content: flex-end; padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
 .card:not(:has(img)) h2 { margin-top: 0; font-size: 2rem; line-height: 1.1; }
 .card:not(:has(img)) p { color: var(--on-band); }
 @media (min-width: 60rem) { .card:first-child, .card:last-child { grid-column: span 2; } }
@@ -982,7 +982,7 @@ address { font-style: normal; }
 .card img { width: 100%; height: 16rem; object-fit: cover; }
 .card h2 { margin: 0.9rem 0 0.25rem; }
 .card p { margin: 0; color: var(--muted); }
-.card:not(:has(img)) { padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
+.card:not(:has(img)) { display: flex; flex-direction: column; justify-content: flex-end; padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
 .card:not(:has(img)) h2 { margin-top: 0; font-size: 2rem; line-height: 1.1; }
 .card:not(:has(img)) p { color: var(--on-band); }
 @media (min-width: 60rem) { .card:first-child, .card:last-child { grid-column: span 2; } }
@@ -1046,7 +1046,7 @@ address { font-style: normal; }
 .card img { width: 100%; height: 16rem; object-fit: cover; }
 .card h2 { margin: 0.9rem 0 0.25rem; }
 .card p { margin: 0; color: var(--muted); }
-.card:not(:has(img)) { padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
+.card:not(:has(img)) { display: flex; flex-direction: column; justify-content: flex-end; padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
 .card:not(:has(img)) h2 { margin-top: 0; font-size: 2rem; line-height: 1.1; }
 .card:not(:has(img)) p { color: var(--on-band); }
 @media (min-width: 60rem) { .card:first-child, .card:last-child { grid-column: span 2; } }
@@ -1190,7 +1190,7 @@ address { font-style: normal; }
 .card img { width: 100%; height: 16rem; object-fit: cover; }
 .card h2 { margin: 0.9rem 0 0.25rem; }
 .card p { margin: 0; color: var(--muted); }
-.card:not(:has(img)) { padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
+.card:not(:has(img)) { display: flex; flex-direction: column; justify-content: flex-end; padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
 .card:not(:has(img)) h2 { margin-top: 0; font-size: 2rem; line-height: 1.1; }
 .card:not(:has(img)) p { color: var(--on-band); }
 @media (min-width: 60rem) { .card:first-child, .card:last-child { grid-column: span 2; } }
@@ -1269,7 +1269,7 @@ address { font-style: normal; }
 .card img { width: 100%; height: 16rem; object-fit: cover; }
 .card h2 { margin: 0.9rem 0 0.25rem; }
 .card p { margin: 0; color: var(--muted); }
-.card:not(:has(img)) { padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
+.card:not(:has(img)) { display: flex; flex-direction: column; justify-content: flex-end; padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
 .card:not(:has(img)) h2 { margin-top: 0; font-size: 2rem; line-height: 1.1; }
 .card:not(:has(img)) p { color: var(--on-band); }
 @media (min-width: 60rem) { .card:first-child, .card:last-child { grid-column: span 2; } }
@@ -1345,7 +1345,7 @@ address { font-style: normal; }
 .card img { width: 100%; height: 16rem; object-fit: cover; }
 .card h2 { margin: 0.9rem 0 0.25rem; }
 .card p { margin: 0; color: var(--muted); }
-.card:not(:has(img)) { padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
+.card:not(:has(img)) { display: flex; flex-direction: column; justify-content: flex-end; padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
 .card:not(:has(img)) h2 { margin-top: 0; font-size: 2rem; line-height: 1.1; }
 .card:not(:has(img)) p { color: var(--on-band); }
 @media (min-width: 60rem) { .card:first-child, .card:last-child { grid-column: span 2; } }

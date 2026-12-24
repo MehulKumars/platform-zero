@@ -38,7 +38,7 @@ export interface Lesson {
 /** A longer build in milestones. 'capstone' projects take hours; 'challenge' ones are a single screen, like a front-end interview. */
 export interface Milestone { title: string; brief: string; tests: string; names: string[]; hints: string[]; solution: Files; wrong: { files: Files; note: string }[]; why: string }
 export interface Project { id: string; kind: 'capstone' | 'challenge'; title: string; pitch: string; line: string; kit: Kit | Lang; level: 1 | 2 | 3; hours: number; skills: string[]; needs: string[]; intro: string; files: Files; open: string; locked: string[]; goal: boolean; url?: string; milestones: Milestone[]; stretch: string }
-export interface ProjectMeta { id: string; kind: Project['kind']; title: string; pitch: string; line: string; kit: string; level: 1 | 2 | 3; hours: number; skills: string[]; milestones: number }
+export interface ProjectMeta { id: string; kind: Project['kind']; title: string; pitch: string; line: string; kit: string; level: 1 | 2 | 3; hours: number; skills: string[]; milestones: number; shot?: boolean }
 
 export type SigType = 'int' | 'float' | 'bool' | 'str' | 'void' | 'List' | 'Tree' | `${string}[]`;
 export interface FnSig { kind: 'fn'; name: string; args: { name: string; type: SigType }[]; ret: SigType }

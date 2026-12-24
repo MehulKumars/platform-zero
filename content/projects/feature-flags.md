@@ -18,6 +18,8 @@ Other teams' servers will ask your service one question: which features are on f
 
 There's no login yet. Until there is, whoever changes something sends their name in an `x-actor` header. That's a label, not proof, and Kiran knows it.
 
+The look of the page you'll build at the end is done for you in `src/style.css`.
+
 @start
 == file server/index.js
 import express from 'express';
@@ -37,30 +39,99 @@ export default function App() {
 == file src/style.css
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f5f5f8, #15151a);
-  --card: light-dark(#ffffff, #1f1f26);
-  --ink: light-dark(#22232e, #e9e9f0);
-  --muted: light-dark(#5c5e70, #a5a7b8);
-  --line: light-dark(#dfe0e8, #363743);
-  --accent: light-dark(#4b49ac, #aaa8f0);
-  --accent-ink: light-dark(#ffffff, #17163d);
-  --bad: light-dark(#a11d2a, #ff9aa2);
+  --bg: light-dark(#edf0f3, #0f1216);
+  --card: light-dark(#ffffff, #181d23);
+  --ink: light-dark(#111820, #e5eaf0);
+  --muted: light-dark(#515e6b, #9daab7);
+  --line: light-dark(#d9dfe6, #2c343d);
+  --accent: light-dark(#0a62c6, #76b5ff);
+  --accent-ink: light-dark(#ffffff, #071c36);
+  --on: light-dark(#11784a, #4fd193);
+  --off: light-dark(#76828e, #66727f);
+  --bad: light-dark(#b32318, #ff9b90);
+  --mono: ui-monospace, 'Cascadia Mono', Menlo, monospace;
+  --ease: cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
-main { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem; }
-input, button { font: inherit; color: inherit; min-height: 2.75rem; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--card); padding: 0.4rem 0.8rem; max-width: 100%; }
-input[type='checkbox'] { min-height: 0; width: 1.4rem; height: 1.4rem; accent-color: var(--accent); }
-input[type='number'] { width: 6rem; }
-button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.flags { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
-.flags > li { background: var(--card); border: 1px solid var(--line); border-radius: 0.8rem; padding: 0.75rem 1rem; overflow-wrap: anywhere; }
-.flags h2 { margin: 0; font-size: 1.05rem; font-family: ui-monospace, monospace; }
-.row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 0.5rem; }
-.muted { color: var(--muted); margin: 0.25rem 0; }
-.danger { border-color: var(--bad); color: var(--bad); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 0.875rem/1.45 system-ui, sans-serif; }
+main { max-width: 70rem; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
+h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.01em; }
+input, button { font: inherit; color: inherit; min-height: 2.1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); padding: 0.25rem 0.65rem; max-width: 100%; }
+input:not([type]) { border-color: light-dark(#8b96a2, #56616d); }
+input[type='number'] { width: 4.25rem; border-color: light-dark(#8b96a2, #56616d); font-variant-numeric: tabular-nums; }
+button { cursor: pointer; font-weight: 500; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease; }
+button:hover { border-color: var(--off); background: light-dark(#f1f4f7, #232a32); }
+button:active { transform: scale(0.97); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--muted); }
+label input { color: var(--ink); }
+
+/* A crisp switch for a checkbox with role="switch" */
+input[role='switch'] { appearance: none; position: relative; flex: none; width: 2.6rem; height: 1.5rem; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 1rem; background: var(--off); cursor: pointer; transition: background-color 0.2s ease; }
+input[role='switch']::before { content: ''; position: absolute; top: 3px; left: 3px; width: 1.125rem; height: 1.125rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0006; transition: translate 0.2s var(--ease); }
+input[role='switch']:checked { background: var(--on); }
+input[role='switch']:checked::before { translate: 1.1rem; }
+input[role='switch']:disabled { opacity: 0.45; cursor: not-allowed; }
+input[type='range'] { appearance: none; width: 100%; height: 1.5rem; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
+input[type='range']::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--accent) var(--at, 0%), var(--line) 0); }
+input[type='range']::-webkit-slider-thumb { appearance: none; width: 1.1rem; height: 1.1rem; margin-top: calc(2px - 0.55rem); border: 2px solid var(--accent); border-radius: 50%; background: var(--card); transition: scale 0.15s ease; }
+input[type='range']:hover::-webkit-slider-thumb { scale: 1.2; }
+
+/* .bar: the title and your name. .create: the form for a new flag. */
+.bar, .create, .row { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; }
+.bar { justify-content: space-between; }
+.create { margin-top: 0.9rem; }
+.create button, .primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.create button:hover, .primary:hover { background: light-dark(#084f9f, #9dcbff); border-color: transparent; }
+.row { margin-top: 0.5rem; }
+.muted { color: var(--muted); margin: 0; }
 .error { color: var(--bad); }
+.danger { border-color: color-mix(in srgb, var(--bad) 45%, transparent); color: var(--bad); }
+.danger:hover { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
+
+/* .flags: one panel, a .killed item is marked down its side */
+.flags { container-type: inline-size; list-style: none; margin: 0.9rem 0 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.flags:empty { display: none; }
+.flags > li { display: grid; gap: 0.6rem 1.5rem; padding: 0.9rem 1rem; overflow-wrap: anywhere; }
+.flags > li + li { border-top: 1px solid var(--line); }
+.flags > li.killed { box-shadow: inset 4px 0 0 var(--bad); background: color-mix(in srgb, var(--bad) 5%, transparent); }
+.flags h2 { margin: 0; font: 600 0.9375rem/1.5 var(--mono); }
+/* .name: the switch beside the key and description */
+.name { display: flex; gap: 0.75rem; align-items: start; min-width: 0; }
+.name input { margin-top: 0.15rem; }
+.badge { display: inline-block; margin-top: 0.25rem; padding: 0 0.45rem; border-radius: 4px; background: var(--bad); color: light-dark(#fff, #2d0c08); font-size: 0.8125rem; font-weight: 700; }
+/* .rollout: slider, number and Save, then .people and .share */
+.rollout { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.35rem 0.5rem; align-content: start; }
+.rollout .people, .rollout .share { grid-column: 1 / -1; }
+.share { color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+/* .people: 100 <i> dots. .in have it now, .add would get it after saving, .drop would lose it. */
+.people { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-template-columns: repeat(50, minmax(0, 1fr)); gap: 2px; }
+.people i { aspect-ratio: 1; border-radius: 50%; background: var(--line); transition: background-color 0.2s ease, box-shadow 0.2s ease; }
+.people .in { background: var(--on); }
+.people .add { background: var(--accent); }
+.people .drop { background: transparent; box-shadow: inset 0 0 0 1.5px var(--on); }
+.actions { display: flex; gap: 0.4rem; align-items: start; }
+.actions button[aria-expanded='true'] { background: light-dark(#e4ebf3, #27313c); border-color: var(--off); }
+.confirm, .history { grid-column: 1 / -1; margin-top: 0; }
+/* .history: a quiet timeline */
+.history { list-style: none; margin-bottom: 0; margin-left: 0.3rem; padding: 0; }
+.history li { position: relative; display: flex; flex-wrap: wrap; gap: 0 0.5rem; padding: 0.2rem 0 0.2rem 1.25rem; border-left: 1px solid var(--line); color: var(--muted); }
+.history li::before { content: ''; position: absolute; left: -4.5px; top: 0.6rem; width: 8px; height: 8px; border-radius: 50%; background: var(--off); }
+.history li[data-action='kill']::before { background: var(--bad); }
+.history li[data-action='revive']::before { background: var(--on); }
+.history b { color: var(--ink); font-weight: 600; }
+.history time { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 34rem) {
+  .create label { display: grid; gap: 0.2rem; width: 100%; }
+}
+@container (min-width: 46rem) {
+  .flags > li { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) 9rem; }
+  .actions { justify-content: end; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
 == lock src/main.jsx
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
@@ -1124,6 +1195,8 @@ Build the page. It has a box labelled **Your name** (sent as `x-actor`), a form 
 - a button `Kill new-address-form`, which first reveals a box named `Reason for killing new-address-form` and a button `Confirm kill new-address-form`. A killed flag shows `Killed`
 - a button `History for new-address-form`, which shows a list named `History of new-address-form` with the actor, the action and the reason
 
+Classes ready to use: `bar`, `create`, `flags`, `name`, `badge`, `rollout`, `people`, `share`, `actions`, `confirm`, `history`, `killed`.
+
 Show the server's error text with `role="alert"`. The page must always show what the server has, including after a refused change.
 == tests
 {
@@ -1239,26 +1312,39 @@ function Flag({ flag, change, history }) {
     }
   }
 
+  const draft = Math.min(100, Math.max(0, Number(percent) || 0));
+  const now = flag.on ? flag.percent : 0;
+  const dot = (i) => (i < now ? (i < draft ? 'in' : 'drop') : i < draft && (flag.on || draft !== flag.percent) ? 'add' : '');
+
   return (
-    <li>
-      <h2>{flag.key}</h2>
-      <p className="muted">{flag.description}</p>
-      {flag.killed && <p className="error">Killed</p>}
-      <div className="row">
-        <label>
-          <input type="checkbox" role="switch" aria-label={`${flag.key} on`} checked={flag.on} disabled={flag.killed}
-            onChange={(e) => change(path, 'PATCH', { on: e.target.checked })} /> {flag.on ? 'On' : 'Off'}
-        </label>
-        <form className="row" noValidate onSubmit={(e) => { e.preventDefault(); change(path, 'PATCH', { percent: percent === '' ? null : Number(percent) }); }}>
-          <label>Rollout % <input type="number" min="0" max="100" aria-label={`${flag.key} percent`} value={percent} onChange={(e) => setPercent(e.target.value)} /></label>
-          <button aria-label={`Save ${flag.key}`}>Save</button>
-        </form>
+    <li className={flag.killed ? 'killed' : undefined}>
+      <div className="name">
+        <input type="checkbox" role="switch" aria-label={`${flag.key} on`} checked={flag.on} disabled={flag.killed}
+            onChange={(e) => change(path, 'PATCH', { on: e.target.checked })} />
+        <div>
+          <h2>{flag.key}</h2>
+          <p className="muted">{flag.description}</p>
+          {flag.killed && <span className="badge">Killed</span>}
+        </div>
+      </div>
+      <form className="rollout" noValidate onSubmit={(e) => { e.preventDefault(); change(path, 'PATCH', { percent: percent === '' ? null : Number(percent) }); }}>
+        <input type="range" min="0" max="100" aria-label={`${flag.key} rollout slider`} value={draft} style={{ '--at': `${draft}%` }} onChange={(e) => setPercent(e.target.value)} />
+        <label><input type="number" min="0" max="100" aria-label={`${flag.key} percent`} value={percent} onChange={(e) => setPercent(e.target.value)} /> %</label>
+        <button className={String(flag.percent) !== percent ? 'primary' : undefined} aria-label={`Save ${flag.key}`}>Save</button>
+        <div className="people" aria-hidden="true">
+          {Array.from({ length: 100 }, (_, i) => <i key={i} className={dot(i)} />)}
+        </div>
+        <span className="share">
+          {now} of 100 users have it{flag.on ? '' : ' while it is off'}{String(flag.percent) !== percent ? `. Save to set the rollout to ${draft}%` : ''}
+        </span>
+      </form>
+      <div className="actions">
         <button type="button" aria-label={`History for ${flag.key}`} aria-expanded={!!entries}
           onClick={async () => setEntries(entries ? null : await history(flag.key))}>History</button>
         {!flag.killed && <button type="button" className="danger" aria-label={`Kill ${flag.key}`} onClick={() => setConfirming(true)}>Kill</button>}
       </div>
       {(confirming || flag.killed) && (
-        <div className="row">
+        <div className="row confirm">
           <label>
             Reason <input aria-label={`Reason for ${flag.killed ? 'reviving' : 'killing'} ${flag.key}`} value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
@@ -1273,11 +1359,11 @@ function Flag({ flag, change, history }) {
         </div>
       )}
       {entries && (
-        <ol aria-label={`History of ${flag.key}`}>
+        <ol className="history" aria-label={`History of ${flag.key}`}>
           {entries.map((e, i) => (
-            <li key={i}>
-              {e.actor}: {e.action}, {e.after.on ? 'on' : 'off'} at {e.after.percent}%{e.reason ? `, because ${e.reason}` : ''}
-              {' '}<time className="muted" dateTime={e.at}>{new Date(e.at).toLocaleString()}</time>
+            <li key={i} data-action={e.action}>
+              <b>{e.actor}</b> <span>{e.action}, {e.after.on ? 'on' : 'off'} at {e.after.percent}%{e.reason ? `, because ${e.reason}` : ''}</span>
+              {' '}<time dateTime={e.at}>{new Date(e.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</time>
             </li>
           ))}
         </ol>
@@ -1321,9 +1407,11 @@ export default function App() {
 
   return (
     <main>
-      <h1>Feature flags</h1>
-      <label>Your name <input value={name} onChange={(e) => setName(e.target.value)} /></label>
-      <form className="row" onSubmit={add}>
+      <header className="bar">
+        <h1>Feature flags</h1>
+        <label>Your name <input value={name} onChange={(e) => setName(e.target.value)} /></label>
+      </header>
+      <form className="create" onSubmit={add}>
         <label>New flag key <input value={key} onChange={(e) => setKey(e.target.value)} /></label>
         <label>Description <input value={description} onChange={(e) => setDescription(e.target.value)} /></label>
         <button>Add flag</button>
@@ -1367,26 +1455,39 @@ function Flag({ flag, change, history }) {
     }
   }
 
+  const draft = Math.min(100, Math.max(0, Number(percent) || 0));
+  const now = flag.on ? flag.percent : 0;
+  const dot = (i) => (i < now ? (i < draft ? 'in' : 'drop') : i < draft && (flag.on || draft !== flag.percent) ? 'add' : '');
+
   return (
-    <li>
-      <h2>{flag.key}</h2>
-      <p className="muted">{flag.description}</p>
-      {flag.killed && <p className="error">Killed</p>}
-      <div className="row">
-        <label>
-          <input type="checkbox" role="switch" aria-label={`${flag.key} on`} checked={on} disabled={flag.killed}
-            onChange={(e) => { setOn(e.target.checked); change(path, 'PATCH', { on: e.target.checked }); }} /> {flag.on ? 'On' : 'Off'}
-        </label>
-        <form className="row" noValidate onSubmit={(e) => { e.preventDefault(); change(path, 'PATCH', { percent: percent === '' ? null : Number(percent) }); }}>
-          <label>Rollout % <input type="number" min="0" max="100" aria-label={`${flag.key} percent`} value={percent} onChange={(e) => setPercent(e.target.value)} /></label>
-          <button aria-label={`Save ${flag.key}`}>Save</button>
-        </form>
+    <li className={flag.killed ? 'killed' : undefined}>
+      <div className="name">
+        <input type="checkbox" role="switch" aria-label={`${flag.key} on`} checked={on} disabled={flag.killed}
+            onChange={(e) => { setOn(e.target.checked); change(path, 'PATCH', { on: e.target.checked }); }} />
+        <div>
+          <h2>{flag.key}</h2>
+          <p className="muted">{flag.description}</p>
+          {flag.killed && <span className="badge">Killed</span>}
+        </div>
+      </div>
+      <form className="rollout" noValidate onSubmit={(e) => { e.preventDefault(); change(path, 'PATCH', { percent: percent === '' ? null : Number(percent) }); }}>
+        <input type="range" min="0" max="100" aria-label={`${flag.key} rollout slider`} value={draft} style={{ '--at': `${draft}%` }} onChange={(e) => setPercent(e.target.value)} />
+        <label><input type="number" min="0" max="100" aria-label={`${flag.key} percent`} value={percent} onChange={(e) => setPercent(e.target.value)} /> %</label>
+        <button className={String(flag.percent) !== percent ? 'primary' : undefined} aria-label={`Save ${flag.key}`}>Save</button>
+        <div className="people" aria-hidden="true">
+          {Array.from({ length: 100 }, (_, i) => <i key={i} className={dot(i)} />)}
+        </div>
+        <span className="share">
+          {now} of 100 users have it{flag.on ? '' : ' while it is off'}{String(flag.percent) !== percent ? `. Save to set the rollout to ${draft}%` : ''}
+        </span>
+      </form>
+      <div className="actions">
         <button type="button" aria-label={`History for ${flag.key}`} aria-expanded={!!entries}
           onClick={async () => setEntries(entries ? null : await history(flag.key))}>History</button>
         {!flag.killed && <button type="button" className="danger" aria-label={`Kill ${flag.key}`} onClick={() => setConfirming(true)}>Kill</button>}
       </div>
       {(confirming || flag.killed) && (
-        <div className="row">
+        <div className="row confirm">
           <label>
             Reason <input aria-label={`Reason for ${flag.killed ? 'reviving' : 'killing'} ${flag.key}`} value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
@@ -1401,11 +1502,11 @@ function Flag({ flag, change, history }) {
         </div>
       )}
       {entries && (
-        <ol aria-label={`History of ${flag.key}`}>
+        <ol className="history" aria-label={`History of ${flag.key}`}>
           {entries.map((e, i) => (
-            <li key={i}>
-              {e.actor}: {e.action}, {e.after.on ? 'on' : 'off'} at {e.after.percent}%{e.reason ? `, because ${e.reason}` : ''}
-              {' '}<time className="muted" dateTime={e.at}>{new Date(e.at).toLocaleString()}</time>
+            <li key={i} data-action={e.action}>
+              <b>{e.actor}</b> <span>{e.action}, {e.after.on ? 'on' : 'off'} at {e.after.percent}%{e.reason ? `, because ${e.reason}` : ''}</span>
+              {' '}<time dateTime={e.at}>{new Date(e.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</time>
             </li>
           ))}
         </ol>
@@ -1449,9 +1550,11 @@ export default function App() {
 
   return (
     <main>
-      <h1>Feature flags</h1>
-      <label>Your name <input value={name} onChange={(e) => setName(e.target.value)} /></label>
-      <form className="row" onSubmit={add}>
+      <header className="bar">
+        <h1>Feature flags</h1>
+        <label>Your name <input value={name} onChange={(e) => setName(e.target.value)} /></label>
+      </header>
+      <form className="create" onSubmit={add}>
         <label>New flag key <input value={key} onChange={(e) => setKey(e.target.value)} /></label>
         <label>Description <input value={description} onChange={(e) => setDescription(e.target.value)} /></label>
         <button>Add flag</button>

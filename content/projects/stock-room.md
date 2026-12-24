@@ -18,6 +18,8 @@ She has sent you the stock sheet as it was typed, in `src/parts.ts`. Look closel
 
 "Done" means a list she can search, reservations tied to a job number, new parts added without breaking the data, and a reorder list she can read at a glance.
 
+The look is done for you in `src/style.css`. Classes ready to use: `room`, `bench`, `sheet`, `desk`, `fields`, `scroll`, `num`, `code`, `count`, `error`, `tickets`, `reorder`, `badge`, `low`, `short` (a row) and `gauge` (a stock level bar).
+
 @start
 == file src/app.ts
 import { Component } from '@angular/core';
@@ -34,35 +36,110 @@ export class App {}
 == file src/style.css
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f4f5f7, #15171a);
-  --card: light-dark(#ffffff, #1e2125);
-  --ink: light-dark(#1d2430, #e7e9ec);
-  --muted: light-dark(#566072, #a2abb9);
-  --line: light-dark(#dde1e7, #333940);
-  --accent: light-dark(#2a5f9e, #8cbcf0);
-  --accent-ink: light-dark(#ffffff, #0c2038);
+  --bg: light-dark(#e6e9ec, #111417);
+  --card: light-dark(#ffffff, #1b2025);
+  --ink: light-dark(#141b22, #e6eaee);
+  --muted: light-dark(#4a5765, #a0adba);
+  --line: light-dark(#d3d9df, #313a43);
+  --steel: light-dark(#222c36, #2b353f);
+  --accent: light-dark(#222c36, #d9e0e7);
+  --accent-ink: light-dark(#ffffff, #141b22);
+  --focus: light-dark(#0b63c5, #7fb8ff);
+  --mark: #f5b800;
   --warn: light-dark(#8a4b00, #f0b35e);
-  --bad: light-dark(#a11d2a, #ff9aa2);
+  --bad: light-dark(#b3201f, #ff9a92);
+  --bad-bg: light-dark(#fdeceb, #35191a);
+  --mono: ui-monospace, 'Cascadia Mono', Menlo, monospace;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
-main { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1rem; }
-section, .card { background: var(--card); border: 1px solid var(--line); border-radius: 0.8rem; padding: 0 1rem 1rem; margin-top: 1rem; }
-input, select, button { font: inherit; color: inherit; min-height: 2.75rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--card); padding: 0.4rem 0.7rem; max-width: 100%; }
-input[type='checkbox'] { min-height: 0; width: 1.2rem; height: 1.2rem; }
-button { cursor: pointer; }
-button[type='submit'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-[aria-invalid='true'] { border-color: var(--bad); }
-.error { color: var(--bad); margin: 0.25rem 0 0; }
-.low { color: var(--warn); font-weight: 600; }
-.fields { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
-.fields label { display: grid; gap: 0.25rem; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 0.9375rem/1.45 system-ui, sans-serif; }
+main { max-width: 76rem; margin: 0 auto; padding: 1rem 1rem 2rem; }
+/* The title is a steel plate with a hazard stripe */
+h1 { margin: 0 0 0.75rem; padding: 0.7rem 1rem calc(0.7rem + 6px); border-radius: 3px; font-size: 1.35rem; color: #fff; background: repeating-linear-gradient(-45deg, var(--mark) 0 9px, #16191d 9px 18px) bottom / 100% 6px no-repeat, var(--steel); }
+h2 { margin: 0; font-size: 1rem; }
+section, .card { background: var(--card); border: 1px solid var(--line); border-radius: 3px; padding: 0.9rem 1rem 1rem; margin-top: 0.75rem; }
+input, select, button { font: inherit; color: inherit; min-height: 2.4rem; border: 1px solid light-dark(#8994a0, #5b6774); border-radius: 2px; background: var(--card); padding: 0.3rem 0.6rem; max-width: 100%; }
+input[type='checkbox'] { min-height: 0; width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--steel); }
+button { cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease; }
+button:hover { border-color: var(--ink); background: light-dark(#eef1f4, #27303a); }
+button:active { transform: translateY(1px); }
+button[type='submit'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+button[type='submit']:hover { background: light-dark(#3a4855, #ffffff); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+[aria-invalid='true'] { border: 2px solid var(--bad); }
+.error { color: var(--bad); margin: 0.25rem 0 0; font-size: 0.875rem; }
+.fields { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; }
+.fields label { display: grid; gap: 0.2rem; font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+.fields input, .fields select { color: var(--ink); font-size: 0.9375rem; font-weight: 400; }
+.fields label.check { display: flex; align-items: center; gap: 0.45rem; min-height: 2.4rem; color: var(--ink); }
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
-caption { text-align: left; font-weight: 600; padding: 0.75rem 0; }
-th, td { text-align: left; padding: 0.5rem 0.75rem 0.5rem 0; border-bottom: 1px solid var(--line); }
+caption { text-align: left; font-weight: 700; font-size: 1rem; padding: 0.25rem 0 0.5rem; }
+th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--line); }
+th { font-size: 0.8125rem; color: var(--muted); border-bottom: 2px solid var(--ink); white-space: nowrap; }
+tbody tr { transition: background-color 0.12s ease; }
+tbody tr:hover { background: light-dark(#f1f4f6, #232a31); }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
+/* .code: part codes, stamped */
+code, .code { font-family: var(--mono); font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+.low { color: var(--bad); font-weight: 700; }
+/* A .badge says OK or, with .low as well, Low */
+.badge { display: inline-block; min-width: 3rem; padding: 0.05rem 0.4rem; border: 1px solid var(--line); border-radius: 2px; text-align: center; font-size: 0.8125rem; color: var(--muted); }
+.badge.low { background: var(--bad); border-color: var(--bad); color: light-dark(#fff, #2b0b0b); }
+/* A .short row is one that's running out */
+tr.short, tr.short:hover { background: var(--bad-bg); }
+tr.short td:first-child { box-shadow: inset 4px 0 0 var(--bad); }
+/*
+  .gauge: a stock level bar. Set --have (available), --stock (on the shelf, so the
+  hatched part is reserved) and --min (the notch), each as a percentage.
+*/
+.gauge { position: relative; display: inline-block; vertical-align: middle; width: 7rem; height: 0.7rem; margin-left: 0.6rem; --fill: light-dark(#3f7a5a, #6fc495); }
+.gauge::before { content: ''; position: absolute; inset: 0; border-radius: 1px; background:
+  linear-gradient(var(--fill) 0 0) left / var(--have, 0%) 100% no-repeat,
+  repeating-linear-gradient(-45deg, var(--fill) 0 2px, transparent 2px 5px) left / var(--stock, 0%) 100% no-repeat,
+  light-dark(#e1e5ea, #333d47);
+  transition: background-size 0.25s ease; }
+.gauge::after { content: ''; position: absolute; top: -3px; bottom: -3px; left: var(--min, 0%); width: 2px; margin-left: -1px; background: var(--ink); }
+.short .gauge { --fill: var(--bad); }
+.gauge.nomin::after { display: none; }
+th.level { padding-right: 8.2rem; }
+.count { margin: 0.6rem 0 0.25rem; color: var(--muted); font-size: 0.875rem; }
+
+/* .reorder: the warning board at the top */
+.reorder { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin: 0 0 0.75rem; padding: 0.65rem 1rem; border-left: 8px solid var(--mark); }
+.reorder p { margin: 0; color: var(--muted); }
+.reorder ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0 auto; padding: 0; list-style: none; }
+.reorder li { padding: 0.2rem 0.6rem; border: 1px solid var(--bad); border-radius: 2px; background: var(--bad-bg); color: var(--bad); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* .bench: the .sheet (search and table) beside the .desk (forms) */
+.bench { display: grid; gap: 0.75rem; align-items: start; }
+.sheet { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 3px; padding: 0.9rem 1rem 0.5rem; }
+.desk, .desk > * { display: block; min-width: 0; }
+.desk section { margin: 0 0 0.75rem; }
+.desk .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0.6rem; }
+.desk .fields input, .desk .fields select { width: 100%; }
+.desk .fields > :first-child, .desk .fields > button { grid-column: 1 / -1; }
+/* .tickets: reservations */
+.tickets { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+.tickets:empty { display: none; }
+.tickets li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.4rem 0; border-top: 1px dashed var(--line); overflow-wrap: anywhere; }
+.tickets button { min-height: 1.75rem; padding: 0 0.6rem; font-size: 0.8125rem; }
+
+@media (min-width: 62rem) {
+  .bench { grid-template-columns: minmax(0, 1fr) 21rem; }
+}
+@media (max-width: 36rem) {
+  table { font-size: 0.8125rem; }
+  th, td { padding-inline: 0.2rem; }
+  th { white-space: normal; vertical-align: bottom; font-size: 0.75rem; }
+  .sheet { padding-inline: 0.5rem; }
+  code, .code { font-size: 0.75rem; }
+  .badge { min-width: 0; padding-inline: 0.2rem; }
+  th.level { padding-right: 0.2rem; }
+  .gauge { display: block; width: 2.75rem; margin: 0.2rem 0 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
 == lock src/parts.ts
 // Typed in from two clipboards. Treat it the way you'd treat any stock sheet.
 export interface Part {
@@ -171,26 +248,28 @@ import { StockService } from './stock.service';
 @Component({
   selector: 'app-root',
   template: `
-    <main>
+    <main class="room">
       <h1>Stock room</h1>
-      <div class="scroll">
-        <table>
-          <caption>Spare parts</caption>
-          <thead>
-            <tr><th>Code</th><th>Name</th><th>Shelf</th><th class="num">In stock</th><th class="num">Available</th></tr>
-          </thead>
-          <tbody>
-            @for (part of stock.parts(); track part.code) {
-              <tr>
-                <td>{{ part.code }}</td>
-                <td>{{ part.name }}</td>
-                <td>{{ part.shelf }}</td>
-                <td class="num">{{ part.qty }}</td>
-                <td class="num">{{ part.available }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+      <div class="sheet">
+        <div class="scroll">
+          <table>
+            <caption>Spare parts</caption>
+            <thead>
+              <tr><th>Code</th><th>Name</th><th>Shelf</th><th class="num">In stock</th><th class="num">Available</th></tr>
+            </thead>
+            <tbody>
+              @for (part of stock.parts(); track part.code) {
+                <tr>
+                  <td class="code">{{ part.code }}</td>
+                  <td>{{ part.name }}</td>
+                  <td>{{ part.shelf }}</td>
+                  <td class="num">{{ part.qty }}</td>
+                  <td class="num">{{ part.available }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </div>
     </main>
   `,
@@ -298,42 +377,44 @@ import { StockService } from './stock.service';
 @Component({
   selector: 'app-root',
   template: `
-    <main>
+    <main class="room">
       <h1>Stock room</h1>
-      <div class="fields">
-        <label>Search parts <input type="search" [value]="query()" (input)="query.set($any($event.target).value)"></label>
-        <label>Shelf
-          <select (change)="shelf.set($any($event.target).value)">
-            <option value="">All shelves</option>
-            @for (s of shelves(); track s) {
-              <option [value]="s">{{ s }}</option>
-            }
-          </select>
-        </label>
+      <div class="sheet">
+        <div class="fields">
+          <label>Search parts <input type="search" [value]="query()" (input)="query.set($any($event.target).value)"></label>
+          <label>Shelf
+            <select (change)="shelf.set($any($event.target).value)">
+              <option value="">All shelves</option>
+              @for (s of shelves(); track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <p class="count">Showing {{ shown().length }} of {{ stock.parts().length }} parts</p>
+        <div class="scroll">
+          <table>
+            <caption>Spare parts</caption>
+            <thead>
+              <tr><th>Code</th><th>Name</th><th>Shelf</th><th class="num">In stock</th><th class="num">Available</th></tr>
+            </thead>
+            <tbody>
+              @for (part of shown(); track part.code) {
+                <tr>
+                  <td class="code">{{ part.code }}</td>
+                  <td>{{ part.name }}</td>
+                  <td>{{ part.shelf }}</td>
+                  <td class="num">{{ part.qty }}</td>
+                  <td class="num">{{ part.available }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (!shown().length) {
+          <p class="count">No parts match.</p>
+        }
       </div>
-      <p>Showing {{ shown().length }} of {{ stock.parts().length }} parts</p>
-      <div class="scroll">
-        <table>
-          <caption>Spare parts</caption>
-          <thead>
-            <tr><th>Code</th><th>Name</th><th>Shelf</th><th class="num">In stock</th><th class="num">Available</th></tr>
-          </thead>
-          <tbody>
-            @for (part of shown(); track part.code) {
-              <tr>
-                <td>{{ part.code }}</td>
-                <td>{{ part.name }}</td>
-                <td>{{ part.shelf }}</td>
-                <td class="num">{{ part.qty }}</td>
-                <td class="num">{{ part.available }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      @if (!shown().length) {
-        <p>No parts match.</p>
-      }
     </main>
   `,
 })
@@ -360,42 +441,44 @@ import { StockService } from './stock.service';
 @Component({
   selector: 'app-root',
   template: `
-    <main>
+    <main class="room">
       <h1>Stock room</h1>
-      <div class="fields">
-        <label>Search parts <input type="search" [value]="query()" (input)="query.set($any($event.target).value)"></label>
-        <label>Shelf
-          <select (change)="shelf.set($any($event.target).value)">
-            <option value="">All shelves</option>
-            @for (s of shelves(); track s) {
-              <option [value]="s">{{ s }}</option>
-            }
-          </select>
-        </label>
+      <div class="sheet">
+        <div class="fields">
+          <label>Search parts <input type="search" [value]="query()" (input)="query.set($any($event.target).value)"></label>
+          <label>Shelf
+            <select (change)="shelf.set($any($event.target).value)">
+              <option value="">All shelves</option>
+              @for (s of shelves(); track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <p class="count">Showing {{ shown().length }} of {{ stock.parts().length }} parts</p>
+        <div class="scroll">
+          <table>
+            <caption>Spare parts</caption>
+            <thead>
+              <tr><th>Code</th><th>Name</th><th>Shelf</th><th class="num">In stock</th><th class="num">Available</th></tr>
+            </thead>
+            <tbody>
+              @for (part of shown(); track part.code) {
+                <tr>
+                  <td class="code">{{ part.code }}</td>
+                  <td>{{ part.name }}</td>
+                  <td>{{ part.shelf }}</td>
+                  <td class="num">{{ part.qty }}</td>
+                  <td class="num">{{ part.available }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (!shown().length) {
+          <p class="count">No parts match.</p>
+        }
       </div>
-      <p>Showing {{ shown().length }} of {{ stock.parts().length }} parts</p>
-      <div class="scroll">
-        <table>
-          <caption>Spare parts</caption>
-          <thead>
-            <tr><th>Code</th><th>Name</th><th>Shelf</th><th class="num">In stock</th><th class="num">Available</th></tr>
-          </thead>
-          <tbody>
-            @for (part of shown(); track part.code) {
-              <tr>
-                <td>{{ part.code }}</td>
-                <td>{{ part.name }}</td>
-                <td>{{ part.shelf }}</td>
-                <td class="num">{{ part.qty }}</td>
-                <td class="num">{{ part.available }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      @if (!shown().length) {
-        <p>No parts match.</p>
-      }
     </main>
   `,
 })
@@ -570,10 +653,10 @@ import { StockService } from './stock.service';
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       }
-      <ul aria-label="Reservations">
+      <ul class="tickets" aria-label="Reservations">
         @for (r of stock.reservations(); track r.id) {
           <li>
-            {{ r.job }}: {{ r.qty }} of {{ r.code }}
+            <span><b>{{ r.job }}</b>: {{ r.qty }} of <code>{{ r.code }}</code></span>
             <button type="button" [attr.aria-label]="'Release ' + r.job + ' ' + r.code" (click)="stock.release(r.id)">Release</button>
           </li>
         }
@@ -603,43 +686,49 @@ import { ReserveForm } from './reserve-form';
   selector: 'app-root',
   imports: [ReserveForm],
   template: `
-    <main>
+    <main class="room">
       <h1>Stock room</h1>
-      <div class="fields">
-        <label>Search parts <input type="search" [value]="query()" (input)="query.set($any($event.target).value)"></label>
-        <label>Shelf
-          <select (change)="shelf.set($any($event.target).value)">
-            <option value="">All shelves</option>
-            @for (s of shelves(); track s) {
-              <option [value]="s">{{ s }}</option>
-            }
-          </select>
-        </label>
+      <div class="bench">
+        <div class="sheet">
+          <div class="fields">
+            <label>Search parts <input type="search" [value]="query()" (input)="query.set($any($event.target).value)"></label>
+            <label>Shelf
+              <select (change)="shelf.set($any($event.target).value)">
+                <option value="">All shelves</option>
+                @for (s of shelves(); track s) {
+                  <option [value]="s">{{ s }}</option>
+                }
+              </select>
+            </label>
+          </div>
+          <p class="count">Showing {{ shown().length }} of {{ stock.parts().length }} parts</p>
+          <div class="scroll">
+            <table>
+              <caption>Spare parts</caption>
+              <thead>
+                <tr><th>Code</th><th>Name</th><th>Shelf</th><th class="num">In stock</th><th class="num">Available</th></tr>
+              </thead>
+              <tbody>
+                @for (part of shown(); track part.code) {
+                  <tr>
+                    <td class="code">{{ part.code }}</td>
+                    <td>{{ part.name }}</td>
+                    <td>{{ part.shelf }}</td>
+                    <td class="num">{{ part.qty }}</td>
+                    <td class="num">{{ part.available }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (!shown().length) {
+            <p class="count">No parts match.</p>
+          }
+        </div>
+        <div class="desk">
+          <app-reserve-form />
+        </div>
       </div>
-      <p>Showing {{ shown().length }} of {{ stock.parts().length }} parts</p>
-      <div class="scroll">
-        <table>
-          <caption>Spare parts</caption>
-          <thead>
-            <tr><th>Code</th><th>Name</th><th>Shelf</th><th class="num">In stock</th><th class="num">Available</th></tr>
-          </thead>
-          <tbody>
-            @for (part of shown(); track part.code) {
-              <tr>
-                <td>{{ part.code }}</td>
-                <td>{{ part.name }}</td>
-                <td>{{ part.shelf }}</td>
-                <td class="num">{{ part.qty }}</td>
-                <td class="num">{{ part.available }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      @if (!shown().length) {
-        <p>No parts match.</p>
-      }
-      <app-reserve-form />
     </main>
   `,
 })
@@ -934,44 +1023,50 @@ import { PartForm } from './part-form';
   selector: 'app-root',
   imports: [ReserveForm, PartForm],
   template: `
-    <main>
+    <main class="room">
       <h1>Stock room</h1>
-      <div class="fields">
-        <label>Search parts <input type="search" [value]="query()" (input)="query.set($any($event.target).value)"></label>
-        <label>Shelf
-          <select (change)="shelf.set($any($event.target).value)">
-            <option value="">All shelves</option>
-            @for (s of shelves(); track s) {
-              <option [value]="s">{{ s }}</option>
-            }
-          </select>
-        </label>
+      <div class="bench">
+        <div class="sheet">
+          <div class="fields">
+            <label>Search parts <input type="search" [value]="query()" (input)="query.set($any($event.target).value)"></label>
+            <label>Shelf
+              <select (change)="shelf.set($any($event.target).value)">
+                <option value="">All shelves</option>
+                @for (s of shelves(); track s) {
+                  <option [value]="s">{{ s }}</option>
+                }
+              </select>
+            </label>
+          </div>
+          <p class="count">Showing {{ shown().length }} of {{ stock.parts().length }} parts</p>
+          <div class="scroll">
+            <table>
+              <caption>Spare parts</caption>
+              <thead>
+                <tr><th>Code</th><th>Name</th><th>Shelf</th><th class="num">In stock</th><th class="num">Available</th></tr>
+              </thead>
+              <tbody>
+                @for (part of shown(); track part.code) {
+                  <tr>
+                    <td class="code">{{ part.code }}</td>
+                    <td>{{ part.name }}</td>
+                    <td>{{ part.shelf }}</td>
+                    <td class="num">{{ part.qty }}</td>
+                    <td class="num">{{ part.available }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (!shown().length) {
+            <p class="count">No parts match.</p>
+          }
+        </div>
+        <div class="desk">
+          <app-reserve-form />
+          <app-part-form />
+        </div>
       </div>
-      <p>Showing {{ shown().length }} of {{ stock.parts().length }} parts</p>
-      <div class="scroll">
-        <table>
-          <caption>Spare parts</caption>
-          <thead>
-            <tr><th>Code</th><th>Name</th><th>Shelf</th><th class="num">In stock</th><th class="num">Available</th></tr>
-          </thead>
-          <tbody>
-            @for (part of shown(); track part.code) {
-              <tr>
-                <td>{{ part.code }}</td>
-                <td>{{ part.name }}</td>
-                <td>{{ part.shelf }}</td>
-                <td class="num">{{ part.qty }}</td>
-                <td class="num">{{ part.available }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      @if (!shown().length) {
-        <p>No parts match.</p>
-      }
-      <app-reserve-form />
-      <app-part-form />
     </main>
   `,
 })
@@ -1204,55 +1299,64 @@ import { PartForm } from './part-form';
   selector: 'app-root',
   imports: [ReserveForm, PartForm],
   template: `
-    <main>
+    <main class="room">
       <h1>Stock room</h1>
-      <section aria-labelledby="order-title">
+      <section class="reorder" aria-labelledby="order-title">
         <h2 id="order-title">To reorder</h2>
         <p role="status">{{ summary() }}</p>
         <ul aria-label="To reorder">
           @for (item of stock.toOrder(); track item.code) {
-            <li>{{ item.code }}: order {{ item.count }}</li>
+            <li><code>{{ item.code }}</code>: order {{ item.count }}</li>
           }
         </ul>
       </section>
-      <div class="fields">
-        <label>Search parts <input type="search" [value]="query()" (input)="query.set($any($event.target).value)"></label>
-        <label>Shelf
-          <select (change)="shelf.set($any($event.target).value)">
-            <option value="">All shelves</option>
-            @for (s of shelves(); track s) {
-              <option [value]="s">{{ s }}</option>
-            }
-          </select>
-        </label>
-        <label class="check"><input type="checkbox" (change)="lowOnly.set($any($event.target).checked)"> Low stock only</label>
+      <div class="bench">
+        <div class="sheet">
+          <div class="fields">
+            <label>Search parts <input type="search" [value]="query()" (input)="query.set($any($event.target).value)"></label>
+            <label>Shelf
+              <select (change)="shelf.set($any($event.target).value)">
+                <option value="">All shelves</option>
+                @for (s of shelves(); track s) {
+                  <option [value]="s">{{ s }}</option>
+                }
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" (change)="lowOnly.set($any($event.target).checked)"> Low stock only</label>
+          </div>
+          <p class="count">Showing {{ shown().length }} of {{ stock.parts().length }} parts</p>
+          <div class="scroll">
+            <table>
+              <caption>Spare parts</caption>
+              <thead>
+                <tr><th>Code</th><th>Name</th><th>Shelf</th><th class="num">In stock</th><th class="num level">Available</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                @for (part of shown(); track part.code) {
+                  <tr [class.short]="part.available < part.min">
+                    <td class="code">{{ part.code }}</td>
+                    <td>{{ part.name }}</td>
+                    <td>{{ part.shelf }}</td>
+                    <td class="num">{{ part.qty }}</td>
+                    <td class="num">
+                      {{ part.available }}<span class="gauge" aria-hidden="true" [class.nomin]="!part.min"
+                        [style.--have]="share(part.available, part)" [style.--stock]="share(part.qty, part)" [style.--min]="share(part.min, part)"></span>
+                    </td>
+                    <td><span class="badge" [class.low]="part.available < part.min">{{ part.available < part.min ? 'Low' : 'OK' }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (!shown().length) {
+            <p class="count">No parts match.</p>
+          }
+        </div>
+        <div class="desk">
+          <app-reserve-form />
+          <app-part-form />
+        </div>
       </div>
-      <p>Showing {{ shown().length }} of {{ stock.parts().length }} parts</p>
-      <div class="scroll">
-        <table>
-          <caption>Spare parts</caption>
-          <thead>
-            <tr><th>Code</th><th>Name</th><th>Shelf</th><th class="num">In stock</th><th class="num">Available</th><th>Status</th></tr>
-          </thead>
-          <tbody>
-            @for (part of shown(); track part.code) {
-              <tr>
-                <td>{{ part.code }}</td>
-                <td>{{ part.name }}</td>
-                <td>{{ part.shelf }}</td>
-                <td class="num">{{ part.qty }}</td>
-                <td class="num">{{ part.available }}</td>
-                <td [class.low]="part.available < part.min">{{ part.available < part.min ? 'Low' : 'OK' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      @if (!shown().length) {
-        <p>No parts match.</p>
-      }
-      <app-reserve-form />
-      <app-part-form />
     </main>
   `,
 })
@@ -1273,6 +1377,11 @@ export class App {
           `${p.code} ${p.name}`.toLowerCase().includes(q),
       );
   });
+  /** How far along its gauge a count reaches. A full gauge is at least twice the minimum. */
+  share(count: number, part: { qty: number; min: number }) {
+    return (100 * count) / Math.max(part.qty, part.min * 2, 1) + '%';
+  }
+
   readonly summary = computed(() => {
     const n = this.stock.toOrder().length;
     return n === 0 ? 'Nothing needs reordering' : n === 1 ? '1 part needs reordering' : `${n} parts need reordering`;

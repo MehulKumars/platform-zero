@@ -1,0 +1,30 @@
+const pause = async () => { for (let i = 0; i < 8; i++) await wait(5); };
+await user.type(screen.getByLabelText('Your name'), 'Asha');
+await user.click(screen.getByRole('button', { name: 'Join' }));
+await screen.findByRole('list', { name: 'Messages' });
+await pause();
+let id = 0;
+const person = async (name) => {
+  const socket = new WebSocket('ws://localhost:3000');
+  await new Promise((open) => (socket.onopen = open));
+  socket.send(JSON.stringify({ type: 'join', room: 'kitchen', name }));
+  await pause();
+  return async (text) => { socket.send(JSON.stringify({ type: 'send', clientId: name + ++id, text })); await pause(); };
+};
+const mine = async (text) => {
+  await user.type(screen.getByLabelText('Message'), text);
+  await user.click(screen.getByRole('button', { name: 'Send' }));
+  await pause();
+};
+const sunil = await person('Sunil');
+const jo = await person('Jo');
+const marco = await person('Marco');
+await sunil('Fish delivery is at the back door');
+await sunil('Two boxes short on the sea bass');
+await mine('On my way. Sign for what came and note it');
+await jo('Table 6 has a nut allergy, check the dessert');
+await jo('No praline on either plate');
+await marco('Heard. Sorbet instead');
+await sunil('Signed. They bring the rest at 4');
+await mine('Thanks. 86 the sea bass until then');
+await jo('Front knows');

@@ -51,7 +51,7 @@ jobs:
           - { name: 'web exercises 4', run: 'node scripts/verify-web.ts --shard=4/4' }
           - { name: 'workspaces', run: 'npm run workshop' }
           - { name: 'journeys', run: 'npm run e2e -- flows pages' }
-          - { name: 'accessibility', run: 'npm run a11y' }
+          - { name: 'accessibility', run: 'npm run a11y && node tests/a11y-projects.ts' }
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v6

@@ -134,25 +134,102 @@ import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(<App />);
 == lock src/style.css
+/* Elm Court repairs: a bright job queue in elm green. Each ticket's edge and chip say where it stands. */
+:root { color-scheme: light; --ink: #17231d; --muted: #546259; --bg: #eef3f0; --paper: #fff; --line: #dae2dd; --field: #76857c; --elm: #14573d; --elm-dark: #0d3f2c; --elm-soft: #e2f1e9; --new: #a8361b; --new-soft: #fdeae4; --wait: #1f549c; --wait-soft: #e5eefb; --done: #4f5d55; --done-soft: #e8ecea; --ease: 170ms cubic-bezier(0.3, 0.7, 0.3, 1); }
 * { box-sizing: border-box; }
-body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: #202a33; background: #f4f5f3; }
-main { max-width: 40rem; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: var(--ink); background: var(--bg); }
 h1, h2, p { margin: 0; }
-h1 { font-size: 1.4rem; }
-h2 { font-size: 1.15rem; overflow-wrap: anywhere; }
-form { display: grid; gap: 0.75rem; padding: 1rem; background: #fff; border: 1px solid #d7dbd5; border-radius: 0.75rem; }
-label { display: grid; gap: 0.25rem; }
-input, textarea { font: inherit; width: 100%; padding: 0.5rem; border: 1px solid #778177; border-radius: 0.4rem; }
-button { font: inherit; min-height: 2.75rem; padding: 0.4rem 1rem; border: 1px solid #25566b; border-radius: 0.5rem; background: #fff; color: #25566b; cursor: pointer; }
-button[type="submit"] { background: #25566b; color: #fff; justify-self: start; }
+h1 { font-size: 1.35rem; letter-spacing: -0.015em; }
+h2 { font-size: 1.25rem; line-height: 1.3; overflow-wrap: anywhere; }
+main { max-width: 74rem; margin: 0 auto; padding: 0 1rem 1.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; }
+
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem 1rem; margin: 0 -1rem; padding: 0.65rem 1rem; background: var(--elm-dark); color: #fff; font-size: 0.9rem; box-shadow: 0 0 0 100vmax var(--elm-dark); clip-path: inset(0 -100vmax); }
+header::before { content: 'Elm Court repairs'; margin-right: auto; font-size: 1.1rem; font-weight: 750; }
+header button { background: transparent; border-color: #8fbba7; color: #fff; min-height: 2.25rem; }
+header button:hover { background: #fff; color: var(--elm-dark); }
+header :focus-visible { outline-color: #fff; }
+
+form, .queue, .thread { background: var(--paper); border: 1px solid var(--line); border-radius: 0.8rem; min-width: 0; }
+form { display: grid; gap: 0.75rem; padding: 1.1rem; }
+label { display: grid; gap: 0.25rem; font-size: 0.875rem; font-weight: 600; }
+input, textarea { font: inherit; font-size: 1rem; font-weight: 400; width: 100%; min-height: 2.75rem; padding: 0.55rem 0.75rem; border: 1px solid var(--field); border-radius: 0.5rem; background: var(--paper); color: inherit; transition: border-color var(--ease), box-shadow var(--ease); }
+textarea { resize: vertical; }
+input:hover, textarea:hover { border-color: var(--elm); }
+button { font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0.4rem 1rem; border: 1px solid var(--elm); border-radius: 0.5rem; background: var(--paper); color: var(--elm); cursor: pointer; transition: background-color var(--ease), border-color var(--ease), color var(--ease), box-shadow var(--ease); }
+button:hover:enabled { background: var(--elm-soft); }
+button[type="submit"] { background: var(--elm); color: #fff; justify-self: start; }
+button[type="submit"]:hover { background: var(--elm-dark); box-shadow: 0 6px 14px -8px rgb(13 63 44 / 0.7); }
 button:disabled { opacity: 0.45; cursor: default; }
-:focus-visible { outline: 3px solid #955a00; outline-offset: 2px; }
+:focus-visible { outline: 3px solid #b06a00; outline-offset: 2px; }
+.error { color: #9c2414; background: var(--new-soft); padding: 0.55rem 0.8rem; border-radius: 0.5rem; font-weight: 600; }
+
+/* Signing in. */
+main:has(input[type="password"]) { max-width: 24rem; padding-top: 12vh; }
+main:has(input[type="password"]) h1 { font-size: 1.75rem; color: var(--elm-dark); }
+main:has(input[type="password"]) form { border-top: 4px solid var(--elm); }
+main:has(input[type="password"]) button { justify-self: stretch; }
+
+/* The queue. */
+.queue { display: flex; flex-direction: column; overflow: hidden; }
+.queue > h1 { padding: 0.9rem 1rem 0.25rem; }
+.queue > label { padding: 0.25rem 1rem 0.75rem; border-bottom: 1px solid var(--line); }
+.queue > p { padding: 1rem; color: var(--muted); }
+.queue > .row { justify-content: center; padding: 0.6rem 0.5rem; border-top: 1px solid var(--line); gap: 0.5rem; flex-wrap: nowrap; }
+.queue > .row p { padding: 0; color: var(--muted); font-size: 0.875rem; text-align: center; }
+.queue > .row button { min-height: 2.25rem; font-size: 0.875rem; padding: 0.25rem 0.6rem; }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
-li { padding: 0.5rem 0.75rem; background: #fff; border: 1px solid #d7dbd5; border-radius: 0.6rem; overflow-wrap: anywhere; }
-li button { border: 0; padding: 0; text-align: left; text-decoration: underline; }
+li { padding: 0.6rem 0.85rem; background: var(--paper); border: 1px solid var(--line); border-radius: 0.6rem; overflow-wrap: anywhere; }
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.error { color: #a12a1a; }
+
+.queue ul { display: block; flex: 1; min-height: 0; overflow-y: auto; }
+.queue li { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 0.1rem 0.6rem; padding: 0.45rem 1rem 0.55rem; border: 0; border-bottom: 1px solid var(--line); border-left: 4px solid transparent; border-radius: 0; font-size: 0.85rem; color: var(--muted); transition: background-color var(--ease), border-color var(--ease); }
+.queue li:last-child { border-bottom: 0; }
+.queue li:hover { background: #f4f8f5; }
+.queue li:has([data-status="open"]) { border-left-color: var(--new); }
+.queue li:has([data-status="answered"]) { border-left-color: var(--wait); }
+.queue li:has([aria-current]) { background: var(--elm-soft); }
+.queue li > strong, .queue li > button { flex: 0 0 100%; min-height: 1.75rem; padding: 0; border: 0; background: none; box-shadow: none; text-align: left; font-size: 1rem; font-weight: 650; color: var(--ink); overflow-wrap: anywhere; }
+.queue li > button:hover:enabled { background: none; }
+.queue li > button::after { content: ''; position: absolute; inset: 0; }
+.queue li > button:focus-visible { outline: none; }
+.queue li > button:focus-visible::after { outline: 3px solid #b06a00; outline-offset: -3px; }
+.number { font-variant-numeric: tabular-nums; }
+
+/* New, waiting and done: a different word, colour and mark for each. */
+.chip, .status { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.05rem 0.6rem; border-radius: 2rem; font-size: 0.8rem; font-weight: 650; text-transform: capitalize; color: var(--new); background: var(--new-soft); }
+.chip::before, .status::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; }
+[data-status="answered"] { color: var(--wait); background: var(--wait-soft); }
+[data-status="answered"]::before { background: transparent; border: 2px solid currentColor; }
+[data-status="closed"] { color: var(--done); background: var(--done-soft); }
+[data-status="closed"]::before { width: 0.3rem; height: 0.55rem; border-radius: 0; background: transparent; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+
+/* One ticket and its conversation. */
+.thread { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'back back' 'title close' 'status close' 'messages messages' 'reply reply' 'error error'; align-content: start; gap: 0.5rem 1rem; padding: 1.1rem; }
+.thread > * { grid-column: 1 / -1; }
+.thread > button:first-child { grid-area: back; justify-self: start; min-height: 1.75rem; padding: 0; border: 0; font-size: 0.875rem; }
+.thread > button:first-child::before { content: ''; display: inline-block; width: 0.45rem; height: 0.45rem; margin: 0 0.5rem 0.05rem 0.15rem; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); }
+.thread h2 { grid-area: title; }
+.thread .status { grid-area: status; justify-self: start; }
+.thread ul { grid-area: messages; display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; padding: 1rem 0; margin-top: 0.5rem; border-top: 1px solid var(--line); }
+.thread li { max-width: min(34rem, 90%); background: var(--bg); border-color: transparent; border-radius: 0.25rem 0.9rem 0.9rem 0.9rem; animation: arrive 220ms ease-out; }
+.thread li.mine { align-self: flex-end; background: var(--elm-soft); border-radius: 0.9rem 0.25rem 0.9rem 0.9rem; }
+.thread li strong { display: block; font-size: 0.8rem; color: var(--elm); }
+.thread form { grid-area: reply; padding: 0; border: 0; }
+.thread .error { grid-area: error; }
+.thread > button:last-child:not(:first-child) { grid-area: close; align-self: center; justify-self: end; }
+@keyframes arrive { from { opacity: 0.4; transform: translateY(5px); } }
+
+/* Wide screens: the queue on the left, the conversation (or a new ticket) on the right. */
+.desk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+.desk.reading > .queue, .desk.reading > .new { display: none; }
+@media (min-width: 56rem) {
+  main:has(.desk) { height: 100vh; height: 100dvh; grid-template-rows: auto minmax(0, 1fr); }
+  .desk { grid-template-columns: 23rem minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; height: 100%; }
+  .desk > .queue, .desk.reading > .queue { display: flex; grid-column: 1; grid-row: 1; max-height: 100%; height: 100%; }
+  .desk > .new, .desk > .thread { grid-column: 2; grid-row: 1; max-height: 100%; overflow-y: auto; }
+  .desk:not(.reading):not(:has(.new))::after { content: 'Choose a ticket to read the conversation.'; grid-column: 2; grid-row: 1; display: grid; place-items: center; height: 100%; border: 2px dashed #bccbc2; border-radius: 0.8rem; color: var(--muted); padding: 1rem; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @end
 
 @milestone Sign in with a session
@@ -165,6 +242,8 @@ Everything else depends on knowing who is asking.
 On the page: fields **Email** and **Password**, a button **Sign in**, the error in a `role="alert"`, then **Signed in as Maya** with a **Sign out** button.
 
 `checkPassword(typed, stored)` is in `server/passwords.js`.
+
+The given stylesheet covers this page. Classes ready to use: `error` for a refusal.
 == tests
 function signedIn(who) {
   const passwords = { maya: 'maple-door-1', omar: 'omar-door-2', priya: 'priya-desk-3' };
@@ -415,6 +494,8 @@ The cookie is a claim ticket with nothing written on it. All the facts stay on t
 - Signed out: 401.
 
 On the page: a heading **Tickets**, a list labelled **Tickets** showing each subject and status, and for tenants a form with **Subject**, **What's wrong** and the button **Open ticket**.
+
+Classes ready to use: `queue` around the list, `new` on the form, and `chip` with `data-status={t.status}` for a coloured status.
 == tests
 function signedIn(who) {
   const passwords = { maya: 'maple-door-1', omar: 'omar-door-2', priya: 'priya-desk-3' };
@@ -535,17 +616,22 @@ export default function Tickets({ user }) {
 
   return (
     <>
-      <h1>Tickets</h1>
-      <ul aria-label="Tickets">
-        {tickets.map((t) => (
-          <li key={t.id} className="row">
-            <strong>{t.title}</strong>
-            <span>{user.role === 'agent' ? `${t.tenant}, ` : ''}{t.status}</span>
-          </li>
-        ))}
-      </ul>
+      <section className="queue">
+        <h1>Tickets</h1>
+        <ul aria-label="Tickets">
+          {tickets.map((t) => (
+            <li key={t.id} className="row">
+              <strong>{t.title}</strong>
+              <span className="chip" data-status={t.status}>{t.status}</span>
+              <span className="number">#{t.id}</span>
+              {user.role === 'agent' && <span>{t.tenant}</span>}
+            </li>
+          ))}
+        </ul>
+      </section>
       {user.role === 'tenant' && (
-        <form onSubmit={submit} aria-label="New ticket">
+        <form className="new" onSubmit={submit} aria-label="New ticket">
+          <h2>Report a repair</h2>
           <label>Subject <input name="title" maxLength="100" required /></label>
           <label>What's wrong <textarea name="body" rows="3" maxLength="2000" required /></label>
           {error && <p className="error" role="alert">{error}</p>}
@@ -630,6 +716,8 @@ The page is a convenience. The server is the only thing that can say no, because
 - A ticket that isn't yours answers **404** on all three, exactly like one that doesn't exist.
 
 On the page: each subject in the list is a button that opens the ticket. Show the subject as a heading, `Status: open`, a list labelled **Messages**, a field **Reply**, **Send reply**, **Back to tickets**, and for the team **Close ticket**.
+
+Classes ready to use: `desk` around the list and the ticket (add `reading` while one is open) puts them side by side on a wide screen, then `thread` on the ticket, `status` with `data-status` on its status line, and `mine` on your own messages.
 == tests
 function signedIn(who) {
   const passwords = { maya: 'maple-door-1', omar: 'omar-door-2', priya: 'priya-desk-3' };
@@ -787,7 +875,7 @@ export function ticketRoutes(app) {
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
 
-export default function Ticket({ id, user, onBack }) {
+export default function Ticket({ id, user, onBack, onChange }) {
   const [data, setData] = useState(null);
   const [reply, setReply] = useState('');
   const [error, setError] = useState('');
@@ -800,7 +888,10 @@ export default function Ticket({ id, user, onBack }) {
   async function send(path, method, body) {
     const r = await api(`/tickets/${id}${path}`, { method, body });
     setError(r.ok ? '' : r.data?.error ?? 'That did not work. Try again.');
-    if (r.ok) setSaved((n) => n + 1);
+    if (r.ok) {
+      setSaved((n) => n + 1);
+      onChange();
+    }
     return r.ok;
   }
 
@@ -809,15 +900,15 @@ export default function Ticket({ id, user, onBack }) {
     if (await send('/messages', 'POST', { body: reply })) setReply('');
   }
 
-  if (!data) return <p>Loading</p>;
+  if (!data) return <p className="thread">Loading</p>;
   const { ticket, messages } = data;
   return (
-    <>
+    <article className="thread">
       <button type="button" onClick={onBack}>Back to tickets</button>
       <h2>{ticket.title}</h2>
-      <p>Status: {ticket.status}</p>
+      <p className="status" data-status={ticket.status}>Status: {ticket.status}</p>
       <ul aria-label="Messages">
-        {messages.map((m) => <li key={m.id}><strong>{m.author}</strong> {m.body}</li>)}
+        {messages.map((m) => <li key={m.id} className={m.author === user.name ? 'mine' : undefined}><strong>{m.author}</strong> {m.body}</li>)}
       </ul>
       {ticket.status !== 'closed' && (
         <form onSubmit={submit}>
@@ -829,21 +920,21 @@ export default function Ticket({ id, user, onBack }) {
       {user.role === 'agent' && ticket.status !== 'closed' && (
         <button type="button" onClick={() => send('', 'PATCH', { status: 'closed' })}>Close ticket</button>
       )}
-    </>
+    </article>
   );
 }
 == solve src/Tickets.jsx
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
 
-export default function Tickets({ user, onOpen }) {
+export default function Tickets({ user, open, changed, onOpen }) {
   const [tickets, setTickets] = useState([]);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(0);
 
   useEffect(() => {
     api('/tickets').then((r) => r.ok && setTickets(r.data.tickets));
-  }, [saved]);
+  }, [saved, changed]);
 
   async function submit(e) {
     e.preventDefault();
@@ -857,17 +948,22 @@ export default function Tickets({ user, onOpen }) {
 
   return (
     <>
-      <h1>Tickets</h1>
-      <ul aria-label="Tickets">
-        {tickets.map((t) => (
-          <li key={t.id} className="row">
-            <button type="button" onClick={() => onOpen(t.id)}>{t.title}</button>
-            <span>{user.role === 'agent' ? `${t.tenant}, ` : ''}{t.status}</span>
-          </li>
-        ))}
-      </ul>
+      <section className="queue">
+        <h1>Tickets</h1>
+        <ul aria-label="Tickets">
+          {tickets.map((t) => (
+            <li key={t.id} className="row">
+              <button type="button" aria-current={t.id === open ? 'true' : undefined} onClick={() => onOpen(t.id)}>{t.title}</button>
+              <span className="chip" data-status={t.status}>{t.status}</span>
+              <span className="number">#{t.id}</span>
+              {user.role === 'agent' && <span>{t.tenant}</span>}
+            </li>
+          ))}
+        </ul>
+      </section>
       {user.role === 'tenant' && (
-        <form onSubmit={submit} aria-label="New ticket">
+        <form className="new" onSubmit={submit} aria-label="New ticket">
+          <h2>Report a repair</h2>
           <label>Subject <input name="title" maxLength="100" required /></label>
           <label>What's wrong <textarea name="body" rows="3" maxLength="2000" required /></label>
           {error && <p className="error" role="alert">{error}</p>}
@@ -887,6 +983,7 @@ import Ticket from './Ticket.jsx';
 export default function App() {
   const [user, setUser] = useState(undefined);
   const [open, setOpen] = useState(null);
+  const [changed, setChanged] = useState(0); // Tells the list to load again.
 
   useEffect(() => {
     api('/me').then((r) => setUser(r.ok ? r.data.user : null));
@@ -906,7 +1003,10 @@ export default function App() {
         <p>Signed in as {user.name}</p>
         <button type="button" onClick={signOut}>Sign out</button>
       </header>
-      {open ? <Ticket id={open} user={user} onBack={() => setOpen(null)} /> : <Tickets user={user} onOpen={setOpen} />}
+      <div className={open ? 'desk reading' : 'desk'}>
+        <Tickets user={user} open={open} changed={changed} onOpen={setOpen} />
+        {open && <Ticket key={open} id={open} user={user} onBack={() => setOpen(null)} onChange={() => setChanged((n) => n + 1)} />}
+      </div>
     </main>
   );
 }
@@ -1149,7 +1249,7 @@ export function ticketRoutes(app) {
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
 
-export default function Tickets({ user, onOpen }) {
+export default function Tickets({ user, open, changed, onOpen }) {
   const [tickets, setTickets] = useState([]);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
@@ -1165,7 +1265,7 @@ export default function Tickets({ user, onOpen }) {
       setPages(r.data.pages);
     });
     return () => { stale = true; };
-  }, [q, page, saved]);
+  }, [q, page, saved, changed]);
 
   async function submit(e) {
     e.preventDefault();
@@ -1181,24 +1281,29 @@ export default function Tickets({ user, onOpen }) {
 
   return (
     <>
-      <h1>Tickets</h1>
-      <label>Search tickets <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} /></label>
-      <ul aria-label="Tickets">
-        {tickets.map((t) => (
-          <li key={t.id} className="row">
-            <button type="button" onClick={() => onOpen(t.id)}>{t.title}</button>
-            <span>{user.role === 'agent' ? `${t.tenant}, ` : ''}{t.status}</span>
-          </li>
-        ))}
-      </ul>
-      {tickets.length === 0 && <p>No tickets match.</p>}
-      <div className="row">
-        <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous page</button>
-        <p>Page {page} of {pages}</p>
-        <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next page</button>
-      </div>
+      <section className="queue">
+        <h1>Tickets</h1>
+        <label>Search tickets <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} /></label>
+        <ul aria-label="Tickets">
+          {tickets.map((t) => (
+            <li key={t.id} className="row">
+              <button type="button" aria-current={t.id === open ? 'true' : undefined} onClick={() => onOpen(t.id)}>{t.title}</button>
+              <span className="chip" data-status={t.status}>{t.status}</span>
+              <span className="number">#{t.id}</span>
+              {user.role === 'agent' && <span>{t.tenant}</span>}
+            </li>
+          ))}
+        </ul>
+        {tickets.length === 0 && <p>No tickets match.</p>}
+        <div className="row">
+          <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous page</button>
+          <p>Page {page} of {pages}</p>
+          <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next page</button>
+        </div>
+      </section>
       {user.role === 'tenant' && (
-        <form onSubmit={submit} aria-label="New ticket">
+        <form className="new" onSubmit={submit} aria-label="New ticket">
+          <h2>Report a repair</h2>
           <label>Subject <input name="title" maxLength="100" required /></label>
           <label>What's wrong <textarea name="body" rows="3" maxLength="2000" required /></label>
           {error && <p className="error" role="alert">{error}</p>}
@@ -1542,7 +1647,10 @@ export default function App() {
         <p>Signed in as {user.name}</p>
         <button type="button" onClick={signOut}>Sign out</button>
       </header>
-      {open ? <Ticket id={open} user={user} news={news} onBack={() => setOpen(null)} /> : <Tickets user={user} news={news} onOpen={setOpen} />}
+      <div className={open ? 'desk reading' : 'desk'}>
+        <Tickets user={user} news={news} open={open} onOpen={setOpen} />
+        {open && <Ticket key={open} id={open} user={user} news={news} onBack={() => setOpen(null)} />}
+      </div>
     </main>
   );
 }
@@ -1550,7 +1658,7 @@ export default function App() {
 import { useEffect, useState } from 'react';
 import { api } from './api.js';
 
-export default function Tickets({ user, news, onOpen }) {
+export default function Tickets({ user, news, open, onOpen }) {
   const [tickets, setTickets] = useState([]);
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
@@ -1582,24 +1690,29 @@ export default function Tickets({ user, news, onOpen }) {
 
   return (
     <>
-      <h1>Tickets</h1>
-      <label>Search tickets <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} /></label>
-      <ul aria-label="Tickets">
-        {tickets.map((t) => (
-          <li key={t.id} className="row">
-            <button type="button" onClick={() => onOpen(t.id)}>{t.title}</button>
-            <span>{user.role === 'agent' ? `${t.tenant}, ` : ''}{t.status}</span>
-          </li>
-        ))}
-      </ul>
-      {tickets.length === 0 && <p>No tickets match.</p>}
-      <div className="row">
-        <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous page</button>
-        <p>Page {page} of {pages}</p>
-        <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next page</button>
-      </div>
+      <section className="queue">
+        <h1>Tickets</h1>
+        <label>Search tickets <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} /></label>
+        <ul aria-label="Tickets">
+          {tickets.map((t) => (
+            <li key={t.id} className="row">
+              <button type="button" aria-current={t.id === open ? 'true' : undefined} onClick={() => onOpen(t.id)}>{t.title}</button>
+              <span className="chip" data-status={t.status}>{t.status}</span>
+              <span className="number">#{t.id}</span>
+              {user.role === 'agent' && <span>{t.tenant}</span>}
+            </li>
+          ))}
+        </ul>
+        {tickets.length === 0 && <p>No tickets match.</p>}
+        <div className="row">
+          <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous page</button>
+          <p>Page {page} of {pages}</p>
+          <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next page</button>
+        </div>
+      </section>
       {user.role === 'tenant' && (
-        <form onSubmit={submit} aria-label="New ticket">
+        <form className="new" onSubmit={submit} aria-label="New ticket">
+          <h2>Report a repair</h2>
           <label>Subject <input name="title" maxLength="100" required /></label>
           <label>What's wrong <textarea name="body" rows="3" maxLength="2000" required /></label>
           {error && <p className="error" role="alert">{error}</p>}
@@ -1635,15 +1748,15 @@ export default function Ticket({ id, user, news, onBack }) {
     if (await send('/messages', 'POST', { body: reply })) setReply('');
   }
 
-  if (!data) return <p>Loading</p>;
+  if (!data) return <p className="thread">Loading</p>;
   const { ticket, messages } = data;
   return (
-    <>
+    <article className="thread">
       <button type="button" onClick={onBack}>Back to tickets</button>
       <h2>{ticket.title}</h2>
-      <p>Status: {ticket.status}</p>
+      <p className="status" data-status={ticket.status}>Status: {ticket.status}</p>
       <ul aria-label="Messages">
-        {messages.map((m) => <li key={m.id}><strong>{m.author}</strong> {m.body}</li>)}
+        {messages.map((m) => <li key={m.id} className={m.author === user.name ? 'mine' : undefined}><strong>{m.author}</strong> {m.body}</li>)}
       </ul>
       {ticket.status !== 'closed' && (
         <form onSubmit={submit}>
@@ -1655,7 +1768,7 @@ export default function Ticket({ id, user, news, onBack }) {
       {user.role === 'agent' && ticket.status !== 'closed' && (
         <button type="button" onClick={() => send('', 'PATCH', { status: 'closed' })}>Close ticket</button>
       )}
-    </>
+    </article>
   );
 }
 == wrong server/events.js | telling every listener about every ticket

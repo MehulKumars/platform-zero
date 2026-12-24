@@ -52,22 +52,75 @@ window.restart = () => {
 };
 == lock src/style.css
 * { box-sizing: border-box; }
-body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: #1f2933; background: #f5f6f4; }
-main { max-width: 34rem; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
+body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: #15232d; background: #e9f0ed; }
+main { max-width: 34rem; margin: 0 auto; padding: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
 h1, h2 { line-height: 1.2; margin: 0; }
-h2 { font-size: 1.1rem; }
-section, form { display: grid; gap: 0.75rem; padding: 1rem; background: #fff; border: 1px solid #d9ddd6; border-radius: 0.75rem; }
-fieldset { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.5rem; margin: 0; padding: 0; border: 0; }
-legend { font-weight: 600; padding: 0; margin-bottom: 0.25rem; }
-label { display: grid; gap: 0.25rem; font-size: 0.9rem; }
-input { font: inherit; width: 100%; padding: 0.5rem; border: 1px solid #7b8578; border-radius: 0.4rem; }
-button { font: inherit; min-height: 2.75rem; padding: 0.4rem 1rem; border: 1px solid #1f5f4a; border-radius: 0.5rem; background: #fff; color: #1f5f4a; cursor: pointer; }
-button[type="submit"] { background: #1f5f4a; color: #fff; }
+h1 { display: flex; align-items: center; gap: 0.7rem; font-size: 1.9rem; letter-spacing: -0.03em; }
+h1::before { content: ""; width: 2.5rem; height: 2.5rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%230d3b31'/%3E%3Cpath d='M6 30l10-15 6 8 4-5 8 12z' fill='%23a8f0cc'/%3E%3Ccircle cx='28' cy='11' r='3.5' fill='%23ffd36b'/%3E%3C/svg%3E"); }
+h2 { font-size: 1.05rem; }
+section, form { display: grid; gap: 0.75rem; padding: 1.15rem; background: #fff; border-radius: 1.1rem; box-shadow: 0 1px 2px rgb(13 59 49 / 0.08), 0 8px 24px -18px rgb(13 59 49 / 0.45); }
+p { margin: 0; }
+section > p { color: #51636d; }
+fieldset { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.5rem; margin: 0; padding: 0; border: 0; }
+legend { font-weight: 700; padding: 0; margin-bottom: 0.3rem; }
+label { display: grid; gap: 0.2rem; font-size: 0.85rem; color: #41545f; }
+input { font: inherit; width: 100%; min-width: 0; min-height: 2.75rem; padding: 0.45rem 0.65rem; color: #15232d; background: #f6f9f8; border: 1px solid #6f827c; border-radius: 0.6rem; transition: background-color 0.16s ease-out, border-color 0.16s ease-out; }
+input:hover { border-color: #0f5c4a; }
+input:focus { background: #fff; }
+button { font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0.4rem 1.1rem; border: 1px solid #0f5c4a; border-radius: 0.7rem; background: #fff; color: #0f5c4a; cursor: pointer; transition: background-color 0.16s ease-out, color 0.16s ease-out, border-color 0.16s ease-out, translate 0.16s ease-out; }
+button:hover:not(:disabled) { background: #e2f2ea; }
+button:active:not(:disabled) { translate: 0 1px; }
+button[type="submit"] { background: #0f5c4a; color: #fff; }
+button[type="submit"]:hover { background: #0a4537; }
 button:disabled { opacity: 0.45; cursor: default; }
 :focus-visible { outline: 3px solid #9a5b00; outline-offset: 2px; }
-ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
-li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.error { margin: 0; color: #a12a1a; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; }
+li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; min-height: 3rem; padding: 0.4rem 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+li + li { border-top: 1px solid #e1e9e6; }
+li > span:not([class]) { margin-right: auto; }
+li button { min-height: 2rem; padding: 0.15rem 0.6rem; font-size: 0.85rem; font-weight: 500; color: #51636d; border-color: #c3d1cc; }
+li button:hover:not(:disabled) { color: #9d2a1d; background: #fde8e4; border-color: #9d2a1d; }
+.error { padding: 0.6rem 0.8rem; color: #8f2317; background: #fde8e4; border-radius: 0.6rem; font-weight: 600; }
+
+/* Ready made. Put these classes in your markup where you want the look. */
+.column { display: grid; gap: 1rem; min-width: 0; }
+.avatar { flex: none; display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: #51636d; color: #fff; font-size: 0.85rem; font-weight: 700; }
+.avatar[data-who="Asha"] { background: #2456b8; }
+.avatar[data-who="Ben"] { background: #a8440f; }
+.avatar[data-who="Chen"] { background: #0e7460; }
+.avatar[data-who="Divya"] { background: #8a2a6b; }
+.avatar[data-who="Eli"] { background: #6b5a00; }
+.avatar[data-who="Asha"]::before { content: "A"; }
+.avatar[data-who="Ben"]::before { content: "B"; }
+.avatar[data-who="Chen"]::before { content: "C"; }
+.avatar[data-who="Divya"]::before { content: "D"; }
+.avatar[data-who="Eli"]::before { content: "E"; }
+.stack { display: flex; min-width: 4.5rem; }
+.stack .avatar { border: 2px solid #fff; }
+.stack .avatar + .avatar { margin-left: -0.6rem; }
+.plus strong, .minus strong { padding: 0.15rem 0.7rem; border-radius: 2rem; }
+.plus strong { color: #075c3a; background: #d9f3e5; }
+.minus strong { color: #8f2317; background: #fde8e4; }
+li:not(.plus, .minus) > strong:last-child { font-weight: 600; }
+.settle { color: #fff; background: #0d3b31; }
+.settle > p { display: flex; align-items: center; gap: 0.6rem; font-size: 1.15rem; font-weight: 600; color: #fff; }
+.settle > p::before { content: ""; width: 1.6rem; height: 1.6rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%23a8f0cc'/%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%230d3b31' stroke-width='3'/%3E%3C/svg%3E"); }
+.settle ul { gap: 0.5rem; }
+.settle li { padding: 0.6rem 0.75rem; border: 0; border-radius: 0.75rem; background: #17493d; }
+.settle li strong { margin-left: auto; font-size: 1.35rem; color: #a8f0cc; }
+.pair { display: flex; gap: 1.6rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 12'%3E%3Cpath d='M1 6h13M9 1l5 5-5 5' fill='none' stroke='%23a8f0cc' stroke-width='2'/%3E%3C/svg%3E") center / 1rem no-repeat; }
+.undo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; color: #41545f; }
+
+@media (max-width: 30rem) {
+  li:has(.stack) { display: grid; grid-template-columns: auto 1fr auto; }
+  li > .stack { grid-row: span 2; min-width: 3.5rem; }
+  li:has(.stack) > span:not([class]) { grid-column: 2 / -1; }
+}
+@media (min-width: 60rem) {
+  main:has(> .column) { max-width: 72rem; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  main:has(> .column) > h1 { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { input, button { transition: none; } button:active:not(:disabled) { translate: none; } }
 @end
 
 @milestone Record who paid what
@@ -79,6 +132,8 @@ Build the form and the list. Labels the checks look for:
 - A list labelled **Expenses** (`aria-label` on the `ul`), each item showing the title and the total.
 
 Accept `30.5` and `1,250`. Refuse an empty title, a bill nobody paid, negative numbers and words, with a message that has `role="alert"`. After a good entry, clear the form and put the cursor back in **What was it**.
+
+Classes ready to use: an empty span with `avatar` and `data-who="Ben"` draws that person's initial, and `stack` around a few of them overlaps them.
 
 Store money as whole cents from the start. Use `type="text"` with `inputMode="decimal"`, because a number box rejects commas.
 == tests
@@ -202,7 +257,10 @@ export default function ExpenseList({ expenses }) {
       {expenses.length === 0 && <p>Nothing yet.</p>}
       <ul aria-label="Expenses">
         {expenses.map((x) => (
-          <li key={x.id}><span>{x.title}</span> <span>{formatMoney(totalOf(x))}</span></li>
+          <li key={x.id}>
+            <span className="stack" aria-hidden="true">{Object.keys(x.paid).map((p) => <span key={p} className="avatar" data-who={p} />)}</span>
+            <span>{x.title}</span> <strong>{formatMoney(totalOf(x))}</strong>
+          </li>
         ))}
       </ul>
     </section>
@@ -243,6 +301,8 @@ Cents as whole numbers is the decision everything else rests on. `0.1 + 0.2` is 
 Add one box per person, **Asha shares** and so on, each starting at `1`. A share of 0 leaves someone out, 2 counts them twice.
 
 Then show a list labelled **Balances** with every person: `Asha gets back 40.00`, `Ben owes 10.00` or `Chen is settled`.
+
+Classes ready to use: `plus` or `minus` on a balance colours the `strong` inside it, and two `div`s with `column` make two columns on a wide screen.
 
 100.00 split three ways is not 33.33 each, because that loses a cent. Decide who takes the spare cent. The parts must always add up to the bill. Refuse a bill that nobody shares.
 == tests
@@ -343,7 +403,11 @@ export default function Balances({ net }) {
     <section>
       <h2>Balances</h2>
       <ul aria-label="Balances">
-        {PEOPLE.map((p) => <li key={p}>{p} {describe(net[p])}</li>)}
+        {PEOPLE.map((p) => (
+          <li key={p} className={net[p] > 0 ? 'plus' : net[p] < 0 ? 'minus' : undefined}>
+            <span className="avatar" data-who={p} aria-hidden="true" /> <span>{p}</span> <strong>{describe(net[p])}</strong>
+          </li>
+        ))}
       </ul>
     </section>
   );
@@ -410,9 +474,13 @@ export default function App() {
   return (
     <main>
       <h1>Ramble fund</h1>
-      <ExpenseForm onAdd={(x) => setExpenses([...expenses, x])} />
-      <ExpenseList expenses={expenses} />
-      <Balances net={balances(expenses)} />
+      <div className="column">
+        <ExpenseForm onAdd={(x) => setExpenses([...expenses, x])} />
+        <ExpenseList expenses={expenses} />
+      </div>
+      <div className="column">
+        <Balances net={balances(expenses)} />
+      </div>
     </main>
   );
 }
@@ -441,6 +509,8 @@ Rounding each share separately is the bug Ben found. Rounding down and then hand
 
 @milestone Settle up in as few payments as possible
 Add a list labelled **Payments to settle**, with items like `Ben pays Asha 10.00`. When there's nothing to pay, say **Everyone is settled**.
+
+Classes ready to use: `settle` on the section, and `pair` around two avatars draws an arrow between them.
 
 Use the fewest payments. The obvious method, where the biggest debtor pays the biggest creditor again and again, is good and not always best. Try it on paper with balances of +6, +4, -4, -3 and -3.
 == tests
@@ -550,11 +620,16 @@ import { formatMoney } from './money.js';
 
 export default function Payments({ payments }) {
   return (
-    <section>
+    <section className="settle">
       <h2>Payments to settle</h2>
       {payments.length === 0 && <p>Everyone is settled.</p>}
       <ul aria-label="Payments to settle">
-        {payments.map((x) => <li key={x.from + x.to}>{x.from} pays {x.to} {formatMoney(x.amount)}</li>)}
+        {payments.map((x) => (
+          <li key={x.from + x.to}>
+            <span className="pair" aria-hidden="true"><span className="avatar" data-who={x.from} /><span className="avatar" data-who={x.to} /></span>
+            <span>{x.from} pays {x.to}</span> <strong>{formatMoney(x.amount)}</strong>
+          </li>
+        ))}
       </ul>
     </section>
   );
@@ -574,10 +649,14 @@ export default function App() {
   return (
     <main>
       <h1>Ramble fund</h1>
-      <ExpenseForm onAdd={(x) => setExpenses([...expenses, x])} />
-      <ExpenseList expenses={expenses} />
-      <Balances net={net} />
-      <Payments payments={settle(net)} />
+      <div className="column">
+        <ExpenseForm onAdd={(x) => setExpenses([...expenses, x])} />
+        <ExpenseList expenses={expenses} />
+      </div>
+      <div className="column">
+        <Balances net={net} />
+        <Payments payments={settle(net)} />
+      </div>
     </main>
   );
 }
@@ -607,6 +686,8 @@ Here's the trade-off. The greedy method is ten lines and close to best. Finding 
 
 @milestone Delete and undo
 Each expense gets a button named **Delete Dinner** (with its title). A button named **Undo** takes back the last change, adding or deleting, and can be pressed again for the one before. It's disabled when there's nothing to take back.
+
+Classes ready to use: `undo` around the button and the status.
 
 After a delete, the button that had focus is gone. Move focus somewhere sensible, and announce what happened in an element with `role="status"`.
 == tests
@@ -691,8 +772,9 @@ export default function ExpenseList({ expenses, onDelete }) {
       <ul aria-label="Expenses">
         {expenses.map((x) => (
           <li key={x.id}>
+            <span className="stack" aria-hidden="true">{Object.keys(x.paid).map((p) => <span key={p} className="avatar" data-who={p} />)}</span>
             <span>{x.title}</span>
-            <span>{formatMoney(totalOf(x))}</span>
+            <strong>{formatMoney(totalOf(x))}</strong>
             <button type="button" aria-label={`Delete ${x.title}`} onClick={() => onDelete(x)}>Delete</button>
           </li>
         ))}
@@ -724,12 +806,18 @@ export default function App() {
   return (
     <main>
       <h1>Ramble fund</h1>
-      <ExpenseForm onAdd={(expense) => dispatch({ type: 'add', expense })} />
-      <ExpenseList expenses={expenses} onDelete={remove} />
-      <button type="button" ref={undoButton} disabled={past.length === 0} onClick={() => dispatch({ type: 'undo' })}>Undo</button>
-      <p role="status">{message}</p>
-      <Balances net={net} />
-      <Payments payments={settle(net)} />
+      <div className="column">
+        <ExpenseForm onAdd={(expense) => dispatch({ type: 'add', expense })} />
+        <ExpenseList expenses={expenses} onDelete={remove} />
+        <div className="undo">
+          <button type="button" ref={undoButton} disabled={past.length === 0} onClick={() => dispatch({ type: 'undo' })}>Undo</button>
+          <p role="status">{message}</p>
+        </div>
+      </div>
+      <div className="column">
+        <Balances net={net} />
+        <Payments payments={settle(net)} />
+      </div>
     </main>
   );
 }
@@ -883,12 +971,18 @@ export default function App() {
   return (
     <main>
       <h1>Ramble fund</h1>
-      <ExpenseForm onAdd={(expense) => dispatch({ type: 'add', expense })} />
-      <ExpenseList expenses={expenses} onDelete={remove} />
-      <button type="button" ref={undoButton} disabled={past.length === 0} onClick={() => dispatch({ type: 'undo' })}>Undo</button>
-      <p role="status">{message}</p>
-      <Balances net={net} />
-      <Payments payments={settle(net)} />
+      <div className="column">
+        <ExpenseForm onAdd={(expense) => dispatch({ type: 'add', expense })} />
+        <ExpenseList expenses={expenses} onDelete={remove} />
+        <div className="undo">
+          <button type="button" ref={undoButton} disabled={past.length === 0} onClick={() => dispatch({ type: 'undo' })}>Undo</button>
+          <p role="status">{message}</p>
+        </div>
+      </div>
+      <div className="column">
+        <Balances net={net} />
+        <Payments payments={settle(net)} />
+      </div>
     </main>
   );
 }
@@ -943,12 +1037,18 @@ export default function App() {
   return (
     <main>
       <h1>Ramble fund</h1>
-      <ExpenseForm onAdd={(expense) => dispatch({ type: 'add', expense })} />
-      <ExpenseList expenses={expenses} onDelete={remove} />
-      <button type="button" ref={undoButton} disabled={past.length === 0} onClick={() => dispatch({ type: 'undo' })}>Undo</button>
-      <p role="status">{message}</p>
-      <Balances net={net} />
-      <Payments payments={settle(net)} />
+      <div className="column">
+        <ExpenseForm onAdd={(expense) => dispatch({ type: 'add', expense })} />
+        <ExpenseList expenses={expenses} onDelete={remove} />
+        <div className="undo">
+          <button type="button" ref={undoButton} disabled={past.length === 0} onClick={() => dispatch({ type: 'undo' })}>Undo</button>
+          <p role="status">{message}</p>
+        </div>
+      </div>
+      <div className="column">
+        <Balances net={net} />
+        <Payments payments={settle(net)} />
+      </div>
     </main>
   );
 }

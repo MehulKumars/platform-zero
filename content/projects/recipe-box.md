@@ -135,12 +135,12 @@ button[aria-pressed='true'] { background: var(--accent); border-color: var(--acc
 .stepper button:active { transform: translateY(3px); box-shadow: 0 0 0 transparent; }
 input[type='number'] { width: 4.5rem; text-align: center; font-size: 1.35rem; font-weight: 700; appearance: textfield; font-variant-numeric: tabular-nums; }
 input[type='number']::-webkit-inner-spin-button { appearance: none; }
-ul[aria-label='Ingredients'] { list-style: none; margin: 0 0 1rem; padding: 0; columns: 9rem 2; column-gap: 1.5rem; }
+ul[aria-label='Ingredients'] { list-style: none; margin: 0 0 1rem; padding: 0; columns: 8rem 2; column-gap: 1.5rem; }
 ul[aria-label='Ingredients'] li { break-inside: avoid; padding: 0.4rem 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .add { width: 100%; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 
 /* .shelf: the planned recipes stand on a board */
-.shelf { list-style: none; margin: 0.75rem 0 1.25rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); row-gap: 1rem; }
+.shelf { list-style: none; margin: 0.75rem 0 1.25rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); row-gap: 1rem; }
 .shelf li { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 0.2rem; padding: 0 0.35rem 0.5rem; border-bottom: 0.6rem solid var(--wood); text-align: center; font-size: 0.875rem; line-height: 1.3; }
 .shelf .dish { width: 3.75rem; }
 .shelf button { min-height: 1.75rem; padding: 0 0.6rem; border-color: transparent; background: transparent; color: var(--muted); font-size: 0.8125rem; }

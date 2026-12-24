@@ -7,7 +7,7 @@
    "color": "#166ab1",
    "dark": "#93c8fe",
    "about": "Your first language, or a careful second look at it. Most other courses lean on this one.",
-   "terminus": "Build a tiny database",
+   "terminus": "A tiny database",
    "area": "lang",
    "level": 1,
    "units": [
@@ -50,7 +50,7 @@
    "color": "#7d6501",
    "dark": "#dbc170",
    "about": "The language of the browser, from its values to its event loop, with a first look at types.",
-   "terminus": "Build a reactive store",
+   "terminus": "A reactive store",
    "area": "lang",
    "level": 1,
    "units": [
@@ -139,7 +139,7 @@
    "color": "#007773",
    "dark": "#65d8d1",
    "about": "Ask questions of real tables, then learn why some answers are slow.",
-   "terminus": "Monthly retention report",
+   "terminus": "A monthly retention report",
    "area": "lang",
    "level": 1,
    "units": [
@@ -178,7 +178,7 @@
    "color": "#07748a",
    "dark": "#6ad3f0",
    "about": "A small language for servers and tools, with concurrency built in.",
-   "terminus": "Build a worker pool",
+   "terminus": "A worker pool",
    "area": "lang",
    "level": 2,
    "units": [
@@ -209,7 +209,7 @@
    "color": "#6b56ad",
    "dark": "#c3b7ff",
    "about": "Memory, ownership and speed. The language of trading systems, games and engines.",
-   "terminus": "Build a lock-free ring buffer",
+   "terminus": "A lock-free ring buffer",
    "area": "lang",
    "level": 3,
    "units": [
@@ -542,7 +542,7 @@
    "color": "#9e4172",
    "dark": "#f7a6cc",
    "about": "Layout, type, colour and flow, learned by building pages and finding what's wrong with others.",
-   "terminus": "Redesign a clinic",
+   "terminus": "A clinic, redesigned",
    "area": "craft",
    "level": 1,
    "units": [
@@ -595,7 +595,7 @@
    "color": "#94552b",
    "dark": "#ecb594",
    "about": "How software gets planned, started, built, released and looked after.",
-   "terminus": "Take a product to launch",
+   "terminus": "A product taken to launch",
    "area": "craft",
    "level": 2,
    "units": [
@@ -640,7 +640,7 @@
    "color": "#4f6b80",
    "dark": "#aec6d8",
    "about": "Terminal, git, debugging, testing, review and shipping: the parts of the job nobody examines you on.",
-   "terminus": "Ship a fix with a team",
+   "terminus": "A fix shipped with a team",
    "area": "craft",
    "level": 1,
    "units": [
@@ -681,7 +681,7 @@
    "color": "#a74049",
    "dark": "#fea7a9",
    "about": "The ideas behind coding interviews, learned as patterns instead of memorised answers.",
-   "terminus": "Mock interview",
+   "terminus": "A mock interview",
    "area": "interview",
    "level": 2,
    "units": [
@@ -733,7 +733,7 @@
    "color": "#047961",
    "dark": "#74d9bb",
    "about": "How services stay up and stay fast, with a simulator that breaks when you get it wrong.",
-   "terminus": "Design review",
+   "terminus": "A design review",
    "area": "interview",
    "level": 3,
    "units": [
@@ -772,7 +772,7 @@
    "color": "#874b99",
    "dark": "#dfadef",
    "about": "From tokens and gradients to retrieval, evals and agents you can trust with real work.",
-   "terminus": "Ship a support agent",
+   "terminus": "A support agent",
    "area": "special",
    "level": 2,
    "units": [
@@ -848,7 +848,7 @@
    "color": "#716a04",
    "dark": "#cac686",
    "about": "Probability, markets and risk, played as games and proved by simulation.",
-   "terminus": "Build a matching engine",
+   "terminus": "A matching engine",
    "area": "special",
    "level": 3,
    "units": [

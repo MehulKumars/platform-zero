@@ -13,7 +13,7 @@ import { DesignLab } from './designlab.tsx';
 import { Editor } from './editor.tsx';
 import { Icon } from './icons.tsx';
 import { STARTERS } from './starters.ts';
-import { Failed, Head, LINE, Loading, Mark, Missing, Seg, useTitle, type X } from './shared.tsx';
+import { Failed, Head, LINE, Loading, Mark, Missing, Seg, Shot, useTitle, type X } from './shared.tsx';
 import { SIM } from './sims.tsx';
 import { gain, get, go, loadProject, set, setCode, useDraft, useLoad, useStore } from './store.tsx';
 import { Studio } from './studio.tsx';
@@ -103,9 +103,10 @@ export function Build({ idx }: X) {
             return (
               <li key={p.id} className={`l-${p.line}`}>
                 <a href={`#/project/${p.id}`}>
+                  <Shot p={p} />
                   <small>
                     {[...new Set([LINE(idx, p.line).name, p.kit === 'html' ? '' : KIT_NAME[p.kit]])].filter(Boolean).join(', ')}
-                    {mine.has(p.line) && <i>on your route</i>}
+                    {mine.has(p.line) && <i>On your route</i>}
                   </small>
                   <b>{p.title}</b>
                   <span>{p.pitch}</span>

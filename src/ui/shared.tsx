@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { ContentIndex } from '../engine/types.ts';
+import type { ContentIndex, ProjectMeta } from '../engine/types.ts';
+import { Glyph } from './glyphs.tsx';
 import { Icon } from './icons.tsx';
 import { useGlide } from './motion.tsx';
 import { importText, set, useStore } from './store.tsx';
@@ -73,16 +74,20 @@ export const Head = ({ title, children, side }: { title: ReactNode; children?: R
     {side && <div className="side">{side}</div>}
   </header>
 );
-export const Tabs = ({ now, list }: { now: string; list: [string, string, string?][] }) => (
-  <nav className="tabsnav" aria-label="Section">
-    {list.map(([to, name, n]) => (
-      <a key={to} href={`#${to}`} aria-current={now === to ? 'page' : undefined}>
-        {name}
-        {n && <em>{n}</em>}
-      </a>
-    ))}
-  </nav>
-);
+export function Tabs({ now, list }: { now: string; list: [string, string, string?][] }) {
+  const ref = useGlide<HTMLElement>(now);
+  return (
+    <nav className="tabsnav gliding" aria-label="Section" ref={ref}>
+      <i className="glide" aria-hidden="true" />
+      {list.map(([to, name, n]) => (
+        <a key={to} href={`#${to}`} aria-current={now === to ? 'page' : undefined}>
+          {name}
+          {n && <em>{n}</em>}
+        </a>
+      ))}
+    </nav>
+  );
+}
 export function Seg<T extends string | number>({
   label,
   value,
@@ -145,6 +150,8 @@ export function ImportButton({ children }: { children: ReactNode }) {
     </label>
   );
 }
+/** Work is counted in points. Ten of them take most people about a quarter of an hour. */
+export const minutes = (points: number) => hours(points * 1.5);
 export const hours = (min: number) => (min < 90 ? `${Math.round(min / 5) * 5} min` : `${Math.round(min / 60)} hours`);
 export function useTitle(t?: string) {
   useEffect(() => {
@@ -155,3 +162,12 @@ export function useTitle(t?: string) {
     };
   }, [t]);
 }
+/** The finished project, or its course's symbol when there's nothing to photograph. */
+export const Shot = ({ p }: { p: ProjectMeta }) =>
+  p.shot ? (
+    <img className="shot" src={`shots/${p.id}.webp`} alt="" width="720" height="480" loading="lazy" decoding="async" />
+  ) : (
+    <span className={`shot drawn l-${p.line}`} aria-hidden="true">
+      <Glyph id={p.line} s={92} />
+    </span>
+  );

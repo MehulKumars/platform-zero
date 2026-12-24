@@ -1,0 +1,886 @@
+/* Shared pieces that show progress */
+.ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  font: 650 0.9rem/1 var(--sans);
+}
+.ring > svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.ring > svg circle {
+  fill: none;
+  stroke: color-mix(in srgb, var(--soft) 20%, transparent);
+  stroke-width: 3.2;
+}
+.ring > svg .on {
+  stroke: var(--line);
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset var(--travel) var(--inout);
+}
+.ring > svg circle:not(.on):nth-child(2) {
+  opacity: 0;
+}
+.ring > span {
+  display: grid;
+  place-items: center;
+}
+.dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--soft) 45%, transparent);
+  color: var(--on-line);
+  transition:
+    box-shadow var(--med) var(--ease),
+    background-color var(--med) var(--ease);
+}
+.dot.cap {
+  border-radius: 7px;
+}
+.dot.open {
+  background: linear-gradient(90deg, var(--line) 50%, transparent 50%);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.dot.done,
+.dot.solid {
+  background: var(--line);
+  box-shadow: none;
+}
+.dot.solid {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--line);
+}
+.dot .icon {
+  stroke-width: 2.6;
+}
+.dot.here:not(.open) {
+  background: var(--sign);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--sign) 24%, transparent);
+}
+.units {
+  display: flex;
+  gap: 4px;
+  height: 6px;
+}
+.units i {
+  flex: var(--n);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--soft) 20%, transparent);
+  overflow: hidden;
+}
+.units i::after {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--line);
+  transform: scaleX(var(--f));
+  transform-origin: left;
+  transition: transform var(--travel) var(--inout);
+}
+.tabsnav {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: var(--s4) 0 var(--s5);
+}
+.tabsnav .glide {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: 10px;
+}
+.tabsnav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0 0.95rem;
+  text-decoration: none;
+  color: var(--soft);
+  font-weight: 600;
+  font-size: var(--t2);
+  white-space: nowrap;
+  border-radius: 10px;
+  transition: color var(--fast) var(--ease);
+}
+.tabsnav a:hover,
+.tabsnav [aria-current] {
+  color: var(--ink);
+}
+.tabsnav em {
+  font-style: normal;
+  color: var(--faint);
+  font-weight: 500;
+}
+.barrow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s3) var(--s5);
+  margin: var(--s5) 0 0;
+}
+.barrow .tabsnav {
+  margin: 0 0 0 -6px;
+}
+
+/* all courses */
+.page > .area {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+  gap: var(--s5) var(--s6);
+  margin-top: var(--s7);
+}
+.area > header {
+  position: sticky;
+  top: 92px;
+  align-self: start;
+}
+.area > header p {
+  color: var(--soft);
+  margin: var(--s2) 0 0;
+  font-size: var(--t2);
+}
+.area > ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--s4);
+}
+.area > ul > li {
+  margin: 0;
+  display: grid;
+}
+.coursecard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: var(--s4);
+  padding: 1.15rem;
+  background: var(--card);
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 1px rgb(var(--line-a) / 0.08),
+    0 1px 2px rgb(0 0 0 / 0.04);
+  text-decoration: none;
+  transition:
+    transform var(--enter) var(--out),
+    box-shadow var(--enter) var(--ease);
+}
+.coursecard:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--line) 60%, transparent),
+    0 26px 44px -26px color-mix(in srgb, var(--line) 60%, rgb(0 0 0 / 0.5));
+}
+.coursecard .what {
+  align-content: start;
+}
+.coursecard .what b {
+  font: 650 1.1875rem/1.3 var(--display);
+  letter-spacing: -0.018em;
+}
+.coursecard .what > span:last-child {
+  margin-top: 4px;
+}
+.what > .coursetop {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--t1) !important;
+}
+.coursetop em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--here);
+}
+.coursefoot {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 2px;
+  font-size: var(--t1);
+  color: var(--soft);
+}
+.coursefoot .units {
+  margin-bottom: 8px;
+}
+
+/* one course */
+.coursehead {
+  display: flex;
+  align-items: center;
+  gap: var(--s6);
+  margin: var(--s2) 0 var(--s7);
+}
+.coursehead .lead {
+  font-size: 1.25rem;
+  margin: var(--s3) 0 var(--s2);
+}
+.coursehead .meta {
+  margin: 0;
+}
+.coursebody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: var(--s6) var(--s7);
+  align-items: start;
+}
+.syllabus,
+.syllabus ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.syllabus > li {
+  margin: 0 0 var(--s6);
+}
+.syllabus header {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  margin-bottom: var(--s3);
+}
+.syllabus header p {
+  margin: 1px 0 0;
+  color: var(--soft);
+  font-size: var(--t2);
+}
+.syllabus header h2 {
+  font-size: 1.3125rem;
+}
+.syllabus header .ring {
+  color: var(--line);
+}
+.syllabus ul {
+  background: var(--card);
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px rgb(var(--line-a) / 0.08);
+  padding: 6px;
+}
+.syllabus ul li {
+  margin: 0;
+}
+.syllabus ul li + li::before {
+  content: '';
+  display: block;
+  height: 1px;
+  margin: 0 14px 0 52px;
+  background: rgb(var(--line-a) / 0.07);
+}
+.syllabus ul a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 13px;
+  text-decoration: none;
+  transition: background-color var(--fast) var(--ease);
+}
+.syllabus ul a:hover {
+  background: color-mix(in srgb, var(--line) 9%, transparent);
+}
+.syllabus ul .next {
+  background: color-mix(in srgb, var(--sign) 9%, transparent);
+}
+.syllabus ul em,
+.courseside .rows em {
+  font-style: normal;
+  color: var(--soft);
+  font-size: var(--t1);
+  white-space: nowrap;
+}
+.courseside {
+  position: sticky;
+  top: 92px;
+  display: grid;
+  gap: var(--s5);
+  max-height: calc(100dvh - 116px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 1px;
+}
+.courseside h3 {
+  font-size: var(--t2);
+  color: var(--soft);
+  font-weight: 600;
+  margin: 0 0 var(--s2);
+}
+.courseside .rows {
+  margin: 0;
+}
+.courseside .rows a {
+  margin: 0;
+  padding: 0.55rem 0.2rem;
+}
+.courseside .rows b {
+  font-weight: 550;
+  font-size: var(--t2);
+}
+.sidecard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s3) var(--s4);
+  align-items: center;
+  padding: 1.15rem;
+  background: var(--card);
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px rgb(var(--line-a) / 0.08);
+}
+.sidecard p {
+  margin: 0;
+  display: grid;
+  line-height: 1.4;
+}
+.sidecard p span {
+  color: var(--soft);
+  font-size: var(--t2);
+}
+.sidecard .btn {
+  grid-column: 1 / -1;
+}
+.leans p {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 var(--s4);
+}
+.leans p:last-child {
+  margin-bottom: 0;
+}
+.leans a {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-decoration: none;
+  font-weight: 550;
+  font-size: var(--t2);
+  padding: 4px;
+  margin: 0 -4px;
+  border-radius: 11px;
+  transition: background-color var(--fast) var(--ease);
+}
+.leans a:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+/* routes */
+.routecards {
+  list-style: none;
+  padding: 0;
+  margin: var(--s5) 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 27rem), 1fr));
+  gap: var(--s4);
+}
+.routecards > li {
+  margin: 0;
+  padding: 1.5rem;
+  background: var(--card);
+  border-radius: 20px;
+  box-shadow: 0 0 0 1px rgb(var(--line-a) / 0.08);
+}
+.routecards > .on {
+  box-shadow: 0 0 0 2px var(--sign);
+}
+.routecards h2 {
+  font-size: 1.3125rem;
+}
+.routecards h2 + p {
+  color: var(--soft);
+  margin: 4px 0 var(--s4);
+}
+.tilepath {
+  overflow: clip;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 0;
+  margin: 0 0 var(--s4);
+}
+.tilepath li {
+  margin: 0;
+  position: relative;
+}
+.tilepath li + li::before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 14px;
+  height: 2px;
+  background: color-mix(in srgb, var(--soft) 34%, transparent);
+}
+.tilepath a {
+  display: block;
+  border-radius: 11px;
+}
+
+/* today */
+.today .head h1 {
+  font-size: clamp(1.9rem, 1.5rem + 1.4vw, 2.6rem);
+}
+.upnow {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.6rem;
+  background: var(--card);
+  border-radius: var(--r3);
+  box-shadow:
+    0 0 0 1px rgb(var(--line-a) / 0.08),
+    var(--lift);
+  text-decoration: none;
+  transition:
+    transform var(--enter) var(--out),
+    box-shadow var(--enter) var(--ease);
+}
+a.upnow:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--line, var(--sign)) 55%, transparent),
+    0 30px 50px -30px rgb(0 0 0 / 0.5);
+}
+a.upnow:hover .btn {
+  background: var(--btn-hi);
+}
+a.upnow .btn .icon {
+  transition: transform var(--med) var(--out);
+}
+a.upnow:hover .btn .icon {
+  transform: translateX(3px);
+}
+.plan small {
+  color: var(--soft);
+  font-size: var(--t2);
+}
+.upnow .what b {
+  font: 650 1.5rem/1.25 var(--display);
+  letter-spacing: -0.022em;
+  margin: 1px 0 3px;
+}
+.upgo {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  flex: none;
+}
+.plan .mins {
+  color: var(--soft);
+  font-size: var(--t2);
+  white-space: nowrap;
+}
+.plaintile {
+  --line: var(--act);
+  color: var(--act);
+}
+.uplater {
+  list-style: none;
+  padding: 0;
+  margin: var(--s3) 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--s3);
+}
+.uplater li {
+  margin: 0;
+  display: grid;
+}
+.uplater a {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: 16px;
+  text-decoration: none;
+  box-shadow: 0 0 0 1px rgb(var(--line-a) / 0.09);
+  transition:
+    background-color var(--fast) var(--ease),
+    box-shadow var(--med) var(--ease);
+}
+.uplater a:hover {
+  background: var(--card);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--line, var(--act)) 50%, transparent);
+}
+.uplater .what > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.week h2 {
+  font-size: 1.125rem;
+}
+.week ol {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  padding: 0;
+  margin: var(--s4) 0 var(--s3);
+}
+.week li {
+  margin: 0;
+  text-align: center;
+  font-size: var(--t1);
+  color: var(--soft);
+}
+.week i {
+  display: block;
+  height: 92px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--soft) 13%, transparent);
+  overflow: hidden;
+  margin-bottom: 7px;
+}
+.week i b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--act) 40%, transparent);
+  transform: translateY(calc((1 - var(--f)) * 100%));
+  transition: transform var(--travel) var(--inout);
+}
+.week .on b {
+  background: var(--act);
+}
+.week .today {
+  color: var(--ink);
+  font-weight: 700;
+}
+.week .today i {
+  box-shadow: 0 0 0 2px var(--sign);
+}
+.week p {
+  margin: 0;
+  color: var(--soft);
+  font-size: var(--t2);
+}
+
+/* the way there */
+.way {
+  list-style: none;
+  padding: 0;
+  margin: var(--s4) 0 0;
+  display: flex;
+  gap: 8px;
+  height: 330px;
+}
+.way > li {
+  position: relative;
+  margin: 0;
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px rgb(var(--line-a) / 0.08);
+  overflow: hidden;
+  transition:
+    flex-grow 560ms var(--out),
+    background-color var(--med) var(--ease),
+    box-shadow var(--med) var(--ease);
+}
+.way > .open {
+  flex-grow: 9;
+}
+.way > li:not(.open):hover {
+  background: color-mix(in srgb, var(--line) 9%, var(--card));
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--line) 50%, transparent);
+}
+.wayhead,
+.wayhead:hover:not(:disabled) {
+  position: absolute;
+  inset: 0;
+  background: none;
+  color: var(--ink);
+  border-radius: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 16px 0;
+}
+.wayhead:active:not(:disabled) {
+  transform: none;
+}
+.wayhead .tile {
+  border-radius: 50%;
+  box-shadow: none;
+  background: none;
+}
+.wayhead .ring .glyph {
+  width: 25px;
+  height: 25px;
+}
+.wayname {
+  writing-mode: vertical-rl;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  transition: opacity var(--med) var(--ease);
+}
+.wayname b {
+  font-weight: 620;
+  font-size: 0.98rem;
+}
+.wayname small {
+  color: var(--soft);
+  font-weight: 500;
+}
+.open .wayname {
+  opacity: 0;
+}
+.open > .wayhead {
+  inset: 0 auto auto 0;
+  width: 78px;
+  height: 78px;
+  cursor: default;
+}
+.waybody {
+  position: absolute;
+  inset: 0 0 0 76px;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 180ms var(--ease),
+    visibility 180ms;
+}
+.open .waybody {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--enter) var(--ease) 220ms,
+    visibility 0s;
+}
+.waybody > div {
+  width: 100%;
+  min-width: 320px;
+  height: 100%;
+  padding: 16px 20px 16px 0;
+  display: flex;
+  flex-direction: column;
+}
+.waysay {
+  margin: 0;
+  display: grid;
+  height: 5.2em;
+  align-content: start;
+  line-height: 1.4;
+}
+.waysay b {
+  font: 650 1.1875rem/1.35 var(--display);
+  letter-spacing: -0.018em;
+}
+.waysay span {
+  color: var(--soft);
+  font-size: var(--t2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.waybody ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.waybody li {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 9.6rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s3);
+  font-size: var(--t2);
+}
+.waybody li > span:first-child {
+  color: var(--soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chips {
+  display: flex;
+}
+.chips a {
+  flex: 1;
+  max-width: 64px;
+  min-width: 0;
+  height: 32px;
+  padding: 11px 2px;
+}
+.chips a::before {
+  content: '';
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--soft) 24%, transparent);
+  transition:
+    transform var(--med) var(--spring),
+    background-color var(--fast) var(--ease);
+}
+.chips a:is(:hover, :focus-visible)::before {
+  transform: scaleY(1.7);
+  background: color-mix(in srgb, var(--line) 55%, transparent);
+}
+.chips .open::before {
+  background: linear-gradient(90deg, var(--line) 50%, color-mix(in srgb, var(--soft) 24%, transparent) 50%);
+}
+.chips a:is(.done, .solid)::before {
+  background: var(--line) !important;
+}
+.chips .cap::before {
+  outline: 2px solid color-mix(in srgb, var(--line) 60%, transparent);
+  outline-offset: 2px;
+}
+.chips .here::before {
+  background: var(--sign) !important;
+}
+.wayto {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: auto;
+  font-weight: 600;
+  font-size: var(--t2);
+  text-decoration: none;
+  align-self: flex-start;
+  min-height: 28px;
+}
+.wayto .icon {
+  transition: transform var(--med) var(--out);
+}
+.wayto:hover .icon {
+  transform: translateX(3px);
+}
+
+@media (max-width: 1000px) {
+  .page > .area {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .area > header {
+    position: static;
+  }
+  .coursebody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .courseside {
+    position: static;
+    max-height: none;
+    order: -1;
+  }
+  .courseside > :not(.sidecard) {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .way {
+    display: grid;
+    height: auto;
+    gap: 6px;
+  }
+  .way > li {
+    display: grid;
+    grid-template-rows: auto 0fr;
+    transition: grid-template-rows var(--enter) var(--out);
+  }
+  .way > .open {
+    grid-template-rows: auto 1fr;
+  }
+  .wayhead,
+  .open > .wayhead,
+  .wayhead:hover:not(:disabled) {
+    position: static;
+    width: 100%;
+    height: auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    padding: 10px 14px;
+  }
+  .wayname,
+  .open .wayname {
+    writing-mode: horizontal-tb;
+    opacity: 1;
+    flex: 1;
+    justify-content: space-between;
+  }
+  .waybody {
+    position: static;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .waybody > div {
+    min-width: 0;
+    padding: 2px 16px 16px;
+  }
+  .waybody li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-bottom: 4px;
+  }
+  .chips a {
+    height: 30px;
+  }
+  .wayto {
+    margin-top: var(--s2);
+  }
+}
+@media (max-width: 560px) {
+  .coursehead {
+    align-items: flex-start;
+    gap: var(--s4);
+    margin-bottom: var(--s5);
+  }
+  .coursehead .tile {
+    --s: 64px !important;
+  }
+  .coursehead .glyph {
+    width: 42px;
+    height: 42px;
+  }
+  .coursehead .lead {
+    font-size: 1.0625rem;
+  }
+  .upnow {
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1.2rem;
+  }
+  .upnow .tile {
+    --s: 60px !important;
+  }
+  .upnow .glyph {
+    width: 40px;
+    height: 40px;
+  }
+  .upnow .what {
+    flex: 1 1 60%;
+  }
+  .upgo {
+    flex-basis: 100%;
+    justify-items: stretch;
+  }
+  .upgo .btn {
+    min-height: 50px;
+  }
+  .upgo .mins {
+    text-align: center;
+  }
+  .syllabus ul a {
+    padding: 0.75rem 0.7rem;
+    gap: 0.8rem;
+  }
+}

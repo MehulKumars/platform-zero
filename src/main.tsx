@@ -6,6 +6,7 @@ import './ui/css/tokens.css';
 import './ui/css/base.css';
 import './ui/css/pages.css';
 import './ui/css/home.css';
+import './ui/css/courses.css';
 import './ui/css/glyphs.css';
 import './ui/css/lesson.css';
 import './ui/css/tools.css';

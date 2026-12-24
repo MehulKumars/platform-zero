@@ -169,31 +169,6 @@ main:focus-visible {
   color: var(--soft);
   font-size: var(--t2);
 }
-.tabsnav {
-  display: flex;
-  gap: var(--s5);
-  border-bottom: 1px solid var(--rule);
-  margin: var(--s5) 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.tabsnav a {
-  padding: var(--s2) 0;
-  text-decoration: none;
-  color: var(--soft);
-  font-weight: 600;
-  font-size: var(--t2);
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  white-space: nowrap;
-}
-.tabsnav a:hover {
-  color: var(--ink);
-}
-.tabsnav [aria-current] {
-  color: var(--ink);
-  border-color: var(--act);
-}
 .split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
@@ -296,387 +271,6 @@ main:focus-visible {
   color: var(--ink);
 }
 
-/* today */
-.plan ol {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  position: relative;
-}
-.plan li {
-  margin: 0;
-  position: relative;
-}
-.plan li + li::before {
-  content: '';
-  position: absolute;
-  left: 21px;
-  top: -9px;
-  height: 24px;
-  width: 3px;
-  background: var(--rule);
-}
-.plan a,
-.plan li > div {
-  display: flex;
-  align-items: center;
-  gap: var(--s4);
-  padding: 1rem 1.1rem 1rem 0.8rem;
-  border-radius: var(--r2);
-  text-decoration: none;
-  transition: background-color var(--fast);
-}
-.plan li:not(.first) a:hover {
-  background: var(--card);
-}
-.plan .first a,
-.plan .first > div {
-  background: var(--card);
-  box-shadow: var(--lift);
-  padding-block: 1.4rem;
-}
-.plan .first b {
-  font-size: var(--t4);
-}
-.plan .stop {
-  position: relative;
-  z-index: 1;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 3px solid var(--border);
-  background: var(--bg);
-  margin: 0 1px 0 2px;
-  flex: none;
-}
-.plan .first .stop {
-  background: var(--sign);
-  border-color: var(--ink);
-}
-.plan small {
-  color: var(--soft);
-}
-.plan .mins {
-  color: var(--soft);
-  font-size: var(--t2);
-  white-space: nowrap;
-}
-.plan .btn {
-  flex: none;
-}
-.week ol {
-  list-style: none;
-  display: flex;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 0;
-  margin: var(--s2) 0 var(--s3);
-}
-.week li {
-  margin: 0;
-  text-align: center;
-  font-size: 0.82rem;
-  color: var(--soft);
-}
-.week li span {
-  display: block;
-}
-.week .today span {
-  color: var(--ink);
-  font-weight: 700;
-}
-.week i {
-  display: block;
-  width: 30px;
-  height: 30px;
-  margin: 5px auto 0;
-  border-radius: 50%;
-  border: 2px solid var(--rule);
-}
-.week .some i {
-  border-color: var(--act);
-}
-.week .on i {
-  background: var(--act);
-  border-color: var(--act);
-  box-shadow:
-    inset 0 0 0 5px var(--act),
-    inset 0 0 0 9px var(--act-ink);
-}
-.week .today:not(.on) i {
-  border-color: var(--border);
-}
-.week p {
-  margin: 0;
-  font-size: var(--t2);
-}
-.week p span {
-  color: var(--soft);
-}
-.routemap svg {
-  display: block;
-  overflow: visible;
-}
-.routemap .track {
-  fill: none;
-  stroke: var(--line);
-  stroke-width: 5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.routemap text {
-  font: 650 0.84rem var(--sans);
-  fill: var(--line);
-}
-.stn {
-  cursor: pointer;
-}
-.stn .hit {
-  fill: transparent;
-}
-.stn circle:not(.hit, .halo),
-.stn rect {
-  fill: var(--card);
-  stroke: var(--line);
-  stroke-width: 2.4;
-  transition: r var(--fast) var(--ease);
-}
-.stn.open circle:not(.hit, .halo) {
-  fill: color-mix(in srgb, var(--line) 35%, var(--card));
-}
-.stn.done circle:not(.hit, .halo),
-.stn.done rect {
-  fill: var(--line);
-}
-.stn.solid circle:not(.hit, .halo),
-.stn.solid rect {
-  fill: var(--ink);
-  stroke: var(--ink);
-}
-.stn:hover circle:not(.hit, .halo),
-.stn:focus-visible circle:not(.hit, .halo) {
-  r: 7.5;
-}
-.stn:focus-visible {
-  outline: none;
-}
-.stn:focus-visible .hit {
-  stroke: var(--focus);
-  stroke-width: 3;
-}
-.stn .halo {
-  fill: color-mix(in srgb, var(--sign) 55%, transparent);
-}
-.stn.here circle:not(.hit, .halo),
-.stn.here rect {
-  fill: var(--sign);
-  stroke: var(--ink);
-}
-.routemap .caption {
-  display: grid;
-  grid-template-columns: auto auto 1fr;
-  align-items: baseline;
-  gap: 0 0.6rem;
-  margin: var(--s1) 0 0;
-  min-height: 3.1em;
-  font-size: var(--t2);
-}
-.routemap .caption .bullet {
-  align-self: start;
-  margin-top: 1px;
-}
-.routemap .caption span {
-  color: var(--soft);
-}
-.legend {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s1) var(--s4);
-  padding: 0;
-  color: var(--soft);
-  font-size: 0.86rem;
-}
-.legend li {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0;
-}
-.yourroute .legend i {
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  border: 2.4px solid var(--soft);
-  background: var(--card);
-}
-.yourroute .legend .open {
-  background: color-mix(in srgb, var(--soft) 35%, var(--card));
-}
-.yourroute .legend .done {
-  background: var(--soft);
-}
-.yourroute .legend .solid {
-  background: var(--ink);
-  border-color: var(--ink);
-}
-.yourroute .legend .cap {
-  border-radius: 3px;
-}
-/* courses */
-.area > p {
-  color: var(--soft);
-  margin: var(--s1) 0 var(--s4);
-}
-.area ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
-  gap: 0 var(--s7);
-}
-.area li {
-  margin: 0;
-  border-top: 1px solid var(--rule);
-}
-.area a {
-  display: flex;
-  gap: var(--s4);
-  padding: 1rem 0.6rem 0.9rem;
-  margin: 0 -0.6rem;
-  text-decoration: none;
-  border-radius: var(--r1);
-  transition: background-color var(--fast);
-}
-.area a:hover {
-  background: var(--card);
-}
-.area .bullet {
-  margin-top: 3px;
-}
-.area .count {
-  font-size: var(--t2);
-  color: var(--soft);
-  white-space: nowrap;
-  text-align: right;
-}
-.area .count small {
-  display: block;
-  color: var(--act);
-}
-.dots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 0.6rem;
-}
-.dots i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  border: 1.8px solid color-mix(in srgb, var(--line) 60%, var(--bg));
-}
-.dots .cap {
-  border-radius: 2px;
-}
-.dots .open {
-  background: color-mix(in srgb, var(--line) 35%, transparent);
-}
-.dots .done {
-  background: var(--line);
-  border-color: var(--line);
-}
-.dots .solid {
-  background: var(--ink);
-  border-color: var(--ink);
-}
-.stations {
-  list-style: none;
-  padding: 0;
-  margin: var(--s5) 0;
-}
-.stations li {
-  margin: 0;
-  position: relative;
-}
-.stations li::before {
-  content: '';
-  position: absolute;
-  left: 11.5px;
-  top: 0;
-  bottom: 0;
-  width: 5px;
-  background: var(--line);
-}
-.stations li:first-child::before {
-  top: 50%;
-  border-radius: 3px 3px 0 0;
-}
-.stations li:last-child::before {
-  bottom: 50%;
-  border-radius: 0 0 3px 3px;
-}
-.stations a {
-  display: flex;
-  align-items: center;
-  gap: var(--s4);
-  padding: 0.75rem 0.8rem 0.7rem 4px;
-  text-decoration: none;
-  border-radius: var(--r1);
-  transition: background-color var(--fast);
-}
-.stations a:hover {
-  background: var(--card);
-}
-.stations i {
-  position: relative;
-  z-index: 1;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--card);
-  border: 3px solid var(--line);
-  flex: none;
-}
-.stations .cap i {
-  border-radius: 5px;
-}
-.stations .open i {
-  background: color-mix(in srgb, var(--line) 35%, var(--card));
-}
-.stations .done i {
-  background: var(--line);
-  box-shadow: inset 0 0 0 3px var(--card);
-}
-.stations .solid i {
-  background: var(--ink);
-  border-color: var(--ink);
-}
-.stations em {
-  font-style: normal;
-  color: var(--soft);
-  font-size: var(--t2);
-  white-space: nowrap;
-}
-.routecards {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
-  gap: 0 var(--s7);
-}
-.routecards li {
-  border-top: 1px solid var(--rule);
-  padding: var(--s5) 0;
-  margin: 0;
-}
-.routecards h2 {
-  font-size: var(--t4);
-}
-.routecards .on h2 {
-  color: var(--act);
-}
 .notebook section {
   break-inside: avoid;
   margin-bottom: var(--s5);
@@ -721,8 +315,8 @@ main:focus-visible {
   padding: 0;
   margin: var(--s4) 0;
   display: grid;
-  gap: var(--s3);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: var(--s4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr));
 }
 .benches li,
 .projects li {
@@ -734,63 +328,87 @@ main:focus-visible {
   display: grid;
   align-content: start;
   gap: 4px;
-  padding: 1.1rem 1.2rem 1rem;
-  background: var(--card);
-  border: 1px solid var(--rule);
-  border-radius: var(--r2);
   text-decoration: none;
-  transition:
-    border-color var(--fast),
-    box-shadow var(--med);
 }
-.benches a:hover,
-.projects a:hover {
-  border-color: var(--border);
-  box-shadow: var(--lift);
+.benches a {
+  padding: 1.25rem;
+  background: var(--card);
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px var(--edge);
+  transition:
+    transform var(--enter) var(--out),
+    box-shadow var(--enter) var(--ease);
+}
+.benches a:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--act) 55%, transparent),
+    0 24px 40px -26px rgb(0 0 0 / 0.5);
 }
 .benches .icon {
   color: var(--act);
-  margin-bottom: 6px;
-  width: 24px;
-  height: 24px;
+  margin-bottom: 8px;
+  width: 26px;
+  height: 26px;
+  transition: transform var(--enter) var(--spring);
+}
+.benches a:hover .icon {
+  transform: scale(1.12) rotate(-4deg);
+}
+.benches b {
+  font: 650 1.125rem/1.3 var(--display);
+  letter-spacing: -0.015em;
 }
 .benches span,
-.projects span {
+.projects a > span:not(.shot) {
   color: var(--soft);
   font-size: var(--t2);
   line-height: 1.45;
 }
 .projects {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--s6) var(--s5);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+}
+.projects.small {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
 }
 .projects small {
   color: var(--line);
   font-weight: 600;
+  font-size: var(--t1);
   display: flex;
   justify-content: space-between;
   gap: var(--s2);
+  margin-top: var(--s3);
 }
 .projects small i {
   font-style: normal;
-  font-weight: 400;
-  color: var(--act);
+  font-weight: 600;
+  color: var(--here);
   white-space: nowrap;
 }
 .projects b {
-  font-size: var(--t4);
-  line-height: 1.25;
+  font: 650 1.1875rem/1.3 var(--display);
+  letter-spacing: -0.018em;
 }
 .projects em {
   font-style: normal;
-  font-size: 0.86rem;
+  font-size: var(--t1);
   color: var(--soft);
-  margin-top: var(--s2);
+  margin-top: 6px;
   display: flex;
   gap: 4px;
   align-items: center;
 }
 .projects em:has(.icon) {
   color: var(--ok);
+}
+.shot.drawn {
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--line) 24%, transparent), transparent 70%),
+    color-mix(in srgb, var(--line) 8%, var(--card));
 }
 .toys {
   columns: 3 240px;
@@ -1144,20 +762,24 @@ main:focus-visible {
   }
 }
 @media (max-width: 560px) {
-  .plan a {
-    flex-wrap: wrap;
-    gap: var(--s2) var(--s3);
-    padding-right: 0.9rem;
+  .benches {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s3);
   }
-  .plan .what {
-    flex: 1 1 60%;
+  .benches a {
+    padding: 1rem;
   }
-  .plan .first .btn {
-    flex-basis: 100%;
-    margin-top: var(--s2);
+  .benches span {
+    font-size: var(--t1) !important;
   }
-  .plan li + li::before {
-    left: 21px;
+  .seg {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .seg button {
+    flex: none;
+    padding: 0.4rem 0.7rem !important;
   }
   .today .head {
     flex-wrap: wrap;
@@ -1165,20 +787,11 @@ main:focus-visible {
   .head .date {
     margin: 0;
   }
-  .area .count small {
-    display: none;
-  }
   .rows small {
     display: none;
   }
   .rows a {
     gap: var(--s3);
-  }
-  .routemap .caption {
-    grid-template-columns: auto 1fr;
-  }
-  .routemap .caption span {
-    grid-column: 1 / -1;
   }
   .keysheet dl > div {
     grid-template-columns: 1fr;
