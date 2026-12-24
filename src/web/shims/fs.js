@@ -1,0 +1,21 @@
+// Reads the workspace's own files, and lets a program write new ones for as long as the preview runs.
+import { Buffer } from 'buffer';
+import { Readable } from 'readable-stream';
+const files = () => (globalThis.__pzFs ??= new Map());
+const norm = (p) => String(p).replace(/^file:\/\//, '').replace(/^(\.\/|\/)+/, '');
+const miss = (p, op) => Object.assign(new Error(`ENOENT: no such file or directory, ${op} '${p}'`), { code: 'ENOENT', errno: -2, syscall: op, path: p });
+const enc = (o) => (typeof o === 'string' ? o : o?.encoding);
+export const readFileSync = (p, o) => { const f = files().get(norm(p)); if (f === undefined) throw miss(p, 'open'); return enc(o) ? String(f) : Buffer.from(f); };
+export const writeFileSync = (p, d) => void files().set(norm(p), String(d));
+export const appendFileSync = (p, d) => void files().set(norm(p), (files().get(norm(p)) ?? '') + String(d));
+export const existsSync = (p) => { const n = norm(p); return files().has(n) || [...files().keys()].some((k) => k.startsWith(n + '/')); };
+export const readdirSync = (p) => { const n = norm(p), pre = n && n !== '.' ? n + '/' : ''; return [...new Set([...files().keys()].filter((k) => k.startsWith(pre)).map((k) => k.slice(pre.length).split('/')[0]))]; };
+export const mkdirSync = () => undefined, rmSync = (p) => void files().delete(norm(p)), unlinkSync = rmSync;
+export const statSync = (p) => { const f = files().get(norm(p)); if (f === undefined) throw miss(p, 'stat'); return { size: Buffer.byteLength(f), mtime: new Date(0), mtimeMs: 0, ino: 0, isFile: () => true, isDirectory: () => false }; };
+const cb = (f) => (...a) => { const done = a.pop(); let r; try { r = f(...a); } catch (e) { return void queueMicrotask(() => done(e)); } queueMicrotask(() => done(null, r)); };
+const pr = (f) => async (...a) => f(...a);
+export const readFile = (...a) => (typeof a.at(-1) === 'function' ? cb(readFileSync)(...a) : pr(readFileSync)(...a)), writeFile = (...a) => (typeof a.at(-1) === 'function' ? cb(writeFileSync)(...a) : pr(writeFileSync)(...a));
+export const appendFile = pr(appendFileSync), readdir = pr(readdirSync), mkdir = pr(mkdirSync), rm = pr(rmSync), unlink = pr(unlinkSync), stat = (...a) => (typeof a.at(-1) === 'function' ? cb(statSync)(...a) : pr(statSync)(...a)), access = pr((p) => { if (!existsSync(p)) throw miss(p, 'access'); });
+export const createReadStream = (p) => { const f = files().get(norm(p)); const s = new Readable({ read() {} }); queueMicrotask(() => { if (f === undefined) return s.destroy(miss(p, 'open')); s.emit('open', 1); s.push(Buffer.from(f)); s.push(null); }); return s; };
+export const promises = { readFile: pr(readFileSync), writeFile: pr(writeFileSync), appendFile, readdir, mkdir, rm, unlink, stat: pr(statSync), access };
+export default { readFileSync, writeFileSync, appendFileSync, existsSync, readdirSync, mkdirSync, rmSync, unlinkSync, statSync, readFile, writeFile, appendFile, readdir, mkdir, rm, unlink, stat, access, createReadStream, promises };

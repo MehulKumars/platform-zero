@@ -1,0 +1,23 @@
+import { Buffer } from 'buffer';
+import { scrypt as nScrypt } from '@noble/hashes/scrypt.js';
+import { hmac } from '@noble/hashes/hmac.js';
+import { sha256, sha512 } from '@noble/hashes/sha2.js';
+import { sha1, md5 } from '@noble/hashes/legacy.js';
+import { pbkdf2 as nPbkdf2 } from '@noble/hashes/pbkdf2.js';
+const H = { sha256, sha512, sha1, md5 };
+const algo = (n) => H[String(n).toLowerCase().replace('-', '')] ?? (() => { throw new Error('Digest method not supported: ' + n); })();
+const bytes = (x, enc) => (typeof x === 'string' ? Buffer.from(x, enc ?? 'utf8') : x);
+const out = (u, enc) => { const b = Buffer.from(u); return enc ? b.toString(enc) : b; };
+class Hash { constructor(h) { this.h = h; } update(x, enc) { this.h.update(new Uint8Array(bytes(x, enc))); return this; } digest(enc) { return out(this.h.digest(), enc); } copy() { return new Hash(this.h.clone()); } }
+export const createHash = (n) => new Hash(algo(n).create());
+export const createHmac = (n, key) => new Hash(hmac.create(algo(n), new Uint8Array(bytes(key))));
+export const hash = (n, data, enc = 'hex') => createHash(n).update(data).digest(enc);
+export const randomBytes = (n, cb) => { const b = Buffer.from(globalThis.crypto.getRandomValues(new Uint8Array(n))); if (cb) queueMicrotask(() => cb(null, b)); return b; };
+export const randomUUID = () => globalThis.crypto.randomUUID?.() ?? randomBytes(16).toString('hex').replace(/(.{8})(.{4}).(.{3}).(.{3})(.{12})/, '$1-$2-4$3-a$4-$5');
+export const randomInt = (a, b) => { if (b === undefined) { b = a; a = 0; } return a + Math.floor((globalThis.crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * (b - a)); };
+export const timingSafeEqual = (a, b) => { if (a.length !== b.length) throw Object.assign(new RangeError('Input buffers must have the same byte length'), { code: 'ERR_CRYPTO_TIMING_SAFE_EQUAL_LENGTH' }); let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0; };
+export const scryptSync = (p, s, len, o = {}) => out(nScrypt(new Uint8Array(bytes(p)), new Uint8Array(bytes(s)), { N: o.N ?? o.cost ?? 16384, r: o.r ?? o.blockSize ?? 8, p: o.p ?? o.parallelization ?? 1, dkLen: len }));
+export const scrypt = (p, s, len, o, cb) => { if (typeof o === 'function') { cb = o; o = {}; } setTimeout(() => { let r; try { r = scryptSync(p, s, len, o); } catch (e) { return cb(e); } cb(null, r); }, 0); };
+export const pbkdf2Sync = (p, s, c, len, d) => out(nPbkdf2(algo(d), new Uint8Array(bytes(p)), new Uint8Array(bytes(s)), { c, dkLen: len }));
+export const webcrypto = globalThis.crypto; export const subtle = globalThis.crypto?.subtle; export const getRandomValues = (a) => globalThis.crypto.getRandomValues(a);
+export default { createHash, createHmac, hash, randomBytes, randomUUID, randomInt, timingSafeEqual, scrypt, scryptSync, pbkdf2Sync, webcrypto, subtle, getRandomValues };

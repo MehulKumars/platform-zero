@@ -13,3 +13,5 @@ class Guard extends Component<{ children: ReactNode }, { bad?: Error }> {
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><Guard><App /></Guard></StrictMode>);
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register(new URL('sw.js', document.baseURI)).catch(() => {});
+// The content checker and the robot learner call these from outside the page.
+Object.assign(window, { pz: { runChecks: (...a: Parameters<typeof import('./web/host.ts')['runChecks']>) => import('./web/host.ts').then((m) => m.runChecks(...a)) } });
