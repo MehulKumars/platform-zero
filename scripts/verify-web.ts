@@ -1,13 +1,19 @@
 /** Runs every web exercise, live example, studio mission and web project in real Chrome.
  *  An exercise can't ship if its solution fails, its starter already passes, or a known-wrong answer gets through.
  *  Usage: node scripts/verify-web.ts [lesson or line prefix, or projects/<id>] ...   Needs a build: npm run build */
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { loadContent } from './load-content.ts';
 import { critique, parse, toHtml } from '../src/studio/model.ts';
 import type { Files, Kit, TestResult } from '../src/web/types.ts';
 import { chrome, serve } from '../tests/browser.ts';
+/* Several people may check at once on a small machine. Two at a time keeps the timings honest. */
+const locks = [0, 1].map((i) => join(tmpdir(), `pz-check-${i}`)); let mine = '';
+for (let told = false; !mine;) { for (const l of locks) { try { mkdirSync(l); writeFileSync(join(l, 'pid'), String(process.pid)); mine = l; break; } catch { try { process.kill(+readFileSync(join(l, 'pid'), 'utf8'), 0); } catch (e) { if ((e as NodeJS.ErrnoException).code === 'ESRCH') rmSync(l, { recursive: true, force: true }); } } } if (!mine) { if (!told) console.log('Waiting for a free slot…'); told = true; await new Promise((r) => setTimeout(r, 700)); } }
+process.on('exit', () => rmSync(mine, { recursive: true, force: true })); for (const x of ['SIGINT', 'SIGTERM'] as const) process.on(x, () => process.exit(1));
 const only = process.argv.slice(2).map((x) => x.replace(/^content\//, '').replace(/\/$/, '')); const { lessons, projects } = loadContent();
-const s = serve(0, process.env.PZ_DIST ?? (existsSync('.check') ? '.check' : 'dist')), b = await chrome(); const N = 3, pages = await Promise.all(Array.from({ length: N }, async () => { const c = await b.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 900 } }), p = await c.newPage(); await p.goto(s.url); await p.waitForFunction(() => 'pz' in window); return p; }));
+const s = serve(0, process.env.PZ_DIST ?? (existsSync('.check') ? '.check' : 'dist')), b = await chrome(); const N = 2, pages = await Promise.all(Array.from({ length: N }, async () => { const c = await b.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 900 } }), p = await c.newPage(); await p.goto(s.url); await p.waitForFunction(() => 'pz' in window); return p; }));
 let ran = 0; const bad: string[] = []; const say = (id: string, m: string) => { bad.push(id); console.log(`  ✗ ${id}: ${m}`); };
 type Out = { results: TestResult[]; error?: { file?: string; line?: number; message: string } };
 const jobs: ((p: (typeof pages)[number]) => Promise<void>)[] = [];
