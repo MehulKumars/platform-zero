@@ -2,9 +2,9 @@
 
 Learn to build software by building it. Real compilers and real frameworks run in the page, so there's nothing to install, no account and no server. What you learn comes back just before you'd forget it.
 
-**[Open the site](https://mehulkumars.github.io/platform-zero/)** or **[watch the film](https://mehulkumars.github.io/platform-zero/film/demo.mp4)** (77 seconds, with sound).
+**[Open the site](https://mehulkumars.github.io/platform-zero/)** or **[watch the film](https://mehulkumars.github.io/platform-zero/film/demo.mp4)** (78 seconds, with sound).
 
-[![Rolling a number and watching the design change, picking a goal and seeing the path build itself, fixing a React component, and a wall of finished projects](docs/media/demo.webp)](https://mehulkumars.github.io/platform-zero/film/demo.mp4)
+[![Rolling a number and watching the design change, the 20 courses, picking a goal and seeing the path build itself, repairing a React component, and a wall of finished projects](docs/media/demo.webp)](https://mehulkumars.github.io/platform-zero/film/demo.mp4)
 
 ## What's in it
 
@@ -51,7 +51,7 @@ npm run dev
 | `npm run workshop` | checks every kind of web workspace in Chrome |
 | `npm run e2e` | a robot learner completes the whole site through its pages. `npm run e2e -- flows` runs only the journeys |
 | `npm run a11y` | checks every main page for accessibility problems, on a laptop and a phone, in both themes |
-| `sh scripts/film/make.sh` | films the product demo again |
+| `sh scripts/film/make.sh` | makes the [product film](docs/film.md) again |
 | `node scripts/shots.ts` | photographs the finished projects for the front page |
 | `node tests/export.ts projects` | downloads finished web projects, then installs, builds and opens them like a learner would |
 

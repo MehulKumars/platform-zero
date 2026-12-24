@@ -30,6 +30,7 @@ export function Welcome({ idx }: X) {
               See all {idx.lines.length} courses
             </a>
           </div>
+          <Film />
         </div>
         <Bench title={(id) => idx.lessons.find((l) => l.id === id)?.title} />
       </header>
@@ -38,12 +39,52 @@ export function Welcome({ idx }: X) {
       <Shipped idx={idx} />
       <footer className="last">
         <p>
-          Free and open source. Your work stays in this browser until you save it to a file. <a href="film/demo.mp4">Watch the film</a> or{' '}
-          <a href="https://github.com/MehulKumars/platform-zero">see the code</a>.
+          Free and open source. Your work stays in this browser until you save it to a file.{' '}
+          <a href="https://github.com/MehulKumars/platform-zero">See the code</a>
         </p>
         <ImportButton>I have a saved file</ImportButton>
       </footer>
     </div>
+  );
+}
+
+/** The film, played on the page. Nothing is downloaded until someone asks for it. */
+function Film() {
+  const box = useRef<HTMLDialogElement>(null),
+    [on, setOn] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="filmlink"
+        onClick={() => {
+          setOn(true);
+          box.current!.showModal();
+        }}
+      >
+        <i aria-hidden="true">
+          <Icon n="play" s={14} />
+        </i>
+        Watch the film
+        <small>78 seconds</small>
+      </button>
+      <dialog
+        ref={box}
+        className="film"
+        aria-label="The film"
+        onClose={() => setOn(false)}
+        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+      >
+        {on && (
+          <video src="film/demo.mp4" controls autoPlay playsInline>
+            <track kind="captions" src="film/demo.vtt" srcLang="en" label="English" />
+          </video>
+        )}
+        <button type="button" className="quiet" onClick={() => box.current!.close()}>
+          Close
+        </button>
+      </dialog>
+    </>
   );
 }
 

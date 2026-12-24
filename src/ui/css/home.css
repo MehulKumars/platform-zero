@@ -50,6 +50,8 @@
   z-index: -1;
   border-radius: 50%;
   background: radial-gradient(closest-side, var(--line), transparent);
+  /* Light doesn't catch taps. */
+  pointer-events: none;
   opacity: 0.2;
   filter: blur(30px);
   transition: background var(--travel) var(--ease);
@@ -138,6 +140,69 @@
 :is(.benchfoot, .built .sectionhead) a:hover .icon {
   transform: translateX(3px);
 }
+/* the film */
+.filmlink,
+.filmlink:hover:not(:disabled) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: var(--s4) 0 0 -6px;
+  padding: 6px 12px 6px 6px;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+.filmlink i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--btn);
+  color: var(--btn-ink);
+  transition: transform var(--med) var(--spring);
+}
+.filmlink:hover i {
+  transform: scale(1.1);
+}
+.filmlink small {
+  color: var(--soft);
+  font-weight: 400;
+}
+.film {
+  width: min(1280px, calc(100vw - 32px), calc((100dvh - 110px) * 16 / 9));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+}
+.film[open] {
+  animation: film var(--enter) var(--out);
+}
+.film::backdrop {
+  background: rgb(6 8 12 / 0.86);
+}
+.film video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  background: #000;
+  box-shadow: 0 40px 100px -20px #000;
+}
+.film > button {
+  display: block;
+  margin: 14px auto 0;
+}
+@keyframes film {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(12px);
+  }
+}
+
 /* a number you roll */
 .wheel {
   position: relative;

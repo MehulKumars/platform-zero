@@ -1,28 +1,60 @@
-<!doctype html><html><head><meta charset="utf-8"><style>
-@font-face{font-family:ZD;src:url(display.woff2);font-weight:500 800}
-*{box-sizing:border-box}html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0c0e14;color:#eceef4;font-family:ZD}
-#bg{position:absolute;inset:0;background:radial-gradient(60% 70% at 50% 42%,var(--glow,#27406b)55,transparent 70%),#0c0e14}
-#light{position:absolute;inset:-20%;background:radial-gradient(46% 46% at 50% 48%,var(--glow),transparent 72%);opacity:.30}
-#cam{position:absolute;left:0;top:0;transform-origin:0 0}
-#win{position:absolute;left:0;top:0;width:1600px;height:900px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px #ffffff1c,0 50px 120px -20px #000c,0 12px 30px #0008;background:#10131a}
-#win iframe{border:0;width:1600px;height:900px;display:block}
-#scrim{position:absolute;inset:auto 0 0;height:330px;background:linear-gradient(transparent,#0a0c12e8 62%,#0a0c12);opacity:0}
-#cap{position:absolute;left:0;right:0;bottom:56px;text-align:center;font-weight:700;font-size:60px;letter-spacing:-.035em;line-height:1.1}
-#cap span{display:inline-block;white-space:pre}
-#cur{position:absolute;left:0;top:0;width:44px;height:44px;transform-origin:5px 4px;filter:drop-shadow(0 4px 8px #0009)}
-#rip{position:absolute;left:0;top:0;width:90px;height:90px;margin:-45px;border-radius:50%;border:3px solid #fcc955;opacity:0}
-#full{position:absolute;inset:0;pointer-events:none}
-#black{position:absolute;inset:0;background:#0c0e14;opacity:0;pointer-events:none}
-#scrim,#cap,#cur,#cur *,#rip,#black,#bg,#light{pointer-events:none}</style></head><body><div id="bg"></div><div id="light"></div><div id="cam"><div id="win"></div></div><div id="full"></div><div id="scrim"></div><div id="cap"></div><div id="rip"></div>
-<svg id="cur" viewBox="0 0 44 44"><path d="M6 4l27 16.5-12.2 2.6L28 36.5l-6.3 3.2-6.8-13.6L6 34z" fill="#fff" stroke="#11141c" stroke-width="2.4" stroke-linejoin="round"/></svg><div id="black"></div>
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: ZD; src: url(display.woff2); font-weight: 200 900 }
+* { box-sizing: border-box }
+html { color-scheme: only light }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0c0e14; font-family: ZD; font-synthesis: none }
+#ground, #view, #wipe, #top { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
+#ground i { position: absolute; border-radius: 50%; width: 1500px; height: 1500px; margin: -750px; background: radial-gradient(closest-side, var(--c), transparent) }
+#view { perspective: 2000px; pointer-events: auto }
+#world { position: absolute; left: 960px; top: 540px; width: 0; height: 0; transform-style: preserve-3d }
+.card { position: absolute; background: #fff; box-shadow: 0 0 0 1px #ffffff24, 0 60px 120px -30px #0000008c, 0 24px 48px -20px #0000005c }
+.card.bare { background: none; box-shadow: none; overflow: visible }
+.card > div.clip { position: absolute; inset: 0; clip-path: inset(0 round var(--r)); opacity: .999 }
+.card.pic { overflow: hidden }
+.card.pic.bare { overflow: visible }
+.card iframe { position: absolute; border: 0; display: block }
+.words { position: absolute; width: max-content; font-weight: 760; letter-spacing: -.045em; line-height: 1.02; pointer-events: none; white-space: nowrap }
+.words.mid { text-align: center }
+.words b { display: inline-block; overflow: hidden; font-weight: inherit; padding: .09em .05em .2em; margin: -.09em -.05em -.2em; vertical-align: top }
+.words b u { display: inline-block; text-decoration: none; white-space: pre }
+#wipe i { position: absolute; left: 0; top: 0; width: 200px; height: 200px; margin: -100px; border-radius: 50% }
+#cur { position: absolute; left: 0; top: 0; width: 58px; height: 58px; transform-origin: 7px 5px; filter: drop-shadow(0 6px 10px #0007) }
+#rip { position: absolute; left: 0; top: 0; width: 120px; height: 120px; margin: -60px; border-radius: 50%; border: 5px solid #fff; box-shadow: 0 0 0 2px #11141c66, inset 0 0 0 2px #11141c66 }
+#mouse { position: absolute; left: 0; top: 0; width: 40px; height: 62px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 3px #11141c, 0 10px 24px #0006 }
+#mouse i { position: absolute; left: 16px; top: 12px; width: 8px; height: 16px; border-radius: 4px; background: #11141c }
+</style>
+</head>
+<body>
+<div id="ground"><i></i><i></i><i></i></div>
+<div id="view"><div id="world"></div></div>
+<div id="wipe"></div>
+<div id="top"><div id="rip"></div><div id="mouse"><i></i></div><svg id="cur" viewBox="0 0 44 44"><path d="M6 4l27 16.5-12.2 2.6L28 36.5l-6.3 3.2-6.8-13.6L6 34z" fill="#fff" stroke="#11141c" stroke-width="2.4" stroke-linejoin="round"/></svg></div>
 <script>
-const $=(q)=>document.querySelector(q);
-/* Every moving part is set from outside, once per frame. */
-window.set=(s)=>{ const c=s.cam; $('#cam').style.transform=`translate(${960-c.x*c.s}px,${540+(c.dy||0)-c.y*c.s}px) scale(${c.s})`; $('#win').style.borderRadius=(s.radius??18)+'px';
- document.body.style.setProperty('--glow',s.glow||'#3a5da8'); $('#light').style.opacity=s.light??.3;
- $('#cur').style.transform=`translate(${s.m.x-5}px,${s.m.y-4}px) scale(${s.m.k})`; $('#cur').style.opacity=s.m.o; $('#rip').style.transform=`translate(${s.m.x}px,${s.m.y}px) scale(${.25+s.rip*1.05})`; $('#rip').style.opacity=s.rip>0&&s.rip<1?(1-s.rip)*.85:0;
- $('#black').style.opacity=s.black||0; $('#scrim').style.opacity=s.scrim||0;
- window.extra?.(s.x||{}); const cap=$('#cap'); if(cap.dataset.t!==(s.cap?.t||'')){cap.dataset.t=s.cap?.t||'';cap.innerHTML='';for(const w of (s.cap?.t||'').split(' ').filter(Boolean)){const e=document.createElement('span');e.textContent=w+' ';cap.append(e);}}
- if(s.cap)[...cap.children].forEach((e,i)=>{const a=Math.max(0,Math.min(1,(s.cap.a-i*.055)/.5)),q=1-(1-a)**4,o=Math.max(0,Math.min(1,s.cap.z/.28));e.style.opacity=q*o;e.style.transform=`translateY(${(1-q)*34-(1-o)*14}px)`;}); };
-window.__tick=(dt)=>{ document.body&&document.body.offsetWidth; for(const a of document.getAnimations()){ if(a.__t===undefined){a.__t=0;try{a.pause()}catch{}} else a.__t+=dt; const e=a.effect?.getComputedTiming().endTime; try{ if(e!==Infinity&&a.__t>=e){a.finish()} else a.currentTime=a.__t }catch{} } };
-</script></body></html>
+const $ = (q) => document.querySelector(q), T = {}, clamp = (x) => Math.max(0, Math.min(1, x));
+const expo = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : 1 - 2 ** (-10 * k)), into = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k ** 3);
+/** Words on the stage. Each one rises out of its own line. */
+window.words = (id, text, { size = 110, color = '#fff', mid = false, weight = 760 } = {}) => {
+  const e = document.createElement('div'); e.className = 'words' + (mid ? ' mid' : ''); e.style.fontSize = size + 'px'; e.style.color = color; e.style.fontWeight = weight;
+  text.split('\n').forEach((l, i) => { if (i) e.append(document.createElement('br')); l.split(' ').forEach((w, j) => { if (j) e.append(' '); const b = document.createElement('b'), u = document.createElement('u'); u.textContent = w; b.append(u); e.append(b); }); });
+  $('#world').append(e); T[id] = { e, w: e.offsetWidth, h: e.offsetHeight, mid, us: [...e.querySelectorAll('u')] }; return [e.offsetWidth, e.offsetHeight];
+};
+const place = (e, o, w, h, anchor) => { e.style.transform = `translate3d(${o.x}px,${o.y}px,${o.z || 0}px) rotateX(${o.rx || 0}deg) rotateY(${o.ry || 0}deg) rotateZ(${o.rz || 0}deg) scale(${o.s ?? 1})`; e.style.opacity = o.o ?? 1; };
+/** The whole picture is a function of one state, so any moment can be drawn, and moments can be mixed into motion blur. */
+window.set = (s) => {
+  document.body.style.backgroundColor = `rgb(${s.g[0].map(Math.round)})`;
+  document.querySelectorAll('#ground i').forEach((e, i) => { const [r, g, b] = s.g[1 + (i % 2)], a = s.gt * (.16 + i * .05) + i * 2.1; e.style.setProperty('--c', `rgb(${r} ${g} ${b} / ${i === 2 ? .55 : .9})`); e.style.transform = `translate(${[330, 1620, 1050][i] + Math.cos(a) * 150}px,${[180, 900, 1180][i] + Math.sin(a * 1.2) * 110}px)`; });
+  const c = s.cam; $('#world').style.transform = `translateZ(${c.z}px) rotateX(${c.rx}deg) rotateY(${c.ry}deg) translate3d(${-c.x}px,${-c.y}px,0)`;
+  for (const [id, o] of Object.entries(s.cards)) place(document.getElementById(id), o);
+  for (const [id, o] of Object.entries(s.words)) { const t = T[id]; t.e.style.left = (t.mid ? -t.w / 2 : 0) + 'px'; t.e.style.top = -t.h / 2 + 'px'; place(t.e, o); t.us.forEach((u, i) => { const a = expo((s.t - o.in - i * .055) / .75), z = into((s.t - o.out - i * .018) / .3); u.style.transform = `translateY(${(1 - a) * 140 - z * 140}%) rotate(${(1 - a) * 5}deg)`; }); }
+  const w = $('#wipe'); while (w.children.length < s.wipes.length) w.append(document.createElement('i')); s.wipes.forEach((q, i) => { const e = w.children[i]; e.style.background = q.c; e.style.transform = `translate(${q.x}px,${q.y}px) scale(${q.r / 100})`; });
+  $('#cur').style.transform = `translate(${s.m.x - 7}px,${s.m.y - 5}px) scale(${s.m.k})`; $('#cur').style.opacity = s.m.o; $('#rip').style.transform = `translate(${s.m.x}px,${s.m.y}px) scale(${.2 + s.rip * 1.1})`; $('#rip').style.opacity = s.rip > 0 && s.rip < 1 ? (1 - s.rip) * .9 : 0;
+  $('#mouse').style.transform = `translate(${s.m.x + 44}px,${s.m.y + 26}px) scale(${.6 + .4 * s.roll.o})`; $('#mouse').style.opacity = s.roll.o * s.m.o; const f = ((s.roll.p % 1) + 1) % 1; $('#mouse i').style.transform = `translateY(${(f - .5) * -16}px)`; $('#mouse i').style.opacity = Math.sin(f * Math.PI);
+  window.extra?.(s);
+};
+</script>
+</body>
+</html>
