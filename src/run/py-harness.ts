@@ -85,7 +85,7 @@ def _run(req_json):
     ns = {"__name__": "__main__", "ListNode": ListNode, "TreeNode": TreeNode}
     def check(label, got, want=True):
         ok = (got == want) and (type(got) is type(want) or not isinstance(want, bool))
-        if isinstance(want, float) and isinstance(got, (int, float)): ok = abs(got - want) <= 1e-6 * max(1, abs(want))
+        if not ok and isinstance(want, float) and isinstance(got, (int, float)): ok = abs(got - want) <= 1e-6 * max(1, abs(want))
         res["checks"].append({"label": label, "ok": bool(ok), "got": _short(got, 300), "want": _short(want, 300)})
     def raises(exc, fn, *a, **k):
         try: fn(*a, **k)
