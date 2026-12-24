@@ -48,6 +48,7 @@ const proseOf = (s: Step): string => strip(s.t === 'text' ? s.html : s.t === 'as
 const STYLE: [string, RegExp][] = [['em dash or en dash in prose', /[—]|\s–\s/], ['a phrase to avoid', /\b(delve|dive (in|into)|let's explore|in this lesson,? (we|you) will|simply put|it's important to note|leverag(e|ing)|seamless(ly)?|robust|powerful|under the hood|game.?changer|unlock the|supercharge|cutting.edge|at the end of the day|in today's)\b/i]];
 for (const b of broken) if (!only.length || only.some((o) => b.file.startsWith(o))) say(b.file, b.message);
 const ids = new Set(lessons.map((l) => l.id)), lineIds = new Set(lines.map((l) => l.id));
+for (const l of lines) { const have = lessons.filter((x) => x.line === l.id).map((x) => x.id.split('/')[1]).join(), listed = l.units.flatMap((u) => u.lessons).join(); if (have !== listed) say(`course ${l.id}`, `its units don't list its lessons in order.\n    lessons: ${have}\n    units:   ${listed}`); }
 for (const r of routes) for (const s of r.stops) if (!ids.has(s) && !(s.endsWith('/*') && lineIds.has(s.slice(0, -2)))) say(`route ${r.id}`, `unknown stop ${s}`);
 for (const l of lessons) {
   if (only.length && !only.some((o) => l.id.startsWith(o))) continue;

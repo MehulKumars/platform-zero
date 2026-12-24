@@ -5,6 +5,7 @@ import { due } from '../engine/progress.ts';
 import { Courses, LinePage, NotesPage, RoutesPage } from './courses.tsx';
 import { Home } from './home.tsx';
 import { Icon } from './icons.tsx';
+import { useGlide } from './motion.tsx';
 import { Failed, Loading, Missing } from './shared.tsx';
 import { go, loadIndex, loadSearch, settleScroll, useLoad, useRoute, useStorageOk, useStore } from './store.tsx';
 import { Toasts } from './toast.tsx';
@@ -226,6 +227,7 @@ export function App() {
     return () => removeEventListener('keydown', f);
   }, []);
   const [, a, b, c] = at.split('/');
+  const nav = useGlide<HTMLElement>(`${a}${!!idx}${n > 0}`);
   const page = () => {
     if (!idx) return error ? <Failed retry={retry} /> : <Loading />;
     switch (a) {
@@ -278,24 +280,27 @@ export function App() {
         Skip to the content
       </a>
       <header className="top">
-        <a href="#/" className="logo">
-          <i aria-hidden="true">0</i>
-          <span>{NAME}</span>
-        </a>
-        <nav aria-label="Main">
-          {NAV.map(([to, t, i, own]) => (
-            <a key={to} href={`#${to}`} aria-current={own.includes(a) ? 'page' : undefined}>
-              <Icon n={i} />
-              <span>{t}</span>
-              {to === '/problems' && n > 0 && <em aria-label={`${n} due for review`}>{n > 99 ? '99+' : n}</em>}
-            </a>
-          ))}
-        </nav>
-        <button className="find" onClick={() => setFind(true)} aria-label="Search">
-          <Icon n="search" />
-          <span>Search</span>
-          <kbd>/</kbd>
-        </button>
+        <div className="bar">
+          <a href="#/" className="logo">
+            <i aria-hidden="true">0</i>
+            <span>{NAME}</span>
+          </a>
+          <nav aria-label="Main" className="gliding" ref={nav}>
+            <i className="glide" aria-hidden="true" />
+            {NAV.map(([to, t, i, own]) => (
+              <a key={to} href={`#${to}`} aria-current={own.includes(a) ? 'page' : undefined}>
+                <Icon n={i} />
+                <span>{t}</span>
+                {to === '/problems' && n > 0 && <em aria-label={`${n} due for review`}>{n > 99 ? '99+' : n}</em>}
+              </a>
+            ))}
+          </nav>
+          <button className="find" onClick={() => setFind(true)} aria-label="Search">
+            <Icon n="search" />
+            <span>Search</span>
+            <kbd>/</kbd>
+          </button>
+        </div>
       </header>
       {!ok && (
         <p className="banner bad" role="alert">

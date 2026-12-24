@@ -1,13 +1,27 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ContentIndex } from '../engine/types.ts';
 import { Icon } from './icons.tsx';
+import { useGlide } from './motion.tsx';
 import { importText, set, useStore } from './store.tsx';
 import { toast } from './toast.tsx';
 
 export type X = { idx: ContentIndex };
 export const LEVEL = ['', 'Easy', 'Medium', 'Hard'];
+/** How much a course expects. */
+export const LEVELS = ['', 'Beginner', 'Intermediate', 'Advanced'];
 export const LINE = (idx: ContentIndex, id: string) =>
-  idx.lines.find((l) => l.id === id) ?? { id, name: id, short: '?', about: '', terminus: '', color: '', dark: '', area: '' };
+  idx.lines.find((l) => l.id === id) ?? {
+    id,
+    name: id,
+    short: '?',
+    about: '',
+    terminus: '',
+    color: '',
+    dark: '',
+    area: '',
+    level: 1 as const,
+    units: [],
+  };
 export const Bullet = ({ idx, id }: X & { id: string }) => <i className={`bullet l-${id}`}>{LINE(idx, id).short}</i>;
 export const Missing = ({ what }: { what: string }) => (
   <div className="page narrow">
@@ -80,8 +94,10 @@ export function Seg<T extends string | number>({
   options: [T, string][];
   set: (v: T) => void;
 }) {
+  const ref = useGlide<HTMLDivElement>(value);
   return (
-    <div className="seg" role="group" aria-label={label}>
+    <div className="seg gliding" role="group" aria-label={label} ref={ref}>
+      <i className="glide" aria-hidden="true" />
       {options.map(([v, n]) => (
         <button key={v} type="button" aria-pressed={v === value} onClick={() => put(v)}>
           {n}

@@ -18,6 +18,8 @@ Build him a recipe box. Pick how many people, and the amounts follow. Add recipe
 
 The recipes are in `src/recipes.js`, typed as the cousin typed them. Read them before you start: capitals wander, the same thing is measured two ways, and some ingredients have no amount because they're "to taste".
 
+The look, and a drawing of each dish, is done for you in `src/app.css`. Classes ready to use: `top`, `search`, `tags`, `recipes`, `dish` (with `data-dish={recipe.id}`), `serves`, `kitchen`, `card`, `recipe`, `stepper`, `add`, `week`, `shelf`, `shop`, `tick`, `done`.
+
 @start
 == file src/App.svelte
 <script>
@@ -64,21 +66,98 @@ export const singular = { onions: 'onion', tomatoes: 'tomato', eggs: 'egg' };
 == file src/app.css
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#faf7f2, #171615);
-  --card: light-dark(#ffffff, #22201e);
-  --ink: light-dark(#2b2723, #eee9e2);
-  --muted: light-dark(#665f57, #b1a89d);
-  --line: light-dark(#e6dfd4, #3a3631);
-  --accent: light-dark(#9a4a1f, #eca57a);
-  --accent-ink: light-dark(#ffffff, #2a1508);
+  --bg: light-dark(#eef3f3, #12181b);
+  --card: light-dark(#ffffff, #1b2328);
+  --ink: light-dark(#172a33, #e7eef0);
+  --muted: light-dark(#4d646d, #a0b4bb);
+  --line: light-dark(#d5e0e1, #314048);
+  --accent: light-dark(#22488f, #9dbbf5);
+  --accent-ink: light-dark(#ffffff, #0f1f40);
+  --soft: light-dark(#e5ecf8, #24314a);
+  --wood: light-dark(#c49558, #8d6a3f);
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
-main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem; }
-input, button { font: inherit; color: inherit; min-height: 2.75rem; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--card); padding: 0.4rem 0.8rem; }
-button { cursor: pointer; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+main { max-width: 68rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1 { margin: 0; font: 700 clamp(1.8rem, 4vw, 2.4rem)/1.15 ui-serif, Georgia, serif; }
+h2 { margin: 0; font: 700 1.35rem/1.25 ui-serif, Georgia, serif; }
+ul { padding-left: 1.2rem; }
+input, button { font: inherit; color: inherit; min-height: 2.75rem; border: 1px solid var(--line); border-radius: 0.7rem; background: var(--card); padding: 0.4rem 0.9rem; }
+button { cursor: pointer; transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s var(--ease), box-shadow 0.18s ease; }
+button:hover { border-color: var(--accent); }
+button:active { transform: scale(0.95); }
 button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* .top holds the title and the .search; .tags is the row of tag buttons */
+.top { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; align-items: center; justify-content: space-between; }
+.search { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; color: var(--muted); }
+.search input { width: 17rem; max-width: 100%; color: var(--ink); }
+.tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.75rem 0 0; }
+.tags button { min-height: 2rem; padding: 0.1rem 0.85rem; border-radius: 2rem; font-size: 0.875rem; }
+
+/* .recipes: a card for each recipe. Inside, a .dish with data-dish={recipe.id}, the button, and .serves */
+.recipes { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(9rem, 22%, 16rem), 1fr)); gap: 0.75rem; }
+.recipes li { position: relative; display: grid; justify-items: center; align-content: start; padding: 0.9rem 0.5rem 0.7rem; border-radius: 1.1rem; background: var(--tint, var(--card)); text-align: center; transition: transform 0.2s var(--ease), box-shadow 0.2s ease; }
+.recipes li:hover { transform: translateY(-3px); box-shadow: 0 10px 20px -12px #0b253580; }
+.recipes li:has([aria-pressed='true']) { box-shadow: inset 0 0 0 3px var(--accent); }
+.recipes li:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.recipes .dish { width: 6.25rem; transition: rotate 0.35s var(--ease); }
+.recipes li:hover .dish { rotate: 14deg; }
+.recipes button, .recipes button[aria-pressed='true'] { min-height: 2rem; margin-top: 0.35rem; padding: 0; border: 0; background: none; color: var(--ink); font: 700 1.1rem/1.3 ui-serif, Georgia, serif; }
+.recipes button::after { content: ''; position: absolute; inset: 0; border-radius: 1.1rem; }
+.recipes button:active { transform: none; }
+.recipes button:focus-visible { outline: 0; }
+.serves { color: var(--muted); font-size: 0.875rem; }
+.none { color: var(--muted); }
+
+.dish { display: block; aspect-ratio: 1; width: 3.5rem; background: center / contain no-repeat; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cellipse cx='62' cy='65' rx='53' ry='52' fill='%23123' opacity='.12'/%3E%3Ccircle cx='60' cy='60' r='54' fill='%23fff'/%3E%3Ccircle cx='60' cy='60' r='52' fill='none' stroke='%2322488f' stroke-width='5'/%3E%3Ccircle cx='60' cy='60' r='41' fill='%23d9c9a5'/%3E%3C/svg%3E");}
+.dish[data-dish='dal'] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cellipse cx='62' cy='65' rx='53' ry='52' fill='%23123' opacity='.12'/%3E%3Ccircle cx='60' cy='60' r='54' fill='%23fff'/%3E%3Ccircle cx='60' cy='60' r='52' fill='none' stroke='%2322488f' stroke-width='5'/%3E%3Ccircle cx='60' cy='60' r='41' fill='%23eaa91f'/%3E%3Cpath d='M34 66c8 16 34 20 48 4' fill='none' stroke='%23f6c751' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M44 40c10-6 24 2 28 14c-12 2-26-3-28-14z' fill='%23b3291c'/%3E%3Cpath d='M44 40l-6-5' stroke='%234d6b2a' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M0 0C6-8 15-6 17 0C11 7 4 6 0 0Z' fill='%233f7d34' transform='translate(66 68) rotate(-30)'/%3E%3Cpath d='M0 0C6-8 15-6 17 0C11 7 4 6 0 0Z' fill='%233f7d34' transform='translate(62 72) rotate(60)'/%3E%3Ccircle cx='38' cy='56' r='2' fill='%234a2c0f'/%3E%3Ccircle cx='52' cy='80' r='2' fill='%234a2c0f'/%3E%3Ccircle cx='77' cy='45' r='2' fill='%234a2c0f'/%3E%3Ccircle cx='82' cy='62' r='2' fill='%234a2c0f'/%3E%3Ccircle cx='58' cy='32' r='2' fill='%234a2c0f'/%3E%3Ccircle cx='70' cy='84' r='2' fill='%234a2c0f'/%3E%3Ccircle cx='46' cy='66' r='2' fill='%234a2c0f'/%3E%3C/svg%3E"); }
+.dish[data-dish='khichdi'] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cellipse cx='62' cy='65' rx='53' ry='52' fill='%23123' opacity='.12'/%3E%3Ccircle cx='60' cy='60' r='54' fill='%23fff'/%3E%3Ccircle cx='60' cy='60' r='52' fill='none' stroke='%2322488f' stroke-width='5'/%3E%3Ccircle cx='60' cy='60' r='41' fill='%23efc955'/%3E%3Cellipse cx='40' cy='44' rx='4' ry='1.8' fill='%23fff6d8' transform='rotate(20 40 44)'/%3E%3Cellipse cx='52' cy='34' rx='4' ry='1.8' fill='%23fff6d8' transform='rotate(-40 52 34)'/%3E%3Cellipse cx='74' cy='38' rx='4' ry='1.8' fill='%23fff6d8' transform='rotate(60 74 38)'/%3E%3Cellipse cx='84' cy='56' rx='4' ry='1.8' fill='%23fff6d8' transform='rotate(10 84 56)'/%3E%3Cellipse cx='78' cy='76' rx='4' ry='1.8' fill='%23fff6d8' transform='rotate(-30 78 76)'/%3E%3Cellipse cx='60' cy='88' rx='4' ry='1.8' fill='%23fff6d8' transform='rotate(45 60 88)'/%3E%3Cellipse cx='42' cy='80' rx='4' ry='1.8' fill='%23fff6d8' transform='rotate(-10 42 80)'/%3E%3Cellipse cx='34' cy='62' rx='4' ry='1.8' fill='%23fff6d8' transform='rotate(70 34 62)'/%3E%3Cellipse cx='52' cy='56' rx='4' ry='1.8' fill='%23fff6d8' transform='rotate(30 52 56)'/%3E%3Cellipse cx='68' cy='58' rx='4' ry='1.8' fill='%23fff6d8' transform='rotate(-60 68 58)'/%3E%3Cellipse cx='62' cy='74' rx='4' ry='1.8' fill='%23fff6d8' transform='rotate(15 62 74)'/%3E%3Cellipse cx='46' cy='68' rx='4' ry='1.8' fill='%23fff6d8' transform='rotate(-45 46 68)'/%3E%3Cellipse cx='63' cy='52' rx='13' ry='10' fill='%23f7a81b'/%3E%3Cellipse cx='59' cy='49' rx='5' ry='3' fill='%23ffd36a'/%3E%3Ccircle cx='46' cy='50' r='2.6' fill='%238a9a2c'/%3E%3Ccircle cx='70' cy='70' r='2.6' fill='%238a9a2c'/%3E%3Ccircle cx='50' cy='76' r='2.6' fill='%238a9a2c'/%3E%3Ccircle cx='76' cy='62' r='2.6' fill='%238a9a2c'/%3E%3Ccircle cx='58' cy='40' r='2.6' fill='%238a9a2c'/%3E%3C/svg%3E"); }
+.dish[data-dish='kheer'] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cellipse cx='62' cy='65' rx='53' ry='52' fill='%23123' opacity='.12'/%3E%3Ccircle cx='60' cy='60' r='54' fill='%23fff'/%3E%3Ccircle cx='60' cy='60' r='52' fill='none' stroke='%2322488f' stroke-width='5'/%3E%3Ccircle cx='60' cy='60' r='41' fill='%23f6e7c6'/%3E%3Cellipse cx='42' cy='46' rx='4' ry='1.8' fill='%23fffdf6' transform='rotate(30 42 46)'/%3E%3Cellipse cx='70' cy='40' rx='4' ry='1.8' fill='%23fffdf6' transform='rotate(-20 70 40)'/%3E%3Cellipse cx='80' cy='68' rx='4' ry='1.8' fill='%23fffdf6' transform='rotate(55 80 68)'/%3E%3Cellipse cx='54' cy='84' rx='4' ry='1.8' fill='%23fffdf6' transform='rotate(0 54 84)'/%3E%3Cellipse cx='38' cy='70' rx='4' ry='1.8' fill='%23fffdf6' transform='rotate(-55 38 70)'/%3E%3Cellipse cx='60' cy='60' rx='4' ry='1.8' fill='%23fffdf6' transform='rotate(80 60 60)'/%3E%3Cg transform='rotate(-35 60 58)'%3E%3Cellipse cx='60' cy='58' rx='13' ry='7' fill='%2393a859'/%3E%3Cpath d='M49 58h22' stroke='%2366793a' stroke-width='1.5'/%3E%3C/g%3E%3Cpath d='M40 56q8-6 12 2M66 76q8 2 12-6M62 38q6 6 14 4' fill='none' stroke='%23d2571b' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='48' cy='36' r='3' fill='%235f8c3e'/%3E%3Ccircle cx='76' cy='54' r='3' fill='%235f8c3e'/%3E%3Ccircle cx='46' cy='78' r='3' fill='%235f8c3e'/%3E%3Ccircle cx='70' cy='88' r='3' fill='%235f8c3e'/%3E%3C/svg%3E"); }
+.dish[data-dish='soup'] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cellipse cx='62' cy='65' rx='53' ry='52' fill='%23123' opacity='.12'/%3E%3Ccircle cx='60' cy='60' r='54' fill='%23fff'/%3E%3Ccircle cx='60' cy='60' r='52' fill='none' stroke='%2322488f' stroke-width='5'/%3E%3Ccircle cx='60' cy='60' r='41' fill='%23cf3f2c'/%3E%3Cpath d='M60 60c6-2 9 6 3 9c-9 4-17-5-13-13c5-11 24-11 28 1c5 16-13 29-28 24' fill='none' stroke='%23fbe3cf' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M0 0C6-8 15-6 17 0C11 7 4 6 0 0Z' fill='%232f6b2d' transform='translate(62 42) rotate(-35)'/%3E%3Cpath d='M0 0C6-8 15-6 17 0C11 7 4 6 0 0Z' fill='%2343883a' transform='translate(62 42) rotate(25)'/%3E%3Ccircle cx='40' cy='48' r='1.8' fill='%237c1d12'/%3E%3Ccircle cx='44' cy='78' r='1.8' fill='%237c1d12'/%3E%3Ccircle cx='82' cy='72' r='1.8' fill='%237c1d12'/%3E%3Ccircle cx='74' cy='36' r='1.8' fill='%237c1d12'/%3E%3C/svg%3E"); }
+.recipes li:has([data-dish='dal']) { --tint: light-dark(#fbefcf, #3a3019); }
+.recipes li:has([data-dish='khichdi']) { --tint: light-dark(#eef2d5, #2c331d); }
+.recipes li:has([data-dish='kheer']) { --tint: light-dark(#f4e8ef, #372a33); }
+.recipes li:has([data-dish='soup']) { --tint: light-dark(#fbe3dc, #3d2723); }
+
+/* .kitchen puts the open .recipe beside .week, the plan and the shopping list */
+.kitchen { display: grid; gap: 1rem; margin-top: 1rem; align-items: start; }
+.card { background: var(--card); border-radius: 1.1rem; padding: 1.25rem; box-shadow: 0 1px 2px #0b25351f; }
+/* The .recipe card has the two rules of an index card under its title */
+.recipe h2 { font-size: 1.7rem; padding-bottom: 0.6rem; border-bottom: 3px double light-dark(#c8463a, #e58c82); }
+/* .stepper: the label, a minus button, the number box and a plus button */
+.stepper { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1rem 0 0.75rem; }
+.stepper label { margin-right: auto; color: var(--muted); }
+.stepper button { width: 2.75rem; padding: 0; border-radius: 50%; border: 0; background: var(--soft); color: var(--accent); font-size: 1.5rem; line-height: 1; box-shadow: 0 3px 0 light-dark(#bccbe8, #14203a); }
+.stepper button:hover { background: var(--accent); color: var(--accent-ink); }
+.stepper button:active { transform: translateY(3px); box-shadow: 0 0 0 transparent; }
+input[type='number'] { width: 4.5rem; text-align: center; font-size: 1.35rem; font-weight: 700; appearance: textfield; font-variant-numeric: tabular-nums; }
+input[type='number']::-webkit-inner-spin-button { appearance: none; }
+ul[aria-label='Ingredients'] { list-style: none; margin: 0 0 1rem; padding: 0; columns: 9rem 2; column-gap: 1.5rem; }
+ul[aria-label='Ingredients'] li { break-inside: avoid; padding: 0.4rem 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.add { width: 100%; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+/* .shelf: the planned recipes stand on a board */
+.shelf { list-style: none; margin: 0.75rem 0 1.25rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); row-gap: 1rem; }
+.shelf li { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 0.2rem; padding: 0 0.35rem 0.5rem; border-bottom: 0.6rem solid var(--wood); text-align: center; font-size: 0.875rem; line-height: 1.3; }
+.shelf .dish { width: 3.75rem; }
+.shelf button { min-height: 1.75rem; padding: 0 0.6rem; border-color: transparent; background: transparent; color: var(--muted); font-size: 0.8125rem; }
+.shelf button:hover { background: var(--soft); border-color: transparent; color: var(--ink); }
+/* .shop: the shopping list, each line a .tick label around its checkbox */
+.shop { list-style: none; margin: 0.25rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); column-gap: 1.25rem; }
+.shop li { border-bottom: 1px solid var(--line); }
+.tick { display: flex; align-items: center; gap: 0.6rem; min-height: 2.25rem; cursor: pointer; transition: color 0.18s ease; }
+.tick input { flex: none; min-height: 0; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
+.done { color: var(--muted); text-decoration: line-through; }
+
+@media (min-width: 56rem) {
+  .kitchen { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
 == lock src/main.js
 import { mount } from 'svelte';
 import App from './App.svelte';
@@ -172,14 +251,23 @@ export function line({ name, amount, unit }, factor = 1) {
 
   <ul class="recipes" aria-label="Recipes">
     {#each recipes as recipe (recipe.id)}
-      <li><button aria-pressed={open?.id === recipe.id} onclick={() => choose(recipe)}>{recipe.name}</button></li>
+      <li>
+        <span class="dish" data-dish={recipe.id} aria-hidden="true"></span>
+        <button aria-pressed={open?.id === recipe.id} onclick={() => choose(recipe)}>{recipe.name}</button>
+        <span class="serves">serves {recipe.serves}</span>
+      </li>
     {/each}
   </ul>
 
   {#if open}
-    <section class="card">
+    <section class="card recipe">
       <h2>{open.name}</h2>
-      <label>Servings <input type="number" min="1" inputmode="numeric" bind:value={servings}></label>
+      <div class="stepper">
+        <label for="servings">Servings</label>
+        <button type="button" aria-label="Fewer servings" onclick={() => (servings = Math.max(1, (servings ?? open.serves) - 1))}>−</button>
+        <input id="servings" type="number" min="1" inputmode="numeric" bind:value={servings}>
+        <button type="button" aria-label="More servings" onclick={() => (servings = (servings ?? open.serves) + 1)}>+</button>
+      </div>
       <ul aria-label="Ingredients">
         {#each open.ingredients as item}
           <li>{line(item, factor)}</li>
@@ -188,12 +276,6 @@ export function line({ name, amount, unit }, factor = 1) {
     </section>
   {/if}
 </main>
-
-<style>
-  .recipes { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 0.9rem; padding: 0.25rem 1.25rem 1rem; }
-  input { width: 6rem; margin-left: 0.5rem; }
-</style>
 == wrong src/amounts.js | showing every digit the division produces
 export function line({ name, amount, unit }, factor = 1) {
   const clean = name.trim();
@@ -361,51 +443,55 @@ export function createBook() {
 
   <ul class="recipes" aria-label="Recipes">
     {#each recipes as recipe (recipe.id)}
-      <li><button aria-pressed={open?.id === recipe.id} onclick={() => choose(recipe)}>{recipe.name}</button></li>
+      <li>
+        <span class="dish" data-dish={recipe.id} aria-hidden="true"></span>
+        <button aria-pressed={open?.id === recipe.id} onclick={() => choose(recipe)}>{recipe.name}</button>
+        <span class="serves">serves {recipe.serves}</span>
+      </li>
     {/each}
   </ul>
 
-  {#if open}
-    <section class="card">
-      <h2>{open.name}</h2>
-      <label>Servings <input type="number" min="1" inputmode="numeric" bind:value={servings}></label>
-      <ul aria-label="Ingredients">
-        {#each open.ingredients as item}
-          <li>{line(item, people / open.serves)}</li>
-        {/each}
-      </ul>
-      <button onclick={() => book.plan(open.id, people)}>Add to shopping list</button>
-    </section>
-  {/if}
+  <div class="kitchen">
+    {#if open}
+      <section class="card recipe">
+        <h2>{open.name}</h2>
+        <div class="stepper">
+          <label for="servings">Servings</label>
+          <button type="button" aria-label="Fewer servings" onclick={() => (servings = Math.max(1, (servings ?? open.serves) - 1))}>−</button>
+          <input id="servings" type="number" min="1" inputmode="numeric" bind:value={servings}>
+          <button type="button" aria-label="More servings" onclick={() => (servings = (servings ?? open.serves) + 1)}>+</button>
+        </div>
+        <ul aria-label="Ingredients">
+          {#each open.ingredients as item}
+            <li>{line(item, people / open.serves)}</li>
+          {/each}
+        </ul>
+        <button class="add" onclick={() => book.plan(open.id, people)}>Add to shopping list</button>
+      </section>
+    {/if}
 
-  {#if chosen.length}
-    <section class="card">
-      <h2>This week</h2>
-      <ul class="planned" aria-label="Planned">
-        {#each chosen as recipe (recipe.id)}
-          <li>
-            <span>{recipe.name}, serves {book.planned[recipe.id]}</span>
-            <button aria-label={`Remove ${recipe.name}`} onclick={() => book.remove(recipe.id)}>Remove</button>
-          </li>
-        {/each}
-      </ul>
-      <h2>Buy</h2>
-      <ul aria-label="Shopping list">
-        {#each book.lines as entry (entry)}
-          <li>{entry}</li>
-        {/each}
-      </ul>
-    </section>
-  {/if}
+    {#if chosen.length}
+      <section class="card week">
+        <h2>This week</h2>
+        <ul class="shelf" aria-label="Planned">
+          {#each chosen as recipe (recipe.id)}
+            <li>
+              <span class="dish" data-dish={recipe.id} aria-hidden="true"></span>
+              <span>{recipe.name}, serves {book.planned[recipe.id]}</span>
+              <button aria-label={`Remove ${recipe.name}`} onclick={() => book.remove(recipe.id)}>Remove</button>
+            </li>
+          {/each}
+        </ul>
+        <h2>Buy</h2>
+        <ul class="shop" aria-label="Shopping list">
+          {#each book.lines as entry (entry)}
+            <li>{entry}</li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+  </div>
 </main>
-
-<style>
-  .recipes { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 0.9rem; padding: 0.25rem 1.25rem 1rem; margin-top: 1rem; }
-  input { width: 6rem; margin-left: 0.5rem; }
-  .planned { list-style: none; padding: 0; }
-  .planned li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.5rem; }
-</style>
 == wrong src/merge.js | adding numbers without converting the units first
 import { singular } from './names.js';
 import { round } from './amounts.js';
@@ -529,65 +615,68 @@ Collect the tags once with `[...new Set(recipes.flatMap((r) => r.tags))]`.
 </script>
 
 <main>
-  <h1>Farhan's recipes</h1>
-
-  <label class="search">Search recipes <input type="search" bind:value={query}></label>
-  <div class="row" role="group" aria-label="Tags">
+  <header class="top">
+    <h1>Farhan's recipes</h1>
+    <label class="search">Search recipes <input type="search" bind:value={query}></label>
+  </header>
+  <div class="tags" role="group" aria-label="Tags">
     {#each tags as tag}
-      <button class="chip" aria-pressed={picked.includes(tag)} onclick={() => flip(tag)}>{tag}</button>
+      <button aria-pressed={picked.includes(tag)} onclick={() => flip(tag)}>{tag}</button>
     {/each}
   </div>
 
-  <ul class="row" aria-label="Recipes">
+  <ul class="recipes" aria-label="Recipes">
     {#each visible as recipe (recipe.id)}
-      <li><button aria-pressed={open?.id === recipe.id} onclick={() => choose(recipe)}>{recipe.name}</button></li>
+      <li>
+        <span class="dish" data-dish={recipe.id} aria-hidden="true"></span>
+        <button aria-pressed={open?.id === recipe.id} onclick={() => choose(recipe)}>{recipe.name}</button>
+        <span class="serves">serves {recipe.serves}</span>
+      </li>
     {/each}
   </ul>
-  {#if !visible.length}<p>No recipes match</p>{/if}
+  {#if !visible.length}<p class="none">No recipes match</p>{/if}
 
-  {#if open}
-    <section class="card">
-      <h2>{open.name}</h2>
-      <label>Servings <input class="number" type="number" min="1" inputmode="numeric" bind:value={servings}></label>
-      <ul aria-label="Ingredients">
-        {#each open.ingredients as item}
-          <li>{line(item, people / open.serves)}</li>
-        {/each}
-      </ul>
-      <button onclick={() => book.plan(open.id, people)}>Add to shopping list</button>
-    </section>
-  {/if}
+  <div class="kitchen">
+    {#if open}
+      <section class="card recipe">
+        <h2>{open.name}</h2>
+        <div class="stepper">
+          <label for="servings">Servings</label>
+          <button type="button" aria-label="Fewer servings" onclick={() => (servings = Math.max(1, (servings ?? open.serves) - 1))}>−</button>
+          <input id="servings" type="number" min="1" inputmode="numeric" bind:value={servings}>
+          <button type="button" aria-label="More servings" onclick={() => (servings = (servings ?? open.serves) + 1)}>+</button>
+        </div>
+        <ul aria-label="Ingredients">
+          {#each open.ingredients as item}
+            <li>{line(item, people / open.serves)}</li>
+          {/each}
+        </ul>
+        <button class="add" onclick={() => book.plan(open.id, people)}>Add to shopping list</button>
+      </section>
+    {/if}
 
-  {#if chosen.length}
-    <section class="card">
-      <h2>This week</h2>
-      <ul class="planned" aria-label="Planned">
-        {#each chosen as recipe (recipe.id)}
-          <li>
-            <span>{recipe.name}, serves {book.planned[recipe.id]}</span>
-            <button aria-label={`Remove ${recipe.name}`} onclick={() => book.remove(recipe.id)}>Remove</button>
-          </li>
-        {/each}
-      </ul>
-      <h2>Buy</h2>
-      <ul aria-label="Shopping list">
-        {#each book.lines as entry (entry)}
-          <li>{entry}</li>
-        {/each}
-      </ul>
-    </section>
-  {/if}
+    {#if chosen.length}
+      <section class="card week">
+        <h2>This week</h2>
+        <ul class="shelf" aria-label="Planned">
+          {#each chosen as recipe (recipe.id)}
+            <li>
+              <span class="dish" data-dish={recipe.id} aria-hidden="true"></span>
+              <span>{recipe.name}, serves {book.planned[recipe.id]}</span>
+              <button aria-label={`Remove ${recipe.name}`} onclick={() => book.remove(recipe.id)}>Remove</button>
+            </li>
+          {/each}
+        </ul>
+        <h2>Buy</h2>
+        <ul class="shop" aria-label="Shopping list">
+          {#each book.lines as entry (entry)}
+            <li>{entry}</li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+  </div>
 </main>
-
-<style>
-  .search { display: grid; gap: 0.25rem; }
-  .row { list-style: none; padding: 0; margin: 0.75rem 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .chip { border-radius: 2rem; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 0.9rem; padding: 0.25rem 1.25rem 1rem; margin-top: 1rem; }
-  .number { width: 6rem; margin-left: 0.5rem; }
-  .planned { list-style: none; padding: 0; }
-  .planned li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.5rem; }
-</style>
 == wrong src/App.svelte | letting any one of the pressed tags match
 <script>
   import { recipes } from './recipes.js';
@@ -759,73 +848,73 @@ export function createBook() {
 </script>
 
 <main>
-  <h1>Farhan's recipes</h1>
-
-  <label class="search">Search recipes <input type="search" bind:value={query}></label>
-  <div class="row" role="group" aria-label="Tags">
+  <header class="top">
+    <h1>Farhan's recipes</h1>
+    <label class="search">Search recipes <input type="search" bind:value={query}></label>
+  </header>
+  <div class="tags" role="group" aria-label="Tags">
     {#each tags as tag}
-      <button class="chip" aria-pressed={picked.includes(tag)} onclick={() => flip(tag)}>{tag}</button>
+      <button aria-pressed={picked.includes(tag)} onclick={() => flip(tag)}>{tag}</button>
     {/each}
   </div>
 
-  <ul class="row" aria-label="Recipes">
+  <ul class="recipes" aria-label="Recipes">
     {#each visible as recipe (recipe.id)}
-      <li><button aria-pressed={open?.id === recipe.id} onclick={() => choose(recipe)}>{recipe.name}</button></li>
+      <li>
+        <span class="dish" data-dish={recipe.id} aria-hidden="true"></span>
+        <button aria-pressed={open?.id === recipe.id} onclick={() => choose(recipe)}>{recipe.name}</button>
+        <span class="serves">serves {recipe.serves}</span>
+      </li>
     {/each}
   </ul>
-  {#if !visible.length}<p>No recipes match</p>{/if}
+  {#if !visible.length}<p class="none">No recipes match</p>{/if}
 
-  {#if open}
-    <section class="card">
-      <h2>{open.name}</h2>
-      <label>Servings <input class="number" type="number" min="1" inputmode="numeric" bind:value={servings}></label>
-      <ul aria-label="Ingredients">
-        {#each open.ingredients as item}
-          <li>{line(item, people / open.serves)}</li>
-        {/each}
-      </ul>
-      <button onclick={() => book.plan(open.id, people)}>Add to shopping list</button>
-    </section>
-  {/if}
+  <div class="kitchen">
+    {#if open}
+      <section class="card recipe">
+        <h2>{open.name}</h2>
+        <div class="stepper">
+          <label for="servings">Servings</label>
+          <button type="button" aria-label="Fewer servings" onclick={() => (servings = Math.max(1, (servings ?? open.serves) - 1))}>−</button>
+          <input id="servings" type="number" min="1" inputmode="numeric" bind:value={servings}>
+          <button type="button" aria-label="More servings" onclick={() => (servings = (servings ?? open.serves) + 1)}>+</button>
+        </div>
+        <ul aria-label="Ingredients">
+          {#each open.ingredients as item}
+            <li>{line(item, people / open.serves)}</li>
+          {/each}
+        </ul>
+        <button class="add" onclick={() => book.plan(open.id, people)}>Add to shopping list</button>
+      </section>
+    {/if}
 
-  {#if chosen.length}
-    <section class="card">
-      <h2>This week</h2>
-      <ul class="plain" aria-label="Planned">
-        {#each chosen as recipe (recipe.id)}
-          <li class="planned">
-            <span>{recipe.name}, serves {book.planned[recipe.id]}</span>
-            <button aria-label={`Remove ${recipe.name}`} onclick={() => book.remove(recipe.id)}>Remove</button>
-          </li>
-        {/each}
-      </ul>
-      <h2>Buy</h2>
-      <ul class="plain" aria-label="Shopping list">
-        {#each book.lines as entry (entry)}
-          <li>
-            <label class="tick" class:done={book.isTicked(entry)}>
-              <input type="checkbox" checked={book.isTicked(entry)} onchange={() => book.toggle(entry)}>
-              {entry}
-            </label>
-          </li>
-        {/each}
-      </ul>
-    </section>
-  {/if}
+    {#if chosen.length}
+      <section class="card week">
+        <h2>This week</h2>
+        <ul class="shelf" aria-label="Planned">
+          {#each chosen as recipe (recipe.id)}
+            <li>
+              <span class="dish" data-dish={recipe.id} aria-hidden="true"></span>
+              <span>{recipe.name}, serves {book.planned[recipe.id]}</span>
+              <button aria-label={`Remove ${recipe.name}`} onclick={() => book.remove(recipe.id)}>Remove</button>
+            </li>
+          {/each}
+        </ul>
+        <h2>Buy</h2>
+        <ul class="shop" aria-label="Shopping list">
+          {#each book.lines as entry (entry)}
+            <li>
+              <label class="tick" class:done={book.isTicked(entry)}>
+                <input type="checkbox" checked={book.isTicked(entry)} onchange={() => book.toggle(entry)}>
+                {entry}
+              </label>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+  </div>
 </main>
-
-<style>
-  .search { display: grid; gap: 0.25rem; }
-  .row, .plain { list-style: none; padding: 0; }
-  .row { margin: 0.75rem 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .chip { border-radius: 2rem; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 0.9rem; padding: 0.25rem 1.25rem 1rem; margin-top: 1rem; }
-  .number { width: 6rem; margin-left: 0.5rem; }
-  .planned { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.5rem; }
-  .tick { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; border-bottom: 1px solid var(--line); cursor: pointer; }
-  .tick input { min-height: 0; width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
-  .done { color: var(--muted); text-decoration: line-through; }
-</style>
 == wrong src/book.svelte.js | ticking by name, so a bigger amount stays ticked
 import { recipes } from './recipes.js';
 import { merge, shoppingLine } from './merge.js';

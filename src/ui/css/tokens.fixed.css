@@ -1,0 +1,50 @@
+--line-a: 20 26 46;
+--s1: 4px;
+--s2: 8px;
+--s3: 12px;
+--s4: 16px;
+--s5: 24px;
+--s6: 32px;
+--s7: 56px;
+--s8: 96px;
+--r1: 9px;
+--r2: 14px;
+--r3: 22px;
+--t1: 0.8125rem;
+--t2: 0.9375rem;
+--t3: 1.0625rem;
+--t4: 1.1875rem;
+--t5: 1.5rem;
+--t6: 2rem;
+--t7: 2.75rem;
+/* Motion. Colour changes are quick, things that move take longer, and nothing is linear. */
+--fast: 160ms;
+--med: 260ms;
+--enter: 420ms;
+--travel: 640ms;
+--ease: cubic-bezier(0.4, 0, 0.2, 1);
+--out: cubic-bezier(0.22, 1, 0.36, 1);
+--inout: cubic-bezier(0.65, 0, 0.35, 1);
+--spring: linear(
+  0,
+  0.013,
+  0.05 4%,
+  0.19 8.3%,
+  0.565 17.4%,
+  0.75 22.6%,
+  0.885 27.7%,
+  0.979 33%,
+  1.034 38.8%,
+  1.059 45.3%,
+  1.054 54.2%,
+  1.015 71.4%,
+  1.002 83%,
+  1
+);
+--lift: 0 1px 2px rgb(20 26 46 / 0.05), 0 14px 34px -18px rgb(20 26 46 / 0.22);
+--float: 0 2px 6px rgb(20 26 46 / 0.08), 0 32px 70px -16px rgb(20 26 46 / 0.32);
+--veil: rgb(20 26 46 / 0.36);
+--page: 77.5rem;
+--display: 'Zero Display', 'Onest Variable', system-ui, sans-serif;
+--sans: 'Onest Variable', system-ui, sans-serif;
+--mono: 'JetBrains Mono Variable', ui-monospace, monospace;

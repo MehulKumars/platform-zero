@@ -19,7 +19,9 @@ Done means a visitor can find today's hours in a few seconds, on any screen, wit
 The preview shows `index.html`. The checks read your other two pages too, and lay them out with your stylesheet. The **Goal** tab shows where the home page ends up.
 
 @start
+
 == goal
+
 == file index.html
 <!doctype html>
 <html>
@@ -29,6 +31,10 @@ The preview shows `index.html`. The checks read your other two pages too, and la
 <div>Tidewater Lifeboat Museum</div>
 <div>One boathouse, one lifeboat and 140 years of the people who crewed it. Run by volunteers.</div>
 <img src="boat.svg">
+<div>Opening times</div>
+<div>10:00 to 17:00, Tuesday to Sunday, April to October</div>
+<div>11:00 to 15:00, Friday to Sunday, November to March</div>
+<div>Closed Mondays, except bank holidays.</div>
 <div>This season</div>
 <div>See what's on display or plan your visit.</div>
 <div>Old Lifeboat Station, Slipway Road, Porthmellin</div>
@@ -67,13 +73,31 @@ The preview shows `index.html`. The checks read your other two pages too, and la
 <div>Old Lifeboat Station, Slipway Road, Porthmellin</div>
 </html>
 == file style.css
-body { font: 1rem/1.6 system-ui, sans-serif; color: #1f2a30; background: #faf7f2; }
+/* The museum's type, and three blocks for the home page: masthead, hero and times.
+   They're ready made. The layout and colours of the rest of the site come in the steps. */
+body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #102a36; background: #f2f6f7; }
+h1 { margin: 0.35em 0; font-size: clamp(2.5rem, 1rem + 6vw, 4.75rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em; text-wrap: balance; }
+h2 { font-size: 1.35rem; line-height: 1.25; letter-spacing: -0.01em; }
+a { text-underline-offset: 0.2em; transition: background-color 0.18s ease-out, text-decoration-thickness 0.18s ease-out; }
+a:hover { text-decoration-thickness: 3px; }
+
+.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 3rem; margin-bottom: 1.75rem; }
+.masthead h1 { flex: 1 1 26rem; max-width: 10em; margin: 0; }
+.masthead p { flex: 0 1 18rem; margin: 0; font-size: 1.15rem; line-height: 1.5; }
+.hero { display: flex; flex-wrap: wrap; }
+.hero img { flex: 999 1 30rem; min-width: 0; max-width: 100%; height: auto; object-fit: cover; }
+.times { flex: 1 1 19rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 1.75rem; background: #ff6a1f; color: #071e29; }
+.times h2, .times p { margin: 0; }
+.times b { display: block; font-size: 2rem; line-height: 1.2; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.times a { color: inherit; font-weight: 700; }
+.times :focus-visible { outline-color: #071e29; }
+@media (prefers-reduced-motion: reduce) { a { transition: none; } }
 == lock boat.svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" width="640" height="280"><rect width="640" height="280" fill="#dbe9ee"/><path d="M120 160h400l-50 60H170z" fill="#14384f"/><path d="M120 160h400l-8 12H130z" fill="#d9531e"/><rect x="250" y="105" width="130" height="55" rx="8" fill="#d9531e"/><rect x="312" y="50" width="8" height="55" fill="#14384f"/><path d="M0 232q80-24 160 0t160 0 160 0 160 0v48H0z" fill="#7fb0c4"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400"><rect width="640" height="400" fill="#a9d3df"/><circle cx="516" cy="92" r="38" fill="#f4fbfc"/><path d="M0 224q70-58 150-46 40 6 74 46z" fill="#5f8f9f"/><path d="M58 178v-52h18v52z" fill="#f4fbfc"/><path d="M55 126l12-16 12 16z" fill="#c74a10"/><rect y="222" width="640" height="178" fill="#2e7c97"/><path d="M330 92v96" stroke="#0b3445" stroke-width="7"/><path d="M334 94h52l-14 14 14 14h-52z" fill="#ff6a1f"/><path d="M228 250v-58q0-10 10-10h112l34 68z" fill="#ff6a1f"/><g fill="#f4fbfc"><rect x="246" y="198" width="30" height="24" rx="4"/><rect x="286" y="198" width="30" height="24" rx="4"/><path d="M326 198h24l12 24h-36z"/></g><path d="M118 224h60v30M150 224v30M410 232h130v26M450 232v26M495 232v26" fill="none" stroke="#f4fbfc" stroke-width="5"/><path d="M82 246q200 24 496-4-14 66-84 90H160q-52-24-78-86z" fill="#0b3445"/><path d="M82 246q200 24 496-4l-6 22q-270 28-478 4z" fill="#ff6a1f"/><path d="M104 281q220 22 452-4" fill="none" stroke="#f4fbfc" stroke-width="6"/><path d="M0 322q40-22 80 0t80 0 80 0 80 0 80 0 80 0 80 0 80 0v78H0z" fill="#1c6480"/><path d="M96 318q32-30 70-8-34-2-70 8zM470 318q50-38 112-16-58-6-112 16z" fill="#f4fbfc"/><path d="M0 362q40-20 80 0t80 0 80 0 80 0 80 0 80 0 80 0 80 0v38H0z" fill="#0f4a63"/></svg>
 == lock lamp.svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" width="640" height="280"><rect width="640" height="280" fill="#efe6d3"/><rect x="280" y="70" width="80" height="16" rx="6" fill="#8a6a22"/><path d="M290 86h60l20 100h-100z" fill="#f2c14e"/><rect x="260" y="186" width="120" height="34" rx="10" fill="#8a6a22"/><path d="M295 70q25-50 50 0" fill="none" stroke="#8a6a22" stroke-width="10"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400"><rect width="640" height="400" fill="#0b3445"/><circle cx="320" cy="218" r="150" fill="#14465b"/><circle cx="320" cy="218" r="104" fill="#1d5a72"/><path d="M278 112q42-86 84 0" fill="none" stroke="#e8b54a" stroke-width="10"/><rect x="268" y="108" width="104" height="28" rx="8" fill="#e8b54a"/><path d="M276 136h88l20 138H256z" fill="#ffd98a"/><path d="M320 180q34 40 0 66-34-26 0-66z" fill="#ff6a1f"/><path d="M292 136l-8 138M348 136l8 138" stroke="#b9862a" stroke-width="7"/><rect x="246" y="274" width="148" height="46" rx="10" fill="#e8b54a"/><rect x="226" y="320" width="188" height="20" rx="6" fill="#b9862a"/></svg>
 == lock medals.svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" width="640" height="280"><rect width="640" height="280" fill="#e6e9ec"/><path d="M215 40h50l-10 90h-30zM375 40h50l-10 90h-30z" fill="#1d5a80"/><circle cx="240" cy="165" r="48" fill="#aab4bb"/><circle cx="400" cy="165" r="48" fill="#aab4bb"/><circle cx="240" cy="165" r="30" fill="#cdd4d9"/><circle cx="400" cy="165" r="30" fill="#cdd4d9"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400"><rect width="640" height="400" fill="#d5e3e8"/><g transform="translate(228 0)"><path d="M-44 0h88l-18 184h-52z" fill="#0b3445"/><path d="M-12 0h24l-5 184H-7z" fill="#ff6a1f"/><circle cy="248" r="74" fill="#8fa3ad"/><circle cy="248" r="56" fill="#c4d0d6"/><path d="M0 208l11 27 29 2-22 19 7 29-25-16-25 16 7-29-22-19 29-2z" fill="#6c828d"/></g><g transform="translate(412 0)"><path d="M-44 0h88l-18 184h-52z" fill="#0b3445"/><path d="M-12 0h24l-5 184H-7z" fill="#f4fbfc"/><circle cy="248" r="74" fill="#b98d35"/><circle cy="248" r="56" fill="#e8c56e"/><path d="M-30 246h60l-12 22h-36zM-4 214h8v32h-8zM8 218l20 24H8z" fill="#8a671f"/></g></svg>
 @end
 
 @milestone Give all three pages a skeleton
@@ -84,6 +108,8 @@ Turn each pile of `div`s into a real page. All three need:
 - A `header` with the museum's name (in a `p`), and a `nav` labelled **Main** holding a list of links: **Home** (`index.html`), **Exhibitions** (`exhibitions.html`) and **Visit** (`visit.html`). Put `aria-current="page"` on the link for the page you're on.
 - One `main` with one `h1` (**Tidewater Lifeboat Museum**, **Exhibitions**, **Plan your visit**), and a `footer` with the address.
 - A description on every picture.
+
+Classes ready to use on the home page: `masthead` around the heading and introduction, `hero` around the picture and the opening times, and `times` on the opening times.
 
 The skip link should be out of sight until it has focus.
 == tests
@@ -172,9 +198,19 @@ To hide the link until it's focused without removing it from the Tab order: `.sk
     </nav>
   </header>
   <main id="main">
-    <h1>Tidewater Lifeboat Museum</h1>
-    <p>One boathouse, one lifeboat and 140 years of the people who crewed it. Run by volunteers.</p>
-    <img src="boat.svg" alt="The blue and orange lifeboat Mary Ellen on its slipway" width="640" height="280">
+    <div class="masthead">
+      <h1>Tidewater Lifeboat Museum</h1>
+      <p>One boathouse, one lifeboat and 140 years of the people who crewed it. Run by volunteers.</p>
+    </div>
+    <div class="hero">
+      <img src="boat.svg" alt="The blue and orange lifeboat Mary Ellen at sea off the harbour" width="640" height="400">
+      <section class="times" aria-labelledby="times">
+        <h2 id="times">Opening times</h2>
+        <p><b>10:00 to 17:00</b> Tuesday to Sunday, April to October</p>
+        <p><b>11:00 to 15:00</b> Friday to Sunday, November to March</p>
+        <p>Closed Mondays, except bank holidays. <a href="visit.html">Getting here</a></p>
+      </section>
+    </div>
     <h2>This season</h2>
     <p><a href="exhibitions.html">See what's on display</a> or <a href="visit.html">plan your visit</a>.</p>
   </main>
@@ -208,13 +244,13 @@ To hide the link until it's focused without removing it from the Tab order: `.sk
     <h1>Exhibitions</h1>
     <h2>The Mary Ellen</h2>
     <p>The 1938 lifeboat herself, with her engine hatch open.</p>
-    <img src="boat.svg" alt="The lifeboat Mary Ellen seen from the side" width="640" height="280">
+    <img src="boat.svg" alt="The lifeboat Mary Ellen seen from the side" width="640" height="400">
     <h2>Lamps and signals</h2>
     <p>Storm lamps, flares and the station's brass foghorn.</p>
-    <img src="lamp.svg" alt="A brass storm lamp" width="640" height="280">
+    <img src="lamp.svg" alt="A brass storm lamp" width="640" height="400">
     <h2>Medals</h2>
     <p>Awards for the rescue of the schooner Harriet, 1907.</p>
-    <img src="medals.svg" alt="Two silver medals on blue ribbons" width="640" height="280">
+    <img src="medals.svg" alt="Two silver medals on blue ribbons" width="640" height="400">
     <h2>Knots, splices and the other things a crew member had to tie in the dark</h2>
     <p>Try them yourself. The photograph for this room is still to come.</p>
   </main>
@@ -257,10 +293,48 @@ To hide the link until it's focused without removing it from the Tab order: `.sk
 </body>
 </html>
 == solve style.css
-body { font: 1rem/1.6 system-ui, sans-serif; color: #1f2a30; background: #faf7f2; }
+/* The museum's type, and three blocks for the home page: masthead, hero and times.
+   They're ready made. The layout and colours of the rest of the site come in the steps. */
+body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #102a36; background: #f2f6f7; }
+h1 { margin: 0.35em 0; font-size: clamp(2.5rem, 1rem + 6vw, 4.75rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em; text-wrap: balance; }
+h2 { font-size: 1.35rem; line-height: 1.25; letter-spacing: -0.01em; }
+a { text-underline-offset: 0.2em; transition: background-color 0.18s ease-out, text-decoration-thickness 0.18s ease-out; }
+a:hover { text-decoration-thickness: 3px; }
+
+.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 3rem; margin-bottom: 1.75rem; }
+.masthead h1 { flex: 1 1 26rem; max-width: 10em; margin: 0; }
+.masthead p { flex: 0 1 18rem; margin: 0; font-size: 1.15rem; line-height: 1.5; }
+.hero { display: flex; flex-wrap: wrap; }
+.hero img { flex: 999 1 30rem; min-width: 0; max-width: 100%; height: auto; object-fit: cover; }
+.times { flex: 1 1 19rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 1.75rem; background: #ff6a1f; color: #071e29; }
+.times h2, .times p { margin: 0; }
+.times b { display: block; font-size: 2rem; line-height: 1.2; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.times a { color: inherit; font-weight: 700; }
+.times :focus-visible { outline-color: #071e29; }
+@media (prefers-reduced-motion: reduce) { a { transition: none; } }
+
 .skip:not(:focus) { position: absolute; left: -999px; }
 == wrong style.css | hiding the skip link with display none, which also removes it from the keyboard
-body { font: 1rem/1.6 system-ui, sans-serif; color: #1f2a30; background: #faf7f2; }
+/* The museum's type, and three blocks for the home page: masthead, hero and times.
+   They're ready made. The layout and colours of the rest of the site come in the steps. */
+body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #102a36; background: #f2f6f7; }
+h1 { margin: 0.35em 0; font-size: clamp(2.5rem, 1rem + 6vw, 4.75rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em; text-wrap: balance; }
+h2 { font-size: 1.35rem; line-height: 1.25; letter-spacing: -0.01em; }
+a { text-underline-offset: 0.2em; transition: background-color 0.18s ease-out, text-decoration-thickness 0.18s ease-out; }
+a:hover { text-decoration-thickness: 3px; }
+
+.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 3rem; margin-bottom: 1.75rem; }
+.masthead h1 { flex: 1 1 26rem; max-width: 10em; margin: 0; }
+.masthead p { flex: 0 1 18rem; margin: 0; font-size: 1.15rem; line-height: 1.5; }
+.hero { display: flex; flex-wrap: wrap; }
+.hero img { flex: 999 1 30rem; min-width: 0; max-width: 100%; height: auto; object-fit: cover; }
+.times { flex: 1 1 19rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 1.75rem; background: #ff6a1f; color: #071e29; }
+.times h2, .times p { margin: 0; }
+.times b { display: block; font-size: 2rem; line-height: 1.2; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.times a { color: inherit; font-weight: 700; }
+.times :focus-visible { outline-color: #071e29; }
+@media (prefers-reduced-motion: reduce) { a { transition: none; } }
+
 .skip { display: none; }
 == wrong visit.html | copying the home page navigation and leaving its current-page mark behind
 <!doctype html>
@@ -398,13 +472,32 @@ The summer hours are 10:00 to 17:00 from Tuesday to Sunday. Winter is 11:00 to 1
 </body>
 </html>
 == solve style.css
-body { font: 1rem/1.6 system-ui, sans-serif; color: #1f2a30; background: #faf7f2; }
+/* The museum's type, and three blocks for the home page: masthead, hero and times.
+   They're ready made. The layout and colours of the rest of the site come in the steps. */
+body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #102a36; background: #f2f6f7; }
+h1 { margin: 0.35em 0; font-size: clamp(2.5rem, 1rem + 6vw, 4.75rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em; text-wrap: balance; }
+h2 { font-size: 1.35rem; line-height: 1.25; letter-spacing: -0.01em; }
+a { text-underline-offset: 0.2em; transition: background-color 0.18s ease-out, text-decoration-thickness 0.18s ease-out; }
+a:hover { text-decoration-thickness: 3px; }
+
+.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 3rem; margin-bottom: 1.75rem; }
+.masthead h1 { flex: 1 1 26rem; max-width: 10em; margin: 0; }
+.masthead p { flex: 0 1 18rem; margin: 0; font-size: 1.15rem; line-height: 1.5; }
+.hero { display: flex; flex-wrap: wrap; }
+.hero img { flex: 999 1 30rem; min-width: 0; max-width: 100%; height: auto; object-fit: cover; }
+.times { flex: 1 1 19rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 1.75rem; background: #ff6a1f; color: #071e29; }
+.times h2, .times p { margin: 0; }
+.times b { display: block; font-size: 2rem; line-height: 1.2; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.times a { color: inherit; font-weight: 700; }
+.times :focus-visible { outline-color: #071e29; }
+@media (prefers-reduced-motion: reduce) { a { transition: none; } }
+
 .skip:not(:focus) { position: absolute; left: -999px; }
 
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; }
-caption { text-align: left; font-weight: 700; font-size: 1.25rem; margin-bottom: 0.5rem; }
-th, td { text-align: left; vertical-align: top; padding: 0.5rem; border-bottom: 1px solid #c9c2b4; }
+caption { text-align: left; font-weight: 800; font-size: 1.5rem; margin-bottom: 0.75rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.5rem; border-bottom: 1px solid #b7c9d0; }
 td { font-variant-numeric: tabular-nums; }
 == wrong visit.html | using bold cells for the day names, so a screen reader never says which day a time belongs to
 <!doctype html>
@@ -548,17 +641,17 @@ Centre a wide page with `padding: 1rem max(1rem, (100% - 62rem) / 2)` on `header
     <h1>Exhibitions</h1>
     <ul class="grid">
       <li class="card">
-        <img src="boat.svg" alt="The lifeboat Mary Ellen seen from the side" width="640" height="280">
+        <img src="boat.svg" alt="The lifeboat Mary Ellen seen from the side" width="640" height="400">
         <h2>The Mary Ellen</h2>
         <p>The 1938 lifeboat herself, with her engine hatch open.</p>
       </li>
       <li class="card">
-        <img src="lamp.svg" alt="A brass storm lamp" width="640" height="280">
+        <img src="lamp.svg" alt="A brass storm lamp" width="640" height="400">
         <h2>Lamps and signals</h2>
         <p>Storm lamps, flares and the station's brass foghorn.</p>
       </li>
       <li class="card">
-        <img src="medals.svg" alt="Two silver medals on blue ribbons" width="640" height="280">
+        <img src="medals.svg" alt="Two silver medals on blue ribbons" width="640" height="400">
         <h2>Medals</h2>
         <p>Awards for the rescue of the schooner Harriet, 1907.</p>
       </li>
@@ -574,112 +667,196 @@ Centre a wide page with `padding: 1rem max(1rem, (100% - 62rem) / 2)` on `header
 </body>
 </html>
 == solve style.css
+/* The museum's type, and three blocks for the home page: masthead, hero and times.
+   They're ready made. The layout and colours of the rest of the site come in the steps. */
+body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #102a36; background: #f2f6f7; }
+h1 { margin: 0.35em 0; font-size: clamp(2.5rem, 1rem + 6vw, 4.75rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em; text-wrap: balance; }
+h2 { font-size: 1.35rem; line-height: 1.25; letter-spacing: -0.01em; }
+a { text-underline-offset: 0.2em; transition: background-color 0.18s ease-out, text-decoration-thickness 0.18s ease-out; }
+a:hover { text-decoration-thickness: 3px; }
+
+.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 3rem; margin-bottom: 1.75rem; }
+.masthead h1 { flex: 1 1 26rem; max-width: 10em; margin: 0; }
+.masthead p { flex: 0 1 18rem; margin: 0; font-size: 1.15rem; line-height: 1.5; }
+.hero { display: flex; flex-wrap: wrap; }
+.hero img { flex: 999 1 30rem; min-width: 0; max-width: 100%; height: auto; object-fit: cover; }
+.times { flex: 1 1 19rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 1.75rem; background: #ff6a1f; color: #071e29; }
+.times h2, .times p { margin: 0; }
+.times b { display: block; font-size: 2rem; line-height: 1.2; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.times a { color: inherit; font-weight: 700; }
+.times :focus-visible { outline-color: #071e29; }
+@media (prefers-reduced-motion: reduce) { a { transition: none; } }
+
 :root {
-  --bg: #faf7f2; --surface: #ffffff; --ink: #1f2a30; --muted: #4d5d66; --line: #d8d0c1;
-  --link: #8f3710; --focus: #8f3710; --band: #14384f; --on-band: #ffffff;
+  --bg: #f2f6f7; --surface: #ffffff; --ink: #102a36; --muted: #46606b; --line: #c3d4da;
+  --link: #075f80; --focus: #b23f00; --band: #0b3445; --on-band: #ffffff; --signal: #ff6a1f;
 }
 * { box-sizing: border-box; }
-body { margin: 0; font: 1rem/1.6 system-ui, sans-serif; color: var(--ink); background: var(--bg); overflow-wrap: break-word; }
+body { margin: 0; color: var(--ink); background: var(--bg); overflow-wrap: break-word; }
 a { color: var(--link); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .skip { position: absolute; left: 1rem; top: 1rem; z-index: 1; padding: 0.5rem 1rem; background: var(--surface); }
 .skip:not(:focus) { left: -999px; }
 
-header, main, footer { padding: 1rem max(1rem, (100% - 62rem) / 2); }
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; background: var(--band); color: var(--on-band); }
-.name { margin: 0; font-weight: 700; font-size: 1.15rem; }
-nav ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-nav a { display: block; padding: 0.6rem 0.9rem; border-radius: 0.5rem; color: var(--on-band); }
-nav a[aria-current="page"] { background: rgb(255 255 255 / 0.16); font-weight: 700; }
+header, main, footer { padding: 1rem max(1rem, (100% - 68rem) / 2); }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; background: var(--band); color: var(--on-band); border-bottom: 0.5rem solid var(--signal); }
+.name { margin: 0; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.01em; }
+nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+nav a { display: block; padding: 0.6rem 1rem; color: var(--on-band); font-weight: 600; text-decoration: none; }
+nav a:hover { background: rgb(255 255 255 / 0.14); }
+nav a[aria-current="page"] { background: var(--signal); color: #071e29; }
 header :focus-visible { outline-color: var(--on-band); }
 
-h1 { font-size: clamp(1.8rem, 1.3rem + 2vw, 2.6rem); line-height: 1.15; text-wrap: balance; }
-h2 { font-size: 1.2rem; line-height: 1.3; }
+main { padding-block: 2rem 2.5rem; }
+main > h2 { margin: 2.5rem 0 0.5rem; }
 p { max-width: 65ch; }
-img { display: block; max-width: 100%; height: auto; border-radius: 0.75rem; }
-footer { border-top: 1px solid var(--line); color: var(--muted); }
+img { display: block; max-width: 100%; height: auto; }
+footer { border-top: 3px solid var(--ink); color: var(--muted); }
+address { font-style: normal; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 1.25rem; padding: 0; list-style: none; }
-.card { padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; }
-.card h2 { margin: 0.75rem 0 0.25rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 2.5rem 1.5rem; padding: 0; list-style: none; }
+.card { padding-top: 0.75rem; border-top: 0.375rem solid var(--ink); }
+.card img { width: 100%; height: 16rem; object-fit: cover; }
+.card h2 { margin: 0.9rem 0 0.25rem; }
 .card p { margin: 0; color: var(--muted); }
+.card:not(:has(img)) { padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
+.card:not(:has(img)) h2 { margin-top: 0; font-size: 2rem; line-height: 1.1; }
+.card:not(:has(img)) p { color: var(--on-band); }
+@media (min-width: 60rem) { .card:first-child, .card:last-child { grid-column: span 2; } }
 
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; background: var(--surface); }
-caption { text-align: left; font-weight: 700; font-size: 1.25rem; margin-bottom: 0.5rem; }
-th, td { text-align: left; vertical-align: top; padding: 0.5rem; border-bottom: 1px solid var(--line); }
+caption { text-align: left; font-weight: 800; font-size: 2rem; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.7rem 0.5rem; border-bottom: 1px solid var(--line); }
+thead th { background: var(--band); color: var(--on-band); border-bottom: 0.375rem solid var(--signal); }
 td { font-variant-numeric: tabular-nums; }
 == wrong style.css | giving the grid a fixed number of columns, which crushes them on a phone
+/* The museum's type, and three blocks for the home page: masthead, hero and times.
+   They're ready made. The layout and colours of the rest of the site come in the steps. */
+body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #102a36; background: #f2f6f7; }
+h1 { margin: 0.35em 0; font-size: clamp(2.5rem, 1rem + 6vw, 4.75rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em; text-wrap: balance; }
+h2 { font-size: 1.35rem; line-height: 1.25; letter-spacing: -0.01em; }
+a { text-underline-offset: 0.2em; transition: background-color 0.18s ease-out, text-decoration-thickness 0.18s ease-out; }
+a:hover { text-decoration-thickness: 3px; }
+
+.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 3rem; margin-bottom: 1.75rem; }
+.masthead h1 { flex: 1 1 26rem; max-width: 10em; margin: 0; }
+.masthead p { flex: 0 1 18rem; margin: 0; font-size: 1.15rem; line-height: 1.5; }
+.hero { display: flex; flex-wrap: wrap; }
+.hero img { flex: 999 1 30rem; min-width: 0; max-width: 100%; height: auto; object-fit: cover; }
+.times { flex: 1 1 19rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 1.75rem; background: #ff6a1f; color: #071e29; }
+.times h2, .times p { margin: 0; }
+.times b { display: block; font-size: 2rem; line-height: 1.2; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.times a { color: inherit; font-weight: 700; }
+.times :focus-visible { outline-color: #071e29; }
+@media (prefers-reduced-motion: reduce) { a { transition: none; } }
+
 :root {
-  --bg: #faf7f2; --surface: #ffffff; --ink: #1f2a30; --muted: #4d5d66; --line: #d8d0c1;
-  --link: #8f3710; --focus: #8f3710; --band: #14384f; --on-band: #ffffff;
+  --bg: #f2f6f7; --surface: #ffffff; --ink: #102a36; --muted: #46606b; --line: #c3d4da;
+  --link: #075f80; --focus: #b23f00; --band: #0b3445; --on-band: #ffffff; --signal: #ff6a1f;
 }
 * { box-sizing: border-box; }
-body { margin: 0; font: 1rem/1.6 system-ui, sans-serif; color: var(--ink); background: var(--bg); overflow-wrap: break-word; }
+body { margin: 0; color: var(--ink); background: var(--bg); overflow-wrap: break-word; }
 a { color: var(--link); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .skip { position: absolute; left: 1rem; top: 1rem; z-index: 1; padding: 0.5rem 1rem; background: var(--surface); }
 .skip:not(:focus) { left: -999px; }
 
-header, main, footer { padding: 1rem max(1rem, (100% - 62rem) / 2); }
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; background: var(--band); color: var(--on-band); }
-.name { margin: 0; font-weight: 700; font-size: 1.15rem; }
-nav ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-nav a { display: block; padding: 0.6rem 0.9rem; border-radius: 0.5rem; color: var(--on-band); }
-nav a[aria-current="page"] { background: rgb(255 255 255 / 0.16); font-weight: 700; }
+header, main, footer { padding: 1rem max(1rem, (100% - 68rem) / 2); }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; background: var(--band); color: var(--on-band); border-bottom: 0.5rem solid var(--signal); }
+.name { margin: 0; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.01em; }
+nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+nav a { display: block; padding: 0.6rem 1rem; color: var(--on-band); font-weight: 600; text-decoration: none; }
+nav a:hover { background: rgb(255 255 255 / 0.14); }
+nav a[aria-current="page"] { background: var(--signal); color: #071e29; }
 header :focus-visible { outline-color: var(--on-band); }
 
-h1 { font-size: clamp(1.8rem, 1.3rem + 2vw, 2.6rem); line-height: 1.15; text-wrap: balance; }
-h2 { font-size: 1.2rem; line-height: 1.3; }
+main { padding-block: 2rem 2.5rem; }
+main > h2 { margin: 2.5rem 0 0.5rem; }
 p { max-width: 65ch; }
-img { display: block; max-width: 100%; height: auto; border-radius: 0.75rem; }
-footer { border-top: 1px solid var(--line); color: var(--muted); }
+img { display: block; max-width: 100%; height: auto; }
+footer { border-top: 3px solid var(--ink); color: var(--muted); }
+address { font-style: normal; }
 
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; padding: 0; list-style: none; }
-.card { padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; }
-.card h2 { margin: 0.75rem 0 0.25rem; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem 1.5rem; padding: 0; list-style: none; }
+.card { padding-top: 0.75rem; border-top: 0.375rem solid var(--ink); }
+.card img { width: 100%; height: 16rem; object-fit: cover; }
+.card h2 { margin: 0.9rem 0 0.25rem; }
 .card p { margin: 0; color: var(--muted); }
+.card:not(:has(img)) { padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
+.card:not(:has(img)) h2 { margin-top: 0; font-size: 2rem; line-height: 1.1; }
+.card:not(:has(img)) p { color: var(--on-band); }
+@media (min-width: 60rem) { .card:first-child, .card:last-child { grid-column: span 2; } }
 
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; background: var(--surface); }
-caption { text-align: left; font-weight: 700; font-size: 1.25rem; margin-bottom: 0.5rem; }
-th, td { text-align: left; vertical-align: top; padding: 0.5rem; border-bottom: 1px solid var(--line); }
+caption { text-align: left; font-weight: 800; font-size: 2rem; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.7rem 0.5rem; border-bottom: 1px solid var(--line); }
+thead th { background: var(--band); color: var(--on-band); border-bottom: 0.375rem solid var(--signal); }
 td { font-variant-numeric: tabular-nums; }
 == wrong style.css | leaving the links as small inline text that is fiddly to tap
+/* The museum's type, and three blocks for the home page: masthead, hero and times.
+   They're ready made. The layout and colours of the rest of the site come in the steps. */
+body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #102a36; background: #f2f6f7; }
+h1 { margin: 0.35em 0; font-size: clamp(2.5rem, 1rem + 6vw, 4.75rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em; text-wrap: balance; }
+h2 { font-size: 1.35rem; line-height: 1.25; letter-spacing: -0.01em; }
+a { text-underline-offset: 0.2em; transition: background-color 0.18s ease-out, text-decoration-thickness 0.18s ease-out; }
+a:hover { text-decoration-thickness: 3px; }
+
+.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 3rem; margin-bottom: 1.75rem; }
+.masthead h1 { flex: 1 1 26rem; max-width: 10em; margin: 0; }
+.masthead p { flex: 0 1 18rem; margin: 0; font-size: 1.15rem; line-height: 1.5; }
+.hero { display: flex; flex-wrap: wrap; }
+.hero img { flex: 999 1 30rem; min-width: 0; max-width: 100%; height: auto; object-fit: cover; }
+.times { flex: 1 1 19rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 1.75rem; background: #ff6a1f; color: #071e29; }
+.times h2, .times p { margin: 0; }
+.times b { display: block; font-size: 2rem; line-height: 1.2; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.times a { color: inherit; font-weight: 700; }
+.times :focus-visible { outline-color: #071e29; }
+@media (prefers-reduced-motion: reduce) { a { transition: none; } }
+
 :root {
-  --bg: #faf7f2; --surface: #ffffff; --ink: #1f2a30; --muted: #4d5d66; --line: #d8d0c1;
-  --link: #8f3710; --focus: #8f3710; --band: #14384f; --on-band: #ffffff;
+  --bg: #f2f6f7; --surface: #ffffff; --ink: #102a36; --muted: #46606b; --line: #c3d4da;
+  --link: #075f80; --focus: #b23f00; --band: #0b3445; --on-band: #ffffff; --signal: #ff6a1f;
 }
 * { box-sizing: border-box; }
-body { margin: 0; font: 1rem/1.6 system-ui, sans-serif; color: var(--ink); background: var(--bg); overflow-wrap: break-word; }
+body { margin: 0; color: var(--ink); background: var(--bg); overflow-wrap: break-word; }
 a { color: var(--link); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .skip { position: absolute; left: 1rem; top: 1rem; z-index: 1; padding: 0.5rem 1rem; background: var(--surface); }
 .skip:not(:focus) { left: -999px; }
 
-header, main, footer { padding: 1rem max(1rem, (100% - 62rem) / 2); }
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; background: var(--band); color: var(--on-band); }
-.name { margin: 0; font-weight: 700; font-size: 1.15rem; }
-nav ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-nav a { padding: 0 0.3rem; border-radius: 0.5rem; color: var(--on-band); }
-nav a[aria-current="page"] { background: rgb(255 255 255 / 0.16); font-weight: 700; }
+header, main, footer { padding: 1rem max(1rem, (100% - 68rem) / 2); }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; background: var(--band); color: var(--on-band); border-bottom: 0.5rem solid var(--signal); }
+.name { margin: 0; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.01em; }
+nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+nav a { padding: 0 0.3rem; color: var(--on-band); font-weight: 600; text-decoration: none; }
+nav a:hover { background: rgb(255 255 255 / 0.14); }
+nav a[aria-current="page"] { background: var(--signal); color: #071e29; }
 header :focus-visible { outline-color: var(--on-band); }
 
-h1 { font-size: clamp(1.8rem, 1.3rem + 2vw, 2.6rem); line-height: 1.15; text-wrap: balance; }
-h2 { font-size: 1.2rem; line-height: 1.3; }
+main { padding-block: 2rem 2.5rem; }
+main > h2 { margin: 2.5rem 0 0.5rem; }
 p { max-width: 65ch; }
-img { display: block; max-width: 100%; height: auto; border-radius: 0.75rem; }
-footer { border-top: 1px solid var(--line); color: var(--muted); }
+img { display: block; max-width: 100%; height: auto; }
+footer { border-top: 3px solid var(--ink); color: var(--muted); }
+address { font-style: normal; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 1.25rem; padding: 0; list-style: none; }
-.card { padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; }
-.card h2 { margin: 0.75rem 0 0.25rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 2.5rem 1.5rem; padding: 0; list-style: none; }
+.card { padding-top: 0.75rem; border-top: 0.375rem solid var(--ink); }
+.card img { width: 100%; height: 16rem; object-fit: cover; }
+.card h2 { margin: 0.9rem 0 0.25rem; }
 .card p { margin: 0; color: var(--muted); }
+.card:not(:has(img)) { padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
+.card:not(:has(img)) h2 { margin-top: 0; font-size: 2rem; line-height: 1.1; }
+.card:not(:has(img)) p { color: var(--on-band); }
+@media (min-width: 60rem) { .card:first-child, .card:last-child { grid-column: span 2; } }
 
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; background: var(--surface); }
-caption { text-align: left; font-weight: 700; font-size: 1.25rem; margin-bottom: 0.5rem; }
-th, td { text-align: left; vertical-align: top; padding: 0.5rem; border-bottom: 1px solid var(--line); }
+caption { text-align: left; font-weight: 800; font-size: 2rem; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.7rem 0.5rem; border-bottom: 1px solid var(--line); }
+thead th { background: var(--band); color: var(--on-band); border-bottom: 0.375rem solid var(--signal); }
 td { font-variant-numeric: tabular-nums; }
 == why
 One grid rule replaces several breakpoints: the columns come from how wide a card needs to be, not from a list of devices. The menu stays as three visible links that wrap. A hamburger button would hide them behind a tap and need JavaScript, to save one line of screen.
@@ -746,88 +923,144 @@ Add `color-scheme: dark` in that block, so scroll bars and form controls follow.
 == hint
 A card or cell that stays white has its colour written directly instead of through a property. Search your file for `#fff`.
 == solve style.css
+/* The museum's type, and three blocks for the home page: masthead, hero and times.
+   They're ready made. The layout and colours of the rest of the site come in the steps. */
+body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #102a36; background: #f2f6f7; }
+h1 { margin: 0.35em 0; font-size: clamp(2.5rem, 1rem + 6vw, 4.75rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em; text-wrap: balance; }
+h2 { font-size: 1.35rem; line-height: 1.25; letter-spacing: -0.01em; }
+a { text-underline-offset: 0.2em; transition: background-color 0.18s ease-out, text-decoration-thickness 0.18s ease-out; }
+a:hover { text-decoration-thickness: 3px; }
+
+.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 3rem; margin-bottom: 1.75rem; }
+.masthead h1 { flex: 1 1 26rem; max-width: 10em; margin: 0; }
+.masthead p { flex: 0 1 18rem; margin: 0; font-size: 1.15rem; line-height: 1.5; }
+.hero { display: flex; flex-wrap: wrap; }
+.hero img { flex: 999 1 30rem; min-width: 0; max-width: 100%; height: auto; object-fit: cover; }
+.times { flex: 1 1 19rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 1.75rem; background: #ff6a1f; color: #071e29; }
+.times h2, .times p { margin: 0; }
+.times b { display: block; font-size: 2rem; line-height: 1.2; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.times a { color: inherit; font-weight: 700; }
+.times :focus-visible { outline-color: #071e29; }
+@media (prefers-reduced-motion: reduce) { a { transition: none; } }
+
 :root {
-  --bg: #faf7f2; --surface: #ffffff; --ink: #1f2a30; --muted: #4d5d66; --line: #d8d0c1;
-  --link: #8f3710; --focus: #8f3710; --band: #14384f; --on-band: #ffffff;
+  --bg: #f2f6f7; --surface: #ffffff; --ink: #102a36; --muted: #46606b; --line: #c3d4da;
+  --link: #075f80; --focus: #b23f00; --band: #0b3445; --on-band: #ffffff; --signal: #ff6a1f;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #10181d; --surface: #1a252c; --ink: #e6edf0; --muted: #a9bbc4; --line: #34464f;
-    --link: #f3ad86; --focus: #f3ad86; --band: #0a2333; --on-band: #ffffff;
+    --bg: #061a23; --surface: #0d2935; --ink: #e6f1f4; --muted: #a3bfc9; --line: #2b4a57;
+    --link: #7fd3ee; --focus: #ff9c66; --band: #0f3a4c; --on-band: #ffffff;
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; font: 1rem/1.6 system-ui, sans-serif; color: var(--ink); background: var(--bg); overflow-wrap: break-word; }
+body { margin: 0; color: var(--ink); background: var(--bg); overflow-wrap: break-word; }
 a { color: var(--link); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .skip { position: absolute; left: 1rem; top: 1rem; z-index: 1; padding: 0.5rem 1rem; background: var(--surface); }
 .skip:not(:focus) { left: -999px; }
 
-header, main, footer { padding: 1rem max(1rem, (100% - 62rem) / 2); }
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; background: var(--band); color: var(--on-band); }
-.name { margin: 0; font-weight: 700; font-size: 1.15rem; }
-nav ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-nav a { display: block; padding: 0.6rem 0.9rem; border-radius: 0.5rem; color: var(--on-band); }
-nav a[aria-current="page"] { background: rgb(255 255 255 / 0.16); font-weight: 700; }
+header, main, footer { padding: 1rem max(1rem, (100% - 68rem) / 2); }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; background: var(--band); color: var(--on-band); border-bottom: 0.5rem solid var(--signal); }
+.name { margin: 0; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.01em; }
+nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+nav a { display: block; padding: 0.6rem 1rem; color: var(--on-band); font-weight: 600; text-decoration: none; }
+nav a:hover { background: rgb(255 255 255 / 0.14); }
+nav a[aria-current="page"] { background: var(--signal); color: #071e29; }
 header :focus-visible { outline-color: var(--on-band); }
 
-h1 { font-size: clamp(1.8rem, 1.3rem + 2vw, 2.6rem); line-height: 1.15; text-wrap: balance; }
-h2 { font-size: 1.2rem; line-height: 1.3; }
+main { padding-block: 2rem 2.5rem; }
+main > h2 { margin: 2.5rem 0 0.5rem; }
 p { max-width: 65ch; }
-img { display: block; max-width: 100%; height: auto; border-radius: 0.75rem; }
-footer { border-top: 1px solid var(--line); color: var(--muted); }
+img { display: block; max-width: 100%; height: auto; }
+footer { border-top: 3px solid var(--ink); color: var(--muted); }
+address { font-style: normal; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 1.25rem; padding: 0; list-style: none; }
-.card { padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; }
-.card h2 { margin: 0.75rem 0 0.25rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 2.5rem 1.5rem; padding: 0; list-style: none; }
+.card { padding-top: 0.75rem; border-top: 0.375rem solid var(--ink); }
+.card img { width: 100%; height: 16rem; object-fit: cover; }
+.card h2 { margin: 0.9rem 0 0.25rem; }
 .card p { margin: 0; color: var(--muted); }
+.card:not(:has(img)) { padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
+.card:not(:has(img)) h2 { margin-top: 0; font-size: 2rem; line-height: 1.1; }
+.card:not(:has(img)) p { color: var(--on-band); }
+@media (min-width: 60rem) { .card:first-child, .card:last-child { grid-column: span 2; } }
 
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; background: var(--surface); }
-caption { text-align: left; font-weight: 700; font-size: 1.25rem; margin-bottom: 0.5rem; }
-th, td { text-align: left; vertical-align: top; padding: 0.5rem; border-bottom: 1px solid var(--line); }
+caption { text-align: left; font-weight: 800; font-size: 2rem; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.7rem 0.5rem; border-bottom: 1px solid var(--line); }
+thead th { background: var(--band); color: var(--on-band); border-bottom: 0.375rem solid var(--signal); }
 td { font-variant-numeric: tabular-nums; }
 == wrong style.css | darkening the body and forgetting the surfaces that sit on it
+/* The museum's type, and three blocks for the home page: masthead, hero and times.
+   They're ready made. The layout and colours of the rest of the site come in the steps. */
+body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #102a36; background: #f2f6f7; }
+h1 { margin: 0.35em 0; font-size: clamp(2.5rem, 1rem + 6vw, 4.75rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em; text-wrap: balance; }
+h2 { font-size: 1.35rem; line-height: 1.25; letter-spacing: -0.01em; }
+a { text-underline-offset: 0.2em; transition: background-color 0.18s ease-out, text-decoration-thickness 0.18s ease-out; }
+a:hover { text-decoration-thickness: 3px; }
+
+.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 3rem; margin-bottom: 1.75rem; }
+.masthead h1 { flex: 1 1 26rem; max-width: 10em; margin: 0; }
+.masthead p { flex: 0 1 18rem; margin: 0; font-size: 1.15rem; line-height: 1.5; }
+.hero { display: flex; flex-wrap: wrap; }
+.hero img { flex: 999 1 30rem; min-width: 0; max-width: 100%; height: auto; object-fit: cover; }
+.times { flex: 1 1 19rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 1.75rem; background: #ff6a1f; color: #071e29; }
+.times h2, .times p { margin: 0; }
+.times b { display: block; font-size: 2rem; line-height: 1.2; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.times a { color: inherit; font-weight: 700; }
+.times :focus-visible { outline-color: #071e29; }
+@media (prefers-reduced-motion: reduce) { a { transition: none; } }
+
 :root {
-  --bg: #faf7f2; --surface: #ffffff; --ink: #1f2a30; --muted: #4d5d66; --line: #d8d0c1;
-  --link: #8f3710; --focus: #8f3710; --band: #14384f; --on-band: #ffffff;
+  --bg: #f2f6f7; --surface: #ffffff; --ink: #102a36; --muted: #46606b; --line: #c3d4da;
+  --link: #075f80; --focus: #b23f00; --band: #0b3445; --on-band: #ffffff; --signal: #ff6a1f;
 }
 * { box-sizing: border-box; }
-body { margin: 0; font: 1rem/1.6 system-ui, sans-serif; color: var(--ink); background: var(--bg); overflow-wrap: break-word; }
+body { margin: 0; color: var(--ink); background: var(--bg); overflow-wrap: break-word; }
 a { color: var(--link); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .skip { position: absolute; left: 1rem; top: 1rem; z-index: 1; padding: 0.5rem 1rem; background: var(--surface); }
 .skip:not(:focus) { left: -999px; }
 
-header, main, footer { padding: 1rem max(1rem, (100% - 62rem) / 2); }
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; background: var(--band); color: var(--on-band); }
-.name { margin: 0; font-weight: 700; font-size: 1.15rem; }
-nav ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-nav a { display: block; padding: 0.6rem 0.9rem; border-radius: 0.5rem; color: var(--on-band); }
-nav a[aria-current="page"] { background: rgb(255 255 255 / 0.16); font-weight: 700; }
+header, main, footer { padding: 1rem max(1rem, (100% - 68rem) / 2); }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; background: var(--band); color: var(--on-band); border-bottom: 0.5rem solid var(--signal); }
+.name { margin: 0; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.01em; }
+nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+nav a { display: block; padding: 0.6rem 1rem; color: var(--on-band); font-weight: 600; text-decoration: none; }
+nav a:hover { background: rgb(255 255 255 / 0.14); }
+nav a[aria-current="page"] { background: var(--signal); color: #071e29; }
 header :focus-visible { outline-color: var(--on-band); }
 
-h1 { font-size: clamp(1.8rem, 1.3rem + 2vw, 2.6rem); line-height: 1.15; text-wrap: balance; }
-h2 { font-size: 1.2rem; line-height: 1.3; }
+main { padding-block: 2rem 2.5rem; }
+main > h2 { margin: 2.5rem 0 0.5rem; }
 p { max-width: 65ch; }
-img { display: block; max-width: 100%; height: auto; border-radius: 0.75rem; }
-footer { border-top: 1px solid var(--line); color: var(--muted); }
+img { display: block; max-width: 100%; height: auto; }
+footer { border-top: 3px solid var(--ink); color: var(--muted); }
+address { font-style: normal; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 1.25rem; padding: 0; list-style: none; }
-.card { padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; }
-.card h2 { margin: 0.75rem 0 0.25rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 2.5rem 1.5rem; padding: 0; list-style: none; }
+.card { padding-top: 0.75rem; border-top: 0.375rem solid var(--ink); }
+.card img { width: 100%; height: 16rem; object-fit: cover; }
+.card h2 { margin: 0.9rem 0 0.25rem; }
 .card p { margin: 0; color: var(--muted); }
+.card:not(:has(img)) { padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
+.card:not(:has(img)) h2 { margin-top: 0; font-size: 2rem; line-height: 1.1; }
+.card:not(:has(img)) p { color: var(--on-band); }
+@media (min-width: 60rem) { .card:first-child, .card:last-child { grid-column: span 2; } }
 
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; background: var(--surface); }
-caption { text-align: left; font-weight: 700; font-size: 1.25rem; margin-bottom: 0.5rem; }
-th, td { text-align: left; vertical-align: top; padding: 0.5rem; border-bottom: 1px solid var(--line); }
+caption { text-align: left; font-weight: 800; font-size: 2rem; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.7rem 0.5rem; border-bottom: 1px solid var(--line); }
+thead th { background: var(--band); color: var(--on-band); border-bottom: 0.375rem solid var(--signal); }
 td { font-variant-numeric: tabular-nums; }
 
 @media (prefers-color-scheme: dark) {
-  body { background: #10181d; color: #e6edf0; }
-  :root { color-scheme: dark; --focus: #f3ad86; --link: #f3ad86; --muted: #a9bbc4; }
+  body { background: #061a23; color: #e6f1f4; }
+  :root { color-scheme: dark; --focus: #ff9c66; --link: #7fd3ee; --muted: #a3bfc9; }
 }
 == why
 A dark theme is a second set of values for the same jobs: background, surface, text, muted text, link. It is not an inversion. Links that read well on cream are too dim on navy, so they get a lighter shade. Naming colours by their job is what made this a ten line change.
@@ -898,97 +1131,154 @@ Change the properties again: ink black, band white, text on the band black. Then
 == hint
 `tr { break-inside: avoid; }` keeps a row together.
 == solve style.css
+/* The museum's type, and three blocks for the home page: masthead, hero and times.
+   They're ready made. The layout and colours of the rest of the site come in the steps. */
+body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #102a36; background: #f2f6f7; }
+h1 { margin: 0.35em 0; font-size: clamp(2.5rem, 1rem + 6vw, 4.75rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em; text-wrap: balance; }
+h2 { font-size: 1.35rem; line-height: 1.25; letter-spacing: -0.01em; }
+a { text-underline-offset: 0.2em; transition: background-color 0.18s ease-out, text-decoration-thickness 0.18s ease-out; }
+a:hover { text-decoration-thickness: 3px; }
+
+.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 3rem; margin-bottom: 1.75rem; }
+.masthead h1 { flex: 1 1 26rem; max-width: 10em; margin: 0; }
+.masthead p { flex: 0 1 18rem; margin: 0; font-size: 1.15rem; line-height: 1.5; }
+.hero { display: flex; flex-wrap: wrap; }
+.hero img { flex: 999 1 30rem; min-width: 0; max-width: 100%; height: auto; object-fit: cover; }
+.times { flex: 1 1 19rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 1.75rem; background: #ff6a1f; color: #071e29; }
+.times h2, .times p { margin: 0; }
+.times b { display: block; font-size: 2rem; line-height: 1.2; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.times a { color: inherit; font-weight: 700; }
+.times :focus-visible { outline-color: #071e29; }
+@media (prefers-reduced-motion: reduce) { a { transition: none; } }
+
 :root {
-  --bg: #faf7f2; --surface: #ffffff; --ink: #1f2a30; --muted: #4d5d66; --line: #d8d0c1;
-  --link: #8f3710; --focus: #8f3710; --band: #14384f; --on-band: #ffffff;
+  --bg: #f2f6f7; --surface: #ffffff; --ink: #102a36; --muted: #46606b; --line: #c3d4da;
+  --link: #075f80; --focus: #b23f00; --band: #0b3445; --on-band: #ffffff; --signal: #ff6a1f;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #10181d; --surface: #1a252c; --ink: #e6edf0; --muted: #a9bbc4; --line: #34464f;
-    --link: #f3ad86; --focus: #f3ad86; --band: #0a2333; --on-band: #ffffff;
+    --bg: #061a23; --surface: #0d2935; --ink: #e6f1f4; --muted: #a3bfc9; --line: #2b4a57;
+    --link: #7fd3ee; --focus: #ff9c66; --band: #0f3a4c; --on-band: #ffffff;
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; font: 1rem/1.6 system-ui, sans-serif; color: var(--ink); background: var(--bg); overflow-wrap: break-word; }
+body { margin: 0; color: var(--ink); background: var(--bg); overflow-wrap: break-word; }
 a { color: var(--link); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .skip { position: absolute; left: 1rem; top: 1rem; z-index: 1; padding: 0.5rem 1rem; background: var(--surface); }
 .skip:not(:focus) { left: -999px; }
 
-header, main, footer { padding: 1rem max(1rem, (100% - 62rem) / 2); }
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; background: var(--band); color: var(--on-band); }
-.name { margin: 0; font-weight: 700; font-size: 1.15rem; }
-nav ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-nav a { display: block; padding: 0.6rem 0.9rem; border-radius: 0.5rem; color: var(--on-band); }
-nav a[aria-current="page"] { background: rgb(255 255 255 / 0.16); font-weight: 700; }
+header, main, footer { padding: 1rem max(1rem, (100% - 68rem) / 2); }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; background: var(--band); color: var(--on-band); border-bottom: 0.5rem solid var(--signal); }
+.name { margin: 0; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.01em; }
+nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+nav a { display: block; padding: 0.6rem 1rem; color: var(--on-band); font-weight: 600; text-decoration: none; }
+nav a:hover { background: rgb(255 255 255 / 0.14); }
+nav a[aria-current="page"] { background: var(--signal); color: #071e29; }
 header :focus-visible { outline-color: var(--on-band); }
 
-h1 { font-size: clamp(1.8rem, 1.3rem + 2vw, 2.6rem); line-height: 1.15; text-wrap: balance; }
-h2 { font-size: 1.2rem; line-height: 1.3; }
+main { padding-block: 2rem 2.5rem; }
+main > h2 { margin: 2.5rem 0 0.5rem; }
 p { max-width: 65ch; }
-img { display: block; max-width: 100%; height: auto; border-radius: 0.75rem; }
-footer { border-top: 1px solid var(--line); color: var(--muted); }
+img { display: block; max-width: 100%; height: auto; }
+footer { border-top: 3px solid var(--ink); color: var(--muted); }
+address { font-style: normal; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 1.25rem; padding: 0; list-style: none; }
-.card { padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; }
-.card h2 { margin: 0.75rem 0 0.25rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 2.5rem 1.5rem; padding: 0; list-style: none; }
+.card { padding-top: 0.75rem; border-top: 0.375rem solid var(--ink); }
+.card img { width: 100%; height: 16rem; object-fit: cover; }
+.card h2 { margin: 0.9rem 0 0.25rem; }
 .card p { margin: 0; color: var(--muted); }
+.card:not(:has(img)) { padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
+.card:not(:has(img)) h2 { margin-top: 0; font-size: 2rem; line-height: 1.1; }
+.card:not(:has(img)) p { color: var(--on-band); }
+@media (min-width: 60rem) { .card:first-child, .card:last-child { grid-column: span 2; } }
 
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; background: var(--surface); }
-caption { text-align: left; font-weight: 700; font-size: 1.25rem; margin-bottom: 0.5rem; }
-th, td { text-align: left; vertical-align: top; padding: 0.5rem; border-bottom: 1px solid var(--line); }
+caption { text-align: left; font-weight: 800; font-size: 2rem; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.7rem 0.5rem; border-bottom: 1px solid var(--line); }
+thead th { background: var(--band); color: var(--on-band); border-bottom: 0.375rem solid var(--signal); }
 td { font-variant-numeric: tabular-nums; }
 
 @media print {
   :root { --bg: #fff; --surface: #fff; --ink: #000; --muted: #222; --line: #999; --link: #000; --band: #fff; --on-band: #000; }
   .skip, nav { display: none; }
   header, main, footer { padding: 0 0 0.5rem; }
+  h1 { font-size: 2rem; }
   tr, .card { break-inside: avoid; }
 }
 == wrong style.css | hiding the menu and forgetting that the header text is still white
+/* The museum's type, and three blocks for the home page: masthead, hero and times.
+   They're ready made. The layout and colours of the rest of the site come in the steps. */
+body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #102a36; background: #f2f6f7; }
+h1 { margin: 0.35em 0; font-size: clamp(2.5rem, 1rem + 6vw, 4.75rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em; text-wrap: balance; }
+h2 { font-size: 1.35rem; line-height: 1.25; letter-spacing: -0.01em; }
+a { text-underline-offset: 0.2em; transition: background-color 0.18s ease-out, text-decoration-thickness 0.18s ease-out; }
+a:hover { text-decoration-thickness: 3px; }
+
+.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 3rem; margin-bottom: 1.75rem; }
+.masthead h1 { flex: 1 1 26rem; max-width: 10em; margin: 0; }
+.masthead p { flex: 0 1 18rem; margin: 0; font-size: 1.15rem; line-height: 1.5; }
+.hero { display: flex; flex-wrap: wrap; }
+.hero img { flex: 999 1 30rem; min-width: 0; max-width: 100%; height: auto; object-fit: cover; }
+.times { flex: 1 1 19rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 1.75rem; background: #ff6a1f; color: #071e29; }
+.times h2, .times p { margin: 0; }
+.times b { display: block; font-size: 2rem; line-height: 1.2; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.times a { color: inherit; font-weight: 700; }
+.times :focus-visible { outline-color: #071e29; }
+@media (prefers-reduced-motion: reduce) { a { transition: none; } }
+
 :root {
-  --bg: #faf7f2; --surface: #ffffff; --ink: #1f2a30; --muted: #4d5d66; --line: #d8d0c1;
-  --link: #8f3710; --focus: #8f3710; --band: #14384f; --on-band: #ffffff;
+  --bg: #f2f6f7; --surface: #ffffff; --ink: #102a36; --muted: #46606b; --line: #c3d4da;
+  --link: #075f80; --focus: #b23f00; --band: #0b3445; --on-band: #ffffff; --signal: #ff6a1f;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #10181d; --surface: #1a252c; --ink: #e6edf0; --muted: #a9bbc4; --line: #34464f;
-    --link: #f3ad86; --focus: #f3ad86; --band: #0a2333; --on-band: #ffffff;
+    --bg: #061a23; --surface: #0d2935; --ink: #e6f1f4; --muted: #a3bfc9; --line: #2b4a57;
+    --link: #7fd3ee; --focus: #ff9c66; --band: #0f3a4c; --on-band: #ffffff;
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; font: 1rem/1.6 system-ui, sans-serif; color: var(--ink); background: var(--bg); overflow-wrap: break-word; }
+body { margin: 0; color: var(--ink); background: var(--bg); overflow-wrap: break-word; }
 a { color: var(--link); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .skip { position: absolute; left: 1rem; top: 1rem; z-index: 1; padding: 0.5rem 1rem; background: var(--surface); }
 .skip:not(:focus) { left: -999px; }
 
-header, main, footer { padding: 1rem max(1rem, (100% - 62rem) / 2); }
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; background: var(--band); color: var(--on-band); }
-.name { margin: 0; font-weight: 700; font-size: 1.15rem; }
-nav ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-nav a { display: block; padding: 0.6rem 0.9rem; border-radius: 0.5rem; color: var(--on-band); }
-nav a[aria-current="page"] { background: rgb(255 255 255 / 0.16); font-weight: 700; }
+header, main, footer { padding: 1rem max(1rem, (100% - 68rem) / 2); }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; background: var(--band); color: var(--on-band); border-bottom: 0.5rem solid var(--signal); }
+.name { margin: 0; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.01em; }
+nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+nav a { display: block; padding: 0.6rem 1rem; color: var(--on-band); font-weight: 600; text-decoration: none; }
+nav a:hover { background: rgb(255 255 255 / 0.14); }
+nav a[aria-current="page"] { background: var(--signal); color: #071e29; }
 header :focus-visible { outline-color: var(--on-band); }
 
-h1 { font-size: clamp(1.8rem, 1.3rem + 2vw, 2.6rem); line-height: 1.15; text-wrap: balance; }
-h2 { font-size: 1.2rem; line-height: 1.3; }
+main { padding-block: 2rem 2.5rem; }
+main > h2 { margin: 2.5rem 0 0.5rem; }
 p { max-width: 65ch; }
-img { display: block; max-width: 100%; height: auto; border-radius: 0.75rem; }
-footer { border-top: 1px solid var(--line); color: var(--muted); }
+img { display: block; max-width: 100%; height: auto; }
+footer { border-top: 3px solid var(--ink); color: var(--muted); }
+address { font-style: normal; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 1.25rem; padding: 0; list-style: none; }
-.card { padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; }
-.card h2 { margin: 0.75rem 0 0.25rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 2.5rem 1.5rem; padding: 0; list-style: none; }
+.card { padding-top: 0.75rem; border-top: 0.375rem solid var(--ink); }
+.card img { width: 100%; height: 16rem; object-fit: cover; }
+.card h2 { margin: 0.9rem 0 0.25rem; }
 .card p { margin: 0; color: var(--muted); }
+.card:not(:has(img)) { padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
+.card:not(:has(img)) h2 { margin-top: 0; font-size: 2rem; line-height: 1.1; }
+.card:not(:has(img)) p { color: var(--on-band); }
+@media (min-width: 60rem) { .card:first-child, .card:last-child { grid-column: span 2; } }
 
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; background: var(--surface); }
-caption { text-align: left; font-weight: 700; font-size: 1.25rem; margin-bottom: 0.5rem; }
-th, td { text-align: left; vertical-align: top; padding: 0.5rem; border-bottom: 1px solid var(--line); }
+caption { text-align: left; font-weight: 800; font-size: 2rem; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.7rem 0.5rem; border-bottom: 1px solid var(--line); }
+thead th { background: var(--band); color: var(--on-band); border-bottom: 0.375rem solid var(--signal); }
 td { font-variant-numeric: tabular-nums; }
 
 @media print {
@@ -996,47 +1286,75 @@ td { font-variant-numeric: tabular-nums; }
   tr { break-inside: avoid; }
 }
 == wrong style.css | hiding the whole header, which takes the museum name off the sheet
+/* The museum's type, and three blocks for the home page: masthead, hero and times.
+   They're ready made. The layout and colours of the rest of the site come in the steps. */
+body { font: 1.0625rem/1.6 system-ui, sans-serif; color: #102a36; background: #f2f6f7; }
+h1 { margin: 0.35em 0; font-size: clamp(2.5rem, 1rem + 6vw, 4.75rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em; text-wrap: balance; }
+h2 { font-size: 1.35rem; line-height: 1.25; letter-spacing: -0.01em; }
+a { text-underline-offset: 0.2em; transition: background-color 0.18s ease-out, text-decoration-thickness 0.18s ease-out; }
+a:hover { text-decoration-thickness: 3px; }
+
+.masthead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 3rem; margin-bottom: 1.75rem; }
+.masthead h1 { flex: 1 1 26rem; max-width: 10em; margin: 0; }
+.masthead p { flex: 0 1 18rem; margin: 0; font-size: 1.15rem; line-height: 1.5; }
+.hero { display: flex; flex-wrap: wrap; }
+.hero img { flex: 999 1 30rem; min-width: 0; max-width: 100%; height: auto; object-fit: cover; }
+.times { flex: 1 1 19rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; padding: 1.75rem; background: #ff6a1f; color: #071e29; }
+.times h2, .times p { margin: 0; }
+.times b { display: block; font-size: 2rem; line-height: 1.2; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.times a { color: inherit; font-weight: 700; }
+.times :focus-visible { outline-color: #071e29; }
+@media (prefers-reduced-motion: reduce) { a { transition: none; } }
+
 :root {
-  --bg: #faf7f2; --surface: #ffffff; --ink: #1f2a30; --muted: #4d5d66; --line: #d8d0c1;
-  --link: #8f3710; --focus: #8f3710; --band: #14384f; --on-band: #ffffff;
+  --bg: #f2f6f7; --surface: #ffffff; --ink: #102a36; --muted: #46606b; --line: #c3d4da;
+  --link: #075f80; --focus: #b23f00; --band: #0b3445; --on-band: #ffffff; --signal: #ff6a1f;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #10181d; --surface: #1a252c; --ink: #e6edf0; --muted: #a9bbc4; --line: #34464f;
-    --link: #f3ad86; --focus: #f3ad86; --band: #0a2333; --on-band: #ffffff;
+    --bg: #061a23; --surface: #0d2935; --ink: #e6f1f4; --muted: #a3bfc9; --line: #2b4a57;
+    --link: #7fd3ee; --focus: #ff9c66; --band: #0f3a4c; --on-band: #ffffff;
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; font: 1rem/1.6 system-ui, sans-serif; color: var(--ink); background: var(--bg); overflow-wrap: break-word; }
+body { margin: 0; color: var(--ink); background: var(--bg); overflow-wrap: break-word; }
 a { color: var(--link); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .skip { position: absolute; left: 1rem; top: 1rem; z-index: 1; padding: 0.5rem 1rem; background: var(--surface); }
 .skip:not(:focus) { left: -999px; }
 
-header, main, footer { padding: 1rem max(1rem, (100% - 62rem) / 2); }
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; background: var(--band); color: var(--on-band); }
-.name { margin: 0; font-weight: 700; font-size: 1.15rem; }
-nav ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-nav a { display: block; padding: 0.6rem 0.9rem; border-radius: 0.5rem; color: var(--on-band); }
-nav a[aria-current="page"] { background: rgb(255 255 255 / 0.16); font-weight: 700; }
+header, main, footer { padding: 1rem max(1rem, (100% - 68rem) / 2); }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 2rem; background: var(--band); color: var(--on-band); border-bottom: 0.5rem solid var(--signal); }
+.name { margin: 0; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.01em; }
+nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+nav a { display: block; padding: 0.6rem 1rem; color: var(--on-band); font-weight: 600; text-decoration: none; }
+nav a:hover { background: rgb(255 255 255 / 0.14); }
+nav a[aria-current="page"] { background: var(--signal); color: #071e29; }
 header :focus-visible { outline-color: var(--on-band); }
 
-h1 { font-size: clamp(1.8rem, 1.3rem + 2vw, 2.6rem); line-height: 1.15; text-wrap: balance; }
-h2 { font-size: 1.2rem; line-height: 1.3; }
+main { padding-block: 2rem 2.5rem; }
+main > h2 { margin: 2.5rem 0 0.5rem; }
 p { max-width: 65ch; }
-img { display: block; max-width: 100%; height: auto; border-radius: 0.75rem; }
-footer { border-top: 1px solid var(--line); color: var(--muted); }
+img { display: block; max-width: 100%; height: auto; }
+footer { border-top: 3px solid var(--ink); color: var(--muted); }
+address { font-style: normal; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 1.25rem; padding: 0; list-style: none; }
-.card { padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; }
-.card h2 { margin: 0.75rem 0 0.25rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 2.5rem 1.5rem; padding: 0; list-style: none; }
+.card { padding-top: 0.75rem; border-top: 0.375rem solid var(--ink); }
+.card img { width: 100%; height: 16rem; object-fit: cover; }
+.card h2 { margin: 0.9rem 0 0.25rem; }
 .card p { margin: 0; color: var(--muted); }
+.card:not(:has(img)) { padding: 1.5rem; border-top-color: var(--signal); background: var(--band); color: var(--on-band); }
+.card:not(:has(img)) h2 { margin-top: 0; font-size: 2rem; line-height: 1.1; }
+.card:not(:has(img)) p { color: var(--on-band); }
+@media (min-width: 60rem) { .card:first-child, .card:last-child { grid-column: span 2; } }
 
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; background: var(--surface); }
-caption { text-align: left; font-weight: 700; font-size: 1.25rem; margin-bottom: 0.5rem; }
-th, td { text-align: left; vertical-align: top; padding: 0.5rem; border-bottom: 1px solid var(--line); }
+caption { text-align: left; font-weight: 800; font-size: 2rem; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.7rem 0.5rem; border-bottom: 1px solid var(--line); }
+thead th { background: var(--band); color: var(--on-band); border-bottom: 0.375rem solid var(--signal); }
 td { font-variant-numeric: tabular-nums; }
 
 @media print {

@@ -3,75 +3,78 @@
   position: sticky;
   top: 0;
   z-index: 40;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(16px) saturate(1.4);
+  border-bottom: 1px solid rgb(var(--line-a) / 0.07);
+}
+.top .bar {
   display: flex;
   align-items: center;
   gap: var(--s5);
-  height: 60px;
+  height: 64px;
+  max-width: calc(var(--page) + 2 * clamp(16px, 3vw, 32px));
+  margin: 0 auto;
   padding: 0 clamp(16px, 3vw, 32px);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--rule);
 }
 .logo {
   display: flex;
   align-items: center;
   gap: 0.6rem;
   text-decoration: none;
-  font-weight: 700;
+  font: 700 1.0625rem/1 var(--display);
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
-.logo span {
-  padding-top: 2px;
-}
 .logo i {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   background: var(--sign);
   color: var(--sign-ink);
   display: grid;
   place-items: center;
-  font: 800 1.05rem/1 var(--sans);
-  padding-top: 3px;
+  font: 800 1.1rem/1 var(--display);
+  transition: transform var(--enter) var(--spring);
+}
+.logo:hover i {
+  transform: rotate(-8deg) scale(1.06);
 }
 .top nav {
   display: flex;
   gap: 2px;
   margin-right: auto;
 }
+.top nav .glide {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: 10px;
+}
 .top nav a {
-  position: relative;
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.5rem 0.8rem 0.45rem;
-  border-radius: var(--r1);
+  min-height: 40px;
+  padding: 0 0.85rem;
+  border-radius: 10px;
   text-decoration: none;
   color: var(--soft);
   font-weight: 550;
   font-size: var(--t2);
-  transition:
-    background-color var(--fast),
-    color var(--fast);
+  transition: color var(--fast) var(--ease);
 }
-.top nav a span {
-  padding-top: 1px;
-}
-.top nav a:hover {
-  color: var(--ink);
-  background: var(--field);
-}
+.top nav a:hover,
 .top nav a[aria-current] {
-  color: var(--act);
-  background: var(--act-soft);
+  color: var(--ink);
+}
+.top nav a[aria-current] .icon {
+  color: var(--here);
 }
 .top nav em {
   font: 700 0.74rem/1 var(--sans);
-  background: var(--act);
-  color: var(--act-ink);
+  background: var(--sign);
+  color: var(--sign-ink);
   border-radius: 99px;
   min-width: 20px;
-  padding: 5px 6px 3px;
+  padding: 4px 6px;
   text-align: center;
 }
 .find {
@@ -106,15 +109,15 @@
 }
 main {
   display: block;
-  min-height: calc(100dvh - 60px);
+  min-height: calc(100dvh - 65px);
 }
 main:focus-visible {
   outline: none;
 }
 .page {
-  max-width: 1120px;
+  max-width: calc(var(--page) + 2 * clamp(16px, 3vw, 32px));
   margin: 0 auto;
-  padding: clamp(24px, 4vw, 48px) clamp(16px, 3vw, 32px) 96px;
+  padding: clamp(24px, 4vw, 52px) clamp(16px, 3vw, 32px) 112px;
 }
 .page.narrow {
   max-width: 760px;
@@ -520,67 +523,6 @@ main:focus-visible {
 .yourroute .legend .cap {
   border-radius: 3px;
 }
-.hero {
-  max-width: 46rem;
-}
-.hero h1 {
-  font-size: clamp(2.2rem, 1.4rem + 3.4vw, 3.6rem);
-  line-height: 1.04;
-  letter-spacing: -0.03em;
-}
-.hero p {
-  font-size: 1.2rem;
-  color: var(--soft);
-  max-width: 40rem;
-  margin-top: var(--s4);
-}
-.picks {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
-  gap: var(--s2);
-  margin-top: var(--s4);
-}
-.picks button {
-  display: grid;
-  justify-content: stretch;
-  justify-items: start;
-  align-content: start;
-  text-align: left;
-  gap: 2px;
-  background: var(--card);
-  color: var(--ink);
-  border-color: var(--rule);
-  padding: 0.85rem 1rem 0.8rem;
-}
-.picks button span {
-  font-weight: 400;
-  color: var(--soft);
-  line-height: 1.4;
-}
-.picks button:hover {
-  background: var(--card);
-  border-color: var(--border);
-}
-.picks [aria-checked='true'] {
-  border-color: var(--act);
-  background: var(--act-soft);
-  box-shadow: inset 0 0 0 1px var(--act);
-}
-.picks [aria-checked='true']:hover {
-  background: var(--act-soft);
-  border-color: var(--act);
-}
-.commit {
-  display: grid;
-  gap: var(--s4);
-  padding-top: var(--s5);
-  border-top: 1px solid var(--rule);
-}
-.commit p {
-  margin: var(--s1) 0 var(--s3);
-  color: var(--soft);
-}
-
 /* courses */
 .area > p {
   color: var(--soft);
@@ -1146,7 +1088,9 @@ main:focus-visible {
     /* A blurred bar would trap the fixed navigation inside it. */
     backdrop-filter: none;
     background: var(--bg);
-    height: 56px;
+  }
+  .top .bar {
+    height: 58px;
     justify-content: space-between;
   }
   .top nav {
@@ -1154,34 +1098,29 @@ main:focus-visible {
     inset: auto 0 0;
     margin: 0;
     background: var(--card);
-    border-top: 1px solid var(--rule);
-    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    box-shadow: 0 -1px 0 rgb(var(--line-a) / 0.08);
+    padding: 5px 5px calc(5px + env(safe-area-inset-bottom));
     gap: 0;
+  }
+  .top nav .glide {
+    border-radius: 14px;
   }
   .top nav a {
     flex: 1;
     flex-direction: column;
-    gap: 1px;
-    padding: 6px 2px 4px;
+    justify-content: center;
+    gap: 2px;
+    min-height: 52px;
+    padding: 0 2px;
     font-size: 0.76rem;
     min-width: 0;
   }
-  .top nav a[aria-current] {
-    background: none;
-  }
-  .top nav a[aria-current] .icon {
-    background: var(--act-soft);
-    border-radius: 99px;
-    padding: 2px 14px;
-    width: 48px;
-    height: 24px;
-  }
   .top nav em {
     position: absolute;
-    top: 2px;
-    left: calc(50% + 8px);
+    top: 4px;
+    left: calc(50% + 6px);
     min-width: 17px;
-    padding: 4px 5px 2px;
+    padding: 3px 5px;
     font-size: 0.68rem;
   }
   .find {
@@ -1244,9 +1183,6 @@ main:focus-visible {
   .keysheet dl > div {
     grid-template-columns: 1fr;
     gap: 0;
-  }
-  .commit .big {
-    flex: 1;
   }
 }
 @media print {

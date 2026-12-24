@@ -1,0 +1,138 @@
+/* Course symbols. At rest they're still; the card around them plays one movement when it's pointed at or focused. */
+.glyph {
+  display: block;
+  overflow: visible;
+}
+.glyph .f {
+  fill: var(--line);
+}
+.glyph .s,
+.glyph .s rect {
+  fill: color-mix(in srgb, var(--line) 38%, transparent);
+}
+.glyph .l,
+.glyph .ls {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.glyph .ls {
+  stroke: color-mix(in srgb, var(--line) 38%, transparent);
+}
+.glyph .m {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--travel) var(--inout);
+  transition-delay: calc(var(--i, 0) * 45ms);
+}
+.glyph .lap,
+.glyph .half {
+  transform-box: view-box;
+  transform-origin: 24px 24px;
+}
+.glyph .lap {
+  transition-duration: 1100ms;
+}
+.glyph .look {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--s);
+  height: var(--s);
+  border-radius: calc(var(--s) * 0.27);
+  background: color-mix(in srgb, var(--line) 13%, var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 16%, transparent);
+  transition: background-color var(--med) var(--ease);
+}
+:is(a, button, .live):is(:hover, :focus-visible, [aria-checked='true']) {
+  .tile {
+    background: color-mix(in srgb, var(--line) 20%, var(--card));
+  }
+  .m.in {
+    transform: translateX(3px);
+  }
+  .m.lap {
+    transform: rotate(360deg);
+  }
+  .m.drop {
+    transform: translateY(9.5px);
+  }
+  .m.scan {
+    transform: translateY(16px);
+  }
+  .m.lane {
+    transform: translateX(20px);
+  }
+  .m.point {
+    transform: translateX(18.8px);
+  }
+  .m.side {
+    transform: translate(7.5px, -1px) scale(2.36, 0.4);
+  }
+  .m.main {
+    transform: translate(-7px, 4.5px) scale(2.16, 0.4);
+  }
+  .m.bubble {
+    transform: translate(-13px, -27px);
+  }
+  .m.state {
+    transform: translateX(13.5px);
+  }
+  .m.half {
+    transform: rotate(180deg);
+  }
+  .m.turn {
+    transform: rotate(90deg);
+  }
+  .m.ask {
+    transform: translateX(5px);
+  }
+  .m.answer {
+    transform: translateX(-3px);
+  }
+  .m.align {
+    transform: translateY(calc(8px + var(--i) * 6px));
+  }
+  .m.climb {
+    transform: translate(25px, -15px);
+  }
+  .m.type {
+    transform: translateX(10px);
+  }
+  .m.swap-r {
+    transform: translateX(9.3px);
+  }
+  .m.swap-l {
+    transform: translateX(-9.3px);
+  }
+  .m.load {
+    transform: translateX(calc(1px + var(--i) * 1px)) scale(1.12);
+  }
+  .m.look {
+    animation: draw 700ms var(--inout) both;
+    animation-delay: calc(var(--i, 0) * 120ms);
+  }
+  .m.meet-l {
+    transform: translateX(3.5px);
+  }
+  .m.meet-r {
+    transform: translateX(-3.5px);
+  }
+  .m.tickup {
+    transform: translateY(calc((var(--i) - 1) * 4px));
+  }
+}
+.glyph g[transform] {
+  transform-box: initial;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}

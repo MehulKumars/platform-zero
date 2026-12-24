@@ -61,26 +61,90 @@ export function today() {
 == lock .env
 ADMIN_PASSWORD=front-desk-77
 == lock app/globals.css
+/* Loft Nine: walnut, butter yellow from the bakery downstairs, and a floor plan for every room. */
+:root { color-scheme: light; --ink: #2a211b; --muted: #65584d; --wall: #e8e5e1; --paper: #fff; --butter: #f6d77a; --butter-soft: #fbedbb; --line: #d5cfc7; --ease: 180ms cubic-bezier(0.3, 0.7, 0.3, 1); }
 * { box-sizing: border-box; }
-body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: #232b33; background: #f6f4f1; }
-nav { display: flex; gap: 1rem; padding: 0.75rem 1rem; background: #fff; border-bottom: 1px solid #ded8d0; }
-nav a { display: inline-block; padding: 0.5rem 0; color: #5a3f8f; }
-main { max-width: 42rem; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
+body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: var(--ink); background: var(--wall); }
 h1, h2, p { margin: 0; }
-h2 { font-size: 1.1rem; }
-ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
-li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; padding: 0.75rem 1rem; background: #fff; border: 1px solid #ded8d0; border-radius: 0.6rem; }
-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); align-items: end; gap: 0.75rem; }
-label { display: grid; gap: 0.25rem; }
-input, select, button { font: inherit; min-height: 2.75rem; padding: 0.4rem 0.6rem; border: 1px solid #7d756c; border-radius: 0.4rem; background: #fff; color: inherit; }
-button { border-color: #5a3f8f; background: #5a3f8f; color: #fff; cursor: pointer; }
+h1 { font-size: clamp(2rem, 5vw, 2.75rem); line-height: 1.1; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+h2 { font-size: 1rem; }
+
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; padding: 0.6rem max(1rem, (100% - 66rem) / 2); background: var(--ink); color: #fff; }
+nav::before { content: 'Loft Nine'; margin-right: auto; font-weight: 800; font-size: 1.15rem; letter-spacing: -0.01em; }
+nav a { padding: 0.35rem 0.9rem; border-radius: 2rem; color: #fff; text-decoration: none; transition: background-color var(--ease), color var(--ease); }
+nav a:hover { background: var(--butter); color: var(--ink); }
+nav :focus-visible { outline-color: var(--butter); }
+
+main { max-width: 68rem; margin: 0 auto; padding: 2rem 1rem 3rem; display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); align-content: start; }
+
+ul { list-style: none; margin: 0; padding: 0; }
+
+/* The rooms on the front page: large tiles, each with its own plan. */
+ul:not([aria-label]) { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); }
+ul:not([aria-label]) li { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; padding: 0 1.25rem 1.25rem; background: var(--paper); border-radius: 1rem; box-shadow: 0 1px 2px rgb(42 33 27 / 0.12); transition: transform var(--ease), box-shadow var(--ease); }
+ul:not([aria-label]) li::before { content: ''; flex: 0 0 calc(100% + 2.5rem); margin: 0 -1.25rem 0.5rem; aspect-ratio: 240 / 164; border-radius: 1rem 1rem 0 0; background: var(--plan) center / 86% no-repeat var(--butter-soft); transition: background-color var(--ease); }
+ul:not([aria-label]) li:hover { transform: translateY(-4px); box-shadow: 0 14px 28px -12px rgb(42 33 27 / 0.35); }
+ul:not([aria-label]) li:hover::before { background-color: var(--butter); }
+ul:not([aria-label]) a { color: var(--ink); font-size: 1.6rem; font-weight: 750; letter-spacing: -0.01em; text-decoration: none; overflow-wrap: anywhere; }
+ul:not([aria-label]) a::after { content: ''; position: absolute; inset: 0; border-radius: 1rem; }
+ul:not([aria-label]) a:focus-visible { outline: none; }
+ul:not([aria-label]) a:focus-visible::after { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* "Seats 4", followed by that many chairs when --seats says how many. */
+.seats, ul:not([aria-label]) span { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--muted); }
+.seats::after { content: ''; width: min(calc(var(--seats, 0) * 0.8rem), 9.6rem); height: 0.8rem; background: radial-gradient(circle at 50% 50%, var(--ink) 0 0.26rem, transparent 0.3rem) 0 0 / 0.8rem 100% repeat-x; }
+
+/* Each room's floor plan. A room added later gets the plain one. */
+li, .plan { --plan: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140' fill='none' stroke='%232a211b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 134H6V6h228v128H58'/%3E%3Cpath d='M24 134V100a34 34 0 0 1 34 34'/%3E%3Cpath d='M86 3h68M86 9h68'/%3E%3Crect x='76' y='50' width='96' height='44' rx='6'/%3E%3Cg transform='translate(100 36) rotate(0)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3Cg transform='translate(148 36) rotate(0)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3Cg transform='translate(100 108) rotate(180)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3Cg transform='translate(148 108) rotate(180)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3C/svg%3E"); }
+li:has(> a[href="/rooms/1"]), .plan[data-room="1"] { --plan: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140' fill='none' stroke='%232a211b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 134H6V6h228v128H58'/%3E%3Cpath d='M24 134V100a34 34 0 0 1 34 34'/%3E%3Cpath d='M86 3h68M86 9h68'/%3E%3Crect x='96' y='46' width='52' height='52' rx='4'/%3E%3Cg transform='translate(122 31) rotate(0)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3Cg transform='translate(122 113) rotate(180)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3Cg transform='translate(81 72) rotate(-90)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3Cg transform='translate(163 72) rotate(90)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3Cpath d='M202 24l13 17-13 24-13-24zM189 41h26M202 24v41M202 65q-8 8 1 15t-2 15'/%3E%3C/svg%3E"); }
+li:has(> a[href="/rooms/2"]), .plan[data-room="2"] { --plan: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140' fill='none' stroke='%232a211b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 134H6V6h228v128H58'/%3E%3Cpath d='M24 134V100a34 34 0 0 1 34 34'/%3E%3Cpath d='M86 3h68M86 9h68'/%3E%3Crect x='56' y='52' width='136' height='40' rx='20'/%3E%3Cg transform='translate(76 38) rotate(0)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3Cg transform='translate(76 106) rotate(180)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3Cg transform='translate(108 38) rotate(0)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3Cg transform='translate(108 106) rotate(180)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3Cg transform='translate(140 38) rotate(0)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3Cg transform='translate(140 106) rotate(180)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3Cg transform='translate(172 38) rotate(0)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3Cg transform='translate(172 106) rotate(180)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3Cpath d='M222 40v60M216 40v60'/%3E%3C/svg%3E"); }
+li:has(> a[href="/rooms/3"]), .plan[data-room="3"] { --plan: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 140' fill='none' stroke='%232a211b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 134H6V6h228v128H58'/%3E%3Cpath d='M24 134V100a34 34 0 0 1 34 34'/%3E%3Cpath d='M86 3h68M86 9h68'/%3E%3Ccircle cx='134' cy='72' r='23'/%3E%3Cg transform='translate(95 72) rotate(-90)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3Cg transform='translate(173 72) rotate(90)'%3E%3Crect x='-9' y='-7' width='18' height='15' rx='4'/%3E%3Cpath d='M-10 -12H10'/%3E%3C/g%3E%3Cpath d='M202 14h26v58h-26zM202 29h26M202 43h26M202 57h26'/%3E%3Ccircle cx='28' cy='28' r='11'/%3E%3Cpath d='M28 17v22M17 28h22M20 20l16 16M36 20L20 36'/%3E%3C/svg%3E"); }
+
+/* A room's page: plan and booked times on the left, the form beside them. */
+.plan { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; }
+.plan::after { content: ''; flex: 0 0 100%; height: 13rem; margin-top: 0.75rem; border-radius: 1rem; background: var(--plan) center / auto 84% no-repeat var(--butter-soft); }
+section { display: grid; gap: 0.75rem; align-content: start; min-width: 0; }
+section.day, section.book { padding: 1.25rem; background: var(--paper); border-radius: 1rem; box-shadow: 0 1px 2px rgb(42 33 27 / 0.12); }
+@media (min-width: 56rem) {
+  main:has(> .book) { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 2rem; }
+  .plan, .day { grid-column: 1; }
+  .book { grid-column: 2; grid-row: 1 / 3; align-self: start; }
+}
+
+/* The day, 9:00 to 18:00: one bar for each booking, placed by --from and --hours. */
+.axis { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+ul[aria-label] { display: grid; gap: 0.5rem; font-variant-numeric: tabular-nums; }
+ul[aria-label]:empty { display: none; }
+ul[aria-label] li { display: grid; gap: 0.15rem; font-size: 0.9rem; }
+ul[aria-label] li::after { content: ''; height: 1.15rem; border-radius: 0.35rem; background:
+  linear-gradient(90deg, transparent calc(var(--from, 0) / 9 * 100%), var(--ink) 0 calc((var(--from, 0) + var(--hours, 0)) / 9 * 100%), transparent 0),
+  repeating-linear-gradient(90deg, transparent 0 calc(100% / 9 - 1px), var(--paper) 0 calc(100% / 9)) , var(--wall); }
+
+form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); align-items: end; gap: 0.9rem; }
+form > p, form > button[disabled], .book form > button, .book label:last-of-type { grid-column: 1 / -1; }
+label { display: grid; gap: 0.25rem; font-size: 0.875rem; font-weight: 600; min-width: 0; }
+input, select, button { font: inherit; font-size: 1rem; min-width: 0; min-height: 2.75rem; padding: 0.45rem 0.75rem; border: 1px solid #857a70; border-radius: 0.5rem; background: var(--paper); color: inherit; transition: border-color var(--ease), background-color var(--ease), box-shadow var(--ease); }
+input, select { width: 100%; font-weight: 400; }
+input:hover, select:hover { border-color: var(--ink); }
+button { border-color: var(--ink); background: var(--ink); color: #fff; font-weight: 650; cursor: pointer; }
+button:hover { background: #4a3a2e; box-shadow: 0 6px 14px -8px rgb(42 33 27 / 0.6); }
 button:disabled { opacity: 0.6; cursor: progress; }
-:focus-visible { outline: 3px solid #a15c00; outline-offset: 2px; }
-.table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; background: #fff; }
-th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #ded8d0; }
-.error { color: #a1231f; }
-.done { color: #1d6b3f; }
+td button, main > form:last-child > button:only-child { background: var(--paper); color: var(--ink); }
+td button:hover, main > form:last-child > button:only-child:hover { background: var(--butter); }
+main > form:last-child:has(> button:only-child) { justify-self: start; grid-template-columns: auto; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.error, .done { padding: 0.6rem 0.9rem; border-radius: 0.5rem; font-weight: 600; }
+.error { color: #8c1c14; background: #fbe4e0; }
+.done { color: #175c35; background: #dff1e4; }
+
+.table-wrap { overflow-x: auto; background: var(--paper); border-radius: 1rem; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 0.8rem; color: var(--muted); background: var(--butter-soft); }
+tr:last-child td { border-bottom: 0; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } ul li:hover { transform: none !important; } }
 @end
 
 @milestone Rooms and their pages
@@ -90,6 +154,8 @@ th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #ded8d0; }
 - A room that doesn't exist shows the not found page.
 
 Put the database queries in `lib/rooms.js`, not in the pages.
+
+Classes ready to use: `plan` with `data-room={room.id}` around a room's heading draws its floor plan, and `seats` with `style={{ '--seats': room.seats }}` adds the chairs.
 == tests
 test('the front page lists the three rooms and their seats', () => {
   expect(screen.getByRole('heading', { level: 1, name: 'Rooms' })).toBeVisible();
@@ -153,7 +219,7 @@ export default async function Home() {
         {rooms.map((room) => (
           <li key={room.id}>
             <Link href={`/rooms/${room.id}`}>{room.name}</Link>
-            <span>Seats {room.seats}</span>
+            <span className="seats" style={{ '--seats': room.seats }}>Seats {room.seats}</span>
           </li>
         ))}
       </ul>
@@ -174,8 +240,10 @@ export default async function RoomPage({ params }) {
   if (!room) notFound();
   return (
     <main>
-      <h1>{room.name}</h1>
-      <p>Seats {room.seats}</p>
+      <header className="plan" data-room={room.id}>
+        <h1>{room.name}</h1>
+        <p className="seats" style={{ '--seats': room.seats }}>Seats {room.seats}</p>
+      </header>
     </main>
   );
 }
@@ -222,6 +290,8 @@ Two ways in, one set of rules:
 Success goes in a `role="status"`, a refusal in a `role="alert"`, and a refused form keeps what was typed. Below the heading, a list labelled **Booked times** with items like `2027-03-15, 10:00 to 12:00`.
 
 Overlapping bookings are the next step.
+
+Classes ready to use: `day` and `book` for two `<section>`s, `error`, `done`, and `axis` for the hour labels. A booked time with `style={{ '--from': start - 9, '--hours': hours }}` is drawn as a bar.
 == tests
 function booking(extra) { return api.post('/api/bookings', Object.assign({ roomId: 1, date: '2027-03-15', start: 10, hours: 2, name: 'Ada', email: 'ada@example.com' }, extra)); }
 async function times(room, date) { return (await api.get('/api/bookings?room=' + (room || 1) + '&date=' + (date || '2027-03-15'))).data; }
@@ -384,15 +454,26 @@ export default async function RoomPage({ params }) {
   const times = bookedTimes(room.id);
   return (
     <main>
-      <h1>{room.name}</h1>
-      <p>Seats {room.seats}</p>
-      <h2>Booked times</h2>
-      {times.length === 0 && <p>Nothing booked yet.</p>}
-      <ul aria-label="Booked times">
-        {times.map((t) => <li key={t.date + t.start}>{t.date}, {span(t)}</li>)}
-      </ul>
-      <h2>Book this room</h2>
-      <BookingForm roomId={room.id} />
+      <header className="plan" data-room={room.id}>
+        <h1>{room.name}</h1>
+        <p className="seats" style={{ '--seats': room.seats }}>Seats {room.seats}</p>
+      </header>
+      <section className="day">
+        <h2>Booked times</h2>
+        {times.length === 0 && <p>Nothing booked yet.</p>}
+        <div className="axis" aria-hidden="true"><span>9:00</span><span>12:00</span><span>15:00</span><span>18:00</span></div>
+        <ul aria-label="Booked times">
+          {times.map((t) => (
+            <li key={t.date + t.start} style={{ '--from': t.start - 9, '--hours': t.hours }}>
+              <span><strong>{t.date}</strong>, {span(t)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="book">
+        <h2>Book this room</h2>
+        <BookingForm roomId={room.id} />
+      </section>
     </main>
   );
 }
@@ -1147,15 +1228,26 @@ async function Room({ params }) {
   const times = bookedTimes(room.id);
   return (
     <>
-      <h1>{room.name}</h1>
-      <p>Seats {room.seats}</p>
-      <h2>Booked times</h2>
-      {times.length === 0 && <p>Nothing booked yet.</p>}
-      <ul aria-label="Booked times">
-        {times.map((t) => <li key={t.date + t.start}>{t.date}, {span(t)}</li>)}
-      </ul>
-      <h2>Book this room</h2>
-      <BookingForm roomId={room.id} />
+      <header className="plan" data-room={room.id}>
+        <h1>{room.name}</h1>
+        <p className="seats" style={{ '--seats': room.seats }}>Seats {room.seats}</p>
+      </header>
+      <section className="day">
+        <h2>Booked times</h2>
+        {times.length === 0 && <p>Nothing booked yet.</p>}
+        <div className="axis" aria-hidden="true"><span>9:00</span><span>12:00</span><span>15:00</span><span>18:00</span></div>
+        <ul aria-label="Booked times">
+          {times.map((t) => (
+            <li key={t.date + t.start} style={{ '--from': t.start - 9, '--hours': t.hours }}>
+              <span><strong>{t.date}</strong>, {span(t)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="book">
+        <h2>Book this room</h2>
+        <BookingForm roomId={room.id} />
+      </section>
     </>
   );
 }

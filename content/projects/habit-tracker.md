@@ -18,6 +18,8 @@ Her patients use it on their own phones, often late at night. Nothing is sent an
 
 You have five milestones: the list, the week, streaks, saving, and a summary Divya can ask a patient to show her.
 
+The look is done for you in `src/style.css`. Classes ready to use: `new`, `empty`, `habits`, `top`, `quiet`, `week`, `day`, `run` (set `--run` to the streak), `summary`, `bar`, `overall`, `hint`.
+
 @start
 == file src/App.vue
 <script setup>
@@ -31,20 +33,99 @@ You have five milestones: the list, the week, streaks, saving, and a summary Div
 == file src/style.css
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f6f5f2, #16181a);
-  --card: light-dark(#ffffff, #1f2225);
-  --ink: light-dark(#1f2933, #e8eaed);
-  --muted: light-dark(#5b6470, #a3abb5);
-  --line: light-dark(#e2dfd8, #33373c);
-  --accent: light-dark(#2f6f5e, #79c2ab);
-  --accent-ink: light-dark(#ffffff, #10201b);
+  --bg: light-dark(#eef5f1, #111917);
+  --card: light-dark(#ffffff, #19231f);
+  --ink: light-dark(#1b322c, #e4f0ec);
+  --muted: light-dark(#4f665e, #9fb7af);
+  --line: light-dark(#d6e5de, #2c3d37);
+  --soft: light-dark(#e3f1ea, #22332d);
+  --accent: light-dark(#23705b, #82d3b7);
+  --accent-ink: light-dark(#ffffff, #0d211b);
+  --warm: light-dark(#c4700f, #f2b35c);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
-main { max-width: 36rem; margin: 0 auto; padding: 1.5rem 1rem; }
-input, button { font: inherit; color: inherit; min-height: 2.75rem; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--card); padding: 0.4rem 0.8rem; }
-button { cursor: pointer; }
+main { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1rem 3rem; }
+h1 { margin: 0 0 1.5rem; font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.15; letter-spacing: -0.02em; }
+h2 { margin: 0; font-size: 1.125rem; line-height: 1.35; overflow-wrap: anywhere; }
+input, button { font: inherit; color: inherit; min-height: 2.75rem; border: 1px solid var(--line); border-radius: 2rem; background: var(--card); padding: 0.4rem 1.1rem; }
+button { cursor: pointer; transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease; }
+button:hover { border-color: var(--accent); }
+button:active { transform: scale(0.96); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+[role='alert'] { color: light-dark(#9c3324, #ffab9c); margin: 0.6rem 0 0; }
+
+/* .new: the form that adds a habit */
+.new { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.6rem; }
+.new label { grid-column: 1 / -1; color: var(--muted); padding-left: 1.1rem; }
+.new input { min-width: 0; min-height: 3rem; }
+.new button { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.empty { margin: 2.5rem 0; text-align: center; color: var(--muted); }
+
+/* .habits: one sheet, with .top, .run and .week inside each item */
+.habits { container-type: inline-size; list-style: none; margin: 1.75rem 0 0; padding: 0; background: var(--card); border-radius: 1.75rem; }
+.habits li { display: grid; gap: 0.5rem; padding: 1.25rem 0.75rem; }
+.habits li + li { border-top: 1px solid var(--line); }
+.top { display: flex; align-items: center; gap: 0.5rem; padding-inline: 0.4rem; }
+.top h2 { flex: 1; min-width: 0; }
+.quiet { min-height: 2rem; padding: 0.15rem 0.7rem; border-color: transparent; background: transparent; color: var(--muted); font-size: 0.875rem; }
+.quiet:hover { background: var(--soft); border-color: transparent; color: var(--ink); }
+/* .run: the streak. Set --run to the number and the arc fills, one week at a time round. */
+.run { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding-inline: 0.4rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.run::before {
+  content: ''; flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%;
+  background: conic-gradient(from 225deg, var(--warm) calc(min(var(--run, 0), 7) / 7 * 270deg), var(--line) 0 270deg, transparent 0);
+  mask: radial-gradient(closest-side, transparent 66%, #000 69%);
+}
+.run span { color: var(--muted); font-weight: 400; }
+
+/* .week: seven .day buttons. A pressed one fills with a tick. */
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.15rem; }
+.day, .day[aria-pressed='true'] {
+  --size: min(2.75rem, 100%);
+  position: relative; isolation: isolate; display: grid; grid-template-rows: 1.25rem 2.75rem; place-items: center; gap: 0.2rem;
+  min-width: 0; padding: 0; border: 0; border-radius: 1.5rem; background: transparent; color: var(--ink); font-size: 0.9375rem; font-variant-numeric: tabular-nums;
+}
+.day small { font-size: 0.75rem; color: var(--muted); }
+.day::before, .day::after { content: ''; position: absolute; z-index: -1; bottom: 0; left: 0; right: 0; margin: auto; width: var(--size); height: 2.75rem; max-height: 2.75rem; aspect-ratio: 1; border-radius: 50%; }
+.day::before { border: 2px solid var(--line); background: var(--card); transition: border-color 0.18s ease, background-color 0.18s ease; }
+.day:hover::before { border-color: var(--accent); background: var(--soft); }
+.day::after {
+  background: var(--accent); opacity: 0; transform: scale(0.3);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 58% no-repeat, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  transition: transform 0.45s var(--spring), opacity 0.15s ease;
+}
+.day[aria-pressed='true'] { color: transparent; }
+.day[aria-pressed='true']::before { border-color: transparent; background: transparent; }
+.day[aria-pressed='true']::after { opacity: 1; transform: none; }
+
+/* .summary: This week, with a .bar for each habit and the .overall line */
+.summary { margin-top: 1.25rem; padding: 1.5rem 1.25rem; border-radius: 1.75rem; background: var(--soft); }
+.bar { display: grid; gap: 0.4rem; margin-top: 1rem; overflow-wrap: anywhere; }
+progress { appearance: none; display: block; width: 100%; height: 0.6rem; border: 0; border-radius: 1rem; overflow: hidden; background: var(--card); }
+progress::-webkit-progress-bar { background: var(--card); }
+progress::-webkit-progress-value { background: var(--accent); border-radius: 1rem; transition: inline-size 0.3s ease; }
+progress::-moz-progress-bar { background: var(--accent); border-radius: 1rem; }
+.overall { margin: 1.5rem 0 0.25rem; font-weight: 600; }
+.hint { margin: 0; color: var(--muted); font-size: 0.875rem; }
+
+@container (min-width: 36rem) {
+  .habits li { grid-template: "top week" auto "run week" auto / minmax(0, 1fr) 24rem; align-content: center; column-gap: 1rem; row-gap: 0.25rem; padding: 1.25rem 1.25rem 1.25rem 1rem; }
+  .top { grid-area: top; align-self: end; }
+  .run { grid-area: run; align-self: start; }
+  .week { grid-area: week; align-self: center; }
+}
+@media (min-width: 66rem) {
+  main:has(.summary) { max-width: 68rem; display: grid; grid-template-columns: minmax(0, 1fr) 18rem; grid-template-rows: repeat(4, auto) 1fr; column-gap: 1.5rem; align-content: start; }
+  main:has(.summary) > * { grid-column: 1; }
+  main:has(.summary) > .summary { grid-column: 2; grid-row: 2 / -1; align-self: start; margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
 == lock src/main.js
 import { createApp } from 'vue';
 import App from './App.vue';
@@ -135,17 +216,19 @@ function remove(id) {
 <template>
   <main>
     <h1>Home exercises</h1>
-    <form @submit.prevent="add">
+    <form class="new" @submit.prevent="add">
       <label for="new">New habit</label>
       <input id="new" v-model="name" autocomplete="off">
       <button>Add habit</button>
     </form>
     <p v-if="error" role="alert">{{ error }}</p>
-    <p v-if="!habits.length">No habits yet</p>
-    <ul v-else aria-label="Habits">
+    <p v-if="!habits.length" class="empty">No habits yet</p>
+    <ul v-else aria-label="Habits" class="habits">
       <li v-for="habit in habits" :key="habit.id">
-        <span>{{ habit.name }}</span>
-        <button type="button" :aria-label="`Delete ${habit.name}`" @click="remove(habit.id)">Delete</button>
+        <div class="top">
+          <h2>{{ habit.name }}</h2>
+          <button type="button" class="quiet" :aria-label="`Delete ${habit.name}`" @click="remove(habit.id)">Delete</button>
+        </div>
       </li>
     </ul>
   </main>
@@ -237,7 +320,7 @@ Build the seven dates with `date.setDate(date.getDate() - n)`. It handles month 
 == hint
 `getFullYear()`, `getMonth() + 1` and `getDate()` give local parts. `String(n).padStart(2, '0')` adds the leading zero. `toISOString()` converts to UTC first, which is the trap.
 == hint
-Store the ticked days on each habit as `done: ['2026-03-09']`. A button is pressed when `habit.done.includes(key)`. Style it with `button[aria-pressed='true']`.
+Store the ticked days on each habit as `done: ['2026-03-09']`. A button is pressed when `habit.done.includes(key)`. Give it `class="day"` and the stylesheet draws the tick from `aria-pressed`.
 == solve src/dates.js
 const two = (n) => String(n).padStart(2, '0');
 
@@ -315,21 +398,6 @@ function toggle(habit, key) {
     </ul>
   </main>
 </template>
-
-<style scoped>
-.new { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; }
-.new label { grid-column: 1 / -1; }
-.habits { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
-.habits li { background: var(--card); border: 1px solid var(--line); border-radius: 0.9rem; padding: 0.9rem; }
-.top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.6rem; }
-h2 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
-.quiet { border-color: transparent; color: var(--muted); }
-.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.3rem; }
-.day { display: grid; place-items: center; min-height: 3.25rem; padding: 0.25rem; line-height: 1.2; }
-.day small { color: var(--muted); }
-.day[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.day[aria-pressed='true'] small { color: inherit; }
-</style>
 == wrong src/dates.js | taking the date from toISOString, which is the date in London
 export const dayKey = (date) => date.toISOString().slice(0, 10);
 
@@ -465,9 +533,9 @@ function toggle(habit, key) {
       <li v-for="habit in habits" :key="habit.id">
         <div class="top">
           <h2>{{ habit.name }}</h2>
-          <span class="run">Streak: {{ streak(habit.done, today) }}</span>
           <button type="button" class="quiet" :aria-label="`Delete ${habit.name}`" @click="remove(habit.id)">Delete</button>
         </div>
+        <p class="run" :style="{ '--run': streak(habit.done, today) }">Streak: {{ streak(habit.done, today) }}</p>
         <div class="week">
           <button
             v-for="day in week"
@@ -486,22 +554,6 @@ function toggle(habit, key) {
     </ul>
   </main>
 </template>
-
-<style scoped>
-.new { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; }
-.new label { grid-column: 1 / -1; }
-.habits { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
-.habits li { background: var(--card); border: 1px solid var(--line); border-radius: 0.9rem; padding: 0.9rem; }
-.top { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.6rem; }
-h2 { margin: 0; flex: 1; min-width: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
-.run { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.quiet { border-color: transparent; color: var(--muted); }
-.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.3rem; }
-.day { display: grid; place-items: center; min-height: 3.25rem; padding: 0.25rem; line-height: 1.2; }
-.day small { color: var(--muted); }
-.day[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.day[aria-pressed='true'] small { color: inherit; }
-</style>
 == wrong src/streak.js | forgiving any single miss, however often they come
 import { dayKey } from './dates.js';
 const before = (key) => { const [y, m, d] = key.split('-').map(Number); return dayKey(new Date(y, m - 1, d - 1)); };
@@ -665,9 +717,9 @@ function submit() {
       <li v-for="habit in habits" :key="habit.id">
         <div class="top">
           <h2>{{ habit.name }}</h2>
-          <span class="run">Streak: {{ streak(habit.done, today) }}</span>
           <button type="button" class="quiet" :aria-label="`Delete ${habit.name}`" @click="remove(habit.id)">Delete</button>
         </div>
+        <p class="run" :style="{ '--run': streak(habit.done, today) }">Streak: {{ streak(habit.done, today) }}</p>
         <div class="week">
           <button
             v-for="day in week"
@@ -686,22 +738,6 @@ function submit() {
     </ul>
   </main>
 </template>
-
-<style scoped>
-.new { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; }
-.new label { grid-column: 1 / -1; }
-.habits { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
-.habits li { background: var(--card); border: 1px solid var(--line); border-radius: 0.9rem; padding: 0.9rem; }
-.top { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.6rem; }
-h2 { margin: 0; flex: 1; min-width: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
-.run { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.quiet { border-color: transparent; color: var(--muted); }
-.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.3rem; }
-.day { display: grid; place-items: center; min-height: 3.25rem; padding: 0.25rem; line-height: 1.2; }
-.day small { color: var(--muted); }
-.day[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.day[aria-pressed='true'] small { color: inherit; }
-</style>
 == wrong src/useHabits.js | watching without deep, so changes inside the list are never saved
 import { ref, watch } from 'vue';
 export function useHabits() {
@@ -867,7 +903,9 @@ function submit() {
           <h2>{{ habit.name }}</h2>
           <button type="button" class="quiet" :aria-label="`Delete ${habit.name}`" @click="remove(habit.id)">Delete</button>
         </div>
-        <p class="run">Streak: {{ streak(habit.done, today) }} · Best: {{ best(habit.done) }}</p>
+        <p class="run" :style="{ '--run': streak(habit.done, today) }">
+          Streak: {{ streak(habit.done, today) }} <span>Best: {{ best(habit.done) }}</span>
+        </p>
         <div class="week">
           <button
             v-for="day in week"
@@ -891,31 +929,11 @@ function submit() {
         <span>{{ row.name }}: {{ row.count }} of 7</span>
         <progress :value="row.count" max="7" :aria-label="`${row.name} this week`"></progress>
       </div>
-      <p>Overall: {{ total }} of {{ rows.length * 7 }} ({{ percent }}%)</p>
+      <p class="overall">Overall: {{ total }} of {{ rows.length * 7 }} ({{ percent }}%)</p>
       <p class="hint">A streak forgives one missed day a week.</p>
     </section>
   </main>
 </template>
-
-<style scoped>
-.new { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; }
-.new input { min-width: 0; }
-.new label { grid-column: 1 / -1; }
-.habits { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
-.habits li, .summary { background: var(--card); border: 1px solid var(--line); border-radius: 0.9rem; padding: 0.9rem; }
-.top { display: flex; align-items: center; gap: 0.75rem; }
-h2 { margin: 0; flex: 1; min-width: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
-.run { margin: 0 0 0.6rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.quiet { border-color: transparent; color: var(--muted); }
-.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3rem; }
-.day { display: grid; place-items: center; min-height: 3.25rem; padding: 0.25rem 0; line-height: 1.2; }
-.day small { color: var(--muted); }
-.day[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.day[aria-pressed='true'] small { color: inherit; }
-.bar { margin-top: 0.6rem; overflow-wrap: anywhere; }
-progress { display: block; width: 100%; height: 0.6rem; accent-color: var(--accent); }
-.hint { margin: 0; color: var(--muted); font-size: 0.875rem; }
-</style>
 == wrong src/streak.js | calling the current streak the best one
 import { dayKey } from './dates.js';
 const before = (key) => { const [y, m, d] = key.split('-').map(Number); return dayKey(new Date(y, m - 1, d - 1)); };

@@ -4,201 +4,883 @@
    "id": "py",
    "name": "Python",
    "short": "PY",
-   "color": "#2f6bb8",
-   "dark": "#86b4ee",
-   "about": "Your first language, or a careful second look at it. Everything later leans on this line.",
+   "color": "#166ab1",
+   "dark": "#93c8fe",
+   "about": "Your first language, or a careful second look at it. Most other courses lean on this one.",
    "terminus": "Build a tiny database",
-   "area": "lang"
+   "area": "lang",
+   "level": 1,
+   "units": [
+    {
+     "name": "First programs",
+     "about": "Store things, choose between them, repeat.",
+     "lessons": [
+      "names",
+      "text-and-numbers",
+      "decisions",
+      "loops",
+      "functions"
+     ]
+    },
+    {
+     "name": "Working with data",
+     "about": "Lists, dictionaries, and what really happens when you change one.",
+     "lessons": [
+      "lists",
+      "dicts",
+      "mutability",
+      "comprehensions"
+     ]
+    },
+    {
+     "name": "Programs that hold up",
+     "about": "Fail well, group code that belongs together, build something whole.",
+     "lessons": [
+      "errors",
+      "classes",
+      "tiny-database"
+     ]
+    }
+   ]
   },
   {
    "id": "js",
    "name": "JavaScript",
    "short": "JS",
-   "color": "#8a6410",
-   "dark": "#dcb75c",
+   "color": "#7d6501",
+   "dark": "#dbc170",
    "about": "The language of the browser, from its values to its event loop, with a first look at types.",
    "terminus": "Build a reactive store",
-   "area": "lang"
+   "area": "lang",
+   "level": 1,
+   "units": [
+    {
+     "name": "The language",
+     "about": "Values, functions, objects, and the traps in text, numbers and dates.",
+     "lessons": [
+      "values",
+      "functions",
+      "collections",
+      "objects-classes",
+      "text-numbers-dates"
+     ]
+    },
+    {
+     "name": "Programs in pieces",
+     "about": "Handle failure, split code into files, make your own loops.",
+     "lessons": [
+      "errors",
+      "modules",
+      "iterators"
+     ]
+    },
+    {
+     "name": "Things that take time",
+     "about": "What runs when, and how to wait without freezing.",
+     "lessons": [
+      "event-loop",
+      "async"
+     ]
+    },
+    {
+     "name": "A first look at types",
+     "about": "Let the editor catch mistakes before you run anything.",
+     "lessons": [
+      "types",
+      "unions",
+      "generics",
+      "reactive-store"
+     ]
+    }
+   ]
   },
   {
    "id": "ts",
    "name": "TypeScript",
    "short": "TS",
-   "color": "#3a5fc4",
-   "dark": "#9bb2f2",
+   "color": "#4661b4",
+   "dark": "#a9c1fe",
    "about": "Types that catch mistakes while you type: narrowing, generics, and safe edges.",
    "terminus": "A typed event client",
-   "area": "lang"
+   "area": "lang",
+   "level": 2,
+   "units": [
+    {
+     "name": "Types you write",
+     "about": "Strictness, shapes, and data you can't trust.",
+     "lessons": [
+      "strictness",
+      "shapes",
+      "edges"
+     ]
+    },
+    {
+     "name": "Types that do work",
+     "about": "Build new types out of old ones.",
+     "lessons": [
+      "building-types",
+      "types-that-compute"
+     ]
+    },
+    {
+     "name": "On the job",
+     "about": "Real code, real libraries, one real client.",
+     "lessons": [
+      "typing-real-code",
+      "terminus"
+     ]
+    }
+   ]
   },
   {
    "id": "sql",
    "name": "SQL",
    "short": "SQL",
-   "color": "#13756b",
-   "dark": "#66c5b8",
+   "color": "#007773",
+   "dark": "#65d8d1",
    "about": "Ask questions of real tables, then learn why some answers are slow.",
    "terminus": "Monthly retention report",
-   "area": "lang"
+   "area": "lang",
+   "level": 1,
+   "units": [
+    {
+     "name": "Asking",
+     "about": "Pick rows, add them up, join tables.",
+     "lessons": [
+      "select",
+      "aggregate",
+      "joins"
+     ]
+    },
+    {
+     "name": "Harder questions",
+     "about": "Queries in steps, and rankings within groups.",
+     "lessons": [
+      "ctes",
+      "windows"
+     ]
+    },
+    {
+     "name": "Fast and correct",
+     "about": "Why a query is slow, and tables that refuse bad data.",
+     "lessons": [
+      "indexes",
+      "schema",
+      "retention"
+     ]
+    }
+   ]
   },
   {
    "id": "go",
    "name": "Go",
    "short": "GO",
-   "color": "#0f7391",
-   "dark": "#6cc3dd",
+   "color": "#07748a",
+   "dark": "#6ad3f0",
    "about": "A small language for servers and tools, with concurrency built in.",
    "terminus": "Build a worker pool",
-   "area": "lang"
+   "area": "lang",
+   "level": 2,
+   "units": [
+    {
+     "name": "The language",
+     "about": "Types, slices, interfaces, and errors as values.",
+     "lessons": [
+      "basics",
+      "slices-maps",
+      "structs-interfaces",
+      "errors"
+     ]
+    },
+    {
+     "name": "Many things at once",
+     "about": "Goroutines, channels, and stopping them cleanly.",
+     "lessons": [
+      "concurrency",
+      "worker-pool"
+     ]
+    }
+   ]
   },
   {
    "id": "cpp",
    "name": "C++",
    "short": "C++",
-   "color": "#6350ac",
-   "dark": "#b3a4ef",
+   "color": "#6b56ad",
+   "dark": "#c3b7ff",
    "about": "Memory, ownership and speed. The language of trading systems, games and engines.",
    "terminus": "Build a lock-free ring buffer",
-   "area": "lang"
+   "area": "lang",
+   "level": 3,
+   "units": [
+    {
+     "name": "Owning memory",
+     "about": "Who holds what, and who cleans up.",
+     "lessons": [
+      "values-references",
+      "memory-raii",
+      "move"
+     ]
+    },
+    {
+     "name": "Making it fast",
+     "about": "Containers, caches, and code without locks.",
+     "lessons": [
+      "stl",
+      "cache",
+      "ring-buffer"
+     ]
+    }
+   ]
   },
   {
    "id": "web",
    "name": "HTML and CSS",
    "short": "HTML",
-   "color": "#b8491f",
-   "dark": "#f0a184",
+   "color": "#a64627",
+   "dark": "#feab91",
    "about": "Pages that mean something, look right on every screen, and work for everyone.",
    "terminus": "A site for a real place",
-   "area": "web"
+   "area": "web",
+   "level": 1,
+   "units": [
+    {
+     "name": "Structure",
+     "about": "Pages that mean something, before any styling.",
+     "lessons": [
+      "first-page",
+      "meaning",
+      "links-pictures",
+      "forms"
+     ]
+    },
+    {
+     "name": "Style and layout",
+     "about": "Boxes, rows, grids, and every screen size.",
+     "lessons": [
+      "selectors",
+      "box-model",
+      "flexbox",
+      "grid",
+      "responsive"
+     ]
+    },
+    {
+     "name": "Polish",
+     "about": "One set of values, gentle motion, and what CSS can do now.",
+     "lessons": [
+      "tokens",
+      "motion",
+      "modern-css"
+     ]
+    },
+    {
+     "name": "Ready for people",
+     "about": "Usable by everyone, then a site for a real place.",
+     "lessons": [
+      "access",
+      "tailwind",
+      "terminus"
+     ]
+    }
+   ]
   },
   {
    "id": "dom",
    "name": "The browser",
    "short": "DOM",
-   "color": "#95600a",
-   "dark": "#e2b062",
+   "color": "#935800",
+   "dark": "#f1b577",
    "about": "What a page can do once it loads: events, the network, storage, speed and safety.",
    "terminus": "A board without a framework",
-   "area": "web"
+   "area": "web",
+   "level": 2,
+   "units": [
+    {
+     "name": "A page that responds",
+     "about": "The tree, events, and forms that help.",
+     "lessons": [
+      "page-as-tree",
+      "events",
+      "live-forms"
+     ]
+    },
+    {
+     "name": "Data and memory",
+     "about": "Fetch it, keep it, and give it an address.",
+     "lessons": [
+      "network",
+      "storage",
+      "addresses"
+     ]
+    },
+    {
+     "name": "Fast, reusable, safe",
+     "about": "Smooth pages, your own elements, and closed doors.",
+     "lessons": [
+      "speed",
+      "components",
+      "safety",
+      "terminus"
+     ]
+    }
+   ]
   },
   {
    "id": "react",
    "name": "React",
    "short": "RE",
-   "color": "#0b7285",
-   "dark": "#66c9d8",
+   "color": "#077581",
+   "dark": "#64d6e6",
    "about": "Components, state and effects, up to forms, data and tests, and how React works inside.",
    "terminus": "An issue tracker",
-   "area": "web"
+   "area": "web",
+   "level": 2,
+   "units": [
+    {
+     "name": "Components and state",
+     "about": "Break a screen into parts that remember things.",
+     "lessons": [
+      "components",
+      "state",
+      "forms",
+      "lists"
+     ]
+    },
+    {
+     "name": "Reaching outside",
+     "about": "Effects and refs, and when you don't need them.",
+     "lessons": [
+      "effects",
+      "refs"
+     ]
+    },
+    {
+     "name": "Growing an app",
+     "about": "Share state without tangling it.",
+     "lessons": [
+      "sharing-state",
+      "reducers-context",
+      "own-hooks"
+     ]
+    },
+    {
+     "name": "A real product",
+     "about": "Server data, routes, speed and tests.",
+     "lessons": [
+      "server-data",
+      "actions",
+      "speed",
+      "routing",
+      "tests"
+     ]
+    },
+    {
+     "name": "How it works",
+     "about": "Build a tiny React, then a whole issue tracker.",
+     "lessons": [
+      "inside-react",
+      "terminus"
+     ]
+    }
+   ]
   },
   {
    "id": "next",
    "name": "Next.js",
    "short": "NX",
-   "color": "#4a5568",
-   "dark": "#b4bfce",
+   "color": "#5f677c",
+   "dark": "#bbc2d4",
    "about": "Pages on the server and the client: routing, streaming, caching and server functions.",
    "terminus": "A booking system",
-   "area": "web"
+   "area": "web",
+   "level": 3,
+   "units": [
+    {
+     "name": "Where things run",
+     "about": "Server, browser, and the line between them.",
+     "lessons": [
+      "where-pages-are-made",
+      "routes",
+      "two-worlds"
+     ]
+    },
+    {
+     "name": "Data in and out",
+     "about": "Stream it, change it, cache it, guard it.",
+     "lessons": [
+      "data-streaming",
+      "server-functions",
+      "caching",
+      "handlers-proxy"
+     ]
+    },
+    {
+     "name": "Shipping it",
+     "about": "Images, search, sign-in, and a booking system.",
+     "lessons": [
+      "polish",
+      "sign-in",
+      "terminus"
+     ]
+    }
+   ]
   },
   {
    "id": "frame",
    "name": "Frameworks",
    "short": "FW",
-   "color": "#2b7a4b",
-   "dark": "#7fcf9d",
+   "color": "#057b4c",
+   "dark": "#85d7a9",
    "about": "Vue, Svelte and Angular next to React, and the ideas they all share.",
    "terminus": "One app, four ways",
-   "area": "web"
+   "area": "web",
+   "level": 2,
+   "units": [
+    {
+     "name": "The shared ideas",
+     "about": "What every framework is doing underneath.",
+     "lessons": [
+      "signals",
+      "three-ways-to-update"
+     ]
+    },
+    {
+     "name": "Vue",
+     "about": "Refs, templates, and components that talk.",
+     "lessons": [
+      "vue-basics",
+      "vue-parts"
+     ]
+    },
+    {
+     "name": "Svelte",
+     "about": "A compiler that writes the updates for you.",
+     "lessons": [
+      "svelte-runes",
+      "svelte-parts"
+     ]
+    },
+    {
+     "name": "Angular",
+     "about": "Components, signals and services for big teams.",
+     "lessons": [
+      "angular-components",
+      "angular-services"
+     ]
+    },
+    {
+     "name": "Choosing well",
+     "about": "What surrounds a framework, and how to pick one.",
+     "lessons": [
+      "around-the-framework",
+      "choosing",
+      "terminus"
+     ]
+    }
+   ]
   },
   {
    "id": "api",
    "name": "Backend",
    "short": "API",
-   "color": "#5a6b1a",
-   "dark": "#b9cb6e",
+   "color": "#507500",
+   "dark": "#afd085",
    "about": "Servers, databases, sign-in and security, with real Node code and a real database in the page.",
    "terminus": "A link shortener that lasts",
-   "area": "web"
+   "area": "web",
+   "level": 2,
+   "units": [
+    {
+     "name": "First servers",
+     "about": "Take a request, check it, answer it.",
+     "lessons": [
+      "first-server",
+      "express",
+      "hono",
+      "api-design",
+      "validation"
+     ]
+    },
+    {
+     "name": "Data and structure",
+     "about": "A real database, and code you can still find your way around.",
+     "lessons": [
+      "sql-from-code",
+      "schema-changes",
+      "structure",
+      "errors-logs"
+     ]
+    },
+    {
+     "name": "Who's asking",
+     "about": "Sign-in, permissions, and common attacks.",
+     "lessons": [
+      "sessions",
+      "passwords-tokens",
+      "permissions",
+      "security"
+     ]
+    },
+    {
+     "name": "In production",
+     "about": "Tests, speed, background jobs and live updates.",
+     "lessons": [
+      "testing",
+      "speed",
+      "jobs-webhooks",
+      "live",
+      "terminus"
+     ]
+    }
+   ]
   },
   {
    "id": "ux",
    "name": "Interface design",
    "short": "UX",
-   "color": "#a83a74",
-   "dark": "#ee9ac4",
+   "color": "#9e4172",
+   "dark": "#f7a6cc",
    "about": "Layout, type, colour and flow, learned by building pages and finding what's wrong with others.",
    "terminus": "Redesign a clinic",
-   "area": "craft"
+   "area": "craft",
+   "level": 1,
+   "units": [
+    {
+     "name": "Learning to see",
+     "about": "What makes a screen clear, one property at a time.",
+     "lessons": [
+      "parts-of-a-page",
+      "hierarchy",
+      "space",
+      "type",
+      "colour",
+      "grouping"
+     ]
+    },
+    {
+     "name": "Behaviour",
+     "about": "Loading, empty, broken: the states people meet.",
+     "lessons": [
+      "states",
+      "forms",
+      "finding-the-way"
+     ]
+    },
+    {
+     "name": "Deciding",
+     "about": "Find out what people need, then test your answer.",
+     "lessons": [
+      "people",
+      "from-idea-to-prototype",
+      "words",
+      "testing"
+     ]
+    },
+    {
+     "name": "At scale",
+     "about": "Systems, fairness, and a redesign from start to end.",
+     "lessons": [
+      "design-systems",
+      "for-everyone",
+      "terminus"
+     ]
+    }
+   ]
   },
   {
    "id": "ship",
    "name": "From idea to release",
    "short": "SDLC",
-   "color": "#7a5230",
-   "dark": "#d4ab84",
+   "color": "#94552b",
+   "dark": "#ecb594",
    "about": "How software gets planned, started, built, released and looked after.",
    "terminus": "Take a product to launch",
-   "area": "craft"
+   "area": "craft",
+   "level": 2,
+   "units": [
+    {
+     "name": "What to build",
+     "about": "Find the real problem and cut it down to size.",
+     "lessons": [
+      "life-of-software",
+      "discovery",
+      "stories",
+      "scope"
+     ]
+    },
+    {
+     "name": "How to build it",
+     "about": "Pick a shape, start clean, work as a team.",
+     "lessons": [
+      "architecture",
+      "starting-a-project",
+      "structuring-code",
+      "team-flow",
+      "quality"
+     ]
+    },
+    {
+     "name": "Getting it out",
+     "about": "Deploy, release, run it, and look after it.",
+     "lessons": [
+      "deploying",
+      "releasing",
+      "running",
+      "looking-after",
+      "terminus"
+     ]
+    }
+   ]
   },
   {
    "id": "work",
    "name": "Tools and teamwork",
    "short": "WK",
-   "color": "#56616f",
-   "dark": "#a9b5c4",
+   "color": "#4f6b80",
+   "dark": "#aec6d8",
    "about": "Terminal, git, debugging, testing, review and shipping: the parts of the job nobody examines you on.",
    "terminus": "Ship a fix with a team",
-   "area": "craft"
+   "area": "craft",
+   "level": 1,
+   "units": [
+    {
+     "name": "Your tools",
+     "about": "The terminal, and git from first commit to team.",
+     "lessons": [
+      "terminal",
+      "git-basics",
+      "git-branches",
+      "git-teams"
+     ]
+    },
+    {
+     "name": "Finding and proving",
+     "about": "Hunt bugs with a method and pin them with tests.",
+     "lessons": [
+      "debugging",
+      "testing",
+      "http"
+     ]
+    },
+    {
+     "name": "Working with others",
+     "about": "Review, ship, and fix something under pressure.",
+     "lessons": [
+      "code-review",
+      "shipping",
+      "ship-a-fix"
+     ]
+    }
+   ]
   },
   {
    "id": "dsa",
    "name": "Algorithms",
    "short": "DSA",
-   "color": "#b03a37",
-   "dark": "#f09a94",
+   "color": "#a74049",
+   "dark": "#fea7a9",
    "about": "The ideas behind coding interviews, learned as patterns instead of memorised answers.",
    "terminus": "Mock interview",
-   "area": "interview"
+   "area": "interview",
+   "level": 2,
+   "units": [
+    {
+     "name": "Thinking in costs",
+     "about": "How work grows, and the trick that removes most of it.",
+     "lessons": [
+      "big-o",
+      "hashing"
+     ]
+    },
+    {
+     "name": "Patterns on lists",
+     "about": "Five moves that solve most list problems.",
+     "lessons": [
+      "two-pointers",
+      "sliding-window",
+      "stack",
+      "binary-search",
+      "linked-lists"
+     ]
+    },
+    {
+     "name": "Trees and graphs",
+     "about": "Explore, order, and find the way.",
+     "lessons": [
+      "trees",
+      "heaps",
+      "backtracking",
+      "graphs",
+      "ordering-routes"
+     ]
+    },
+    {
+     "name": "Choosing well",
+     "about": "Remember, or be greedy? Then a mock interview.",
+     "lessons": [
+      "dynamic-programming",
+      "greedy-intervals",
+      "mock-interview"
+     ]
+    }
+   ]
   },
   {
    "id": "sys",
    "name": "System design",
    "short": "SYS",
-   "color": "#2a7342",
-   "dark": "#84cd9c",
+   "color": "#047961",
+   "dark": "#74d9bb",
    "about": "How services stay up and stay fast, with a simulator that breaks when you get it wrong.",
    "terminus": "Design review",
-   "area": "interview"
+   "area": "interview",
+   "level": 3,
+   "units": [
+    {
+     "name": "Size it",
+     "about": "Estimate, spread the load, answer from memory.",
+     "lessons": [
+      "estimation",
+      "scaling",
+      "caching"
+     ]
+    },
+    {
+     "name": "Keep it",
+     "about": "Data that survives, work that waits its turn.",
+     "lessons": [
+      "databases",
+      "queues",
+      "reliability"
+     ]
+    },
+    {
+     "name": "Put it together",
+     "about": "Live search, then defend a whole design.",
+     "lessons": [
+      "realtime-search",
+      "design-review"
+     ]
+    }
+   ]
   },
   {
    "id": "ai",
    "name": "AI engineering",
    "short": "AI",
-   "color": "#8e3f9e",
-   "dark": "#dba0e6",
+   "color": "#874b99",
+   "dark": "#dfadef",
    "about": "From tokens and gradients to retrieval, evals and agents you can trust with real work.",
    "terminus": "Ship a support agent",
-   "area": "special"
+   "area": "special",
+   "level": 2,
+   "units": [
+    {
+     "name": "Inside a model",
+     "about": "Tokens, vectors, gradients and attention, by hand.",
+     "lessons": [
+      "tokens",
+      "sampling",
+      "embeddings",
+      "gradients",
+      "attention"
+     ]
+    },
+    {
+     "name": "Building with models",
+     "about": "Prompts, your own documents, tools, and proof it works.",
+     "lessons": [
+      "prompting",
+      "retrieval",
+      "evals",
+      "tools",
+      "mcp"
+     ]
+    },
+    {
+     "name": "Trusting it",
+     "about": "Attacks, costs, and an agent for real customers.",
+     "lessons": [
+      "security",
+      "production",
+      "support-agent"
+     ]
+    }
+   ]
   },
   {
    "id": "fde",
    "name": "Forward deployed",
    "short": "FDE",
-   "color": "#b0500f",
-   "dark": "#eda673",
+   "color": "#a74239",
+   "dark": "#fea99d",
    "about": "Engineering inside a customer's world: discovery, messy data, brittle integrations and adoption.",
    "terminus": "Ninety days at a customer",
-   "area": "special"
+   "area": "special",
+   "level": 2,
+   "units": [
+    {
+     "name": "The customer",
+     "about": "What the job is, and finding out what they need.",
+     "lessons": [
+      "the-job",
+      "discovery",
+      "scoping"
+     ]
+    },
+    {
+     "name": "The work",
+     "about": "Messy data, brittle systems, and people who have to use it.",
+     "lessons": [
+      "messy-data",
+      "integrations",
+      "adoption",
+      "ninety-days"
+     ]
+    }
+   ]
   },
   {
    "id": "quant",
    "name": "Quant",
    "short": "QT",
-   "color": "#6f5a1e",
-   "dark": "#cdb872",
+   "color": "#716a04",
+   "dark": "#cac686",
    "about": "Probability, markets and risk, played as games and proved by simulation.",
    "terminus": "Build a matching engine",
-   "area": "special"
+   "area": "special",
+   "level": 3,
+   "units": [
+    {
+     "name": "Chance",
+     "about": "Simulate it, update on it, price it, survive it.",
+     "lessons": [
+      "simulation",
+      "bayes",
+      "expectation",
+      "risk"
+     ]
+    },
+    {
+     "name": "Markets",
+     "about": "Order books, quotes, and how much to bet.",
+     "lessons": [
+      "orderbook",
+      "market-making",
+      "kelly"
+     ]
+    },
+    {
+     "name": "Proof",
+     "about": "Backtests that don't lie, options, and an exchange.",
+     "lessons": [
+      "backtests",
+      "options",
+      "matching-engine"
+     ]
+    }
+   ]
   }
  ],
  "routes": [

@@ -1,11 +1,11 @@
 /** Today: what to do now, how the week is going, and where you are on your route. */
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { dayKey } from '../engine/dates.ts';
 import { ACTIVE_KM, departures, nextLesson, stops, thisWeek, weeksKept } from '../engine/progress.ts';
-import { Icon } from './icons.tsx';
 import { RouteMap } from './routemap.tsx';
-import { Bullet, hours, ImportButton, Seg, type X } from './shared.tsx';
-import { setSettings, useStore } from './store.tsx';
+import type { X } from './shared.tsx';
+import { useStore } from './store.tsx';
+import { Welcome } from './welcome.tsx';
 
 export function Week() {
   const s = useStore((x) => x),
@@ -144,77 +144,6 @@ export function Home({ idx }: X) {
             </li>
           </ul>
         )}
-      </section>
-    </div>
-  );
-}
-
-export function Welcome({ idx }: X) {
-  const [r, setR] = useState<string>(),
-    [goal, setGoal] = useState(4),
-    route = idx.routes.find((x) => x.id === r),
-    list = useMemo(
-      () => (route ? stops(route, idx) : idx.lessons.filter((l) => ['web', 'js', 'react', 'api', 'dsa', 'sys'].includes(l.line))),
-      [route, idx],
-    );
-  const start = () => {
-    setSettings({ route: r ?? '', goal, welcomed: true });
-    scrollTo(0, 0);
-  };
-  return (
-    <div className="page welcome">
-      <header className="hero">
-        <h1>Learn to build software by building it</h1>
-        <p>
-          Guess, run, break and fix real code, right in the page. What you learn comes back just before you'd forget it. Free, no account,
-          and your work stays on your device.
-        </p>
-      </header>
-      <section>
-        <h2>Where are you heading?</h2>
-        <div className="picks" role="radiogroup" aria-label="Route">
-          {idx.routes.map((x) => (
-            <button key={x.id} role="radio" aria-checked={r === x.id} onClick={() => setR(x.id)}>
-              <b>{x.name}</b>
-              <span>{x.about}</span>
-            </button>
-          ))}
-          <button role="radio" aria-checked={r === ''} onClick={() => setR('')}>
-            <b>I'll look around</b>
-            <span>No route. Every course stays open.</span>
-          </button>
-        </div>
-      </section>
-      <section className="yourroute" aria-live="polite">
-        <div className="sectionhead">
-          <h2>{route ? 'Your way there' : 'A small part of the network'}</h2>
-          <p>{route ? `${list.length} lessons, about ${hours(list.reduce((a, l) => a + l.min, 0))}, plus projects and practice` : ''}</p>
-        </div>
-        {route && (
-          <p className="bul">
-            {[...new Set(list.map((l) => l.line))].map((b) => (
-              <span key={b}>
-                <Bullet idx={idx} id={b} />
-                {idx.lines.find((l) => l.id === b)!.name}
-              </span>
-            ))}
-          </p>
-        )}
-        <RouteMap idx={idx} list={list} plain />
-      </section>
-      <section className="commit">
-        <div>
-          <h2>How many days a week?</h2>
-          <p>Pick what survives a bad week. Fifteen minutes makes a day.</p>
-          <Seg label="Days a week" value={goal} options={[2, 3, 4, 5, 6, 7].map((n) => [n, String(n)])} set={setGoal} />
-        </div>
-        <div className="row">
-          <button className="big" onClick={start}>
-            {r === undefined ? 'Start without a route' : 'Start'}
-            <Icon n="next" s={18} />
-          </button>
-          <ImportButton>I have a saved file</ImportButton>
-        </div>
       </section>
     </div>
   );

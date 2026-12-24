@@ -1,10 +1,12 @@
 import { StrictMode, Component, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/overpass/index.css';
-import '@fontsource-variable/overpass-mono/index.css';
+import '@fontsource-variable/onest/index.css';
+import '@fontsource-variable/jetbrains-mono/index.css';
 import './ui/css/tokens.css';
 import './ui/css/base.css';
 import './ui/css/pages.css';
+import './ui/css/home.css';
+import './ui/css/glyphs.css';
 import './ui/css/lesson.css';
 import './ui/css/tools.css';
 import './ui/css/sims.css';

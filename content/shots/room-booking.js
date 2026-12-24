@@ -1,0 +1,14 @@
+const book = (roomId, date, start, hours) => api.post('/api/bookings', { roomId, date, start, hours, name: 'Ada', email: 'ada@example.com' });
+await book(2, '2027-03-15', 9, 2);
+await book(2, '2027-03-15', 13, 3);
+await book(2, '2027-03-16', 11, 1);
+await book(2, '2027-03-18', 15, 2);
+await user.click(await screen.findByRole('link', { name: /harbour/i }));
+await screen.findByRole('heading', { level: 1, name: 'Harbour' });
+await user.type(screen.getByLabelText(/^date/i), '2027-03-17');
+await user.selectOptions(screen.getByLabelText(/^start/i), '10');
+await user.selectOptions(screen.getByLabelText(/^hours/i), '2');
+await user.type(screen.getByLabelText(/your name/i), 'Grace Obi');
+await user.type(screen.getByLabelText(/email/i), 'grace@example.com');
+await user.click(screen.getByRole('button', { name: /book room/i }));
+await screen.findByRole('status');
