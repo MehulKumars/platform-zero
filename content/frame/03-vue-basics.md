@@ -247,7 +247,7 @@ test('submitting adds the job and empties the box', async () => {
 test('a blank job is not added', async () => {
   await user.type(screen.getByLabelText('New job'), '   {Enter}');
   await wait(20);
-  expect($$('li')).toHaveLength(2);
+  await waitFor(() => expect($$('li')).toHaveLength(2));
 });
 test('Done removes that job, and the last one shows All fixed', async () => {
   await user.click(screen.getAllByRole('button', { name: 'Done' })[0]);

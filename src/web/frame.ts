@@ -1036,7 +1036,9 @@ export function load(path: string, layer = 'page', hook?: (path: string, layer: 
     if (!f) throw new Error(`Cannot find '${n}', imported from ${path}. Check the spelling and the folder.`);
     return hook?.(f, layer) ?? load(f, layer, hook);
   };
-  const fn = (0, eval)(`(function(require,module,exports,process,Buffer,console,fetch){${src.code}\n})\n//# sourceURL=${path}`);
+  const fn = (0, eval)(
+    `(function(require,module,exports,process,Buffer,console${layer === 'rsc' ? ',fetch' : ''}){${src.code}\n})\n//# sourceURL=${path}`,
+  );
   try {
     fn(
       req,
@@ -1045,7 +1047,7 @@ export function load(path: string, layer = 'page', hook?: (path: string, layer: 
       proc,
       layer !== 'page' && 'node:buffer' in lib ? requireLib('buffer').Buffer : undefined,
       layer === 'page' ? pageConsole : serverConsole,
-      (layer === 'rsc' && W.__pzServerFetch) || W.fetch.bind(W),
+      W.__pzServerFetch,
     );
   } catch (e) {
     delete g[path];

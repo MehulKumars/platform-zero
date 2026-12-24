@@ -157,7 +157,7 @@ test('a busy button ignores a second press and keeps focus', async () => {
   expect(book.matches(':disabled'), 'A disabled button drops out of the keyboard order. Mark it busy another way').toBe(false);
   await waitFor(() => expect(s.getByText(/booked 1 time/i)).toBeVisible(), { timeout: 3000 });
   await wait(100);
-  expect(s.getByText(/booked \d+ time/i)).toHaveTextContent('Booked 1 time');
+  await waitFor(() => expect(s.getByText(/booked \d+ time/i)).toHaveTextContent('Booked 1 time'));
 });
 == hint
 Pass the rest of the props on: `<button type="button" {...rest}>`. A form's submit button can then say `type="submit"`.

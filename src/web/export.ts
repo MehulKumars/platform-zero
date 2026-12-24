@@ -103,12 +103,30 @@ export function projectFiles(files: Files, kit: Kit, name: string, about = ''): 
           build: 'vite build',
         }
       : viteDev;
+  /* A plain website is finished as it stands: no build step, every page and script stays where it is. */
+  const pages = Object.keys(files).filter((f) => f.endsWith('.html')),
+    plain = kit === 'html' && !tw && !deps.length && !Object.keys(files).some((f) => /\.[jt]sx$|\.ts$/.test(f));
   if (kit === 'html') {
-    if (tw) {
+    if (plain) pkg({ dev: 'vite' }, [], ['vite']);
+    else {
       out['vite.config.js'] =
-        "import { defineConfig } from 'vite';\nimport tailwindcss from '@tailwindcss/vite';\n\nexport default defineConfig({ plugins: [tailwindcss()] });\n";
-      pkg(viteDev, [], ['vite', 'tailwindcss', '@tailwindcss/vite']);
-    } else pkg(viteDev, [], ['vite']);
+        `import { defineConfig } from 'vite';\n${tw ? "import tailwindcss from '@tailwindcss/vite';\n" : ''}\nexport default defineConfig({\n${tw ? '  plugins: [tailwindcss()],\n' : ''}  // Every page of the site, so the build includes them all.\n  build: { rollupOptions: { input: ${JSON.stringify(pages).replaceAll('"', "'").replaceAll("','", "', '")} } },\n});\n`;
+      pkg(viteDev, deps, ['vite', ...(tw ? ['tailwindcss', '@tailwindcss/vite'] : [])]);
+    }
+  }
+  /* Files the page asks for by address (pictures, data) belong in public/, or a build would leave them behind. */
+  if (!plain && kit !== 'api') {
+    const code = Object.entries(files).filter(([f]) => /\.(jsx?|tsx?|mjs|vue|svelte|css|html)$/.test(f));
+    for (const f of Object.keys(files)) {
+      if (/^(public|server)\/|\.(jsx?|tsx?|mjs|vue|svelte|css|html|md|db)$|(^|\/)\.|^(package|tsconfig|jsconfig)/.test(f)) continue;
+      const base = f
+        .split('/')
+        .at(-1)!
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (code.some(([, t]) => new RegExp(`(from|import|import\\()\\s*['"][^'"]*${base}|url\\(['"]?[^)'"]*${base}`).test(t))) continue;
+      out[`public/${f}`] = files[f];
+      delete out[f];
+    }
   }
   if (kit === 'react' || kit === 'fullstack') {
     const s = scripts();
@@ -167,11 +185,6 @@ export function projectFiles(files: Files, kit: Kit, name: string, about = ''): 
   }
   if (kit === 'next') {
     if (Object.values(files).some((s) => /['"]use cache/.test(s))) out['next.config.mjs'] = 'export default { cacheComponents: true };\n';
-    for (const f of Object.keys(files))
-      if (/\.svg$/.test(f) && !f.startsWith('public/')) {
-        out[`public/${f}`] = files[f];
-        delete out[f];
-      }
     out['jsconfig.json'] = JSON.stringify({ compilerOptions: { paths: { '@/*': ['./*'] } } }, null, 2) + '\n';
     pkg({ dev: 'next dev', build: 'next build', start: 'next start' }, ['next', 'react', 'react-dom', ...deps], tw ? ['tailwindcss'] : []);
   }
@@ -186,8 +199,13 @@ export function projectFiles(files: Files, kit: Kit, name: string, about = ''): 
     for (const k of Object.keys(p.scripts)) p.scripts[k] = p.scripts[k].replace(/^node /, 'node --env-file=.env ');
     out['package.json'] = JSON.stringify(p, null, 2) + '\n';
   }
+  const online = plain
+    ? 'There is nothing to build. Upload this folder as it is to any static host, such as GitHub Pages or Cloudflare Pages.'
+    : kit === 'next' || kit === 'api' || api
+      ? `This needs a host that runs Node.js. ${kit === 'api' ? 'Start it with `npm start`.' : kit === 'next' ? 'Run `npm run build`, then `npm start`.' : 'Run `npm run build`, serve the `dist` folder, and send `/api` to the server.'} SQLite keeps its data in a file, so choose a host with a disk that survives restarts, or move to a hosted database.`
+      : 'Run `npm run build` and upload the `dist` folder to any static host.';
   out['README.md'] ??=
-    `# ${name}\n\n${about ? `${about}\n\n` : ''}## Run it\n\nYou need Node.js 24 or newer.\n\n\`\`\`sh\nnpm install\n${start}\n\`\`\`\n\nBuilt while learning on Platform Zero.\n`;
+    `# ${name}\n\n${about ? `${about}\n\n` : ''}## Run it\n\nYou need Node.js 24 or newer.\n\n\`\`\`sh\nnpm install\n${start}\n\`\`\`\n\n## Put it online\n\n${online}\n\nBuilt while learning on Platform Zero.\n`;
   return out;
 }
 export const zip = (files: Files, folder: string): Blob =>

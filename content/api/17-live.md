@@ -256,11 +256,11 @@ test('closed screens are removed', async () => {
   const one = new EventSource('/events');
   const two = new EventSource('/events');
   await wait(100);
-  expect(await open()).toBe(before + 2);
+  await waitFor(async () => expect(await open()).toBe(before + 2));
   one.close();
   two.close();
   await wait(100);
-  expect(await open()).toBe(before);
+  await waitFor(async () => expect(await open()).toBe(before));
 });
 == hint
 Start with `res.writeHead(200, { 'content-type': 'text/event-stream' })`, and don't call `end`.

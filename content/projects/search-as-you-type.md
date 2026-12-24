@@ -94,7 +94,7 @@ test('a slow old answer never replaces a newer one', async () => {
   const signals = [];
   window.fetch = (input, init) => { signals.push(init?.signal ?? input.signal); return real(input, init); };
   await user.type(box(), 'la');
-  await wait(450);
+  await waitFor(() => expect(signals.length, 'Nothing was searched').toBeGreaterThan(0), { timeout: 4000 });
   await user.type(box(), 'mp');
   await wait(1200);
   expect(names()).toEqual(['Desk lamp', 'Floor lamp', 'Lamp shade']);

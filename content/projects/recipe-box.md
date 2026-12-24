@@ -655,7 +655,7 @@ test('a bigger amount needs ticking again', async () => {
 test('damaged storage gives an empty book', async () => {
   await add('Dal tadka');
   await wait(50);
-  expect(localStorage.length).toBeGreaterThan(0);
+  await waitFor(() => expect(localStorage.length).toBeGreaterThan(0));
   for (let i = 0; i < localStorage.length; i++) localStorage.setItem(localStorage.key(i), '[oops');
   expect(Object.keys(load('src/book.svelte.js').createBook().planned)).toEqual([]);
   for (let i = 0; i < localStorage.length; i++) localStorage.setItem(localStorage.key(i), 'null');

@@ -12,6 +12,8 @@ Learn to build software by building it. Real compilers and real frameworks run i
 - **Practice**: coding problems with hidden tests, screens to build as in front-end interviews, spaced review, and a mock interview with a clock.
 - **Benches**: a page studio where you drag elements and read the HTML and CSS they stand for, a web playground, a code playground, a terminal with git, and a system design simulator.
 
+That's 226 lessons, 52 problems and 48 projects.
+
 Everything a lesson claims is run by a checker before it ships. A lesson can't be published if its own solution fails, its starting code already passes, or a known mistake gets through.
 
 ## How code runs
@@ -46,6 +48,8 @@ npm run dev
 | `npm run verify` | runs every answer in every lesson, problem and project (needs Chrome and a build) |
 | `npm run workshop` | checks every kind of web workspace in Chrome |
 | `npm run e2e` | a robot learner completes the whole site through its pages. `npm run e2e -- flows` runs only the journeys |
+| `npm run a11y` | checks every main page for accessibility problems, on a laptop and a phone, in both themes |
+| `node tests/export.ts projects` | downloads finished web projects, then installs, builds and opens them like a learner would |
 
 Any static host works. It must allow cross-origin requests for files in `kits/`, as GitHub Pages does.
 

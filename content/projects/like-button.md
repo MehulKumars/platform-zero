@@ -136,9 +136,12 @@ test('a failed save goes back and says so, and trying again clears the message',
   await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   await waitFor(() => expect(saved()).toBe(1), { timeout: 3000 });
 });
-test('the server function checks what it was sent', () => {
-  // This kit can't call a server function from a check, so look for the test in the code.
-  expect(source('app/actions.js'), 'Anyone can call setLike with anything. Refuse what is not true or false.').toMatch(/typeof|[!=]==? *(true|false)\b|\b(true|false) *[!=]==?|\.includes\(|\.boolean\(/);
+test('the server function refuses anything that is not true or false', async () => {
+  const { setLike } = load('app/actions.js');
+  for (const sent of ['yes', 1, { liked: true }]) {
+    try { await setLike(sent); } catch { /* refusing with an error is fine too */ }
+  }
+  expect(saved(), 'Anyone can call setLike with anything, and "yes" was saved').toBe(0);
 });
 test('two quick presses never count twice', async () => {
   press();

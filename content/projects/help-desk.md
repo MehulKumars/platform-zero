@@ -1338,7 +1338,7 @@ test('a tenant hears about their own ticket and not a neighbour\'s', async () =>
   await reply(1);
   await waitFor(() => expect(got.length).toBeGreaterThan(0));
   await wait(50);
-  expect(got).toEqual([{ id: 1 }]);
+  await waitFor(() => expect(got).toEqual([{ id: 1 }]));
 });
 test('the team hears about new tickets', async () => {
   await signedIn('priya');

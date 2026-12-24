@@ -106,7 +106,7 @@ test('a blank name adds nothing', async () => {
   await screen.findByText('2 left to pack');
   await user.type(screen.getByLabelText('New item'), '   {Enter}');
   await wait(50);
-  expect($$('li')).toHaveLength(3);
+  await waitFor(() => expect($$('li')).toHaveLength(3));
 });
 == why
 Three pieces of state: the items, the filter and the typed text. The count and the visible list are worked out. Keep that split in every port.
@@ -292,7 +292,7 @@ test('a blank name adds nothing', async () => {
   await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.type(screen.getByLabelText('New item'), '   {Enter}');
   await wait(50);
-  expect($$('li')).toHaveLength(3);
+  await waitFor(() => expect($$('li')).toHaveLength(3));
 });
 == hint
 Keep `items`, `filter` and `draft` in refs. Make `left` and `shown` with `computed`.
@@ -461,7 +461,7 @@ test('a blank name adds nothing', async () => {
   await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.type(screen.getByLabelText('New item'), '   {Enter}');
   await wait(50);
-  expect($$('li')).toHaveLength(3);
+  await waitFor(() => expect($$('li')).toHaveLength(3));
 });
 == hint
 `$state` for what changes by itself, `$derived` for `left` and `shown`.
@@ -664,7 +664,7 @@ test('a blank name adds nothing', async () => {
   await waitFor(() => expect(document.body).toHaveTextContent('2 left to pack'));
   await user.type(screen.getByLabelText('New item'), '   {Enter}');
   await wait(50);
-  expect($$('li')).toHaveLength(3);
+  await waitFor(() => expect($$('li')).toHaveLength(3));
 });
 == hint
 `left` and `shown` are `computed`, and you call them in the template.

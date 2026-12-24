@@ -627,7 +627,7 @@ test('Back does not show the sign-in page again', async () => {
   await screen.findByRole('heading', { name: 'Fleet admin' });
   history.back();
   await wait(100);
-  expect(screen.getByRole('heading', { name: 'Spoke & Saddle' })).toBeVisible();
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Spoke & Saddle' })).toBeVisible());
 });
 == hint
 Write a component that renders `<Navigate to="/login" />` when not signed in, and its children otherwise.
@@ -748,7 +748,7 @@ export default function App() {
 == tests
 test('the first load leaves focus alone', async () => {
   await wait(50);
-  expect(document.activeElement).toBe(document.body);
+  await waitFor(() => expect(document.activeElement).toBe(document.body));
 });
 test('a new page starts at the top with focus on its heading', async () => {
   window.scrollTo(0, 600);

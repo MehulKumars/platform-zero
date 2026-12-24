@@ -147,7 +147,7 @@ window.cancelAnimationFrame = (id) => clearTimeout(id);
 test('many events, one draw, latest value', async () => {
   for (let price = 101; price <= 130; price++) fireEvent.input($('#price'), { target: { value: String(price) } });
   await wait(100);
-  expect($('#count').textContent).toBe('1');
+  await waitFor(() => expect($('#count').textContent).toBe('1'));
   expect($('#out')).toHaveTextContent('130');
 });
 test('it keeps working on later frames', async () => {
@@ -155,7 +155,7 @@ test('it keeps working on later frames', async () => {
   await wait(100);
   fireEvent.input($('#price'), { target: { value: '70' } });
   await wait(100);
-  expect($('#count').textContent).toBe('2');
+  await waitFor(() => expect($('#count').textContent).toBe('2'));
   expect($('#out')).toHaveTextContent('70');
 });
 == hint

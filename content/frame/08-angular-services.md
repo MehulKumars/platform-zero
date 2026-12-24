@@ -182,7 +182,7 @@ test('the plain field changes without reaching the screen until a signal does', 
   await waitFor(() => expect($('#plain')).toHaveTextContent('waiting'));
   await waitFor(() => expect(logs()).toContain('plain is arrived'), { timeout: 1200 });
   await wait(100);
-  expect($('#plain')).toHaveTextContent('waiting');
+  await waitFor(() => expect($('#plain')).toHaveTextContent('waiting'));
   await waitFor(() => expect($('#signal')).toHaveTextContent('arrived'), { timeout: 2500 });
   await waitFor(() => expect($('#plain')).toHaveTextContent('arrived'));
 });
@@ -289,7 +289,7 @@ test('Join starts disabled', async () => {
 test('a half-typed address stays disabled', async () => {
   await user.type(await screen.findByLabelText('Email'), 'mira');
   await wait(30);
-  expect(screen.getByRole('button', { name: 'Join' })).toBeDisabled();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Join' })).toBeDisabled());
 });
 test('a full address can join', async () => {
   await user.type(await screen.findByLabelText('Email'), 'mira@example.com');

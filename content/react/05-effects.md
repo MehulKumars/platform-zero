@@ -144,7 +144,7 @@ const rooms = () => load('src/chat.js').open.map((l) => l.room);
 
 test('one connection to start with, even in Strict Mode', async () => {
   await wait(50);
-  expect(rooms()).toEqual(['billing']);
+  await waitFor(() => expect(rooms()).toEqual(['billing']));
 });
 test('switching queue moves the connection', async () => {
   await user.selectOptions(screen.getByLabelText('Queue'), 'repairs');

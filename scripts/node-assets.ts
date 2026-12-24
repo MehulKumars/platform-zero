@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { resolve } from 'node:path';
 import type { Assets } from '../src/run/runners.ts';
 
-const T = resolve('public/tc');
+/* A finished build has a copy too, which is all the checks on GitHub get. */
+const T = resolve(existsSync('public/tc') ? 'public/tc' : 'dist/tc');
 export const nodeAssets: Assets = {
   async pyodide() { const { loadPyodide } = await import('pyodide'); return (await loadPyodide({ indexURL: resolve('node_modules/pyodide') + '/' })) as never; },
   async sql() { const init = (await import('sql.js')).default; return init(); },

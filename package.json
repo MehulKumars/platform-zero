@@ -16,7 +16,8 @@
     "e2e": "node tests/e2e.ts",
     "kits": "node scripts/build-kits.ts",
     "workshop": "node tests/workshop.ts",
-    "format": "prettier --write src scripts tests"
+    "format": "prettier --write src scripts tests",
+    "a11y": "node tests/a11y.ts"
   },
   "dependencies": {
     "@bjorn3/browser_wasi_shim": "^0.4.2",

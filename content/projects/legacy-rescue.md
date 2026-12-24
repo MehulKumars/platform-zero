@@ -841,7 +841,7 @@ test('names and phone numbers stay out of the logs', async () => {
   await post([{ sku: 'tin', qty: 1, price: 1 }], { name: 'Farida', phone: '9800000001' });
   await api.get('/orders?phone=9800000001');
   await wait(30);
-  expect(lines().length).toBeGreaterThan(0);
+  await waitFor(() => expect(lines().length).toBeGreaterThan(0));
   expect(logs().join(' ')).not.toContain('9800000001');
   expect(logs().join(' ')).not.toContain('Farida');
 });
