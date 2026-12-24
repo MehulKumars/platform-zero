@@ -87,7 +87,7 @@ ticks := make(chan int, 100)
 for _, id := range []string{"a", "b", "c", "d", "e", "f"} {
 	jobs = append(jobs, Job{ID: id, Run: func(Ctx) (string, error) {
 		ticks <- 1
-		Nap(20)
+		Nap(40)
 		ticks <- -1
 		return "done " + id, nil
 	}})
@@ -106,7 +106,7 @@ for len(ticks) > 0 {
 	peak = max(peak, running)
 }
 check("exactly 3 at a time", peak, 3)
-check("faster than one at a time", ms < 100, true)
+check("faster than one at a time", ms < 200, true)
 check("no jobs, no results", len(Run(root, nil, Options{Workers: 3})), 0)
 }
 == hint

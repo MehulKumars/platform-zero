@@ -71,7 +71,7 @@ test('at least three visit types, in a list, in plain words', () => {
   }
 });
 test('the urgent phone number comes before the list', () => {
-  const number = $$('main p').find((p) => /\d{3}\s?\d{4}\s?\d{4}/.test(p.textContent));
+  const number = $$('main p').find((p) => /\d[\d\s()-]{7,}\d/.test(p.textContent));
   const list = $('main ul');
   expect(number, 'No phone number in the page text').toBeTruthy();
   expect(Boolean(list && number.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING), 'The number should be above the list').toBe(true);
@@ -306,7 +306,7 @@ Mr Adeyemi runs the clinic and likes the old site. Hold what matters and give wa
 > We'll keep it, optional. -> popup (0) If nobody uses it, it's still work and a doubt for every patient.
 [popup] Adeyemi: Last thing. Add a pop-up on arrival: "Book now!"
 > They're already there to book, and it would cover the urgent phone number. Can I show you five patients using the new page first? -> end_good (3) You name the harm and offer proof.
-> No. Pop-ups are annoying. -> end_flat (0) An opinion against his opinion.
+> No. Pop-ups are annoying. -> end_flat (-2) An opinion against his opinion.
 [stuck] Adeyemi: I think we'll keep the old site a while longer.
 END The receptionists will be on the phone again tomorrow.
 [end_good] Adeyemi: All right. Test it, and show me how many finish.

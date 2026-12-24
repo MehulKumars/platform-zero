@@ -178,7 +178,7 @@ Angular
 1 The component function, then by default its child components | React reruns components and compares what they return.
 2 This component's render function, with fixed parts skipped | Vue tracks which component read the value, then compares a tree the compiler has annotated.
 3 Only the pieces of compiled code that read the value | Svelte updates the specific nodes, with no tree comparison.
-4 The expressions in the templates that read the signal | Angular marks those views, then checks their bindings.
+4 Every expression in each template that read the signal | Angular marks those views, then checks all their bindings.
 == why
 This describes current defaults, and each team keeps changing its own. Vue, for instance, is testing a mode called Vapor that drops the tree comparison. Vue 3.6, which carries it, wasn't a stable release when this was written.
 @end

@@ -72,7 +72,7 @@ Neither
 1 Download the menu as a PDF | It leads to a file at an address.
 3 "Open today until 22:00" | It's information. Making it look clickable would only confuse.
 == why
-Links go places. Buttons do things. People who use a keyboard feel the difference: Enter follows a link, and Space presses a button.
+Links go places. Buttons do things. People who use a keyboard feel the difference: a link follows on Enter, and a button presses on Enter or Space.
 @end
 
 @inspect Find four problems

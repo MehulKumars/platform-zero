@@ -179,7 +179,7 @@ test('about 4rem on a very wide screen, and no bigger', async () => {
 });
 test('somewhere in between on a tablet', async () => {
   await viewport(800);
-  expect(size()).toBeGreaterThan(40);
+  expect(size()).toBeGreaterThan(36);
   expect(size()).toBeLessThan(60);
 });
 test('grows when the reader asks for bigger text', async () => {

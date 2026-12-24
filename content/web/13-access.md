@@ -79,7 +79,9 @@ test('the heart is a button with a name in words', () => {
 });
 test('you can see where the focus is', async () => {
   await user.tab();
-  const outline = css(document.activeElement, 'outlineStyle') !== 'none' && parseFloat(css(document.activeElement, 'outlineWidth')) >= 2;
+  const style = css(document.activeElement, 'outlineStyle');
+  // "auto" is the browser's own ring.
+  const outline = style === 'auto' || (style !== 'none' && parseFloat(css(document.activeElement, 'outlineWidth')) >= 2);
   const shadow = css(document.activeElement, 'boxShadow') !== 'none';
   expect(outline || shadow, 'Nothing shows which element has focus').toBe(true);
 });

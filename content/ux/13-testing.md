@@ -29,7 +29,7 @@ Sam is trying to book the study room. You're moderating. Keep him talking withou
 [helped] Sam: Oh, OK. Then this is fine, I suppose.
 > Before you go on: what made you hesitate there? -> think (2) You recovered and got the reason.
 > Great, next screen. -> blind (-1) The hesitation is lost.
-[think] Sam: Books I've put on hold, maybe? (He opens it anyway, and finds the rooms.) Huh. Now it says the slot is "unavailable". Am I doing it wrong?
+[think] Sam: I wasn't sure. "Reservations" sounds like books you've put on hold. Anyway, here are the rooms. Huh. Now it says the slot is "unavailable". Am I doing it wrong?
 > No, you're doing fine. That one's taken, try 3 o'clock. -> rescue (-1) Kind, but now you're doing the task with him.
 > You're not doing anything wrong. What do you think "unavailable" means here? -> learn (3) You reassure him about himself and stay quiet about the screen.
 > Most people get that. -> rescue (-1) It tells him how he's meant to feel and ends the thought.
@@ -95,7 +95,7 @@ button { font: inherit; padding: 10px 18px; border: 0; border-radius: 8px; backg
 .a :: Free text where a mistake is certain | Use a date picker or offer the next seven days, so "next thurs?" can't happen.
 .b :: People must remember another screen | Show the rooms as a list to choose from.
 .c :: The system's language, not the user's | Say "Someone has just taken 2 o'clock. 3 o'clock is free."
-.d :: One action, three names | The page says book, reserve and hold. Pick one. And there's no way back or cancel.
+.d, main b :: One action, three names | The page says book, reserve and hold. Pick one. And there's no way back or cancel.
 == why
 A review is quick and catches the known faults, so your test sessions are spent on what you couldn't predict. It doesn't replace watching people.
 @end
@@ -127,7 +127,7 @@ Count what matches your question: how many finished the task unaided, how long i
 - Stop and start again with a bigger difference | Nothing is wrong with the test. It isn't finished.
 - Ask five users which they prefer | Preference isn't what the test measures, and five can't settle it.
 == why
-This is called **peeking**. In a worked example by Evan Miller, where the change did nothing and someone checked after every visitor, stopping at the first "significant" result gave a false winner 26% of the time, not 5%. Decide the size before you start. A/B tests also need a lot of traffic, and they tell you which was better, never why.
+This is called **peeking**. In a worked example by Evan Miller, where the change did nothing and someone checked after every visitor, up to 150 of them, stopping at the first "significant" result gave a false winner 26% of the time, not 5%. Decide the size before you start. A/B tests also need a lot of traffic, and they tell you which was better, never why.
 @end
 
 @ask

@@ -40,7 +40,7 @@ Similarity works against you too. If a heading is blue like your links, people w
 
 ## Boxes are the expensive option
 
-Two habits can work together, or fight. A box beats distance: two things close together but in different boxes look unrelated. So a box in the wrong place does real damage.
+Two habits can work together, or fight. A box usually beats distance: two things close together but in different boxes look unrelated. So a box in the wrong place does real damage.
 
 A border groups things, but it's also one more thing to look at. Box every field and every row, and the lines compete with the words. Try space first. Use a box when something really is separate, such as a warning, or a card that can be tapped as a whole.
 

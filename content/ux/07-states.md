@@ -153,7 +153,8 @@ test('tabbing to the button shows a ring', async () => {
 });
 test('the full sailing looks different and not clickable', () => {
   const [open, full] = $$('button');
-  expect(css(full, 'backgroundColor')).not.toBe(css(open, 'backgroundColor'));
+  const look = (b) => ['backgroundColor', 'color', 'opacity'].map((p) => css(b, p)).join(' ');
+  expect(look(full), 'It looks the same as the open sailing').not.toBe(look(open));
   expect(css(full, 'cursor')).not.toBe('pointer');
 });
 == hint
@@ -226,7 +227,7 @@ A clinic's upload screen, caught at a bad moment. Click what leaves the patient 
   <div class="alert">Error 413</div>
   <p class="file">scan_0042.pdf</p>
   <p class="spin">Loading...</p>
-  <button class="send" disabled>Send</button>
+  <button class="send" aria-disabled="true">Send</button>
   <h3>Sent letters</h3>
   <div class="list"></div>
 </main>

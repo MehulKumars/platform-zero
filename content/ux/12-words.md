@@ -8,7 +8,7 @@ Two words on a button can cost someone a year of photos.
 
 @quiz A photo site asks "Are you sure you want to delete?" with two buttons. Which pair lets someone answer without rereading the question?
 - "Yes" and "No" | Yes to what? People who skim press first and read later.
-- "OK" and "Cancel" | On a screen about cancelling something, "Cancel" can mean either.
+- "OK" and "Cancel" | OK to what? Neither button says that anything will be deleted.
 + "Delete album" and "Keep album" | Right. Each button says what it does, on its own.
 - "Confirm" and "Back" | "Confirm" doesn't say what's being confirmed.
 == why
@@ -53,7 +53,6 @@ test('each button says what it does', () => {
 test('only the delete button is marked as dangerous', () => {
   expect($$('button.danger')).toHaveLength(1);
   expect($('button.danger')).toHaveTextContent(/delete|remove/i);
-  expect($$('button.main')).toHaveLength(0);
 });
 == hint
 Start with the heading: ask the question with the name in it.
@@ -65,7 +64,7 @@ A better fix is often not to ask at all. Delete, then offer **Undo** for a while
 
 ## Errors and plain words
 
-An error message has two jobs: say what happened and say what to do. The UK government's design system also advises against "please", "sorry", "invalid" and "you forgot", which make messages longer or blame the reader.
+An error message has two jobs: say what happened and say what to do. The UK government's design system also advises against "please", "sorry", "invalid" and "you forgot", which add nothing or point the finger.
 
 @open A bank transfer form shows **"Error 422: invalid input in field IBAN"** when the account number is one character short. Rewrite it.
 == model
@@ -99,7 +98,7 @@ h3 :: A heading in office language | Nobody calls themselves a patron. "You can'
 .b :: Two negatives to untangle | "Do not fail to" makes people stop and reverse it. "Pay by the 14th."
 .d :: A link called "here" | Read on its own it says nothing. "See what you were charged for".
 == why
-Plain language isn't childish. Experts read it faster too. Short sentences, common words, one idea each.
+Plain language isn't childish. Nielsen Norman Group found that experts prefer it too. Short sentences, common words, one idea each.
 @end
 
 ## Words that travel

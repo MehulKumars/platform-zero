@@ -754,7 +754,8 @@ test('the button is big enough to hit and shows focus', async () => {
   screen.getByLabelText(/broken/i).focus();
   await user.tab();
   expect(send()).toHaveFocus();
-  const ring = css(send(), 'outlineStyle') !== 'none' && parseFloat(css(send(), 'outlineWidth')) >= 2;
+  const style = css(send(), 'outlineStyle'); // "auto" is the browser's own ring
+  const ring = style === 'auto' || (style !== 'none' && parseFloat(css(send(), 'outlineWidth')) >= 2);
   expect(ring || css(send(), 'boxShadow') !== 'none', 'Nothing shows the button has focus').toBe(true);
 });
 test('the button moves gently, and not at all on request', () => {

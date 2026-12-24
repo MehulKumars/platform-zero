@@ -44,12 +44,12 @@ def stations(graph):
 @end
 
 @milestone Read the timetable
-Write `load(text)`. It returns a dictionary: each station maps to a list of `(neighbour, minutes, line)`. Write `stations(graph)` too, giving the names in order.
+Write `load(text)`. It returns a dictionary: each station maps to a list of `(neighbour, minutes, line)`. Write `stations(graph)` too, giving the names in alphabetical order.
 
 - Tidy names so that `old market ` and `Old Market` are one station: single spaces, each word capitalised. Line names too: `green` is `Green`.
 - A line ending in `(one way)` only runs forwards. Drop those words from its name.
 - Skip blank lines and comments.
-- A broken line raises `ValueError` with its line number, counted from 1 in the text you were given. Don't guess what the typist meant.
+- A broken line raises `ValueError`, and its message includes `line` and the number, such as `line 7`, counted from 1 in the text you were given. Don't guess what the typist meant.
 == tests
 g = load(TIMETABLE)
 check("every station once, names tidied", stations(g), ["Airport", "Central", "Harbour", "Hospital", "Museum", "Old Market", "Stadium", "University"])
@@ -59,7 +59,7 @@ def bad(text):
     try:
         load(text)
     except ValueError as e:
-        return str(e)
+        return str(e).lower()
     return "no error"
 check("a typo is reported with its line number", "line 2" in bad("Blue: A, 3, B\nRed: A, x, C"), True)
 check("a missing number is an error, not a guess", "line 1" in bad("Blue: A, B, C, 4"), True)
@@ -205,7 +205,7 @@ Keeping the whole path in each heap entry is the readable choice: a few thousand
 @milestone Changing lines costs time
 "Your planner told a man to change trains three times to save one minute." A change takes about 4 minutes.
 
-Write `journey(graph, start, goal, transfer=4)`. It returns `{"minutes": 25, "changes": 1, "legs": [(line, from, to, minutes), ...]}`, or `None`. A leg is a whole stretch on one line. Boarding the first train is free. If two journeys take equally long, prefer fewer changes. Keep `route` as it is.
+Write `journey(graph, start, goal, transfer=4)`. It returns `{"minutes": 25, "changes": 1, "legs": [(line, from, to, minutes), ...]}`, or `None`. A leg is a whole stretch on one line, and its minutes are riding time only. The total also counts the changes. Boarding the first train is free. Unknown stations raise as before, and staying where you are is 0 minutes with no legs. If two journeys take equally long, prefer fewer changes. Keep `route` as it is.
 == tests
 g = load(TIMETABLE)
 check("the legs a rider needs", journey(g, "Central", "Airport")["legs"], [("Blue", "Central", "Old Market", 7), ("Green", "Old Market", "Airport", 14)])
@@ -445,7 +445,7 @@ Write `alternatives(graph, start, goal, k=3, transfer=4, closed=(), slack=15)`: 
 
 1. the best journey
 2. for each line it uses, the best journey that avoids that line entirely
-3. the journey with the fewest changes, with its `minutes` still counted at the normal `transfer` cost
+3. the journey with the fewest changes (the fastest of those), with its `minutes` still counted at the normal `transfer` cost
 
 Remove repeats (same legs), and leave out anything more than `slack` minutes slower than the best. Sort by minutes, then changes.
 == tests
@@ -591,7 +591,7 @@ Textbooks offer "the k shortest paths". Here the second to tenth shortest are us
 @milestone Rush hour
 The website asks thousands of questions a minute, mostly from the same few big stations. Write a class `Planner(graph, transfer=4)` with `.journey(start, goal, closed=())`, giving the same answers as `journey`.
 
-One Dijkstra search can answer **every** destination from a starting point. Remember it. Count the searches you run in `.searches`. A closure must never get a remembered answer from an open day.
+One Dijkstra search can answer **every** destination from a starting point. Remember it. Count the searches you run in `.searches`. A closure must never get a remembered answer from an open day, and an empty `closed` is an open day. Someone may edit the answer they got, and the next caller must not see the damage.
 == tests
 rows = [f"Row {r}: " + ", 2, ".join(f"R{r} C{c}" for c in range(12)) for r in range(12)]
 cols = [f"Col {c}: " + ", 3, ".join(f"R{r} C{c}" for r in range(12)) for c in range(12)]

@@ -90,7 +90,7 @@ button { font: inherit; font-weight: 700; padding: 10px 14px; border: 0; border-
 == issues
 .promo :: An advert is the loudest thing | It's large, saturated and first, so it wins every glance. Move it below the answer and calm it down.
 .ref :: A code that outranks the answer | Nobody opens the page to read this number. Keep it, small and quiet, for the day they need to quote it.
-.status :: The answer is the smallest, palest text | This is why the page exists. It should be the biggest thing here, with the time easy to pick out.
+.status :: The answer is small, pale text | This is why the page exists. It should be the biggest thing here, with the time easy to pick out.
 .row :: Three buttons that look equally urgent | "Rate us" is dressed like "Change delivery". Give one button the filled style and the others a quieter one.
 == why
 Every problem here is about order. The words are all correct.

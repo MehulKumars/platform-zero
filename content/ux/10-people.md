@@ -42,10 +42,13 @@ Noor rents a bike twice a week. The owner is sure she wants an app. Find out wha
 > Great, what features would you want in it? -> wish (-2) Now she's designing for you, from her imagination.
 [like] Noor: They're fine. Good bikes.
 > When did you last take one out? Walk me through it. -> story (2) From a verdict to an event.
-> Would you pay a monthly pass? -> wish (-1) A guess about money she doesn't have to spend.
+> Would you pay for a monthly pass? -> pass (-1) She can guess yes for free. Nothing is being charged.
 [wish] Noor: Um. A map? Maybe points? I should go soon.
 > Before you do: what went wrong on your last ride, if anything? -> story (1) Late, but it's about something real.
 > Points, great idea. -> end_guess (-2) You've written down the thing she made up to help you.
+[pass] Noor: Maybe, if it wasn't much. I should go soon.
+> Before you do: what went wrong on your last ride, if anything? -> story (1) Late, but it's about something real.
+> Great, I'll put you down as a yes. -> end_guess (-2) A maybe said on the way to a bus isn't a sale.
 [story] Noor: Thursday. Raining. The counter wasn't open yet, it opens at nine and my shift starts at eight thirty. So I rang, and nobody picked up. I took the bus and was late.
 > So early opening would be better, wouldn't it? -> lead (-1) You've put the answer in her mouth.
 > What did you do the other times you needed a bike before nine? -> pattern (3) One bad morning, or every week? Now you'll know.
@@ -53,11 +56,11 @@ Noor rents a bike twice a week. The owner is sure she wants an app. Find out wha
 [lead] Noor: I guess so. Sure.
 > How often do you need a bike before nine? -> pattern (2) Back on track.
 > Lovely, thanks. -> end_guess (0) You've got one story and your own conclusion.
-[blame] Noor: You can't. I didn't know I'd need it until it was raining.
+[blame] Noor: Because I didn't know I'd need one. I usually walk, unless it's raining.
 > That's useful. How often does that happen? -> pattern (2) You accepted the answer and followed it.
 [pattern] Noor: Every early shift, so twice a week. Sometimes I borrow my neighbour's bike. It has no lights, which scares me a bit in winter.
 > Thanks. I'd like to remember this right: you need a bike before opening, on short notice, about twice a week. Have I got that? -> end_good (2) You check your understanding before you leave.
-> Great, so we'll build an app with early booking. -> end_app (0) An app might not solve it. A key box by the door might.
+> Great, so we'll build an app with early booking. -> end_app (-2) An app might not solve it. A key box by the door might.
 [end_guess] Noor: No problem. Bye!
 END You leave with opinions, mostly your own. Nothing here tells the owner what to change.
 [end_good] Noor: Yes, that's it. And I'd happily pick it up from a locker or something.
@@ -120,7 +123,7 @@ Return it
 1 Nobody answers the phone before nine | Another block at the start.
 4 The receipt arrives two days later | It follows the return.
 == why
-Most of the pain sits at the first step. That's where to spend the next fortnight, whatever the roadmap said about loyalty points.
+The worst of it is at the first step, where she can't get a bike at all. That's where to spend the next fortnight, whatever the roadmap said about loyalty points.
 @end
 
 @open You have one afternoon and no budget. Write your research plan for the rental shop: who you'll talk to, what you'll watch, and three questions.

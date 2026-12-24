@@ -53,7 +53,7 @@ Plan a visit
 2 Weights room induction | The first step for using the gym.
 3 Opening hours on holidays | About the whole building.
 == why
-These cards were chosen to be clear. With real cards some will split people, and those are the ones to learn from. For card sorting, Nielsen Norman Group suggests about 15 people, because mental models differ far more than you'd expect.
+These cards were chosen to be clear. With real cards some will split people, and those are the ones to learn from. For card sorting, Nielsen Norman Group suggests about 15 people, three times its usual number for a usability test, because people's ways of grouping vary a lot.
 @end
 
 @quiz In a sort, 8 of 15 people put "Children's swimming lessons" under Swimming and 7 under Classes. What should you do?
@@ -66,7 +66,7 @@ A close split tells you that both routes are reasonable. You can check the finis
 @end
 
 @studio Give the site a way around
-This page says nothing about the rest of the site. In the header, make the centre's name a link home, add three to five links named in visitors' words, and add a labelled search field.
+This page says nothing about the rest of the site. In the header, make the centre's name a link home, add a menu (a **Navigation**) with three to five links named in visitors' words, and add a labelled search field.
 == start
 header
   text "Riverside Leisure Centre" weight=bold
@@ -91,7 +91,7 @@ test('the site name in the header leads home', () => {
   expect(home.textContent).toMatch(/riverside/i);
 });
 test('the menu has three to five places', () => {
-  const links = $$('nav a');
+  const links = $$('nav a').filter((a) => a.getAttribute('href') !== '/');
   expect(links.length).toBeGreaterThanOrEqual(3);
   expect(links.length).toBeLessThanOrEqual(5);
   for (const a of links) {
@@ -105,7 +105,7 @@ test('there is a search field with a visible label', () => {
   expect(box.labels.length).toBeGreaterThan(0);
 });
 == hint
-Delete the plain name. Drag a **Link** into the header and set **Goes to** to `/`.
+Delete the plain name. Drag a **Link** into the header, type the centre's name as its words and set **Goes to** to `/`.
 == hint
 Add **Navigation** with links inside, each with its own address. Then add a **Text field** and set its **Kind** to Search.
 == why

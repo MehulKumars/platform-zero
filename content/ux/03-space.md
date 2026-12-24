@@ -241,7 +241,7 @@ Five changed numbers, and the card looks as if someone meant it. In a real proje
 @quiz A support team works in a ticket list all day. A new designer doubles the space in each row to make it "breathe". The team hates it. Why?
 + They now see half as many tickets and scroll far more | Right. People who use a screen for hours and compare rows usually want it **dense**: compact, but still grouped and aligned.
 - White space makes an interface harder to read | Space helps reading. The question is how much suits this job.
-- The new gaps are probably off the spacing scale | They might be, but a doubled 8 is 16, which is on it. The complaint is about how much fits.
+- The new gaps are probably off the spacing scale | Doubling often lands on the scale, as 8 to 16 does. The complaint is about how much fits.
 == why
 There's no one right density. A booking page someone sees once a year can be airy. A tool used all day often shouldn't be.
 @end

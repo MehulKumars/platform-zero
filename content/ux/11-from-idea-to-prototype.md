@@ -33,7 +33,7 @@ Working code
 2 Can a first-timer get from the menu to paid without help? | Needs screens that respond to taps, not real payment.
 3 Does the page load fast enough on the train platform's weak signal? | Only real code on a real phone knows.
 1 What should be on the order screen at all? | Move scraps of paper around until it makes sense.
-2 Do people understand what the "Pick-up time" step means? | They need to meet it in order, as a flow.
+2 Are the buttons where a thumb expects them when someone orders one-handed? | It needs screens on a real phone that move when tapped. The payment can be fake.
 3 Can a screen reader user complete the order? | A drawing has no buttons to announce.
 == why
 Polish costs time and changes the conversation. Show a finished-looking screen and people discuss the colours. Show a scribble and they feel free to say the whole idea is wrong.

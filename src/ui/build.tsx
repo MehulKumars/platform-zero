@@ -173,11 +173,7 @@ function ProjectBody({ idx, p }: X & { p: Project }) {
     [files, write] = useFiles(key, p.files),
     code = useStore((s) => s.code[key]),
     top = useRef<HTMLDivElement>(null);
-  const tests = useMemo(() => [m, ...p.milestones.slice(0, view)].map((x) => (web ? `{
-${x.tests}
-}` : x.tests))
-        .join('
-'), [p, view]),
+  const tests = useMemo(() => [m, ...p.milestones.slice(0, view)].map((x) => (web ? `{\n${x.tests}\n}` : x.tests)).join('\n'), [p, view]),
     names = [m, ...p.milestones.slice(0, view)].flatMap((x) => x.names),
     one = p.kind === 'challenge';
   const patch = (x: Partial<{ step: number; done: string }>) =>

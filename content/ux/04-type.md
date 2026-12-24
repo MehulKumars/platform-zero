@@ -66,7 +66,7 @@ Each step is a quarter bigger than the one before, so the gaps widen: 4, then 5,
 
 Add **weight** sparingly: normal for reading, bold for the few things that lead. Very thin letters fade away on many screens, however stylish they look in a design file.
 
-The line length range comes from reading research summarised by Baymard. The accessibility standard WCAG asks, at its strictest level, for no more than 80 characters and at least 1.5 line spacing.
+The line length range comes from reading research summarised by Baymard. The accessibility standard WCAG asks, at its strictest level, that readers can get lines of no more than 80 characters with at least 1.5 line spacing.
 
 @web html Rescue an article
 A community garden's news page is hard to read. Fix `style.css`: a comfortable size, line length and line height, and no centred or capital-letter paragraphs.

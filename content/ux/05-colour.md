@@ -100,7 +100,7 @@ Imagine this ferry board printed in black and white. Click the three places wher
   <li><span class="dot d2"></span>09:15 to Skerry</li>
 </ul>
 <p class="legend">Green means on time, red means cancelled.</p>
-<p>Cancelled tickets can be <span class="link">changed online</span> at any time.</p>
+<p>Cancelled tickets can be <a class="link" href="#">changed online</a> at any time.</p>
 <label>Booking code <input value="QX7"></label>
 == css
 :host { font: 15px/1.5 system-ui, sans-serif; color: #1f2933; padding: 14px; display: block; }
@@ -111,12 +111,12 @@ li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-botto
 .d1 { background: #2e8b47; }
 .d2 { background: #c0392b; }
 .legend { color: #556070; font-size: 13px; }
-.link { color: #1f5fbf; }
+.link { color: #1f5fbf; text-decoration: none; }
 input { font: inherit; padding: 8px; border: 2px solid #c0392b; border-radius: 6px; }
 == issues
-.dot :: On time and cancelled differ only by a dot's colour | The two dots look alike to many people. Write "On time" and "Cancelled" next to each sailing.
+.dot, .legend :: On time and cancelled differ only by a dot's colour | Without colour the two dots look alike, and a key that says "green" and "red" can't help. Write "On time" and "Cancelled" next to each sailing.
 .link :: A link that is only a different colour | Inside a paragraph, underline it. Then it's recognisable without colour.
-input :: An error that is only a red border | Nothing says what's wrong. Add a message under the field.
+label :: An error that is only a red border | Nothing says what's wrong. Add a message under the field.
 == why
 Keep the colours. They're quick for people who see them. Add the words for everyone else.
 @end

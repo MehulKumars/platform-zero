@@ -35,7 +35,7 @@ async function code(id: string, s: CodeStep) {
 }
 function chat(id: string, s: ChatStep) {
   const best = (n: string, seen: Set<string>): number => { const x = s.nodes[n]; if (!x) { say(id, `missing chat node ${n}`); return -99; } if (seen.has(n)) { say(id, `chat loops at ${n}`); return -99; } if (!x.picks) { if (!x.end) say(id, `node ${n} has no choices and no ending`); return 0; } return Math.max(...x.picks.map((p) => p.pts + best(p.to, new Set([...seen, n])))); };
-  const worst = (n: string): number => { const x = s.nodes[n]; return x?.picks ? Math.min(...x.picks.map((p) => p.pts + worst(p.to))) : 0; };
+  const worst = (n: string, seen: string[] = []): number => { const x = s.nodes[n]; return x?.picks && !seen.includes(n) ? Math.min(...x.picks.map((p) => p.pts + worst(p.to, [...seen, n]))) : 0; };
   const b = best(s.start, new Set()), w = worst(s.start);
   if (b < s.goal) say(id, `best path scores ${b}, below the goal ${s.goal}`);
   if (w >= s.goal) say(id, 'the worst path still reaches the goal');

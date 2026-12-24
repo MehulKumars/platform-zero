@@ -233,12 +233,16 @@ test('the work finishes and says Done', async () => {
 });
 test('other things can run while it works', async () => {
   let last = performance.now(), worst = 0;
-  const tick = setInterval(() => { const now = performance.now(); worst = Math.max(worst, now - last); last = now; }, 10);
+  // Stands for a tap: urgent work that gets in whenever the page hands control back, by a timer or by scheduler.yield().
+  const later = (fn) => (window.scheduler?.postTask ? scheduler.postTask(fn, { delay: 10, priority: 'user-blocking' }) : setTimeout(fn, 10));
+  let watching = true;
+  const tick = () => { if (!watching) return; const now = performance.now(); worst = Math.max(worst, now - last); last = now; later(tick); };
+  later(tick);
   await wait(30);
   fireEvent.click(screen.getByRole('button'));
   await waitFor(() => expect($('#status')).toHaveTextContent('Done'), { timeout: 6000 });
   await wait(30);
-  clearInterval(tick);
+  watching = false;
   expect(worst, 'The page was blocked for too long at a stretch').toBeLessThan(250);
 });
 == hint
@@ -246,7 +250,7 @@ test('other things can run while it works', async () => {
 == hint
 Make the click listener `async`, and pause after every ten rooms.
 == why
-A resolved promise continues in a microtask, and all microtasks run before the browser gets a turn. A timer starts a new task.
+A resolved promise continues in a microtask, and all microtasks run before the browser gets a turn. A timer starts a new task. Some browsers also have `await scheduler.yield()`, made for this job. It isn't everywhere yet.
 @end
 
 ## Measure what people feel

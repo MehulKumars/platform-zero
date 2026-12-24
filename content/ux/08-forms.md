@@ -79,7 +79,7 @@ Change the form's **Direction** to Down. Delete the two fields a restaurant does
 == hint
 Click each remaining field: set **Label** to Visible and pick its **Kind**. Then rename the button.
 == why
-Seven questions in a grid became five in a line. On a phone, the Kind setting also decides which keyboard appears.
+Seven questions in a grid became five in one column. On a phone, the Kind setting also decides which keyboard appears.
 @end
 
 @web html Bring up the right keyboard

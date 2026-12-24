@@ -33,5 +33,5 @@ for (const l of lessons) { if (only.length && !only.some((o) => l.id.startsWith(
 } }
 for (const p of projects) { if (only.length && !only.some((o) => o === p.id || `projects/${p.id}`.startsWith(o))) continue; if (['py', 'js', 'ts', 'go', 'cpp', 'sql'].includes(p.kit)) continue; let files = p.files, tests = ''; for (const [i, m] of p.milestones.entries()) { tests += `\n{\n${m.tests}\n}`; const id = `${p.id}#${i + 1}`; if (!m.names.length) say(id, 'no checks'); exercise(id, p.kit as Kit, files, m.solution, tests, m.tests, m.wrong, p.url); files = { ...files, ...m.solution }; } }
 let k = 0; await Promise.all(pages.map(async (p) => { while (k < jobs.length) { const j = jobs[k++]; try { await j(p); } catch (e) { say('verifier', (e as Error).message.split('\n')[0]); } } }));
-await b.close(); s.close(); if (only.length && !ran && !bad.length) say(only.join(' '), 'nothing to run here. If you meant one lesson, use its id, such as react/state');
+await b.close(); s.close(); if (only.length && !ran && !bad.length) console.log(`${only.join(' ')}: nothing to run in a browser. If you expected something, check the id (such as react/state).`);
 console.log(bad.length ? `\n${bad.length} problems in ${ran} runs` : `\nAll good: ${ran} web runs in Chrome, nothing wrong.`); process.exit(bad.length ? 1 : 0);

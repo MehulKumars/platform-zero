@@ -238,7 +238,7 @@ h3, p { margin: 0; }
 .small :: Easy to join, hard to leave | Joining is one button and leaving is a one hour phone window. That's a subscription trap. Offer cancel online.
 .price :: The bait is the biggest thing | The page shouts the first week and whispers every week after.
 == why
-The test: would this still work if the customer fully understood it? If not, it's a trick.
+A useful question: would this still work if the customer fully understood it? If not, it's probably a trick.
 @end
 
 @chat Your manager wants a countdown

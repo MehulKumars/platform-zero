@@ -91,7 +91,8 @@ test('keyboard focus can be seen', async () => {
   await user.tab();
   await waitFor(() => {
     const el = document.activeElement;
-    const outline = css(el, 'outlineStyle') !== 'none' && parseFloat(css(el, 'outlineWidth')) >= 2;
+    const style = css(el, 'outlineStyle'); // "auto" is the browser's own ring
+    const outline = style === 'auto' || (style !== 'none' && parseFloat(css(el, 'outlineWidth')) >= 2);
     expect(outline || css(el, 'boxShadow') !== 'none', 'Nothing shows which button has focus').toBe(true);
   });
 });

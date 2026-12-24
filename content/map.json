@@ -293,7 +293,7 @@
     "js/values",
     "js/functions",
     "js/collections",
-    "dom/dom",
+    "dom/page-as-tree",
     "dom/events",
     "ship/discovery",
     "react/components",

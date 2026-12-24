@@ -221,6 +221,7 @@ test('Escape clears, and blank notes are ignored', async () => {
   const box = screen.getByLabelText('New note');
   await user.type(box, 'oops{Escape}');
   expect(box).toHaveValue('');
+  await user.clear(box);
   await user.type(box, '   {Enter}');
   expect($$('#notes li')).toHaveLength(0);
 });
