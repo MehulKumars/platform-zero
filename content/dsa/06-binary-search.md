@@ -68,7 +68,7 @@ The question to ask at `mid`: "is it already big enough?" If so, the answer is h
 `hi` starts at `len(xs)`, not one less, because "nowhere" is a possible answer.
 @end
 
-Now the part that makes this pattern powerful: you can search over **answers**, without any list at all.
+Now the part worth remembering: you can search over **answers**, without any list at all.
 
 @code py Slowest speed that works
 You have piles of papers and `hours` to read them. Each hour you pick one pile and read up to `speed` papers from it. Return the smallest speed that gets through everything in time (there are at least as many hours as piles).

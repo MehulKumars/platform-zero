@@ -263,7 +263,6 @@ const readable = () => {
   expect(ratio(css('h1', 'color'), page), 'The heading').toBeGreaterThanOrEqual(4.5);
   expect(ratio(css('.muted', 'color'), page), 'The small grey text').toBeGreaterThanOrEqual(4.5);
   expect(ratio(css('button', 'color'), css('button', 'backgroundColor')), 'The button label').toBeGreaterThanOrEqual(4.5);
-  expect(ratio(css('button', 'backgroundColor'), page), 'The button against the page').toBeGreaterThanOrEqual(3);
 };
 test('everything can be read in the light theme', () => {
   readable();

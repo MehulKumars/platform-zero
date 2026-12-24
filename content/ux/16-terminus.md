@@ -71,7 +71,7 @@ test('at least three visit types, in a list, in plain words', () => {
   }
 });
 test('the urgent phone number comes before the list', () => {
-  const number = $$('main p').find((p) => /\d[\d\s()-]{7,}\d/.test(p.textContent));
+  const number = [...$$('main p, main a')].find((p) => /\d[\d\s()-]{7,}\d/.test(p.textContent));
   const list = $('main ul');
   expect(number, 'No phone number in the page text').toBeTruthy();
   expect(Boolean(list && number.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING), 'The number should be above the list').toBe(true);

@@ -86,12 +86,12 @@ Click each line that would send the team the wrong way.
 == html
 <article>
   <h3>Clinic project brief</h3>
-  <p><b>Problem</b> <span class="problem">We don't have an app.</span></p>
-  <p><b>Users</b> <span class="users">Everyone.</span></p>
-  <p><b>Success</b> <span class="success">People love it.</span></p>
-  <p><b>Constraints</b> <span class="limits">None known.</span></p>
+  <p class="problem"><b>Problem</b> <span>We don't have an app.</span></p>
+  <p class="users"><b>Users</b> <span>Everyone.</span></p>
+  <p class="success"><b>Success</b> <span>People love it.</span></p>
+  <p class="limits"><b>Constraints</b> <span>None known.</span></p>
   <p><b>Budget owner</b> <span class="owner">Dr. Meera.</span></p>
-  <p><b>Not in this project</b> <span class="out">(left empty)</span></p>
+  <p class="out"><b>Not in this project</b> <span>(left empty)</span></p>
 </article>
 == css
 :host { font: 16px/1.5 system-ui; color: #1f2933; }

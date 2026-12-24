@@ -1234,6 +1234,9 @@ async function runTest(i: number, code: string) {
       if (!p) throw new Error(`There's no file called ${f}.`);
       return load(p, boot.kit === 'api' || p.startsWith('server/') ? 'server' : 'page');
     },
+    /* So a check can use import('vue') or import('./src/cart.js') too. */
+    require: (n: string) =>
+      /^[./]/.test(n) ? box.load(n.replace(/^(\.?\/)+/, '')) : requireLib(n, boot.kit === 'api' ? 'server' : 'page'),
     db: (sql: string, ...a: Any[]) => {
       const d = [...(W.__pzDbs?.values() ?? [])][0];
       if (!d) throw new Error('No database is open.');

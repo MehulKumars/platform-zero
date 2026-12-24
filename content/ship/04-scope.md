@@ -31,7 +31,7 @@ Ask of each piece: could someone use it on Friday? If so, you can show it, learn
 
 ## Must, should, could, won't
 
-**MoSCoW** sorts work into four piles. **Must**: without it, there's no point releasing. **Should**: important, but there's a painful workaround. **Could**: nice if there's time. **Won't this time**: agreed as out, and written down so it doesn't creep back. The method's own guidance is to keep musts to about 60 percent of the effort, so a surprise eats a "could" and not your deadline.
+**MoSCoW** sorts work into four piles. **Must**: without it, there's no point releasing. **Should**: important, but there's a painful workaround. **Could**: nice if there's time. **Won't this time**: agreed as out, and written down so it doesn't creep back. The method's own guidance is to keep musts to no more than about 60 percent of the effort, so a surprise eats a "could" and not your deadline.
 
 @sort Six weeks, one developer. Sort the wishes.
 == buckets

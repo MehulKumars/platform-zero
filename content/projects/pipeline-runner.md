@@ -632,7 +632,7 @@ A cache is only as honest as its list of inputs. If `build` also reads `config.j
 @milestone Say what happened
 Write `summary(results)` and `main(text, execute, files=None, cache=None)`, which returns `(exit_code, report)`.
 
-One line per step: `ok`, `cached`, `FAILED` or `skipped`, then the name. Add `(2 attempts, flaky)` to a pass that needed retries, and `(3 attempts)` to a failure that had them. Under a failure, the last 5 lines of its output, indented 4 spaces. End with `PASS: ` or `FAIL: ` and the counts, in the order failed, passed, cached, skipped, leaving out zeros, such as `FAIL: 1 failed, 2 passed, 1 skipped`.
+One line per step: `ok`, `cached`, `FAILED` or `skipped`, then the name. Add `(2 attempts, flaky)` to a pass that needed retries, and `(3 attempts)` to a failure that had them. Under a failure, the last 5 lines of its output (a final newline doesn't add an empty one), indented 4 spaces. End with `PASS: ` or `FAIL: ` and the counts, in the order failed, passed, cached, skipped, leaving out zeros, such as `FAIL: 1 failed, 2 passed, 1 skipped`.
 
 Exit code 0 for success, 1 for a failed step, 2 with `ERROR: ...` for a pipeline that can't be run.
 == tests
@@ -671,7 +671,7 @@ check("a failure is exit code 1", code, 1)
 check("the last line adds it up", text.splitlines()[-1], "FAIL: 1 failed, 1 passed, 1 cached, 1 skipped")
 check("the end of the failed output is shown", ("    line 20" in text.splitlines(), "    line 16" in text.splitlines(), "    line 15" in text.splitlines()), (True, True, False))
 code, text = main("step a\n run: x\n needs: a", world())
-check("a broken pipeline runs nothing and exits 2", (code, text.startswith("ERROR: circular")), (2, True))
+check("a broken pipeline runs nothing and exits 2", (code, text.startswith("ERROR:"), "circular" in text), (2, True, True))
 check("so does a typo", main("stpe a", world())[0], 2)
 == hint
 `f"{label:<8}{name}"` lines the names up.

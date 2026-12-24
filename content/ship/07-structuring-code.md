@@ -56,7 +56,7 @@ The price rule now depends on a screen. You can't test it or reuse it in a kitch
 @end
 
 @web react Untangle the order screen
-It works, but rules, data and screen are one lump. Move the menu to `features/order/menu.js`. Move the maths into `orderTotal(menu, counts)` in `features/order/total.js`, returning `{ subtotal, discount, total }` in paise. Orders of ₹200 or more get 10% off, rounded down. The screen must behave as before.
+It works, but rules, data and screen are one lump. Move the menu to `features/order/menu.js` and export it as `menu`. Move the maths into `orderTotal(menu, counts)` in `features/order/total.js`, returning `{ subtotal, discount, total }` in paise. Orders of ₹200 or more get 10% off, rounded down. The screen must behave as before.
 == file src/App.jsx
 import { useState } from 'react';
 

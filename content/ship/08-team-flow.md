@@ -54,7 +54,7 @@ Asha's commit is still there :: remotelog main has Add helmet option
 The history is a straight line :: linear main
 Your main matches the shared one :: synced main
 The finished branch is gone :: not exists show-deposit
-You merged the branch by name :: ran git merge show-deposit
+You merged your branch into main :: ran git merge
 == solution
 git switch -c show-deposit
 write deposit.txt "Deposit: 500"

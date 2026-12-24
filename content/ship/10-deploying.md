@@ -18,7 +18,7 @@ A café has an ordering page that works beautifully on Meera's laptop, at `http:
 ## Four places to run it
 
 - **Static hosting** serves finished files. No code of yours runs on the server.
-- **Serverless functions** run your code when a request arrives. The provider adds and removes copies, and you don't keep anything in memory between requests.
+- **Serverless functions** run your code when a request arrives. The provider adds and removes copies, so you can't count on anything staying in memory between requests.
 - **A container platform** keeps your container running. You met containers in [Containers, CI and releases](#/learn/work/shipping).
 - **A virtual machine** is a whole rented computer. Updates, restarts and security are your job.
 

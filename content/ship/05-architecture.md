@@ -22,7 +22,7 @@ Click the parts of this drawing that tell them too little, or something dangerou
 :host { font: 15px/1.4 system-ui; color: #1f2933; }
 .d { display: grid; gap: 8px; padding: 16px; justify-items: center; text-align: center; }
 .box { border: 2px solid #52606d; border-radius: 8px; padding: 10px 16px; min-width: 200px; }
-.arrow { padding: 2px 8px; color: #3e4c59; }
+.arrow { padding: 4px 8px; min-width: 200px; color: #3e4c59; }
 == issues
 .bare :: An arrow with no words | Sends what, which way, how? Write it on the line, such as "places orders (HTTPS)".
 .vague :: A box that names nothing | Say what it is and what it does: "Web app (Next.js): orders, stock, accounts".

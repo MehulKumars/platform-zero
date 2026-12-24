@@ -42,7 +42,7 @@ test('the question names what is being deleted', () => {
 test('the message says what is lost and whether it can come back', () => {
   const said = $$('main p').map((p) => p.textContent).join(' ');
   expect(said).toMatch(/48/);
-  expect(said).toMatch(/undo|undone|get (them|it) back|recover|restore|for good|permanent|forever/i);
+  expect(said).toMatch(/undo|undone|(get|bring|brought|got) (them |it )?back|revers|recover|restore|for good|permanent|forever/i);
 });
 test('each button says what it does', () => {
   const [a, b] = $$('main button').map((x) => x.textContent.trim());
