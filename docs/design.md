@@ -1,6 +1,6 @@
 # How it looks and moves
 
-**The idea:** nothing on the front page is a picture of the product. It *is* the product: numbers you drag, a network that rearranges itself, a question you can get wrong.
+**The idea:** nothing on the front page is a picture of the product. It *is* the product: numbers you roll, a network that rearranges itself, a question you can get wrong.
 
 | Part | Choice | Where |
 |---|---|---|
@@ -22,6 +22,7 @@
 
 - `--out` for what arrives, `--inout` for what travels, `--spring` for small answers to a press. Nothing is linear except a flow that never ends.
 - Pointing at something never moves the page. Details appear in space that was already there. `tests/e2e.ts` measures it.
+- A number in code rolls like the wheel of a phone's clock (`src/ui/wheel.tsx`): scroll over it, drag it, press a key or type. Up is always more. It turns only when you pointed at it on purpose, so scrolling the page never changes a value.
 - One marker slides between choices (`useGlide`). Numbers count to their new value (`useTween`). Pages cross-fade, and a course's symbol travels from its card to the page it opens.
 - With "reduce motion" on, all of it stands still.
 

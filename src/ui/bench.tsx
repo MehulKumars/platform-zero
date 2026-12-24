@@ -1,7 +1,8 @@
-/** The front page's workbench: four small programs whose numbers you can drag. Each result is worked out here, nothing is recorded. */
+/** The front page's workbench: four small programs whose numbers you can roll. Each result is worked out here, nothing is recorded. */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon } from './icons.tsx';
-import { calm, Scrub, useGlide, useSeen, useTween } from './motion.tsx';
+import { calm, useGlide, useSeen, useTween } from './motion.tsx';
+import { Wheel } from './wheel.tsx';
 
 const css = (x: Record<string, string | number>) => x as CSSProperties;
 const K = ({ children }: { children: ReactNode }) => <span className="tok-keyword">{children}</span>;
@@ -23,7 +24,7 @@ function Interface({ on, touched, hint }: Demo) {
     touched();
     f(v);
   };
-  /* Shows once what dragging does, then waits for you. */
+  /* Rolls one number once to show that it can, then waits for you. */
   useEffect(() => {
     if (!on || !hint || calm()) return;
     let raf = 0;
@@ -45,13 +46,13 @@ function Interface({ on, touched, hint }: Demo) {
     <>
       <pre>
         <P>.card</P> {'{\n  '}
-        padding: <Scrub label="Padding" value={pad} min={4} max={40} onChange={did(setPad)} />
+        padding: <Wheel label="Padding" value={pad} min={4} max={40} onChange={did(setPad)} />
         px;{'\n  '}
-        gap: <Scrub label="Gap" value={gap} min={0} max={40} onChange={did(setGap)} />
+        gap: <Wheel label="Gap" value={gap} min={0} max={40} onChange={did(setGap)} />
         px;{'\n  '}
-        border-radius: <Scrub label="Corner radius" value={r} min={0} max={52} px={4} onChange={did(setR)} hint={hint} />
+        border-radius: <Wheel label="Corner radius" value={r} min={0} max={52} onChange={did(setR)} demo={hint} />
         px;{'\n  '}
-        --hue: <Scrub label="Hue" value={hue} min={0} max={360} step={4} px={3} onChange={did(setHue)} />;{'\n}'}
+        --hue: <Wheel label="Hue" value={hue} min={0} max={360} step={4} onChange={did(setHue)} />;{'\n}'}
       </pre>
       <div className="view">
         <div className="pv-card" style={css({ padding: pad, gap, borderRadius: r, '--hue': hue })}>
@@ -116,12 +117,11 @@ function Algorithm({ on, touched }: Demo) {
     <>
       <pre>
         <K>const</K> want ={' '}
-        <Scrub
+        <Wheel
           label="Number to find"
           value={i}
           min={0}
           max={31}
-          px={9}
           show={(v) => String(LIST[v])}
           onChange={(v) => {
             touched();
@@ -174,22 +174,13 @@ function Server({ on, touched }: Demo) {
     <>
       <pre>
         deploy({'{\n  '}
-        visitors: <Scrub label="Visitors a second" value={users} min={100} max={3000} step={50} px={3} onChange={did(setUsers)} />,{' '}
+        visitors: <Wheel label="Visitors a second" value={users} min={100} max={3000} step={50} onChange={did(setUsers)} />,{' '}
         <C>{'// a second'}</C>
         {'\n  '}
         cache:{' '}
-        <Scrub
-          label="Answered from the cache"
-          value={cache}
-          min={0}
-          max={95}
-          step={5}
-          px={7}
-          show={(v) => `${v}%`}
-          onChange={did(setCache)}
-        />
-        ,{'\n  '}
-        servers: <Scrub label="Servers" value={n} min={1} max={6} px={26} onChange={did(setN)} />,{'\n'}
+        <Wheel label="Answered from the cache" value={cache} min={0} max={95} step={5} show={(v) => `${v}%`} onChange={did(setCache)} />,
+        {'\n  '}
+        servers: <Wheel label="Servers" value={n} min={1} max={6} onChange={did(setN)} />,{'\n'}
         {'});'}
       </pre>
       <div className="view">
@@ -259,10 +250,9 @@ function Model({ touched }: Demo) {
         model.next({'\n  '}
         <S>"The cat sat on the"</S>,{'\n  '}
         temperature=
-        <Scrub label="Temperature" value={t} min={0.1} max={2} step={0.1} px={11} show={(v) => v.toFixed(1)} onChange={did(setT)} />,
-        {'\n  '}
+        <Wheel label="Temperature" value={t} min={0.1} max={2} step={0.1} show={(v) => v.toFixed(1)} onChange={did(setT)} />,{'\n  '}
         top_k=
-        <Scrub label="Words considered" value={top} min={1} max={6} px={24} onChange={did(setTop)} />,{'\n)'}
+        <Wheel label="Words considered" value={top} min={1} max={6} onChange={did(setTop)} />,{'\n)'}
       </pre>
       <div className="view">
         <ul className="pv-words">

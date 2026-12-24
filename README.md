@@ -4,7 +4,7 @@ Learn to build software by building it. Real compilers and real frameworks run i
 
 **[Open the site](https://mehulkumars.github.io/platform-zero/)** or **[watch the film](https://mehulkumars.github.io/platform-zero/film/demo.mp4)** (77 seconds, with sound).
 
-[![Dragging a number and watching the design change, picking a goal and seeing the path build itself, fixing a React component, and a wall of finished projects](docs/media/demo.webp)](https://mehulkumars.github.io/platform-zero/film/demo.mp4)
+[![Rolling a number and watching the design change, picking a goal and seeing the path build itself, fixing a React component, and a wall of finished projects](docs/media/demo.webp)](https://mehulkumars.github.io/platform-zero/film/demo.mp4)
 
 ## What's in it
 
