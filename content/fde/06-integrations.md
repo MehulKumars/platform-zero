@@ -94,6 +94,22 @@ Save the whole reply under the key, so you can compare the amount and return it 
 Matching on the amount would swallow real second payments. A real server also has to make "check the key and save it" one step, for example with a unique column in the database, or two requests arriving together both pay.
 @end
 
+@sort It's 02:00 and your sync got no good answer. What should the code do?
+== buckets
+Wait, then send it again
+Stop and tell someone
+Look first, then decide
+== items
+1 Reading page 3 of the invoices timed out | Reading changes nothing, so asking twice is safe.
+1 "429 Too Many Requests" with "Retry-After: 30" | The server says it's fine to come back, and when. Wait at least 30 seconds.
+1 A payment with an idempotency key got a 503 | The key lets the server recognise the second try, so it can't pay twice.
+2 "401 Unauthorized" on every call since midnight | The key has expired or been replaced. Sending it a thousand times changes nothing and may lock the account.
+2 "400: field currency is missing" | Your request is wrong. It'll be just as wrong in four seconds.
+3 "Create a payment", sent without a key, timed out | It may have worked. Ask the payment system whether the payment exists before you send another.
+== why
+Two questions sort all of these. Could a second try succeed, or is the request itself wrong? And if the first one did work after all, does a second one do harm?
+@end
+
 ## Reading long lists
 
 Systems hand out long lists in pages. With **offset** paging you ask for "rows 100 to 199". If a row is deleted while you read, everything shifts and you skip one. With **cursor** paging each page gives you a marker for "continue from here", which copes better with changes.

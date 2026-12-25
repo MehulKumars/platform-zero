@@ -72,18 +72,8 @@ for (const b of broken) if (!only.length || only.some((o) => b.file.startsWith(o
 const ids = new Set(lessons.map((l) => l.id)), lineIds = new Set(lines.map((l) => l.id));
 for (const l of lines) { const have = lessons.filter((x) => x.line === l.id).map((x) => x.id.split('/')[1]).join(), listed = l.units.flatMap((u) => u.lessons).join(); if (have !== listed && (!only.length || only.includes(l.id))) say(`course ${l.id}`, `its units don't list its lessons in order.\n    lessons: ${have}\n    units:   ${listed}`); }
 if (!only.length) for (const r of routes) for (const s of r.stops) if (!ids.has(s) && !(s.endsWith('/*') && lineIds.has(s.slice(0, -2)))) say(`route ${r.id}`, `unknown stop ${s}`);
-/* --map stops after the structure: courses, routes and links between lessons. It takes seconds, so run it before every push. */
-if (process.argv.includes('--map')) {
-  for (const l of lessons) for (const n of l.needs) if (!ids.has(n)) say(l.id, `needs unknown lesson ${n}`);
-  for (const p of projects) for (const n of p.needs) if (!ids.has(n)) say(p.id, `needs unknown lesson ${n}`);
-  for (const p of problems) { if (p.lesson && !ids.has(p.lesson)) say(p.id, `unknown lesson ${p.lesson}`); if (!p.cases.length) say(p.id, 'no cases'); }
-  for (const x of stale) say(x, 'no picture');
-  console.log(bad.length ? `${bad.length} problems` : 'The map holds together.'); process.exit(bad.length ? 1 : 0);
-}
-for (const [k, l] of lessons.entries()) {
-  if (!mine(k)) continue;
-  if (only.length && !only.some((o) => l.id.startsWith(o))) continue;
-  for (const n of l.needs) if (!ids.has(n)) say(l.id, `needs unknown lesson ${n}`);
+/** A lesson in a rebuilt course has to explain fully, not only be correct. */
+function depth(l: (typeof lessons)[number]) {
   const did = l.steps.filter((s) => s.t !== 'text' && s.t !== 'ask' && s.t !== 'note'), acts = did.length;
   const course = lines.find((x) => x.id === l.line);
   if ((process.env.DEEP || course?.deep) && !course?.later?.includes(l.id.split('/')[1]) && !l.checkpoint && !l.capstone) {
@@ -94,6 +84,22 @@ for (const [k, l] of lessons.entries()) {
     if (!l.steps.some((s) => s.t === 'show' || (s.t === 'predict' && s.walk))) say(l.id, 'nothing to step through: add a @walk, a @viz or "== step" lines in a @predict');
     if (!l.steps.some((s) => s.t === 'note' && s.kind !== 'deep')) say(l.id, 'no @rule or @why');
   }
+  return acts;
+}
+/* --map stops after the structure: courses, routes and links between lessons. It takes seconds, so run it before every push. */
+if (process.argv.includes('--map')) {
+  for (const l of lessons) depth(l);
+  for (const l of lessons) for (const n of l.needs) if (!ids.has(n)) say(l.id, `needs unknown lesson ${n}`);
+  for (const p of projects) for (const n of p.needs) if (!ids.has(n)) say(p.id, `needs unknown lesson ${n}`);
+  for (const p of problems) { if (p.lesson && !ids.has(p.lesson)) say(p.id, `unknown lesson ${p.lesson}`); if (!p.cases.length) say(p.id, 'no cases'); }
+  for (const x of stale) say(x, 'no picture');
+  console.log(bad.length ? `${bad.length} problems` : 'The map holds together.'); process.exit(bad.length ? 1 : 0);
+}
+for (const [k, l] of lessons.entries()) {
+  if (!mine(k)) continue;
+  if (only.length && !only.some((o) => l.id.startsWith(o))) continue;
+  for (const n of l.needs) if (!ids.has(n)) say(l.id, `needs unknown lesson ${n}`);
+  const acts = depth(l);
   if (acts < 3) say(l.id, `only ${acts} activities`);
   if (!l.steps.some((s) => s.t === 'ask')) say(l.id, 'no anticipated questions');
   if (!l.cards.length) say(l.id, 'no review cards');

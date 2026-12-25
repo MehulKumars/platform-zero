@@ -25,6 +25,45 @@ S is the share's price at expiry and K is the strike.
 
 The buyer can lose only the premium. The seller of a call keeps that premium and must pay S − K, which has no upper limit. Selling options collects small amounts often and can lose a great deal at once.
 
+@predict py A call with strike 100, bought for 8. What does the buyer end up with?
+def profit(share, strike=100, premium=8):
+    payoff = max(share - strike, 0)
+    return payoff - premium
+
+print(profit(90), profit(108), profit(130))
+== options
+-18 0 22
+-8 0 22
+-8 8 30
+0 0 22
+== output
+-8 0 22
+== why
+At 90 the option isn't used, so the payoff is 0 and only the premium is lost, never more. At 108 the payoff of 8 just pays the premium back: that's the **break-even** price, strike plus premium. Above it, every extra 1 on the share is an extra 1 for the buyer.
+== step 2
+| share = 90
+| payoff = 0
+`90 - 100` is -10, and `max` with 0 turns that into 0. Nobody makes you use an option that loses money.
+== step 3
+| profit = -8
+The premium was paid on the first day and doesn't come back.
+== step 2
+| share = 108
+| payoff = 8
+8 above the strike.
+== step 3
+| profit = 0
+8 in, 8 out.
+== step 2
+| share = 130
+| payoff = 30
+30 above the strike.
+== step 3
+| profit = 22
+| out: -8 0 22
+30 less the premium of 8.
+@end
+
 ## Copy it
 
 A tiny world: a share costs 100 today. Tomorrow it's 120 or 90, and interest is zero. What is a call with strike 105 worth today? It will pay 15 or 0.
