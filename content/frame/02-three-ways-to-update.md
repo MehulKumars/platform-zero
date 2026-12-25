@@ -271,6 +271,7 @@ The page is behind the data.
 While this code waits, `flush` runs.
 == step 30
 | out: 6 City €9
+One more drawing, not three, and it used the newest price.
 @end
 
 To read the page after a change, you have to wait for the update. Vue has `await nextTick()` and Svelte has `await tick()` for that. In React you use an effect, and Angular has `afterNextRender`.

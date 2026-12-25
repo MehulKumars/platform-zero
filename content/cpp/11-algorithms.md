@@ -133,7 +133,7 @@ struct Player {
   int score;
 };
 
-void rank(std::vector<Player>& players) {
+void ranking(std::vector<Player>& players) {
 }
 == solution
 #include <algorithm>
@@ -145,7 +145,7 @@ struct Player {
   int score;
 };
 
-void rank(std::vector<Player>& players) {
+void ranking(std::vector<Player>& players) {
   std::ranges::sort(players, [](const Player& a, const Player& b) {
     if (a.score != b.score) return a.score > b.score;
     return a.name < b.name;
@@ -153,7 +153,7 @@ void rank(std::vector<Player>& players) {
 }
 == tests
 vector<Player> p{{"Ivy", 70}, {"Ben", 90}, {"Ada", 70}, {"Cy", 90}, {"Dee", 10}};
-rank(p);
+ranking(p);
 vector<string> names;
 for (const auto& x : p) names.push_back(x.name);
 check("by score, then by name", names, vector<string>{"Ben", "Cy", "Ada", "Ivy", "Dee"});
@@ -162,7 +162,7 @@ check("by score, then by name", names, vector<string>{"Ben", "Cy", "Ada", "Ivy",
 #include <string>
 #include <vector>
 struct Player { std::string name; int score; };
-void rank(std::vector<Player>& players) {
+void ranking(std::vector<Player>& players) {
   std::ranges::sort(players, {}, &Player::name);
   std::ranges::sort(players, std::ranges::greater{}, &Player::score);
   std::ranges::reverse(players.begin(), players.begin() + 2);
@@ -231,6 +231,7 @@ auto result = v
 for (int x : result) std::cout << x << " ";
 == step 1
 | row v: 1 | 2 | 3 | 4 | 5 | 6
+Six numbers, stored once. Nothing below copies them.
 == step 2 3 4 5
 | row printed:
 Building the chain runs nothing. `result` remembers where `v` is and which functions to use.

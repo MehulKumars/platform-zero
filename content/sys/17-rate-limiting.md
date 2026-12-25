@@ -178,7 +178,7 @@ def allow(now):
 
 print(allow(0.25), allow(1.0), allow(1.0), allow(1.0), allow(100.0), tokens)
 == output
-False True True False True 4.0
+False True True False True 4
 == why
 At 0.25 s only half a token has arrived. By 1.0 s there are 2. After a long wait `min` stops the bucket at 5, and one is spent.
 @end

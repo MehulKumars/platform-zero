@@ -267,16 +267,9 @@ console.log('before');
 cart.dispatchEvent(new CustomEvent('added', { detail: 'tea' }));
 console.log('after');
 == options
-before
-after
-heard tea
-before
-heard tea
-after
-before
-heard tea
-heard tea
-after
+before\nafter\nheard tea
+before\nheard tea\nafter
+before\nheard tea\nheard tea\nafter
 == output
 before
 heard tea

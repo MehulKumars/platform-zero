@@ -124,7 +124,9 @@ def problem(pid):
             t = time.time(); inp = json.loads(json.dumps(g["big"](rng))); got = call(ns, sg, copy.deepcopy(inp), 20)
             cases.append({"in": inp, "out": got, "hidden": True, "big": True}); notes.append(f"big {time.time() - t:.2f}s")
             for w in s.get("slow", []):
-                try: call(load(w), sg, copy.deepcopy(inp), 4); raise SystemExit(f"{pid}: the slow solution finishes the big case in time")
+                # Measured against the good solution on the same machine, so a fast or busy computer changes nothing.
+                t0 = time.perf_counter(); call(ns, sg, copy.deepcopy(inp), 20); room = max(0.8, 8 * (time.perf_counter() - t0))
+                try: call(load(w), sg, copy.deepcopy(inp), room); raise SystemExit(f"{pid}: the slow solution isn't much slower on the big case")
                 except Slow: notes.append("slow solution times out")
     for w in s.get("wrong", []):
         if survives(compile(w, "p", "exec"), sg, cases, cmp): raise SystemExit(f"{pid}: a wrong solution passes every case")
@@ -140,6 +142,8 @@ def problem(pid):
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("-")]; check = "--check" in sys.argv
     ids = args or sorted(f[:-3] for f in os.listdir(f"{ROOT}/problems") if f.endswith(".md"))
+    share = next((a[8:].split('/') for a in sys.argv if a.startswith('--shard=')), None)  # --shard=2/4 does every fourth problem
+    if share: ids = ids[int(share[0]) - 1::int(share[1])]
     os.makedirs(f"{ROOT}/cases", exist_ok=True); tm = ta = tr = 0; fails = 0
     for pid in ids:
         try: cases, raced, n, alive, notes = problem(pid)

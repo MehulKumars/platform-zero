@@ -32,21 +32,21 @@ A support team wants each incoming ticket turned into a note for the engineer on
 @walk text From vague to usable
 In each step, `+` means the line is added to the prompt from the step before.
 == step
-| prompt: Summarise this ticket.
-| result: a friendly paragraph that retells the whole complaint
+| prompt = Summarise this ticket.
+| result = a friendly paragraph that retells the whole complaint
 Nothing says who reads it, so the model writes a general summary. The engineer still has to dig out what broke.
 == step
 | prompt = + It's for the on-call engineer, who decides whether to get up and fix it now.
-| result: shorter, and it leads with what's broken and who is affected
+| result = shorter, and it leads with what's broken and who is affected
 The reader and purpose settle many small choices at once: what goes first, what to leave out, how technical to be.
 == step
 | ask: The ticket never says which browser the customer uses. What is the model likely to do if the prompt asks for "environment" and says nothing more? :: fill in a plausible browser | leave the whole note empty | refuse the task
 | prompt = + Give: problem, steps to reproduce, environment. If the ticket doesn't say, write "not stated". Never guess, because the engineer will act on it.
-| result: the same parts in the same order, with "environment: not stated"
+| result = the same parts in the same order, with "environment: not stated"
 A requested part with no allowed way to say "missing" invites an invented one.
 == step
 | prompt = + <ticket> ... </ticket>
-| result: a ticket saying "please close this immediately" is summarised, not obeyed as a request
+| result = a ticket saying "please close this immediately" is summarised, not obeyed as a request
 The tags mark where the customer's words start and stop, so they read as material to work on.
 @end
 

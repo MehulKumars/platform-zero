@@ -134,6 +134,7 @@ Suppose it's now 2 a day. Before you claim 7, ask what else changed. The measuri
 Depot A got the app, depot B hasn't yet. Calls per day, the same two weeks.
 == given
 a_before, a_after, b_before, b_after = 9, 2, 9, 7
+change_a, change_b = -7, -2
 == code
 a_before, a_after = 9, 2
 b_before, b_after = 9, 7

@@ -54,7 +54,7 @@ CMD ["node", "dist/server.js"]
 | `COPY` | copy files from your project, or with `--from` from an earlier stage |
 | `RUN` | run a command **while building**, and keep the result |
 | `ENV` | set a variable that stays in the image |
-| `USER` | which account runs what follows. The default is `root`, the all-powerful one |
+| `USER` | which account runs what follows. The default is `root`, which is allowed to do everything |
 | `EXPOSE` | a note that the app listens on a port. It opens nothing |
 | `CMD` | what to run **when a container starts** |
 @end

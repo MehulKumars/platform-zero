@@ -61,7 +61,7 @@ export interface Problem {
 
 export interface LessonMeta { id: string; line: string; n: number; title: string; goal: string; min: number; needs: string[]; capstone: boolean; checkpoint?: boolean; activities: number }
 export interface ProblemMeta { id: string; title: string; pattern: string; level: 1 | 2 | 3; core: boolean; lesson?: string }
-export interface LineDef { id: string; name: string; short: string; color: string; dark: string; about: string; terminus: string; area: string; level: 1 | 2 | 3; /** Rebuilt in depth: the checker expects full explanations. */ deep?: boolean; units: { name: string; about: string; lessons: string[] }[] }
+export interface LineDef { id: string; name: string; short: string; color: string; dark: string; about: string; terminus: string; area: string; level: 1 | 2 | 3; /** Rebuilt in depth: the checker expects full explanations. */ deep?: boolean; /** Lessons in a rebuilt course that still wait for their turn. */ later?: string[]; units: { name: string; about: string; lessons: string[] }[] }
 export interface RouteDef { id: string; name: string; about: string; stops: string[]; basis: string }
 export interface SearchDoc { id: string; kind: 'lesson' | 'problem' | 'question' | 'project'; title: string; text: string }
 export interface ContentIndex { lines: LineDef[]; lessons: LessonMeta[]; problems: ProblemMeta[]; routes: RouteDef[]; cards: { id: string; lesson: string }[]; projects: ProjectMeta[]; areas: { id: string; name: string; about: string }[]; built: string }

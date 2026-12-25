@@ -25,6 +25,7 @@ int main() {
 `std::map` holds key and value pairs. `stock["coffee"]` has to hand back a value you could assign to, so when the key is missing it **inserts** it, with the value 0. The line that only meant to read added an item. `contains` looks without changing anything.
 == step 6
 | row stock: tea: 3
+The map starts with one entry.
 == step 7
 | row stock: coffee: 0 | tea: 3
 `[]` didn't find `"coffee"`, so it created it. The value 0 isn't above 0, and nothing prints.
@@ -115,7 +116,7 @@ No items, and no block yet.
 | row Heap: block A: 10
 The first push gets a block with room for one.
 == step 3
-| first → block A
+| first = block A
 A pointer into the block. Iterators into a vector behave the same way.
 == step 4
 | v = size 2, capacity 2

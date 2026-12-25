@@ -183,6 +183,7 @@ console.log((1.05 / (light + 0.05)).toFixed(2));
 After undoing the curve, this grey gives 0.181 of white's light. The three weights add up to 1, so for a grey the luminance is this number.
 == step 3
 | out: 0.181
+Rounded to three decimals, that's the luminance the next line uses.
 == step 4
 | ask: White's luminance is 1. What goes on top of the division? :: 1 + 0.05 | 0.181 + 0.05 | 1 - 0.181
 | out: 4.54

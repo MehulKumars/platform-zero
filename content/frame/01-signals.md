@@ -319,11 +319,10 @@ effect(async () => {
   const g = guest.get();
 });
 
-setTimeout(() => {
-  guest.set('Ivan');
-  room.set('B');
-  console.log(runs);
-}, 0);
+await sleep(10); // let the effect finish
+guest.set('Ivan');
+room.set('B');
+console.log(runs);
 == options
 3
 2

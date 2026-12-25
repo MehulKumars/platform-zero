@@ -36,7 +36,6 @@ int main() {
 Copying a pointer copies the address, not the `int`. So `p` and `q` first led to the same object, and writing through `q` changed `x`. Then `p` was given a new address. `q` kept its own.
 == step 4 5
 | row Objects: x: 5 | y: 100
-== step 4 5
 Two `int`s. Each has its own address.
 == step 6 7
 | p = address of x

@@ -87,7 +87,7 @@ export function parseLesson(src: string, file: string, id: string, line: string,
   const lines = body.split('\n');
   let buf: string[] = [];
   const flush = () => { const s = strip(buf.join('\n')); buf = []; if (s) steps.push({ t: 'text', html: md(s), id: '' }); };
-  const show = (raw: string, from: 'walk', lang: string, title: string, at: number, code0 = ''): ShowStep => { const why = sections(raw).get('why'), w = parseWalk(code0 ? `== code\n${code0}\n${raw}` : raw, md, (c) => hl?.(c, lang) ?? c, (m) => fail(file, at, m)); if (w.frames.length < 2) fail(file, at, 'a walkthrough needs at least two steps'); return { id: '', t: 'show', from, lang, title, prompt: md(w.head), code: w.code, html: w.code ? (hl?.(w.code, lang) ?? w.code).split('\n') : [], frames: w.frames, why: md(why), ...(w.exprs.length ? { exprs: w.exprs } : {}), ...(w.given ? { given: w.given } : {}), ...(w.out !== undefined ? { out: w.out } : {}) }; };
+  const show = (raw: string, from: 'walk', lang: string, title: string, at: number, code0 = ''): ShowStep => { const why = sections(raw).get('why'), w = parseWalk(code0 ? `== code\n${code0}\n${raw}` : raw, md, (c) => hl?.(c, lang) ?? c, (m) => fail(file, at, m)); if (!code0 && w.frames.length < 2) fail(file, at, 'a walkthrough needs at least two steps'); return { id: '', t: 'show', from, lang, title, prompt: md(w.head), code: w.code, html: w.code ? (hl?.(w.code, lang) ?? w.code).split('\n') : [], frames: w.frames, why: md(why), ...(w.exprs.length ? { exprs: w.exprs } : {}), ...(w.given ? { given: w.given } : {}), ...(w.out !== undefined ? { out: w.out } : {}) }; };
   let fence = false;
   for (let i = 0; i < lines.length; i++) {
     if (/^```/.test(lines[i])) fence = !fence;

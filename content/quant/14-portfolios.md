@@ -80,14 +80,13 @@ print(round(statistics.stdev(mix), 1))
 8.7
 == why
 It agrees with 8.66 from the formula. `second` takes part of its movement from `first` and the rest from fresh noise, in proportions that give it a spread of 1 and a correlation of 0.5.
-== step 6
-| first gone
+== step 5
 `first` is one asset's noise, with spread 1.
-== step 7
+== step 6
 `second` is 0.5 of `first` plus 0.866 of new noise. The variances add to 0.25 + 0.75 = 1.
-== step 8
+== step 7
 The mix holds half of each, scaled to 10% volatility.
-== step 9
+== step 8
 | out: 8.7
 The measured spread is close to the formula's 8.66.
 @end

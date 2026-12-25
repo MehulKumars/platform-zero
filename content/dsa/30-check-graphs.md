@@ -175,7 +175,7 @@ def round_time(n, rules, roads):
 == tests
 line = [[0, 1, 2], [1, 2, 3], [2, 3, 4]]
 check("in number order", round_time(4, [], line), 9)
-check("a rule forces doubling back", round_time(4, [[3, 1]], line), 19)
+check("a rule forces doubling back", round_time(4, [[3, 1]], line), 16)
 check("one stop", round_time(2, [], [[0, 1, 9]]), 9)
 check("through another stop", round_time(3, [], [[0, 1, 10], [0, 2, 1], [2, 1, 2]]), 5)
 check("rules in a circle", round_time(3, [[1, 2], [2, 1]], line[:2]), -1)

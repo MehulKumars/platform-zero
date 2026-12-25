@@ -121,7 +121,7 @@
   display: grid;
   grid-template-columns: fit-content(52%) minmax(0, 1fr);
 }
-.withcode .src {
+.player .src {
   margin: 0;
   max-height: 440px;
   overflow: auto;
@@ -642,7 +642,7 @@ td.m-dim {
   .withcode {
     grid-template-columns: minmax(0, 1fr);
   }
-  .withcode .src {
+  .player .src {
     max-height: 250px;
   }
   .derive li {

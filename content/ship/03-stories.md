@@ -36,7 +36,7 @@ When the result depends on more than one thing, sentences start to overlap. A **
 
 | Already cancelled? | Time left before pickup | Result |
 |---|---|---|
-| yes | – | refused |
+| yes | any | refused |
 | no | none, or pickup has passed | refused |
 | no | 24 hours or more | full refund |
 | no | less than 24 hours | half, rounded down |
@@ -113,7 +113,7 @@ The shop now delivers bikes. Charges are in rupees, and the first row that fits 
 
 | Collects from shop? | Order total | Outside town? | Delivery charge |
 |---|---|---|---|
-| yes | – | – | 0 |
+| yes | any | any | 0 |
 | no | 999 or more | no | 0 |
 | no | 999 or more | yes | 80 |
 | no | under 999 | no | 60 |

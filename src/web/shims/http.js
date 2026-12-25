@@ -39,18 +39,20 @@ Object.assign(ServerResponse.prototype, {
 });
 
 export class Server extends EventEmitter {
-  constructor(opts, listener) { super(); const l = typeof opts === 'function' ? opts : listener; if (l) this.on('request', l); this.listening = false; }
+  constructor(opts, listener) { super(); const l = typeof opts === 'function' ? opts : listener; if (l) this.on('request', l); this.listening = false; this.running = new Set(); }
   listen(port, ...rest) {
     const cb = rest.find((x) => typeof x === 'function'); if (port && typeof port === 'object') port = port.port; this.port = Number(port) || 3000; this.listening = true;
     globalThis.__pzServe(this.port, (r) => this.inject(r)); queueMicrotask(() => { this.emit('listening'); cb?.(); }); return this;
   }
   address() { return { port: this.port, family: 'IPv4', address: '127.0.0.1' }; }
-  close(cb) { this.listening = false; globalThis.__pzServe(this.port, null); queueMicrotask(() => { this.emit('close'); cb?.(); }); return this; }
-  closeAllConnections() {} setTimeout() { return this; } ref() { return this; } unref() { return this; }
+  close(cb) { this.listening = false; globalThis.__pzServe(this.port, null); if (cb) this.once('close', cb); this.closing = true; queueMicrotask(() => this.settle()); return this; }
+  /* As in Node: no new requests, and 'close' comes when the last running one has been answered. */
+  settle() { if (this.closing && !this.running.size) { this.closing = false; this.emit('close'); } }
+  closeAllConnections() { for (const res of [...this.running]) res.emit('close'); } setTimeout() { return this; } ref() { return this; } unref() { return this; }
   inject({ method, url, headers, body }) {
     return new Promise((done) => {
       const buf = body === undefined || body === null ? undefined : Buffer.from(body), h = { host: 'localhost:' + this.port, ...headers }; if (buf && !h['transfer-encoding']) h['content-length'] ??= String(buf.length);
-      const req = new IncomingMessage({ method, url, headers: h, body: buf }), res = new ServerResponse(req);
+      const req = new IncomingMessage({ method, url, headers: h, body: buf }), res = new ServerResponse(req); this.running.add(res); res.on('close', () => { this.running.delete(res); this.settle(); });
       const head = () => { const out = []; for (const [k, v] of res._h.values()) for (const x of [].concat(v)) out.push([String(k), String(x)]); return { status: res.statusCode, statusText: res.statusMessage || STATUS_CODES[res.statusCode] || '', headers: out }; };
       let ctl; const stream = new ReadableStream({ start(c) { ctl = c; }, cancel() { req.emit('close'); res.emit('close'); } });
       res.onhead = () => done({ ...head(), stream }); res.ondata = (b) => { try { ctl.enqueue(new Uint8Array(b)); } catch { /* the page stopped listening */ } };

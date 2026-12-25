@@ -216,6 +216,7 @@ Quarantine it. Guessing which 13 is wrong would invent data.
 == step
 | row 3 = 0044, (empty), 05/03/2026, 75
 | fault 2 = no name
+The amount and date are usable, the customer isn't known. Set it aside and ask, since an order without a name can't be delivered or billed.
 == step
 | row 4 = 0042, "RAO, ASHA", 2026-03-04, 1200.50
 | fault 3 = probably row 1 again
@@ -227,6 +228,7 @@ Same id, date and amount, with the name turned round. The id is the **key**, the
 == step
 | row 6 = 0046, Dev, 07/03/26, 90
 | fault 5 = two-digit year
+`26` could mean 2026 or 1926 to a parser. A person sees which it is, a program needs a rule that someone agreed to.
 == step
 | ask: 6 rows went in. 1 is good. What must the report show for the rest? :: 5 rows set aside, each with its reason | only the good total | nothing, if the program didn't crash
 | good = 1
@@ -245,6 +247,7 @@ Combining two tables can quietly copy rows. If a customer appears twice in the c
 == step
 | orders = (1, C7, 500), (2, C7, 300)
 | true revenue = 800
+Two orders by the same customer, 500 and 300. The right total is 800.
 == step
 | customers = (C7, "City Hospital"), (C7, "City Hosp.")
 Someone entered the hospital twice.

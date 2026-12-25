@@ -490,9 +490,10 @@ test('after choosing 100, the total grows in hundreds and nothing else', async (
   expect(grown % 100).toBe(0);
 });
 test('with a step of 1, the total grows steadily from the start', async () => {
+  const from = total();
   await wait(1000);
-  expect(total()).toBeGreaterThanOrEqual(2);
-  expect(total()).toBeLessThanOrEqual(5);
+  expect(total() - from).toBeGreaterThanOrEqual(2);
+  expect(total() - from).toBeLessThanOrEqual(5);
 });
 == hint
 The function given to `setInterval` was made during the first render. Which `step` does it see?

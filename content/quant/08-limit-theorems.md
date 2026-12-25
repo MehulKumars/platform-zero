@@ -100,7 +100,7 @@ One die has mean 3.5 and variance 35/12. The mean of 30 has the same centre, and
 So before rolling anything you can say: the average of 30 dice is usually 3.5 give or take 0.31.
 == step 5
 | ask: If the normal shape holds, what share of the 20,000 averages lands within 2 sd of 3.5? :: about 95% | about 68% | all of them
-| inside ≈ 0.95
+| inside = about 0.95
 Now roll 30 dice, 20,000 times over, and count. The CLT says 2 standard deviations either side, 2.88 to 4.12, should hold about 95%.
 == step 7
 | out: True

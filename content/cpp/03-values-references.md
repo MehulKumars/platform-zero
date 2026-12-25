@@ -38,7 +38,6 @@ A second object with its own copies of the items.
 No new object. `c` is a second name.
 == step 9
 | row Objects: a, also called c: 1 2 | b: 1 2 3
-== step 9
 Only `b` grew.
 == step 10 11
 | row Objects: a, also called c: 1 2 4 5 | b: 1 2 3
@@ -74,7 +73,6 @@ int main() {
 }
 == step 4
 | row Objects: x: 1
-== step 4
 One object, holding 1.
 == step 5
 | row Objects: x: 1 | y: 2

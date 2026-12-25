@@ -62,6 +62,7 @@ The amount prints as `5`, not `5.00`.
 This is what a check on the parsed body would hash.
 == step 7
 | out: false
+The two texts mean the same and aren't the same characters, so their signatures differ.
 @end
 
 ## Repeats are normal
@@ -575,11 +576,13 @@ const attempt = async (answers) => {
 
 test('each attempt is signed over id, timestamp and body', async () => {
   const { sent } = await attempt([200]);
-  const { createHmac } = load('node:crypto');
+  const bytes = (t) => new TextEncoder().encode(t);
+  const key = await crypto.subtle.importKey('raw', bytes('whsec_practice_only'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, bytes('msg_9.1000000000.' + sent[0].body)));
   const h = sent[0].headers;
   expect(h['webhook-id']).toBe('msg_9');
   expect(h['webhook-timestamp']).toBe('1000000000');
-  expect(h['webhook-signature']).toBe('v1,' + createHmac('sha256', 'whsec_practice_only').update('msg_9.1000000000.' + sent[0].body).digest('base64'));
+  expect(h['webhook-signature']).toBe('v1,' + btoa(String.fromCharCode(...mac)));
 });
 test('failures are retried after growing waits', async () => {
   const { result, waits, sent } = await attempt([500, 'offline', 302, 204]);

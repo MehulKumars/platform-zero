@@ -193,7 +193,7 @@ This class timetable scrolls sideways at 320px, and its boxes cut off text. Fix 
 == file style.css
 body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; }
 .cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); }
-article { border: 1px solid #d9dce2; border-radius: 10px; padding: 16px; height: 120px; }
+article { border: 1px solid #d9dce2; border-radius: 10px; padding: 16px; height: 72px; }
 h2, p { margin: 0; }
 h2 { font-size: 18px; }
 == lock index.html
@@ -217,13 +217,13 @@ h2 { font-size: 18px; }
 == wrong style.css | hiding what sticks out, so the words are cut off
 body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; overflow: hidden; }
 .cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
-article { border: 1px solid #d9dce2; border-radius: 10px; padding: 16px; height: 120px; overflow: hidden; }
+article { border: 1px solid #d9dce2; border-radius: 10px; padding: 16px; height: 72px; overflow: hidden; }
 h2, p { margin: 0; }
 h2 { font-size: 18px; }
 == wrong style.css | fixing the width but keeping the fixed height
 body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; }
 .cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
-article { border: 1px solid #d9dce2; border-radius: 10px; padding: 16px; height: 120px; }
+article { border: 1px solid #d9dce2; border-radius: 10px; padding: 16px; height: 72px; }
 h2, p { margin: 0; }
 h2 { font-size: 18px; }
 == tests
@@ -247,7 +247,7 @@ test('two or more columns on a wide screen', async () => {
   expect(rect(b).top).toBeCloseTo(rect(a).top, 0);
 });
 == hint
-A box with `height: 120px` can't grow when its text wraps onto more lines. Delete the height.
+A box with `height: 72px` can't grow when its text wraps onto more lines. Delete the height.
 == hint
 Change the minimum to `min(100%, 20rem)`.
 == why

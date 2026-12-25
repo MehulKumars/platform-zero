@@ -221,7 +221,7 @@ const sections = document.querySelectorAll('section');
 </div>
 <script src="app.js"></script>
 == file style.css
-#box { height: 200px; overflow: auto; }
+#box { height: 320px; overflow: auto; }
 section { height: 150px; border-top: 2px solid #999; box-sizing: border-box; }
 .read { background: #e3efe0; }
 == solve app.js
@@ -239,14 +239,13 @@ const watcher = new IntersectionObserver((entries) => {
 }, { root: box, threshold: 0.6 });
 
 sections.forEach((section) => watcher.observe(section));
-== wrong app.js | checking only isIntersecting, which is true for a sliver of a section
+== wrong app.js | marking every section in the list, although the first call reports them all, seen or not
 const box = document.querySelector('#box');
 const count = document.querySelector('#count');
 const sections = document.querySelectorAll('section');
 
 const watcher = new IntersectionObserver((entries) => {
   for (const entry of entries) {
-    if (!entry.isIntersecting) continue;
     entry.target.classList.add('read');
     watcher.unobserve(entry.target);
   }
@@ -271,17 +270,17 @@ sections.forEach((section) => watcher.observe(section));
 == tests
 const seen = async () => { for (let i = 0; i < 6; i++) { await frame(); await wait(50); } };
 const read = () => $$('section.read').map((s) => s.id);
-test('at first only the section you can see counts', async () => {
+test('at first only the two sections you can see count', async () => {
   await seen();
-  expect(read()).toEqual(['s1']);
-  expect($('#count')).toHaveTextContent('1 of 4 read');
-});
-test('a jump to the bottom marks the last one, not the sliver above it', async () => {
-  await seen();
-  $('#box').scrollTop = 400;
-  await seen();
-  expect(read()).toEqual(['s1', 's4']);
+  expect(read()).toEqual(['s1', 's2']);
   expect($('#count')).toHaveTextContent('2 of 4 read');
+});
+test('a jump to the bottom marks the other two', async () => {
+  await seen();
+  $('#box').scrollTop = 600;
+  await seen();
+  expect(read()).toEqual(['s1', 's2', 's3', 's4']);
+  expect($('#count')).toHaveTextContent('4 of 4 read');
 });
 == hint
 Use `threshold: 0.6` and `root: box`, and observe each section.
@@ -368,19 +367,15 @@ document.querySelector('#menu').addEventListener('click', () => {
 window.addEventListener('resize', draw);
 draw();
 == tests
-const seen = async () => { for (let i = 0; i < 4; i++) { await frame(); await wait(50); } };
 const fits = () => expect(Math.abs(rect($$('.bar')[1]).width - $('#chart').clientWidth)).toBeLessThan(2);
 test('the longest bar fills the chart', async () => {
-  await seen();
-  fits();
+  await waitFor(fits, { timeout: 2000 });
 });
 test('it still fits with the menu open and closed again', async () => {
   await user.click(screen.getByRole('button', { name: 'Show menu' }));
-  await seen();
-  fits();
+  await waitFor(fits, { timeout: 2000 });
   await user.click(screen.getByRole('button', { name: 'Show menu' }));
-  await seen();
-  fits();
+  await waitFor(fits, { timeout: 2000 });
 });
 == hint
 Which element's width does `draw` depend on? Watch that one.

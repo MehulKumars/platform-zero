@@ -372,12 +372,12 @@ If every request is checked as it enters, the code further in can trust what it 
 A schema library looks like a lot of machinery. Its core is small enough to write.
 
 @code js Write a schema checker
-Write `check(schema, input)`. Each schema field has a `type` (`'string'`, `'number'` or `'boolean'`) and may have `optional`, `default`, `min` and `max` (length for strings, value for numbers). Return `{ ok: true, value }` with only the schema's fields, or `{ ok: false, errors }` listing the names of the bad fields. A field is missing only when the object has no such key of its own, or it is `undefined`. An input that isn't a plain object gives `errors: ['body']`.
+Write `validate(schema, input)`. Each schema field has a `type` (`'string'`, `'number'` or `'boolean'`) and may have `optional`, `default`, `min` and `max` (length for strings, value for numbers). Return `{ ok: true, value }` with only the schema's fields, or `{ ok: false, errors }` listing the names of the bad fields. A field is missing only when the object has no such key of its own, or it is `undefined`. An input that isn't a plain object gives `errors: ['body']`.
 == starter
-function check(schema, input) {
+function validate(schema, input) {
 }
 == solution
-function check(schema, input) {
+function validate(schema, input) {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     return { ok: false, errors: ["body"] };
   }
@@ -411,15 +411,15 @@ const schema = {
   vip: { type: "boolean", default: false },
   note: { type: "string", optional: true },
 };
-check("good input, default filled, extras dropped", check(schema, { title: "Gala", seats: 0, role: "admin" }), { ok: true, value: { title: "Gala", seats: 0, vip: false } });
-check("given values are kept", check(schema, { title: "Gala", seats: 2, vip: true, note: "" }), { ok: true, value: { title: "Gala", seats: 2, vip: true, note: "" } });
-check("every bad field is listed", check(schema, { title: "", seats: "2", vip: "false" }), { ok: false, errors: ["title", "seats", "vip"] });
-check("too long and too big", check(schema, { title: "Matinee", seats: 9 }), { ok: false, errors: ["title", "seats"] });
-check("NaN is not a number of seats", check(schema, { title: "Gala", seats: NaN }), { ok: false, errors: ["seats"] });
-check("null is not missing", check(schema, { title: "Gala", seats: 1, note: null }), { ok: false, errors: ["note"] });
-check("null input", check(schema, null), { ok: false, errors: ["body"] });
-check("an array is not an object", check(schema, []), { ok: false, errors: ["body"] });
-check("a field named like a built-in", check({ constructor: { type: "string", optional: true } }, {}), { ok: true, value: {} });
+check("good input, default filled, extras dropped", validate(schema, { title: "Gala", seats: 0, role: "admin" }), { ok: true, value: { title: "Gala", seats: 0, vip: false } });
+check("given values are kept", validate(schema, { title: "Gala", seats: 2, vip: true, note: "" }), { ok: true, value: { title: "Gala", seats: 2, vip: true, note: "" } });
+check("every bad field is listed", validate(schema, { title: "", seats: "2", vip: "false" }), { ok: false, errors: ["title", "seats", "vip"] });
+check("too long and too big", validate(schema, { title: "Matinee", seats: 9 }), { ok: false, errors: ["title", "seats"] });
+check("NaN is not a number of seats", validate(schema, { title: "Gala", seats: NaN }), { ok: false, errors: ["seats"] });
+check("null is not missing", validate(schema, { title: "Gala", seats: 1, note: null }), { ok: false, errors: ["note"] });
+check("null input", validate(schema, null), { ok: false, errors: ["body"] });
+check("an array is not an object", validate(schema, []), { ok: false, errors: ["body"] });
+check("a field named like a built-in", validate({ constructor: { type: "string", optional: true } }, {}), { ok: true, value: {} });
 == hint
 Deal with inputs that aren't objects first. `typeof null` and `typeof []` are both `'object'`.
 == hint
@@ -427,7 +427,7 @@ Loop over the schema, not the input. That drops unknown fields without extra wor
 == hint
 Test for `undefined`, not for a falsy value, so that 0, `false` and `''` are kept. `Object.hasOwn` ignores inherited names, and `NaN` has the type `number`.
 == wrong
-function check(schema, input) {
+function validate(schema, input) {
   if (typeof input !== "object" || input === null || Array.isArray(input)) return { ok: false, errors: ["body"] };
   const value = {};
   const errors = [];
@@ -444,7 +444,7 @@ function check(schema, input) {
   return errors.length ? { ok: false, errors } : { ok: true, value };
 }
 == wrong
-function check(schema, input) {
+function validate(schema, input) {
   const value = { ...input };
   const errors = [];
   for (const [name, rule] of Object.entries(schema)) {

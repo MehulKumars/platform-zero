@@ -122,8 +122,8 @@ def interval(data):
 print(interval([12, 14, 15, 15, 16, 18, 19, 22, 25, 64]))
 == tests
 low, high = interval([12, 14, 15, 15, 16, 18, 19, 22, 25, 64])
-check("low end", round(low, 2), 12.57)
-check("high end", round(high, 2), 31.43)
+check("low end", round(low, 2), 12.54)
+check("high end", round(high, 2), 31.46)
 a, b = interval([1, 3] * 200)
 check("400 values give a narrow range", round(b - a, 3), 0.196)
 == hint

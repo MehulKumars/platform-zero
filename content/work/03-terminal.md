@@ -157,7 +157,7 @@ cd trip
 The photos are in photos :: file trip/photos/sunset.jpg
 No photo is left behind :: not file trip/beach.jpg
 The videos are in videos :: file trip/videos/ferry.mp4
-The notes have their new name :: file trip/packing list.txt
+The notes have their new name :: file "trip/packing list.txt"
 The old name is gone :: not file trip/notes
 == solution
 ls
@@ -222,7 +222,7 @@ write desk/junk/old.txt "x"
 write desk/scrap.txt "x"
 == goals
 The recipes are in keep :: file keep/recipes/soup.txt has onion
-The tax file is in keep :: file keep/tax 2026.txt has paid
+The tax file is in keep :: file "keep/tax 2026.txt" has paid
 desk is gone :: not dir desk
 == solution
 mkdir keep

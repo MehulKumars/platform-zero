@@ -39,16 +39,19 @@ close hall
 The first call, with `leaveEarly` true.
 == step 10
 | out: open hall
+The constructor of `hall` runs and prints.
 == step 11
 | out: close hall
 Leaving the function destroys its locals, here only `hall`.
 == step 17
 | out: --
+Back in `main`, after the first call has cleaned up behind itself.
 == step 10 11
 | out: open hall
 The second call passes the `if`.
 == step 12
 | out: open lab
+This time the line that creates `lab` is reached.
 == step 13
 | out: close lab
 | out: close hall

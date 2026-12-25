@@ -447,7 +447,7 @@ export function Player({ s, onEnd, bare }: { s: ShowStep; onEnd?: () => void; ba
           ))}
         </ol>
       ) : (
-        <div className={s.html.length ? 'withcode' : ''}>
+        <div className={s.html.length && s.frames.some((x) => x.parts.length > 0) ? 'withcode' : ''}>
           {s.html.length > 0 && (
             <pre className="src" ref={code} tabIndex={0}>
               {s.html.map((h, k) => (
@@ -458,17 +458,20 @@ export function Player({ s, onEnd, bare }: { s: ShowStep; onEnd?: () => void; ba
               ))}
             </pre>
           )}
-          <div className="scene" ref={stage} style={{ minHeight: tall || undefined }}>
-            <div>
-              {(held && f.before ? f.before : f.parts).map((p, k) => (
-                <One
-                  key={`${p.k}${'name' in p ? (p.name ?? '') : ''}${k}`}
-                  p={p}
-                  was={was?.parts.find((x, j) => x.k === p.k && (j === k || ('name' in x && 'name' in p && x.name === p.name)))}
-                />
-              ))}
+          {/* Some walkthroughs only follow the lines of the code. */}
+          {s.frames.some((x) => x.parts.length > 0) && (
+            <div className="scene" ref={stage} style={{ minHeight: tall || undefined }}>
+              <div>
+                {(held && f.before ? f.before : f.parts).map((p, k) => (
+                  <One
+                    key={`${p.k}${'name' in p ? (p.name ?? '') : ''}${k}`}
+                    p={p}
+                    was={was?.parts.find((x, j) => x.k === p.k && (j === k || ('name' in x && 'name' in p && x.name === p.name)))}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
       {!chain && (
