@@ -825,7 +825,7 @@ export default function App() {
 == tests
 test('the first load leaves focus alone', async () => {
   await screen.findByRole('heading', { name: 'Home' });
-  await wait(150);
+  await wait(900);
   expect(document.activeElement).toBe(document.body);
 });
 test('a new page starts at the top with focus on its heading', async () => {
