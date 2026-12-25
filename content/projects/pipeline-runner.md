@@ -7,7 +7,7 @@ kit: py
 level: 2
 hours: 5
 skills: parsing, dependency order, caching, retries, clear failure reports
-needs: work/testing, work/shipping, dsa/graphs
+needs: work/testing, ship/pipelines, dsa/graphs
 stretch: Run independent steps at the same time and keep the report in a fixed order; Give every step a time limit; Run it for real on your own machine with subprocess
 ---
 Ben, on your team, is tired. "Releasing is a wiki page with fourteen steps. People skip one, or run them in the wrong order, and then we're debugging production. I want to type one command."

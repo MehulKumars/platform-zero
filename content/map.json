@@ -6,38 +6,81 @@
    "short": "PY",
    "color": "#166ab1",
    "dark": "#93c8fe",
-   "about": "Your first language, or a careful second look at it. Most other courses lean on this one.",
+   "about": "Your first language, from the first line to a small database. Most other courses lean on this one.",
    "terminus": "A tiny database",
    "area": "lang",
    "level": 1,
    "units": [
     {
-     "name": "First programs",
-     "about": "Store things, choose between them, repeat.",
+     "name": "First steps",
+     "about": "What a program is, values, numbers and text.",
      "lessons": [
+      "first-program",
       "names",
+      "numbers",
       "text-and-numbers",
-      "decisions",
-      "loops",
-      "functions"
+      "strings"
      ]
     },
     {
-     "name": "Working with data",
-     "about": "Lists, dictionaries, and what really happens when you change one.",
+     "name": "Choosing and repeating",
+     "about": "True and false, branches, loops.",
+     "lessons": [
+      "booleans",
+      "decisions",
+      "loops",
+      "while-loops"
+     ]
+    },
+    {
+     "name": "Functions",
+     "about": "Your own verbs, where names live, functions that call themselves.",
+     "lessons": [
+      "functions",
+      "scope",
+      "recursion"
+     ]
+    },
+    {
+     "name": "Collections",
+     "about": "Hold many things, share them safely, order and look up.",
      "lessons": [
       "lists",
-      "dicts",
       "mutability",
+      "sorting",
+      "dicts",
       "comprehensions"
      ]
     },
     {
      "name": "Programs that hold up",
-     "about": "Fail well, group code that belongs together, build something whole.",
+     "about": "Errors, files, modules, tests.",
      "lessons": [
       "errors",
+      "files",
+      "modules",
+      "testing"
+     ]
+    },
+    {
+     "name": "Your own types",
+     "about": "Classes, behaviour, design, hints.",
+     "lessons": [
       "classes",
+      "special-methods",
+      "composition",
+      "typing"
+     ]
+    },
+    {
+     "name": "Going further",
+     "about": "Laziness, wrapping, toolbox, cost, waiting, a database.",
+     "lessons": [
+      "iterators",
+      "decorators",
+      "toolbox",
+      "complexity",
+      "async",
       "tiny-database"
      ]
     }
@@ -49,46 +92,85 @@
    "short": "JS",
    "color": "#7d6501",
    "dark": "#dbc170",
-   "about": "The language of the browser, from its values to its event loop, with a first look at types.",
+   "about": "Start from nothing and end up reading any line of JavaScript with its reasons: values, functions, objects, and everything that takes time.",
    "terminus": "A reactive store",
    "area": "lang",
    "level": 1,
    "units": [
     {
-     "name": "The language",
-     "about": "Values, functions, objects, and the traps in text, numbers and dates.",
+     "name": "Your first programs",
+     "about": "Run code, name things, know what kind of value you have.",
      "lessons": [
+      "first-program",
+      "variables",
       "values",
-      "functions",
-      "collections",
-      "objects-classes",
-      "text-numbers-dates"
+      "numbers",
+      "strings"
      ]
     },
     {
-     "name": "Programs in pieces",
-     "about": "Handle failure, split code into files, make your own loops.",
+     "name": "How JavaScript decides",
+     "about": "The full rules for conversion, operators, comparison and choice.",
      "lessons": [
+      "conversion",
+      "operators",
+      "equality",
+      "decisions",
+      "loops",
+      "basics-checkpoint"
+     ]
+    },
+    {
+     "name": "Functions and data",
+     "about": "Write functions, hold data, know what gets copied.",
+     "lessons": [
+      "functions",
+      "scope",
+      "arrays",
+      "objects",
+      "references",
+      "collections",
+      "destructuring",
+      "data-checkpoint"
+     ]
+    },
+    {
+     "name": "What functions and objects really do",
+     "about": "Memory, this, prototypes, classes.",
+     "lessons": [
+      "closures",
+      "this",
+      "prototypes",
+      "objects-classes"
+     ]
+    },
+    {
+     "name": "Programs that hold up",
+     "about": "Text, failure, files, the other collections.",
+     "lessons": [
+      "text-numbers-dates",
       "errors",
       "modules",
+      "maps-sets",
       "iterators"
      ]
     },
     {
      "name": "Things that take time",
-     "about": "What runs when, and how to wait without freezing.",
+     "about": "What runs when, and how to wait.",
      "lessons": [
       "event-loop",
+      "promises",
       "async"
      ]
     },
     {
-     "name": "A first look at types",
-     "about": "Let the editor catch mistakes before you run anything.",
+     "name": "Mastery",
+     "about": "Under the surface, then build the classics.",
      "lessons": [
-      "types",
-      "unions",
-      "generics",
+      "memory",
+      "metaprogramming",
+      "interview",
       "reactive-store"
      ]
     }
@@ -100,31 +182,34 @@
    "short": "TS",
    "color": "#4661b4",
    "dark": "#a9c1fe",
-   "about": "Types that catch mistakes while you type: narrowing, generics, and safe edges.",
+   "about": "Types that catch mistakes while you type, from the first error to types that work things out.",
    "terminus": "A typed event client",
    "area": "lang",
    "level": 2,
    "units": [
     {
      "name": "Types you write",
-     "about": "Strictness, shapes, and data you can't trust.",
+     "about": "From the first error to data you can't trust.",
      "lessons": [
-      "strictness",
+      "types",
       "shapes",
+      "unions",
+      "strictness",
       "edges"
      ]
     },
     {
      "name": "Types that do work",
-     "about": "Build new types out of old ones.",
+     "about": "Build new types from old ones.",
      "lessons": [
+      "generics",
       "building-types",
       "types-that-compute"
      ]
     },
     {
      "name": "On the job",
-     "about": "Real code, real libraries, one real client.",
+     "about": "Real code, real projects, one real client.",
      "lessons": [
       "typing-real-code",
       "terminus"
@@ -138,34 +223,46 @@
    "short": "SQL",
    "color": "#007773",
    "dark": "#65d8d1",
-   "about": "Ask questions of real tables, then learn why some answers are slow.",
+   "about": "Ask questions of real tables, starting with what a table is, and learn why some answers are slow.",
    "terminus": "A monthly retention report",
    "area": "lang",
    "level": 1,
    "units": [
     {
-     "name": "Asking",
-     "about": "Pick rows, add them up, join tables.",
+     "name": "One table",
+     "about": "From \"what is a table\" to shaped results.",
      "lessons": [
-      "select",
+      "select"
+     ]
+    },
+    {
+     "name": "Many rows, many tables",
+     "about": "Summaries and joins.",
+     "lessons": [
       "aggregate",
       "joins"
      ]
     },
     {
-     "name": "Harder questions",
-     "about": "Queries in steps, and rankings within groups.",
+     "name": "Queries inside queries",
+     "about": "Steps, trees and windows.",
      "lessons": [
       "ctes",
       "windows"
      ]
     },
     {
-     "name": "Fast and correct",
-     "about": "Why a query is slow, and tables that refuse bad data.",
+     "name": "Changing and designing",
+     "about": "Writes, rules, structure, concurrency.",
+     "lessons": [
+      "schema"
+     ]
+    },
+    {
+     "name": "Speed and proof",
+     "about": "Indexes, plans, hard problems.",
      "lessons": [
       "indexes",
-      "schema",
       "retention"
      ]
     }
@@ -177,26 +274,38 @@
    "short": "GO",
    "color": "#07748a",
    "dark": "#6ad3f0",
-   "about": "A small language for servers and tools, with concurrency built in.",
+   "about": "A small language for servers and tools, with concurrency built in and explained step by step.",
    "terminus": "A worker pool",
    "area": "lang",
    "level": 2,
    "units": [
     {
      "name": "The language",
-     "about": "Types, slices, interfaces, and errors as values.",
+     "about": "Values, control, slices and maps.",
      "lessons": [
       "basics",
-      "slices-maps",
+      "slices-maps"
+     ]
+    },
+    {
+     "name": "Types and behaviour",
+     "about": "Data, methods, interfaces, errors, generics.",
+     "lessons": [
       "structs-interfaces",
       "errors"
      ]
     },
     {
      "name": "Many things at once",
-     "about": "Goroutines, channels, and stopping them cleanly.",
+     "about": "Goroutines, stopping them, sharing safely.",
      "lessons": [
-      "concurrency",
+      "concurrency"
+     ]
+    },
+    {
+     "name": "Real services",
+     "about": "Test, serve, measure, build.",
+     "lessons": [
       "worker-pool"
      ]
     }
@@ -208,25 +317,37 @@
    "short": "C++",
    "color": "#6b56ad",
    "dark": "#c3b7ff",
-   "about": "Memory, ownership and speed. The language of trading systems, games and engines.",
+   "about": "Memory, ownership and speed, drawn and explained. The language of trading systems, games and engines.",
    "terminus": "A lock-free ring buffer",
    "area": "lang",
    "level": 3,
    "units": [
     {
-     "name": "Owning memory",
-     "about": "Who holds what, and who cleans up.",
+     "name": "From source to values",
+     "about": "Building, types, copies and references.",
      "lessons": [
-      "values-references",
+      "values-references"
+     ]
+    },
+    {
+     "name": "Memory and ownership",
+     "about": "Addresses, lifetimes, classes, cleanup, moves.",
+     "lessons": [
       "memory-raii",
       "move"
      ]
     },
     {
-     "name": "Making it fast",
-     "about": "Containers, caches, and code without locks.",
+     "name": "The library and generic code",
+     "about": "Containers, algorithms, templates, choices.",
      "lessons": [
-      "stl",
+      "stl"
+     ]
+    },
+    {
+     "name": "Correct and fast",
+     "about": "Undefined behaviour, caches, threads, the queue.",
+     "lessons": [
       "cache",
       "ring-buffer"
      ]
@@ -245,8 +366,8 @@
    "level": 1,
    "units": [
     {
-     "name": "Structure",
-     "about": "Pages that mean something, before any styling.",
+     "name": "How pages work",
+     "about": "From an address to a page that means something.",
      "lessons": [
       "first-page",
       "meaning",
@@ -255,11 +376,17 @@
      ]
     },
     {
-     "name": "Style and layout",
-     "about": "Boxes, rows, grids, and every screen size.",
+     "name": "How CSS decides",
+     "about": "Which rule wins, how big a box is, and how to find out why.",
      "lessons": [
       "selectors",
-      "box-model",
+      "box-model"
+     ]
+    },
+    {
+     "name": "Layout",
+     "about": "Positioning, rows, grids and every screen.",
+     "lessons": [
       "flexbox",
       "grid",
       "responsive"
@@ -267,7 +394,7 @@
     },
     {
      "name": "Polish",
-     "about": "One set of values, gentle motion, and what CSS can do now.",
+     "about": "Named values, motion and newer CSS.",
      "lessons": [
       "tokens",
       "motion",
@@ -276,7 +403,7 @@
     },
     {
      "name": "Ready for people",
-     "about": "Usable by everyone, then a site for a real place.",
+     "about": "Everyone can use it, then a real site.",
      "lessons": [
       "access",
       "tailwind",
@@ -298,7 +425,7 @@
    "units": [
     {
      "name": "A page that responds",
-     "about": "The tree, events, and forms that help.",
+     "about": "Tree, events, forms.",
      "lessons": [
       "page-as-tree",
       "events",
@@ -307,7 +434,7 @@
     },
     {
      "name": "Data and memory",
-     "about": "Fetch it, keep it, and give it an address.",
+     "about": "Fetch, cross origins, keep, address.",
      "lessons": [
       "network",
       "storage",
@@ -315,10 +442,16 @@
      ]
     },
     {
-     "name": "Fast, reusable, safe",
-     "about": "Smooth pages, your own elements, and closed doors.",
+     "name": "Drawing and speed",
+     "about": "How pixels happen and what slows them.",
      "lessons": [
-      "speed",
+      "speed"
+     ]
+    },
+    {
+     "name": "Reusable and safe",
+     "about": "Own elements, closed doors, a board.",
+     "lessons": [
       "components",
       "safety",
       "terminus"
@@ -339,7 +472,7 @@
    "units": [
     {
      "name": "Components and state",
-     "about": "Break a screen into parts that remember things.",
+     "about": "Parts that remember, and when React redraws them.",
      "lessons": [
       "components",
       "state",
@@ -349,7 +482,7 @@
     },
     {
      "name": "Reaching outside",
-     "about": "Effects and refs, and when you don't need them.",
+     "about": "Effects, when to skip them, refs.",
      "lessons": [
       "effects",
       "refs"
@@ -357,7 +490,7 @@
     },
     {
      "name": "Growing an app",
-     "about": "Share state without tangling it.",
+     "about": "Share state and shape components.",
      "lessons": [
       "sharing-state",
       "reducers-context",
@@ -366,18 +499,18 @@
     },
     {
      "name": "A real product",
-     "about": "Server data, routes, speed and tests.",
+     "about": "Data, waiting, failing, routes, server, speed, people, tests.",
      "lessons": [
       "server-data",
       "actions",
-      "speed",
       "routing",
+      "speed",
       "tests"
      ]
     },
     {
      "name": "How it works",
-     "about": "Build a tiny React, then a whole issue tracker.",
+     "about": "A tiny React, then a tracker.",
      "lessons": [
       "inside-react",
       "terminus"
@@ -398,7 +531,7 @@
    "units": [
     {
      "name": "Where things run",
-     "about": "Server, browser, and the line between them.",
+     "about": "One request, the route tree and the server/client line.",
      "lessons": [
       "where-pages-are-made",
       "routes",
@@ -406,21 +539,33 @@
      ]
     },
     {
-     "name": "Data in and out",
-     "about": "Stream it, change it, cache it, guard it.",
+     "name": "Moving around and reading",
+     "about": "The address as state, then data that streams in.",
      "lessons": [
-      "data-streaming",
+      "data-streaming"
+     ]
+    },
+    {
+     "name": "Changing and keeping",
+     "about": "Writes, caching, and what is ready before the visitor.",
+     "lessons": [
       "server-functions",
-      "caching",
-      "handlers-proxy"
+      "caching"
+     ]
+    },
+    {
+     "name": "Doors and locks",
+     "about": "Outside callers and signed-in people.",
+     "lessons": [
+      "handlers-proxy",
+      "sign-in"
      ]
     },
     {
      "name": "Shipping it",
-     "about": "Images, search, sign-in, and a booking system.",
+     "about": "Polish, deploy, then a whole app.",
      "lessons": [
       "polish",
-      "sign-in",
       "terminus"
      ]
     }
@@ -439,7 +584,7 @@
    "units": [
     {
      "name": "The shared ideas",
-     "about": "What every framework is doing underneath.",
+     "about": "How change reaches the screen.",
      "lessons": [
       "signals",
       "three-ways-to-update"
@@ -447,7 +592,7 @@
     },
     {
      "name": "Vue",
-     "about": "Refs, templates, and components that talk.",
+     "about": "Refs, templates, parts and reactions.",
      "lessons": [
       "vue-basics",
       "vue-parts"
@@ -455,7 +600,7 @@
     },
     {
      "name": "Svelte",
-     "about": "A compiler that writes the updates for you.",
+     "about": "A compiler that writes the updates.",
      "lessons": [
       "svelte-runes",
       "svelte-parts"
@@ -463,7 +608,7 @@
     },
     {
      "name": "Angular",
-     "about": "Components, signals and services for big teams.",
+     "about": "Classes, signals, services and data.",
      "lessons": [
       "angular-components",
       "angular-services"
@@ -471,7 +616,7 @@
     },
     {
      "name": "Choosing well",
-     "about": "What surrounds a framework, and how to pick one.",
+     "about": "The wider stack, a decision, then ports.",
      "lessons": [
       "around-the-framework",
       "choosing",
@@ -492,19 +637,25 @@
    "level": 2,
    "units": [
     {
-     "name": "First servers",
-     "about": "Take a request, check it, answer it.",
+     "name": "A server and HTTP",
+     "about": "What happens, and the rules of the protocol.",
      "lessons": [
       "first-server",
       "express",
-      "hono",
+      "hono"
+     ]
+    },
+    {
+     "name": "Designing the edge",
+     "about": "Predictable endpoints that refuse bad input.",
+     "lessons": [
       "api-design",
       "validation"
      ]
     },
     {
      "name": "Data and structure",
-     "about": "A real database, and code you can still find your way around.",
+     "about": "Correct writes and code that stays readable.",
      "lessons": [
       "sql-from-code",
       "schema-changes",
@@ -514,7 +665,7 @@
     },
     {
      "name": "Who's asking",
-     "about": "Sign-in, permissions, and common attacks.",
+     "about": "Identity, permission and attack.",
      "lessons": [
       "sessions",
       "passwords-tokens",
@@ -523,13 +674,19 @@
      ]
     },
     {
-     "name": "In production",
-     "about": "Tests, speed, background jobs and live updates.",
+     "name": "Work and time",
+     "about": "Tests, speed, jobs, messages, live data and files.",
      "lessons": [
       "testing",
       "speed",
       "jobs-webhooks",
-      "live",
+      "live"
+     ]
+    },
+    {
+     "name": "Out in the world",
+     "about": "Other API styles, deployment, a whole service.",
+     "lessons": [
       "terminus"
      ]
     }
@@ -547,20 +704,26 @@
    "level": 1,
    "units": [
     {
-     "name": "Learning to see",
-     "about": "What makes a screen clear, one property at a time.",
+     "name": "Seeing",
+     "about": "How eyes and attention work, and what a screen is made of.",
      "lessons": [
       "parts-of-a-page",
       "hierarchy",
-      "space",
-      "type",
-      "colour",
       "grouping"
      ]
     },
     {
-     "name": "Behaviour",
-     "about": "Loading, empty, broken: the states people meet.",
+     "name": "The visual system",
+     "about": "Space, grids, type and colour.",
+     "lessons": [
+      "space",
+      "type",
+      "colour"
+     ]
+    },
+    {
+     "name": "Using it",
+     "about": "Components, states, forms, finding the way, feedback, touch and data.",
      "lessons": [
       "states",
       "forms",
@@ -568,21 +731,21 @@
      ]
     },
     {
-     "name": "Deciding",
-     "about": "Find out what people need, then test your answer.",
+     "name": "People",
+     "about": "Research, prototypes, words, testing, access.",
      "lessons": [
       "people",
       "from-idea-to-prototype",
       "words",
-      "testing"
+      "testing",
+      "for-everyone"
      ]
     },
     {
-     "name": "At scale",
-     "about": "Systems, fairness, and a redesign from start to end.",
+     "name": "Shipping",
+     "about": "Systems, handoff, critique, the clinic.",
      "lessons": [
       "design-systems",
-      "for-everyone",
       "terminus"
      ]
     }
@@ -601,7 +764,7 @@
    "units": [
     {
      "name": "What to build",
-     "about": "Find the real problem and cut it down to size.",
+     "about": "Find the real problem and cut it down.",
      "lessons": [
       "life-of-software",
       "discovery",
@@ -611,7 +774,7 @@
     },
     {
      "name": "How to build it",
-     "about": "Pick a shape, start clean, work as a team.",
+     "about": "Decide, start clean, work together.",
      "lessons": [
       "architecture",
       "starting-a-project",
@@ -622,12 +785,85 @@
     },
     {
      "name": "Getting it out",
-     "about": "Deploy, release, run it, and look after it.",
+     "about": "Build, package, provision, release.",
      "lessons": [
       "deploying",
-      "releasing",
+      "releasing"
+     ]
+    },
+    {
+     "name": "Keeping it alive",
+     "about": "Watch, respond, change safely, pull it together.",
+     "lessons": [
       "running",
       "looking-after",
+      "terminus"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sec",
+   "name": "Security",
+   "short": "SEC",
+   "color": "#a4405e",
+   "dark": "#fca6bb",
+   "about": "How attacks work, why they work, and how to write software that holds. Defence only, from the basics to hard cases.",
+   "terminus": "An app reviewed and repaired",
+   "area": "craft",
+   "level": 2,
+   "units": [
+    {
+     "name": "Thinking about risk",
+     "about": "What you protect and from what.",
+     "lessons": [
+      "risk",
+      "threat-model"
+     ]
+    },
+    {
+     "name": "Data that turns into code",
+     "about": "Injection and scripting.",
+     "lessons": [
+      "injection",
+      "xss",
+      "output-contexts",
+      "csp"
+     ]
+    },
+    {
+     "name": "Who someone is",
+     "about": "Passwords, sessions, factors, delegated sign-in.",
+     "lessons": [
+      "passwords",
+      "sessions-tokens",
+      "second-factor",
+      "oauth"
+     ]
+    },
+    {
+     "name": "What they may do",
+     "about": "Ownership, tenants and rules under pressure.",
+     "lessons": [
+      "access-control",
+      "logic-races"
+     ]
+    },
+    {
+     "name": "What you hold and depend on",
+     "about": "Keys, secrets, packages, settings.",
+     "lessons": [
+      "supply-chain",
+      "safe-defaults"
+     ]
+    },
+    {
+     "name": "Living with it",
+     "about": "Notice, review, respect, repair.",
+     "lessons": [
+      "incidents",
+      "security-review",
+      "privacy",
       "terminus"
      ]
     }
@@ -639,37 +875,79 @@
    "short": "WK",
    "color": "#4f6b80",
    "dark": "#aec6d8",
-   "about": "Terminal, git, debugging, testing, review and shipping: the parts of the job nobody examines you on.",
+   "about": "Your computer, the terminal, git, debugging, testing and review: the parts of the job nobody examines you on.",
    "terminus": "A fix shipped with a team",
    "area": "craft",
    "level": 1,
    "units": [
     {
-     "name": "Your tools",
-     "about": "The terminal, and git from first commit to team.",
+     "name": "Your computer",
+     "about": "What runs, where it lives, how to command it.",
      "lessons": [
-      "terminal",
+      "terminal"
+     ]
+    },
+    {
+     "name": "History you can trust",
+     "about": "Git from snapshot to team.",
+     "lessons": [
       "git-basics",
       "git-branches",
       "git-teams"
      ]
     },
     {
-     "name": "Finding and proving",
-     "about": "Hunt bugs with a method and pin them with tests.",
+     "name": "When it breaks",
+     "about": "Read, reason, inspect, pin down.",
      "lessons": [
       "debugging",
-      "testing",
+      "testing"
+     ]
+    },
+    {
+     "name": "How machines talk",
+     "about": "Requests, names and patterns.",
+     "lessons": [
       "http"
      ]
     },
     {
-     "name": "Working with others",
-     "about": "Review, ship, and fix something under pressure.",
+     "name": "Working with people and tools",
+     "about": "Read, review, write, ask.",
      "lessons": [
       "code-review",
-      "shipping",
       "ship-a-fix"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pair",
+   "name": "Working with AI",
+   "short": "PAIR",
+   "color": "#317a2b",
+   "dark": "#9bd495",
+   "about": "Get good work out of AI assistants, check what comes back, and keep learning yourself.",
+   "terminus": "A feature built with an assistant",
+   "area": "craft",
+   "level": 1,
+   "units": [
+    {
+     "name": "Asking well",
+     "about": "What it is, what it sees, what you ask.",
+     "lessons": [
+      "how-it-answers",
+      "context",
+      "tasks-and-plans"
+     ]
+    },
+    {
+     "name": "Checking what comes back",
+     "about": "Evidence before trust.",
+     "lessons": [
+      "give-it-a-check",
+      "confident-mistakes",
+      "reviewing"
      ]
     }
    ]
@@ -680,47 +958,69 @@
    "short": "DSA",
    "color": "#a74049",
    "dark": "#fea7a9",
-   "about": "The ideas behind coding interviews, learned as patterns instead of memorised answers.",
+   "about": "Every pattern coding interviews use, found from the slow answer up, with pictures you can step through.",
    "terminus": "A mock interview",
    "area": "interview",
    "level": 2,
    "units": [
     {
-     "name": "Thinking in costs",
-     "about": "How work grows, and the trick that removes most of it.",
+     "name": "Count the cost, then move along a line",
+     "about": "What to measure, what memory looks like, and the moves that turn two loops into one.",
      "lessons": [
+      "attack",
       "big-o",
-      "hashing"
-     ]
-    },
-    {
-     "name": "Patterns on lists",
-     "about": "Five moves that solve most list problems.",
-     "lessons": [
+      "arrays",
+      "hashing",
       "two-pointers",
       "sliding-window",
+      "prefix-sums",
       "stack",
-      "binary-search",
-      "linked-lists"
+      "monotonic-stack",
+      "linked-lists",
+      "fast-slow",
+      "check-sequences"
      ]
     },
     {
-     "name": "Trees and graphs",
-     "about": "Explore, order, and find the way.",
+     "name": "Split, sort, halve and branch",
+     "about": "Recursion first, then everything built on it.",
      "lessons": [
-      "trees",
-      "heaps",
+      "recursion",
+      "sorting",
+      "quick-sorting",
+      "binary-search",
       "backtracking",
+      "trees",
+      "search-trees",
+      "heaps",
+      "tries"
+     ]
+    },
+    {
+     "name": "Graphs",
+     "about": "Anything made of things and links.",
+     "lessons": [
       "graphs",
+      "bfs",
       "ordering-routes"
      ]
     },
     {
      "name": "Choosing well",
-     "about": "Remember, or be greedy? Then a mock interview.",
+     "about": "Remember every option, or prove one is enough.",
      "lessons": [
       "dynamic-programming",
-      "greedy-intervals",
+      "dp-grids",
+      "knapsack",
+      "dp-strings",
+      "greedy-intervals"
+     ]
+    },
+    {
+     "name": "Sharper tools and the interview",
+     "about": "Special structures, then everything at once.",
+     "lessons": [
+      "bits",
       "mock-interview"
      ]
     }
@@ -732,34 +1032,58 @@
    "short": "SYS",
    "color": "#047961",
    "dark": "#74d9bb",
-   "about": "How services stay up and stay fast, with a simulator that breaks when you get it wrong.",
+   "about": "How services stay up and stay fast, then nine full designs worked through as in an interview.",
    "terminus": "A design review",
    "area": "interview",
    "level": 3,
    "units": [
     {
-     "name": "Size it",
-     "about": "Estimate, spread the load, answer from memory.",
+     "name": "Think in numbers",
+     "about": "How to work a design, and what things cost.",
      "lessons": [
-      "estimation",
+      "estimation"
+     ]
+    },
+    {
+     "name": "Serving reads",
+     "about": "Spread load and keep copies close.",
+     "lessons": [
       "scaling",
       "caching"
      ]
     },
     {
-     "name": "Keep it",
-     "about": "Data that survives, work that waits its turn.",
+     "name": "Keeping data",
+     "about": "Find it, copy it, split it.",
      "lessons": [
-      "databases",
-      "queues",
+      "databases"
+     ]
+    },
+    {
+     "name": "Work that waits",
+     "about": "Queues, repeats and limits.",
+     "lessons": [
+      "queues"
+     ]
+    },
+    {
+     "name": "Staying up and safe",
+     "about": "Failure, signals, attackers.",
+     "lessons": [
       "reliability"
      ]
     },
     {
-     "name": "Put it together",
-     "about": "Live search, then defend a whole design.",
+     "name": "Two building blocks",
+     "about": "Search and live updates.",
      "lessons": [
-      "realtime-search",
+      "realtime-search"
+     ]
+    },
+    {
+     "name": "Full designs",
+     "about": "The method on real problems.",
+     "lessons": [
       "design-review"
      ]
     }
@@ -771,40 +1095,142 @@
    "short": "AI",
    "color": "#874b99",
    "dark": "#dfadef",
-   "about": "From tokens and gradients to retrieval, evals and agents you can trust with real work.",
+   "about": "From tokens to retrieval, evals and agents you can trust with real work.",
    "terminus": "A support agent",
    "area": "special",
    "level": 2,
    "units": [
     {
-     "name": "Inside a model",
-     "about": "Tokens, vectors, gradients and attention, by hand.",
+     "name": "What you're talking to",
+     "about": "Pieces, chances and a limited memory.",
      "lessons": [
       "tokens",
-      "sampling",
-      "embeddings",
-      "gradients",
-      "attention"
+      "sampling"
      ]
     },
     {
-     "name": "Building with models",
-     "about": "Prompts, your own documents, tools, and proof it works.",
+     "name": "Asking well",
+     "about": "Prompts, shapes, pictures, and your own use of AI.",
      "lessons": [
-      "prompting",
-      "retrieval",
-      "evals",
+      "prompting"
+     ]
+    },
+    {
+     "name": "Your own documents",
+     "about": "Find the right text and answer from it.",
+     "lessons": [
+      "embeddings",
+      "retrieval"
+     ]
+    },
+    {
+     "name": "Proof",
+     "about": "Measure, judge, and keep people in the loop.",
+     "lessons": [
+      "evals"
+     ]
+    },
+    {
+     "name": "Acting",
+     "about": "Tools, loops, memory and a shared protocol.",
+     "lessons": [
       "tools",
       "mcp"
      ]
     },
     {
-     "name": "Trusting it",
-     "about": "Attacks, costs, and an agent for real customers.",
+     "name": "Trust",
+     "about": "Attacks, limits and other people's data.",
      "lessons": [
-      "security",
+      "security"
+     ]
+    },
+    {
+     "name": "Running it",
+     "about": "Money, speed, repeats, changes, and the build.",
+     "lessons": [
       "production",
       "support-agent"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml",
+   "name": "Machine learning",
+   "short": "ML",
+   "color": "#7a50a5",
+   "dark": "#d2b1f9",
+   "about": "How machines learn from data, built by hand from a straight line to a small transformer.",
+   "terminus": "A model that finds leaving customers",
+   "area": "special",
+   "level": 2,
+   "units": [
+    {
+     "name": "Learning from data",
+     "about": "What a model is and a first one by hand.",
+     "lessons": [
+      "learning-from-data",
+      "features",
+      "first-model"
+     ]
+    },
+    {
+     "name": "Fitting numbers",
+     "about": "Loss, slopes and a line from scratch.",
+     "lessons": [
+      "loss",
+      "gradient-descent",
+      "linear-regression"
+     ]
+    },
+    {
+     "name": "Choosing a class",
+     "about": "Probabilities, honest testing and a real decision.",
+     "lessons": [
+      "logistic-regression",
+      "softmax",
+      "splits"
+     ]
+    },
+    {
+     "name": "New data and other models",
+     "about": "Why models fail on it, and the classics.",
+     "lessons": [
+      "overfitting",
+      "regularisation",
+      "simple-classifiers",
+      "trees",
+      "ensembles"
+     ]
+    },
+    {
+     "name": "Other ways to learn",
+     "about": "No labels, rewards, taste.",
+     "lessons": [
+      "clustering",
+      "pca",
+      "reinforcement",
+      "recommenders"
+     ]
+    },
+    {
+     "name": "Neural networks",
+     "about": "From one neuron to a training recipe.",
+     "lessons": [
+      "neural-networks",
+      "gradients",
+      "convolution",
+      "optimisers"
+     ]
+    },
+    {
+     "name": "Language",
+     "about": "From sequences to a transformer.",
+     "lessons": [
+      "sequences",
+      "embeddings",
+      "attention"
      ]
     }
    ]
@@ -822,7 +1248,7 @@
    "units": [
     {
      "name": "The customer",
-     "about": "What the job is, and finding out what they need.",
+     "about": "The job, the first conversations, the first cut.",
      "lessons": [
       "the-job",
       "discovery",
@@ -830,12 +1256,24 @@
      ]
     },
     {
-     "name": "The work",
-     "about": "Messy data, brittle systems, and people who have to use it.",
+     "name": "Building there",
+     "about": "Prototypes, data and other people's systems.",
      "lessons": [
       "messy-data",
-      "integrations",
-      "adoption",
+      "integrations"
+     ]
+    },
+    {
+     "name": "Making it stick",
+     "about": "Use, value, handover.",
+     "lessons": [
+      "adoption"
+     ]
+    },
+    {
+     "name": "The career",
+     "about": "Interviews and a whole engagement.",
+     "lessons": [
       "ninety-days"
      ]
     }
@@ -847,35 +1285,35 @@
    "short": "QT",
    "color": "#716a04",
    "dark": "#cac686",
-   "about": "Probability, markets and risk, played as games and proved by simulation.",
+   "about": "Probability, statistics, markets and risk, worked by hand and proved by simulation.",
    "terminus": "A matching engine",
    "area": "special",
    "level": 3,
    "units": [
     {
      "name": "Chance",
-     "about": "Simulate it, update on it, price it, survive it.",
+     "about": "From counting to the normal curve.",
      "lessons": [
       "simulation",
       "bayes",
-      "expectation",
-      "risk"
+      "expectation"
+     ]
+    },
+    {
+     "name": "Money and risk",
+     "about": "Returns, mixing, sizing, testing ideas.",
+     "lessons": [
+      "risk",
+      "kelly",
+      "backtests"
      ]
     },
     {
      "name": "Markets",
-     "about": "Order books, quotes, and how much to bet.",
+     "about": "Books, quotes, options, problems, an exchange.",
      "lessons": [
       "orderbook",
       "market-making",
-      "kelly"
-     ]
-    },
-    {
-     "name": "Proof",
-     "about": "Backtests that don't lie, options, and an exchange.",
-     "lessons": [
-      "backtests",
       "options",
       "matching-engine"
      ]
@@ -890,14 +1328,25 @@
    "about": "No experience needed. Python first, then the tools, then your first patterns.",
    "basis": "Ordered so nothing is used before it is taught.",
    "stops": [
+    "work/computer",
+    "work/files",
     "py/*",
     "work/terminal",
     "work/git-basics",
     "work/debugging",
+    "sql/tables",
     "sql/select",
+    "sql/where",
+    "sql/nulls",
+    "sql/expressions",
     "sql/aggregate",
     "sql/joins",
+    "pair/how-it-answers",
+    "pair/tasks-and-plans",
+    "pair/learning",
+    "dsa/attack",
     "dsa/big-o",
+    "dsa/arrays",
     "dsa/hashing",
     "dsa/two-pointers"
    ]
@@ -912,15 +1361,24 @@
     "dom/*",
     "ts/*",
     "ux/*",
+    "work/terminal",
     "work/git-basics",
     "work/git-branches",
     "react/*",
+    "sql/tables",
     "sql/select",
+    "sql/where",
+    "sql/nulls",
+    "sql/expressions",
     "sql/aggregate",
     "sql/joins",
     "sql/schema",
+    "sql/transactions",
+    "sql/indexes",
     "api/*",
+    "pair/*",
     "next/*",
+    "sec/*",
     "ship/*",
     "frame/*",
     "sys/caching",
@@ -943,7 +1401,12 @@
     "react/*",
     "next/*",
     "frame/*",
+    "pair/*",
     "work/testing",
+    "sec/origins",
+    "sec/cookies",
+    "sec/xss",
+    "sec/csp",
     "ship/*"
    ],
    "basis": ""
@@ -958,11 +1421,38 @@
     "sql/*",
     "work/*",
     "go/*",
+    "sec/*",
+    "pair/*",
     "sys/*",
     "dsa/big-o",
+    "dsa/arrays",
     "dsa/hashing",
     "dsa/trees",
     "dsa/graphs"
+   ]
+  },
+  {
+   "id": "security",
+   "name": "Security-minded developer",
+   "about": "Find holes in your own software before someone else does, and close them for good.",
+   "basis": "Follows how the browser, the server and the people around them trust each other.",
+   "stops": [
+    "work/terminal",
+    "work/http",
+    "web/how-the-web",
+    "web/first-page",
+    "js/*",
+    "sql/tables",
+    "sql/select",
+    "sql/where",
+    "sql/nulls",
+    "sql/expressions",
+    "sql/aggregate",
+    "sql/joins",
+    "api/*",
+    "sec/*",
+    "ship/pipelines",
+    "work/code-review"
    ]
   },
   {
@@ -972,9 +1462,12 @@
    "stops": [
     "ux/*",
     "web/*",
+    "js/first-program",
+    "js/variables",
     "js/values",
     "js/functions",
-    "js/collections",
+    "js/arrays",
+    "js/objects",
     "dom/page-as-tree",
     "dom/events",
     "ship/discovery",
@@ -991,12 +1484,18 @@
    "stops": [
     "py/mutability",
     "py/dicts",
+    "py/complexity",
     "dsa/*",
+    "sys/method",
     "sys/estimation",
     "sys/scaling",
     "sys/caching",
     "sys/databases",
+    "sys/replication",
+    "sys/sharding",
     "sys/queues",
+    "sys/design-links",
+    "sys/design-feed",
     "sys/design-review"
    ]
   },
@@ -1007,16 +1506,52 @@
    "basis": "In 3,449 job posts from May 2026, Python appeared in 71%, LLMs in 66%, retrieval in 40% and SQL in 19%.",
    "stops": [
     "py/*",
+    "sql/tables",
     "sql/select",
+    "sql/where",
+    "sql/nulls",
+    "sql/expressions",
     "sql/aggregate",
     "sql/joins",
     "work/git-basics",
     "work/testing",
     "work/http",
+    "pair/*",
     "ai/*",
+    "ml/learning-from-data",
+    "ml/loss",
+    "ml/gradient-descent",
+    "ml/embeddings",
+    "ml/attention",
+    "sec/secrets",
     "sys/caching",
     "sys/queues",
     "sys/reliability"
+   ]
+  },
+  {
+   "id": "ml-engineer",
+   "name": "Machine learning engineer",
+   "about": "Learn from data honestly: build the models by hand, test them, and put them to work.",
+   "basis": "Python and data first, then every idea built from scratch before any library.",
+   "stops": [
+    "py/*",
+    "sql/tables",
+    "sql/select",
+    "sql/where",
+    "sql/nulls",
+    "sql/expressions",
+    "sql/aggregate",
+    "sql/joins",
+    "quant/simulation",
+    "quant/expectation",
+    "ml/*",
+    "ai/tokens",
+    "ai/embeddings",
+    "ai/evals",
+    "work/git-basics",
+    "work/testing",
+    "ship/running"
    ]
   },
   {
@@ -1028,12 +1563,15 @@
     "py/*",
     "sql/*",
     "work/*",
+    "pair/*",
     "ai/prompting",
     "ai/retrieval",
     "ai/evals",
     "ai/tools",
     "ai/security",
     "fde/*",
+    "sec/risk",
+    "sec/secrets",
     "sys/reliability"
    ]
   },
@@ -1046,9 +1584,14 @@
     "cpp/*",
     "dsa/*",
     "quant/simulation",
+    "quant/counting",
+    "quant/conditional",
     "quant/bayes",
     "quant/expectation",
+    "quant/variance",
     "quant/orderbook",
+    "quant/market-making",
+    "quant/interview-problems",
     "quant/matching-engine",
     "sys/estimation",
     "work/git-basics"
@@ -1062,9 +1605,14 @@
    "stops": [
     "py/*",
     "quant/*",
+    "sql/tables",
     "sql/select",
+    "sql/where",
     "sql/aggregate",
     "sql/windows",
+    "ml/loss",
+    "ml/linear-regression",
+    "ml/overfitting",
     "dsa/big-o"
    ]
   }

@@ -1,9 +1,14 @@
 import type { Files, Kit } from '../web/types.ts';
+import type { Frame } from './walk.ts';
 export type Lang = 'py' | 'js' | 'ts' | 'sql' | 'go' | 'cpp';
 export const LANG_NAME: Record<Lang, string> = { py: 'Python', js: 'JavaScript', ts: 'TypeScript', sql: 'SQL', go: 'Go', cpp: 'C++' };
 
 export interface TextStep { id: string; t: 'text'; html: string }
-export interface PredictStep { id: string; t: 'predict'; lang: Lang; code: string; html: string; output: string; options?: string[]; why: string; ask: string }
+export interface PredictStep { id: string; t: 'predict'; lang: Lang; code: string; html: string; output: string; options?: string[]; why: string; ask: string; walk?: ShowStep }
+/** Something to step through: how a piece of code is worked out, or a picture of an algorithm at work. */
+export interface ShowStep { id: string; t: 'show'; from: 'walk' | 'viz'; lang: string; title: string; prompt: string; code: string; html: string[]; frames: Frame[]; why: string; exprs?: string[][]; given?: string; out?: string; draw?: string }
+/** The exact rule, the reason behind it, or more for the curious. */
+export interface NoteStep { id: string; t: 'note'; kind: 'rule' | 'why' | 'deep'; title: string; html: string }
 export interface QuizStep { id: string; t: 'quiz'; q: string; options: { html: string; ok: boolean; why: string }[]; multi: boolean }
 export interface FillStep { id: string; t: 'fill'; lang: Lang; prompt: string; code: string; blanks: string[][]; output: string; why: string }
 export interface OrderStep { id: string; t: 'order'; lang: Lang; prompt: string; lines: string[]; extra: string[]; output: string; why: string }
@@ -27,11 +32,11 @@ export interface SortStep { id: string; t: 'sort'; prompt: string; buckets: stri
 export interface InspectStep { id: string; t: 'inspect'; title: string; prompt: string; html: string; css: string; issues: { sel: string; label: string; why: string }[]; why: string }
 export interface StudioStep { id: string; t: 'studio'; title: string; prompt: string; start: string; solution: string; tests: string; names: string[]; hints: string[]; palette?: string[]; why: string }
 
-export type Step = (WebStep | DemoStep | SpotStep | SortStep | InspectStep | StudioStep | TextStep | PredictStep | QuizStep | FillStep | OrderStep | CodeStep | SimStep | OpenStep | AskStep | TermStep | ChatStep | DesignStep) & { id: string };
+export type Step = (ShowStep | NoteStep | WebStep | DemoStep | SpotStep | SortStep | InspectStep | StudioStep | TextStep | PredictStep | QuizStep | FillStep | OrderStep | CodeStep | SimStep | OpenStep | AskStep | TermStep | ChatStep | DesignStep) & { id: string };
 
 export interface Card { id: string; front: string; back: string }
 export interface Lesson {
-  id: string; line: string; n: number; title: string; goal: string; min: number; needs: string[]; capstone: boolean;
+  id: string; line: string; n: number; title: string; goal: string; min: number; needs: string[]; capstone: boolean; checkpoint?: boolean;
   steps: Step[]; cards: Card[];
 }
 
@@ -51,12 +56,12 @@ export interface Problem {
   id: string; title: string; pattern: string; level: 1 | 2 | 3; core: boolean; lesson?: string; companies?: string;
   sig: Sig; cmp: Cmp; statement: string; examples: { in: unknown[]; out: unknown; note?: string }[]; limits: string[];
   hints: string[]; approach: string; time: string; space: string; timeOptions: string[]; solution: string; pitfalls: string; followups: { q: string; a: string }[];
-  cases: ProblemCase[];
+  cases: ProblemCase[]; show?: ShowStep;
 }
 
-export interface LessonMeta { id: string; line: string; n: number; title: string; goal: string; min: number; needs: string[]; capstone: boolean; activities: number }
+export interface LessonMeta { id: string; line: string; n: number; title: string; goal: string; min: number; needs: string[]; capstone: boolean; checkpoint?: boolean; activities: number }
 export interface ProblemMeta { id: string; title: string; pattern: string; level: 1 | 2 | 3; core: boolean; lesson?: string }
-export interface LineDef { id: string; name: string; short: string; color: string; dark: string; about: string; terminus: string; area: string; level: 1 | 2 | 3; units: { name: string; about: string; lessons: string[] }[] }
+export interface LineDef { id: string; name: string; short: string; color: string; dark: string; about: string; terminus: string; area: string; level: 1 | 2 | 3; /** Rebuilt in depth: the checker expects full explanations. */ deep?: boolean; units: { name: string; about: string; lessons: string[] }[] }
 export interface RouteDef { id: string; name: string; about: string; stops: string[]; basis: string }
 export interface SearchDoc { id: string; kind: 'lesson' | 'problem' | 'question' | 'project'; title: string; text: string }
 export interface ContentIndex { lines: LineDef[]; lessons: LessonMeta[]; problems: ProblemMeta[]; routes: RouteDef[]; cards: { id: string; lesson: string }[]; projects: ProjectMeta[]; areas: { id: string; name: string; about: string }[]; built: string }

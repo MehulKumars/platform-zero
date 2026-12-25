@@ -1,6 +1,7 @@
 import type { Files, Kit } from '../web/types.ts';
 import { testNames } from '../web/names.ts';
-import type { Project, Milestone, Card, ChatNode, Cmp, Lang, Lesson, Problem, Sig, SigType, Step } from './types.ts';
+import { parseWalk } from './walk.ts';
+import type { Project, Milestone, Card, ChatNode, Cmp, Lang, Lesson, Problem, ShowStep, Sig, SigType, Step } from './types.ts';
 
 export type Md = (src: string) => string;
 const LANGS = new Set(['py', 'js', 'ts', 'sql', 'go', 'cpp']);
@@ -8,13 +9,15 @@ const LANGS = new Set(['py', 'js', 'ts', 'sql', 'go', 'cpp']);
 export class ContentError extends Error {}
 const fail = (file: string, line: number, msg: string): never => { throw new ContentError(`${file}:${line}: ${msg}`); };
 
+/** Courses about a language: their pictures show code in it. */
+const P_LANG = new Set(['js', 'ts', 'sql', 'go', 'cpp']);
 export function frontMatter(src: string, file: string): { meta: Record<string, string>; body: string; offset: number } {
   const m = /^---\n([\s\S]*?)\n---\n/.exec(src);
   if (!m) return fail(file, 1, 'missing front matter');
   const meta: Record<string, string> = {};
   for (const l of m[1].split('\n')) {
     const i = l.indexOf(':');
-    if (i > 0) meta[l.slice(0, i).trim()] = l.slice(i + 1).trim();
+    if (i > 0) meta[l.slice(0, i).trim()] = l.slice(i + 1).trim().replace(/^"(.*)"$/, '$1');
   }
   return { meta, body: src.slice(m[0].length), offset: m[0].split('\n').length - 1 };
 }
@@ -56,7 +59,7 @@ function options(src: string, md: Md) {
 const inline = (h: string) => h.trim().replace(/^<p>([\s\S]*)<\/p>$/, (all, x: string) => (x.includes('<p>') ? all : x));
 
 export function parseBlanks(code: string): string[][] {
-  return [...code.matchAll(/\[\[(.+?)\]\]/g)].map((m) => m[1].split('||'));
+  return [...code.matchAll(/\[\[(.+?)\]\]/g)].map((m) => (m[1] === '||' ? ['||'] : m[1].split('||')));
 }
 export const fillBlanks = (code: string, values: string[]) => { let i = 0; return code.replace(/\[\[(.+?)\]\]/g, () => values[i++] ?? ''); };
 
@@ -84,6 +87,7 @@ export function parseLesson(src: string, file: string, id: string, line: string,
   const lines = body.split('\n');
   let buf: string[] = [];
   const flush = () => { const s = strip(buf.join('\n')); buf = []; if (s) steps.push({ t: 'text', html: md(s), id: '' }); };
+  const show = (raw: string, from: 'walk', lang: string, title: string, at: number, code0 = ''): ShowStep => { const why = sections(raw).get('why'), w = parseWalk(code0 ? `== code\n${code0}\n${raw}` : raw, md, (c) => hl?.(c, lang) ?? c, (m) => fail(file, at, m)); if (w.frames.length < 2) fail(file, at, 'a walkthrough needs at least two steps'); return { id: '', t: 'show', from, lang, title, prompt: md(w.head), code: w.code, html: w.code ? (hl?.(w.code, lang) ?? w.code).split('\n') : [], frames: w.frames, why: md(why), ...(w.exprs.length ? { exprs: w.exprs } : {}), ...(w.given ? { given: w.given } : {}), ...(w.out !== undefined ? { out: w.out } : {}) }; };
   let fence = false;
   for (let i = 0; i < lines.length; i++) {
     if (/^```/.test(lines[i])) fence = !fence;
@@ -111,9 +115,13 @@ export function parseLesson(src: string, file: string, id: string, line: string,
       case 'predict': {
         needLang();
         const opts = s.get('options');
-        push({ t: 'predict', lang, ask: title || 'What does this print?', code: s.head, html: md('```' + lang + '\n' + s.head + '\n```'), output: s.get('output'), options: opts ? opts.split('\n').map((o) => o.replaceAll('\\n', '\n')) : undefined, why: md(s.get('why')) });
+        const steps0 = raw.search(/^== step\b/m), w = steps0 >= 0 ? show(raw.slice(steps0).replace(/^== (?!step\b|given\b)[a-z0-9]+[\s\S]*?(?=^== (?:step|given)\b|$(?![\s\S]))/gm, ''), 'walk', lang, 'How it works that out', at, s.head) : undefined;
+        push({ t: 'predict', lang, ...(w ? { walk: w } : {}), ask: title || 'What does this print?', code: s.head, html: md('```' + lang + '\n' + s.head + '\n```'), output: s.get('output'), options: opts ? opts.split('\n').map((o) => o.replaceAll('\\n', '\n')) : undefined, why: md(s.get('why')) });
         break;
       }
+      case 'walk': if (!arg) fail(file, at, '@walk needs a language and a title'); push(show(raw, 'walk', w0, title, at) as unknown as Record<string, unknown>); break;
+      case 'viz': { const shown = s.get('code'), lang = /^\s*(def |import |from |print\()|:\s*$/m.test(shown) ? 'py' : P_LANG.has(line) ? line : /[;{}]\s*$/m.test(shown) ? 'js' : 'py'; push({ t: 'show', from: 'viz', lang, title: arg, prompt: md(s.head), code: s.get('code'), html: s.get('code') ? (hl?.(s.get('code'), lang) ?? s.get('code')).split('\n') : [], frames: [], draw: s.get('draw'), why: md(s.get('why')) }); if (!s.get('draw')) fail(file, at, '@viz needs "== draw"'); break; }
+      case 'rule': case 'why': case 'deep': push({ t: 'note', kind, title: arg, html: md(raw) }); break;
       case 'quiz': {
         const qLines: string[] = [];
         for (const l of inner) { if (/^[+-] /.test(l)) break; qLines.push(l); }
@@ -160,8 +168,8 @@ export function parseLesson(src: string, file: string, id: string, line: string,
   }
   flush();
   const seen: Record<string, number> = {};
-  steps.forEach((st) => { seen[st.t] = (seen[st.t] ?? 0) + 1; st.id = `${id}#${st.t}${seen[st.t]}`; });
-  return { id, line, n, title: meta.title, goal: meta.goal, min: +meta.min, needs: meta.needs ? meta.needs.split(/,\s*/) : [], capstone: meta.capstone === 'yes', steps, cards };
+  steps.forEach((st) => { seen[st.t] = (seen[st.t] ?? 0) + 1; st.id = `${id}#${st.t}${seen[st.t]}`; if (st.t === 'predict' && st.walk) st.walk.id = `${st.id}w`; });
+  return { id, line, n, title: meta.title, goal: meta.goal, min: +meta.min, needs: meta.needs ? meta.needs.split(/,\s*/) : [], capstone: meta.capstone === 'yes', ...(meta.checkpoint === 'yes' ? { checkpoint: true } : {}), steps, cards };
 }
 
 /** A project: front matter, the brief, "@start" with the first files, then "@milestone Title" blocks. */
@@ -189,7 +197,7 @@ export function parseSig(src: string): Sig {
 
 export interface ProblemSource { problem: Omit<Problem, 'cases'>; given: { in: unknown[]; out?: unknown }[]; brute: string; gen: string; big: string; wrong: string[]; also: Partial<Record<Lang, string>> }
 
-export function parseProblem(src: string, file: string, id: string, md: Md): ProblemSource {
+export function parseProblem(src: string, file: string, id: string, md: Md, hl?: (code: string, lang: string) => string): ProblemSource {
   const { meta, body } = frontMatter(src, file);
   for (const k of ['title', 'pattern', 'level', 'sig', 'time', 'space']) if (!meta[k]) fail(file, 1, `front matter needs "${k}"`);
   const s = sections(body);
@@ -207,6 +215,7 @@ export function parseProblem(src: string, file: string, id: string, md: Md): Pro
       id, title: meta.title, pattern: meta.pattern, level: +meta.level as 1 | 2 | 3, core: meta.core === 'yes', lesson: meta.lesson, sig: parseSig(meta.sig), cmp: (meta.cmp ?? 'exact') as Cmp,
       statement: md(s.head), examples: given.slice(0, Math.min(3, given.length)).map((g, i) => ({ in: g.in, out: g.out, note: notes[i] })), limits: (meta.limits ?? '').split(/;\s*/).filter(Boolean),
       hints: s.all('hint').map(md), approach: md(s.get('approach')), time, space: meta.space, timeOptions, solution: s.get('solution'), pitfalls: md(s.get('pitfalls')),
+      ...(s.get('draw') ? { show: { id: `p/${id}#show`, t: 'show', from: 'viz', lang: 'py', title: 'Watch it work', prompt: '', code: s.get('solution'), html: (hl?.(s.get('solution'), 'py') ?? s.get('solution')).split('\n'), frames: [], draw: s.get('draw'), why: '' } as ShowStep } : {}),
       followups: s.all('follow').map((f) => { const [q, ...a] = f.split('\n'); return { q, a: md(a.join('\n')) }; }),
     },
     given, brute: s.get('brute'), gen: s.get('gen'), big: s.get('big'), wrong: s.all('wrong'), also,

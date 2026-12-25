@@ -1,10 +1,10 @@
 ---
 title: Three ways to update
-goal: Say what React, Vue, Svelte and Angular each redo when one value changes, and check it yourself.
-min: 16
+goal: Predict what each framework reruns and writes after one change.
+min: 26
 needs: frame/signals, react/state
 ---
-One price changes in a list of bikes. Every framework here will end up changing the same bit of text on the page. They differ in how much work they do to **find** it.
+One price changes in a list of bikes. React, Vue, Svelte and Angular will all end up changing the same piece of text on the page. They differ in how much work they do to **find** it.
 
 @quiz In React, one price in a list of 100 rows changes. How many rows of the real page does React rewrite?
 - All 100, because the component runs again | The component does run again. What it produces is only a description, and that isn't the page yet.
@@ -92,7 +92,7 @@ test('the call runs again although the bike did not change', async () => {
   await waitFor(() => expect(logs().filter((l) => l === 'describe ran').length).toBe(3));
 });
 == why
-Vue reruns this component's render function, so the call happens again. The compiler has marked which parts can change, so the comparison that follows skips the rest.
+Vue reruns this component's **render function**, the function your template is compiled into, so every call written in the template happens again. A `computed` would have been remembered.
 @end
 
 @demo svelte Svelte
@@ -123,7 +123,7 @@ test('the call runs once', async () => {
   expect(logs().filter((l) => l === 'describe ran').length).toBe(1);
 });
 == why
-The compiled code tracks what the call read. `views` isn't part of it, so there's nothing to redo. Svelte has no tree to compare.
+The compiler turned `describe(bike)` into a value of its own, like a computed, and that value read `bike` and nothing else. A change to `views` leaves it alone. Svelte has no tree to compare.
 @end
 
 @demo angular Angular
@@ -168,6 +168,144 @@ test('the call runs again when another signal in the template changes', async ()
 Signals tell Angular **which component** needs checking. It then checks the expressions in that component's template again. A `computed` value would be remembered.
 @end
 
+## From the button to the page
+
+The three demos had the same page and the same button. Here's the whole path for each, starting at the moment an event handler changes a value.
+
+@rule What happens after one change
+| | React | Vue | Svelte | Angular |
+|---|---|---|---|---|
+| 1. Your code | calls a setter | assigns to a ref | assigns to state | calls `set` on a signal |
+| 2. Who's told | React notes which component's state changed | the ref's setter queues the render of each component that read it | the signal marks the effects that read it | the signal marks the templates that read it |
+| 3. Later, in one go | calls that component, and its children unless it can skip them | runs the queued render functions, each once | runs the marked effects, each once | checks the bindings of the marked templates |
+| 4. Finding the difference | compares the new element tree with the old one | compares too, helped by compiler marks on the parts that can change | each effect compares its new text with the last | compares each binding with its last value |
+| 5. The page | writes what differs | writes what differs | writes what differs | writes what differs |
+@end
+
+A **binding** is one place in a template that shows a value, such as `{{ price() }}`. Two details matter in step 3. React's children are called again even if their props didn't change, unless `memo` or the React Compiler says to skip them. Vue skips a child component whose props are the same.
+
+Step 3 says **later** for all four. When you assign a value, the framework only takes note. It waits until your code has finished, so three changes in a row cost one update. It also means the page is still old on the next line.
+
+@walk text One price changes in a list of 100 bikes
+The list is written in one component. React has a `Row` component per bike. Cargo is row 40.
+== step
+| React rows looked at = 100
+| React nodes written = 1
+The setter is called on the component holding the prices. It runs again, calls `Row` 100 times, compares 100 results with the old ones and writes one piece of text.
+== step
+| Vue rows looked at = 100
+| Vue nodes written = 1
+The component's render function read every price, so changing one queues the whole function. It builds a new description of 100 rows and compares. The compiler's marks mean that in each row only the price text is compared, and the fixed words are skipped.
+== step
+| ask: Svelte keeps each price in deeply reactive state. How many rows does it look at? :: 1 | 40 | 100
+| Svelte rows looked at = 1
+| Svelte nodes written = 1
+Each row's text has an effect that read that row's price. Changing row 40's price wakes that one effect. The other 99 never hear of it.
+== step
+| Angular rows looked at = 100
+| Angular nodes written = 1
+The prices are in one signal holding an array, and you replace the array to change one. The template read that signal, so it's marked. Angular goes through the 100 rows of its loop, checks each binding and writes one.
+== step
+All four wrote one node. What differed is the looking: 100 checks in three of them and one in the fourth. On 100 rows nobody can feel that. On 100,000 rows updated many times a second they can.
+@end
+
+## Watch a queue at work
+
+Here's Vue's scheduling in miniature. A change doesn't draw anything. It puts the drawing job in a `Set` and asks for the queue to be emptied soon, with `queueMicrotask`, which runs a function as soon as the current code has finished.
+
+@predict js What gets printed?
+const bikes = ['City', 'Cargo', 'Tandem'];
+let calls = 0;
+let page = '';
+let price = 6;
+
+function label(bike) {
+  calls++;
+  return `${bike} €${price}`;
+}
+function render() {
+  page = bikes.map(label).join(', ');
+}
+
+const queue = new Set();
+function changed() {
+  if (queue.size === 0) queueMicrotask(flush);
+  queue.add(render);
+}
+function flush() {
+  for (const job of queue) job();
+  queue.clear();
+}
+
+render();
+price = 7; changed();
+price = 8; changed();
+price = 9; changed();
+console.log(calls, page.slice(0, 7));
+await null;
+console.log(calls, page.slice(0, 7));
+== options
+3 City €6\n6 City €9
+12 City €9\n12 City €9
+3 City €6\n12 City €9
+6 City €9\n6 City €9
+== output
+3 City €6
+6 City €9
+== why
+The first `render` calls `label` three times. The three changes add the same job to a `Set`, which keeps one, so nothing has been drawn when the next line runs: still 3 calls and the old price. `await null` lets the queue empty, and one render makes 3 more calls with the newest price. Without a queue there would have been 12 calls.
+== step 24
+| calls = 3
+| queue = empty
+The first drawing.
+== step 25 26 27
+| price = 9
+| queue = render
+Three changes, one job.
+== step 28
+| out: 3 City €6
+The page is behind the data.
+== step 29
+| calls = 6
+| queue = empty
+While this code waits, `flush` runs.
+== step 30
+| out: 6 City €9
+@end
+
+To read the page after a change, you have to wait for the update. Vue has `await nextTick()` and Svelte has `await tick()` for that. In React you use an effect, and Angular has `afterNextRender`.
+
+@order js Put Vue's steps in order, from a click that changes a price to the new text
+== lines
+console.log('the handler assigns price.value');
+console.log('the setter queues the render of each component that read price');
+console.log('the handler\'s next line still sees the old page');
+console.log('the queued render function builds a new tree');
+console.log('old and new trees are compared, and the difference is written');
+== extra
+console.log('the setter writes the new price into the page');
+console.log('every component in the app is rendered again');
+== output
+the handler assigns price.value
+the setter queues the render of each component that read price
+the handler's next line still sees the old page
+the queued render function builds a new tree
+old and new trees are compared, and the difference is written
+== why
+The setter never touches the page. It only finds who read the value and queues them. Your handler finishes first, then the queue runs, and writing to the page comes last.
+@end
+
+## Fine-grained still does work
+
+Updating only what read a value sounds like it makes updates free. It makes them as narrow as the thing that changed. If you change something big, the work is big.
+
+@quiz A Svelte page lists 10,000 parts. You load the list again from the server and assign the new array to the state variable. One price is different. What happens?
+- One effect runs and one node is written, because one price changed | Svelte doesn't know that. You handed it a new array of new objects, so it has to find out what's different.
++ Svelte goes through all 10,000 rows to match and check them, then writes one node | Right. The list itself changed, so the loop matches every item by its key and each row checks its text.
+- All 10,000 rows are removed from the page and built again | With a key on each row, Svelte reuses the rows it already has.
+
+@end
+
 @sort When one value changes, what gets looked at again?
 == buckets
 React
@@ -177,10 +315,14 @@ Angular
 == items
 1 The component function, then by default its child components | React reruns components and compares what they return.
 2 This component's render function, with fixed parts skipped | Vue tracks which component read the value, then compares a tree the compiler has annotated.
-3 Only the pieces of compiled code that read the value | Svelte updates the specific nodes, with no tree comparison.
-4 Every expression in each template that read the signal | Angular marks those views, then checks all their bindings.
+3 Only the compiled effects and derived values that read the value | Svelte goes to those, with no tree comparison.
+4 Every binding in each template that read the signal | Angular marks those templates, then checks all their bindings.
 == why
-This describes current defaults, and each team keeps changing its own. Vue, for instance, is testing a mode called Vapor that drops the tree comparison. Vue 3.6, which carries it, wasn't a stable release when this was written.
+This describes current defaults, and each team keeps changing its own. Vue, for instance, has a mode called Vapor that drops the tree comparison. It comes with Vue 3.6, which was still a release candidate in December 2026.
+@end
+
+@why Why they made different trades
+React's model is small to describe: your component is a function, and it runs again. The runtime needs to know nothing about your code in advance, and the price is comparing trees at run time. A compiler can read a template and know which parts can change, so it can skip or remove that comparison. It needs a build step and a template language with fixed forms, which is less free than plain JavaScript.
 @end
 
 ## Work you can count
@@ -307,3 +449,4 @@ No. React still reruns components and compares. The compiler remembers values fo
 
 @card React, one value changes. What happens before the page is written? :: The component runs again, and React compares the new description with the last one.
 @card What does a framework compiler do? :: It reads your components at build time and writes update code, or marks which parts can change.
+@card You change state and read the page on the next line. What do you see, and why? :: The old text. All four only take note of a change and update the page after your code has finished.

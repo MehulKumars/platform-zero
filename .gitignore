@@ -7,3 +7,5 @@ public/content
 .check
 public/kits
 .film
+__pycache__/
+.released

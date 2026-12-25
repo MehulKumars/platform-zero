@@ -1,7 +1,7 @@
 ---
 title: Structuring code
 goal: Arrange a project so a change stays in one place, and know when sharing code costs more than copying it.
-min: 16
+min: 20
 needs: ship/starting-a-project, react/components
 ---
 The café's manager wants the discount to start at ₹150 instead of ₹200. How many files must you read to find it? In a tidy project, you can guess the file from its name.
@@ -33,7 +33,25 @@ shared
 `shared` is for things that would make sense in another product. The moment a "shared" part mentions orders, it belongs to ordering.
 @end
 
-A feature also needs a **boundary**: a few things it offers to the rest of the app, with everything else private. If `loyalty` needs a basket total, it asks `order` for it through one exported function. It doesn't reach into how `order` stores its items, so you can change that without breaking stamps.
+## Two words for this
+
+A feature also needs a **boundary**: a few things it offers to the rest of the app, with everything else private. If `loyalty` needs a basket total, it asks `order` for it through one exported function. It doesn't reach into how `order` stores its items.
+
+**Cohesion** is how much the things inside one folder or file belong together. `features/order` has high cohesion: its files are all about ordering and tend to change together. A `utils.js` holding date formatting, a tax rate and a login check has low cohesion.
+
+**Coupling** is how much one part depends on the insides of another. If `loyalty` reads `order`'s basket object directly, the two are tightly coupled, and renaming a field in `order` breaks stamps. If it only calls `basketTotal(basket)`, you can rebuild the inside of `order` and `loyalty` never notices.
+
+@rule What a good boundary looks like
+1. Things that change for the same reason live together (high cohesion).
+2. Other parts use a feature only through what it exports on purpose (low coupling).
+3. Nobody reads or writes another feature's internal data.
+@end
+
+@quiz `loyalty/points.js` does `const paise = order.basket.lines[0].unitPaise * order.basket.lines[0].n;`. What's the trouble?
+- The line is too long to read comfortably | Splitting it over two lines changes nothing about what depends on what.
++ Loyalty depends on how order stores its basket, so changing the storage breaks loyalty | Right. That's tight coupling. An exported function such as `basketTotal(basket)` leaves `order` free to change its insides. (It also counts only the first line, which a named function would make easier to spot.)
+- Loyalty is allowed to use nothing at all from order | It may use `order`, through what `order` offers.
+@end
 
 ## Point the arrows inward
 
@@ -53,6 +71,43 @@ export function orderTotal(counts) {  ~~ The basket comes in as an argument, whi
 }
 == why
 The price rule now depends on a screen. You can't test it or reuse it in a kitchen printout without loading React and the whole order page. Return the total, and let the screen decide whether to show a message.
+@end
+
+## When two files import each other
+
+Suppose `total.js` imports a list from `menu.js`, and `menu.js` imports a number from `total.js`. That's a **circular import**, a loop of files that need each other. It can seem to work for months and then fail when someone adds one line.
+
+The reason is order. Before your code runs, JavaScript follows the imports and runs each file once. In a loop, one file has to run first, before the other has made its values.
+
+@walk js A loop of two files
+`main.js` does `import './a.js';`. Both files are shown one after the other.
+== code
+// a.js
+import { LIMIT } from './b.js';
+export const RATE = 10;
+console.log('a sees', LIMIT);
+
+// b.js
+import { RATE } from './a.js';
+export const LIMIT = RATE * 20;
+== step 2
+| row Running: a.js
+JavaScript starts on `a.js`. It sees an import of `b.js`, so `b.js` has to run before the rest of `a.js`.
+== step 7
+| row Running: a.js | b.js
+`b.js` imports from `a.js`. `a.js` is already started and waiting, so JavaScript doesn't start it again. It carries on into `b.js`.
+== step 8
+| RATE = not created yet
+| ask: b.js needs RATE now, and line 3 of a.js hasn't run. What happens? :: ReferenceError, the program stops | RATE is read as 0 | JavaScript runs line 3 first and comes back
+Using a `const` before the line that creates it is an error: `Cannot access 'RATE' before initialization`. Neither file finishes.
+@end
+
+The fix is to break the loop. Move what both need, here `RATE`, into a third file such as `rates.js` that imports neither. A loop usually means two files are really one thing, or that a shared piece wants its own home.
+
+@quiz `order` imports from `loyalty` to add stamps, and `loyalty` imports from `order` to read the total. What's the best repair?
+- Put the `import` lines at the bottom of each file | Imports are handled before any of the file's code runs, wherever you write them.
++ Let one side receive what it needs: the screen computes the total and passes it to loyalty | Right. `loyalty` no longer needs to import `order`, so the arrow goes one way and the loop is gone.
+- Merge every feature into one file so there's nothing to import | The loop goes, and so does every boundary.
 @end
 
 @web react Untangle the order screen
@@ -176,6 +231,12 @@ In `orderTotal`, use the `menu` argument. Keep `>=`, because a refactor changes 
 This is **refactoring**: better structure, same behaviour. The tests are how you know the behaviour stayed the same.
 @end
 
+@why Why structure by what changes together
+Code is read and changed far more often than it's first written. Most changes come as one request, such as "stamps should expire". If the files for that request sit together and hide their insides, the person making the change has less to read and less to break.
+
+The price is some up-front judgement. A boundary drawn in the wrong place forces every change through two features, and moving it later is work. That's why it's fine to start flat and draw boundaries once you can see what changes together.
+@end
+
 ## Names and file size
 
 A name should say what something is for: `counts`, not `c`. A file is worth splitting when you keep scrolling past one job to reach another, or when two people keep colliding in it. A line count alone isn't a reason.
@@ -241,4 +302,5 @@ Usually not. Guesses about the future are often wrong, and unused flexibility st
 
 @card Group by kind or by feature? :: By feature as a project grows, so that one change stays in one place.
 @card When is duplication worth removing? :: When the copies must change together. Looking alike isn't enough.
+@card What's the difference between coupling and cohesion? :: Cohesion is how much the inside of one part belongs together. Coupling is how much one part depends on the insides of another.
 @card Which way should imports point? :: From screens and databases toward the business rules, never back.

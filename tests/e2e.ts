@@ -29,7 +29,8 @@ async function solve(b: Locator, s: Step) {
   const act = (n: string) => b.getByRole('button', { name: n, exact: true });
   const checked = async () => { await act('Check it').click(); await b.locator('.why.right').waitFor({ timeout: 60000 }).catch(async () => { throw new Error(`the solution failed: ${(await b.locator('.checks .bad, .err').allInnerTexts()).join(' | ').replace(/\s+/g, ' ').slice(0, 300)}`); }); };
   switch (s.t) {
-    case 'text': case 'ask': return;
+    case 'text': case 'ask': case 'note': return;
+    case 'show': { const pl = b.locator('.player').first(); for (let k = 0; k < s.frames.length - 1; k++) { const right = s.frames[k].ask?.o[0]; if (right !== undefined) { const i = await pl.locator('.notes .on .guess .opt').evaluateAll((els, h) => { const d = document.createElement('div'); d.innerHTML = h; return els.findIndex((e) => e.textContent!.trim() === d.textContent!.trim()); }, right); await pl.locator('.notes .on .guess .opt').nth(i).click(); } await pl.getByRole('button', { name: 'Next step', exact: true }).click(); } await pl.getByRole('button', { name: 'That was the last step' }).waitFor(); return; }
     case 'demo': await b.locator('.slot iframe').first().waitFor({ state: 'attached' }); return;
     case 'predict': if (s.options) { const k = s.options.findIndex((o) => o === s.output || (o === '(nothing)' && !s.output)); await b.locator('.opt').filter({ has: page.locator('pre', { hasText: new RegExp(`^${s.options[k].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) }).first().click(); } else { await b.locator('textarea').fill(s.output); await act('Check my prediction').click(); } await b.locator('.why.right').waitFor(); return;
     case 'quiz': for (const [i, o] of s.options.entries()) if (o.ok) await b.locator(`[data-i="${i}"]`).click(); if (s.multi) await act('Check').click(); await b.locator('.opt.ok').first().waitFor(); return;

@@ -30,6 +30,7 @@ jobs:
         env: { CI: 'true' }
       - run: npm test
       - run: python3 scripts/cases.py --check
+      - run: python3 scripts/frames.py --check
       - uses: actions/upload-artifact@v7
         with: { name: dist, path: dist, retention-days: 3 }
       - uses: actions/upload-pages-artifact@v5
@@ -44,11 +45,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: 'programs', run: 'node scripts/verify-content.ts' }
-          - { name: 'web exercises 1', run: 'node scripts/verify-web.ts --shard=1/4' }
-          - { name: 'web exercises 2', run: 'node scripts/verify-web.ts --shard=2/4' }
-          - { name: 'web exercises 3', run: 'node scripts/verify-web.ts --shard=3/4' }
-          - { name: 'web exercises 4', run: 'node scripts/verify-web.ts --shard=4/4' }
+          - { name: 'programs 1', run: 'node scripts/verify-content.ts --shard=1/5' }
+          - { name: 'programs 2', run: 'node scripts/verify-content.ts --shard=2/5' }
+          - { name: 'programs 3', run: 'node scripts/verify-content.ts --shard=3/5' }
+          - { name: 'programs 4', run: 'node scripts/verify-content.ts --shard=4/5' }
+          - { name: 'programs 5', run: 'node scripts/verify-content.ts --shard=5/5' }
+          - { name: 'web exercises 1', run: 'node scripts/verify-web.ts --shard=1/6' }
+          - { name: 'web exercises 2', run: 'node scripts/verify-web.ts --shard=2/6' }
+          - { name: 'web exercises 3', run: 'node scripts/verify-web.ts --shard=3/6' }
+          - { name: 'web exercises 4', run: 'node scripts/verify-web.ts --shard=4/6' }
+          - { name: 'web exercises 5', run: 'node scripts/verify-web.ts --shard=5/6' }
+          - { name: 'web exercises 6', run: 'node scripts/verify-web.ts --shard=6/6' }
           - { name: 'workspaces', run: 'npm run workshop' }
           - { name: 'journeys', run: 'npm run e2e -- flows pages' }
           - { name: 'accessibility', run: 'npm run a11y && node tests/a11y-projects.ts' }
