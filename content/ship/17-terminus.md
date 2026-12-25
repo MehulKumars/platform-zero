@@ -3,7 +3,7 @@ title: "Terminus: take a product to launch"
 goal: Cut a product to size, build its riskiest part, release it and handle its first bad day.
 min: 35
 capstone: yes
-needs: api/express, work/testing, work/shipping
+needs: api/express, work/testing
 ---
 Rosa runs a bakery. Every December she takes holiday cake orders by phone and on scraps of paper, and last year she promised two more cakes than she could bake. She has ten days and one developer: you. "A website where people order," she says. "With accounts, photos, payments, delivery, the lot."
 

@@ -2,7 +2,7 @@
 title: Putting it on the internet
 goal: Choose where an app runs, and get it there with its secrets safe.
 min: 16
-needs: work/shipping, work/http
+needs: work/http
 ---
 A café has an ordering page that works beautifully on Meera's laptop, at `http://localhost:3000`. She sends that address to the owner.
 

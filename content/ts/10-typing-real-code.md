@@ -2,7 +2,7 @@
 title: Typing real code
 goal: Type async work, expected failures, overloads, callbacks and React components.
 min: 16
-needs: ts/edges, js/async, js/unions
+needs: ts/edges, js/async
 ---
 @predict ts Someone forgot a keyword.
 async function price(): Promise<number> {

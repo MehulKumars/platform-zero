@@ -2,7 +2,7 @@
 title: Releasing without fear
 goal: Turn a change on for a few people first, and have a way back.
 min: 16
-needs: work/shipping, work/http
+needs: work/http
 ---
 A gym's booking app has a new checkout. Marketing will announce it on Monday. The developers are nervous about putting it live on Monday morning.
 

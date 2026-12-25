@@ -2,7 +2,7 @@
 title: Types from other types
 goal: Write each fact once and derive the other types from it.
 min: 14
-needs: ts/shapes, js/generics
+needs: ts/shapes
 ---
 A clinic app has an `Appointment`, then an edit form, then a list view. Written by hand, that's three types that drift apart. Derive them from one instead.
 

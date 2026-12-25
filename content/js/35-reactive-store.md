@@ -3,7 +3,7 @@ title: Terminus: build a reactive store
 goal: Build the heart of a UI framework: state that updates whatever depends on it.
 min: 25
 capstone: yes
-needs: js/functions, js/generics
+needs: js/functions
 ---
 Signals power Solid, Vue, Preact and Angular. The idea: a value that knows who's reading it, and tells them when it changes. The core fits on one screen.
 

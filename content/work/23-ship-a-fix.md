@@ -3,7 +3,7 @@ title: Terminus: ship a fix with a team
 goal: Take a bug report all the way to a merged fix, the way it goes at work.
 min: 25
 capstone: yes
-needs: work/git-teams, work/code-review, work/shipping
+needs: work/git-teams, work/code-review
 ---
 It's Tuesday. A message arrives: *"Your discount thing is broken, it took too much off my order!!"* That's all you get.
 
