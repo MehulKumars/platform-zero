@@ -102,7 +102,23 @@
      "name": "Your first programs",
      "about": "Run code, name things, know what kind of value you have.",
      "lessons": [
-      "values"
+      "first-program",
+      "variables",
+      "values",
+      "numbers",
+      "strings"
+     ]
+    },
+    {
+     "name": "How JavaScript decides",
+     "about": "The full rules for conversion, operators, comparison and choice.",
+     "lessons": [
+      "conversion",
+      "operators",
+      "equality",
+      "decisions",
+      "loops",
+      "basics-checkpoint"
      ]
     },
     {
@@ -110,13 +126,22 @@
      "about": "Write functions, hold data, know what gets copied.",
      "lessons": [
       "functions",
-      "collections"
+      "scope",
+      "arrays",
+      "objects",
+      "references",
+      "collections",
+      "destructuring",
+      "data-checkpoint"
      ]
     },
     {
      "name": "What functions and objects really do",
      "about": "Memory, this, prototypes, classes.",
      "lessons": [
+      "closures",
+      "this",
+      "prototypes",
       "objects-classes"
      ]
     },
@@ -127,6 +152,7 @@
       "text-numbers-dates",
       "errors",
       "modules",
+      "maps-sets",
       "iterators"
      ]
     },
@@ -135,6 +161,7 @@
      "about": "What runs when, and how to wait.",
      "lessons": [
       "event-loop",
+      "promises",
       "async"
      ]
     },
@@ -142,10 +169,14 @@
      "name": "Mastery",
      "about": "Under the surface, then build the classics.",
      "lessons": [
+      "memory",
+      "metaprogramming",
+      "interview",
       "reactive-store"
      ]
     }
-   ]
+   ],
+   "deep": true
   },
   {
    "id": "ts",
@@ -1024,20 +1055,87 @@
    "level": 2,
    "units": [
     {
+     "name": "Learning from data",
+     "about": "What a model is and a first one by hand.",
+     "lessons": [
+      "learning-from-data",
+      "features",
+      "first-model"
+     ]
+    },
+    {
+     "name": "Fitting numbers",
+     "about": "Loss, slopes and a line from scratch.",
+     "lessons": [
+      "loss",
+      "gradient-descent",
+      "linear-regression"
+     ]
+    },
+    {
+     "name": "Choosing a class",
+     "about": "Probabilities, honest testing and a real decision.",
+     "lessons": [
+      "logistic-regression",
+      "softmax",
+      "splits",
+      "metrics",
+      "decisions"
+     ]
+    },
+    {
+     "name": "New data and other models",
+     "about": "Why models fail on it, and the classics.",
+     "lessons": [
+      "overfitting",
+      "regularisation",
+      "simple-classifiers",
+      "trees",
+      "ensembles"
+     ]
+    },
+    {
+     "name": "Other ways to learn",
+     "about": "No labels, rewards, taste.",
+     "lessons": [
+      "clustering",
+      "pca",
+      "reinforcement",
+      "recommenders"
+     ]
+    },
+    {
      "name": "Neural networks",
      "about": "From one neuron to a training recipe.",
      "lessons": [
-      "gradients"
+      "neural-networks",
+      "gradients",
+      "convolution",
+      "optimisers"
      ]
     },
     {
      "name": "Language",
      "about": "From sequences to a transformer.",
      "lessons": [
-      "attention"
+      "sequences",
+      "embeddings",
+      "attention",
+      "transformers"
+     ]
+    },
+    {
+     "name": "In the world",
+     "about": "Harm, running it, reading research, one whole build.",
+     "lessons": [
+      "fairness",
+      "shipping",
+      "papers",
+      "churn-model"
      ]
     }
-   ]
+   ],
+   "deep": true
   },
   {
    "id": "fde",
@@ -1233,8 +1331,12 @@
    "stops": [
     "ux/*",
     "web/*",
+    "js/first-program",
+    "js/variables",
     "js/values",
     "js/functions",
+    "js/arrays",
+    "js/objects",
     "dom/page-as-tree",
     "dom/events",
     "ship/discovery",
@@ -1275,6 +1377,10 @@
     "work/testing",
     "work/http",
     "ai/*",
+    "ml/learning-from-data",
+    "ml/loss",
+    "ml/gradient-descent",
+    "ml/embeddings",
     "ml/attention",
     "sys/caching",
     "sys/queues",
@@ -1349,6 +1455,9 @@
     "sql/select",
     "sql/aggregate",
     "sql/windows",
+    "ml/loss",
+    "ml/linear-regression",
+    "ml/overfitting",
     "dsa/big-o"
    ]
   }
