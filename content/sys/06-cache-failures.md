@@ -260,7 +260,7 @@ class Bloom:
 == hint
 If even one of the item's positions is still 0, could the item have been added?
 == why
-A Bloom filter has **no false negatives**: "no" is always true, so you can reject without asking the database. It has some **false positives**, when other items happen to have set the same bits. Here 1,000 bits hold 100 ids, and only a few invented ids in a hundred get through.
+A Bloom filter has **no false negatives**: "no" is always true, so you can reject without asking the database. It has some **false positives**, when other items happen to have set the same bits. With 1,000 bits, 3 hashes and 100 ids, only about 2 invented ids in 100 get through.
 @end
 
 ## Hot key: one entry, too popular
@@ -280,7 +280,7 @@ Ask one question of every design: can the database carry the load **without** th
 - A hot key | The load is spread over 2 million keys.
 + Many keys expiring together, so their TTLs need jitter | Right. They were born in the same few minutes and they die in the same few minutes.
 - Cache penetration | The products exist. They were cached an hour ago.
-- A cold start | The cache machines didn't restart. Its entries expired.
+- A cold start | The cache machines didn't restart. The entries expired.
 
 @end
 

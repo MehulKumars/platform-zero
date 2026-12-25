@@ -1295,7 +1295,7 @@ Be aware: a simple list, "whose visits dropped most", did almost as well (19 lea
 
 It does **not** tell you why someone is leaving, or whether a call will change anything. To find out, we'd leave a random third of each list uncalled for two months and compare renewals. Don't use the scores for prices or to refuse anyone.
 
-It was built on 8 weeks of data and tested on 2, so it has never seen January or summer. Both age bands were reached at similar rates, on small numbers. Each week I'll check the inputs (missing visit counts, how visits are spread), count how many on last week's list left, and compare with the simple rule. If the door system changes or the model falls behind the rule for a month, we go back to the rule.
+It was built on 8 weeks of data and tested on 2, so it has never seen a full year. Both age bands were reached at similar rates, on small numbers. Each week I'll check the inputs (missing visit counts, how visits are spread), count how many on last week's list left, and compare with the simple rule. If the door system changes or the model falls behind the rule for a month, we go back to the rule.
 == rubric
 - Gives the result in the owner's terms, against a comparison
 - Says the model barely beats the simple rule
@@ -1305,7 +1305,7 @@ It was built on 8 weeks of data and tested on 2, so it has never seen January or
 @end
 
 @why Why the order matters more than the model
-You tried two models and they were one call apart. A leak, a random split or a second look at test would each have changed the result far more, and all of them in the flattering direction. That's why interviewers and good teams ask how you got a number before they ask which algorithm made it. The discipline costs some speed and often a less impressive score.
+You tried two models and they were one call apart. A leak, a random split or a second look at test could each have changed the result by more, and usually in the flattering direction. That's why interviewers and good teams ask how you got a number before they ask which algorithm made it. The discipline costs some speed and often a less impressive score.
 @end
 
 @deep What would come next

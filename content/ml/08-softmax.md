@@ -154,7 +154,7 @@ Which single number can you subtract from every score so that none of them is po
 == hint
 `top = max(z)`, and then take `math.exp(v - top)`. The subtraction has to happen inside `exp`, before the power is computed.
 == why
-The second test would overflow without the shift. The third shows the other side: every power of -1000 rounds to 0.0, the total is 0 and the division fails. After the shift the largest score gives exactly 1, so the total is never zero.
+Without the shift, scores near 1000 overflow. Scores near -1000 fail the other way: every power rounds to 0.0, the total is 0 and the division fails. After the shift the largest score gives exactly 1, so the total is never zero.
 @end
 
 ## The loss
@@ -367,7 +367,7 @@ Every class learns from every row. The true class is pulled up by the share it w
 @ask
 ? Why is it called soft max?
 A plain "max" would give the highest score everything and the others nothing. Softmax does a softened version: the highest gets the most, and the rest keep some. A soft version also has a slope everywhere, so gradient descent can use it.
-? Are these probabilities honest?
+? Can I trust these probabilities?
 Not automatically. They add up to 1 by construction, which says nothing about how often the model is right. You check that on data it hasn't seen.
 ? Do I need one row of weights per class even though one could be fixed?
 No. Since shifting all scores changes nothing, one row is redundant. Most code keeps it anyway, because treating all classes alike is simpler.

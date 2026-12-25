@@ -158,7 +158,7 @@ In `sift_up`, stop when `i` is 0 or the parent is already no bigger.
 == hint
 In `sift_down`, first pick which child to compare with. The right child exists only if `child + 1 < len(h)`.
 == why
-The wrong version only ever looks at the left child. It can lift a value above a smaller sibling, which breaks the order rule one level up.
+A `sift_down` that only looks at the left child can lift a value above a smaller sibling, which breaks the order rule one level up.
 @end
 
 ## Building a heap from a whole list
@@ -287,7 +287,7 @@ You're keeping a club of the k best. Who leaves when someone joins and it's too 
 == hint
 The smallest member leaves, so you want the smallest on top, although you're after the largest.
 == why
-O(n log k) time and O(k) memory. The tempting max-heap puts the biggest on top and then throws away exactly the items you wanted.
+O(n log k) time and O(k) memory. The tempting max-heap puts the biggest on top and then throws away the items you wanted.
 @end
 
 @code py Merge many rosters
@@ -466,7 +466,7 @@ Sorting by arrival decides **when** a job becomes a choice, and the heap decides
 @end
 
 @why Why keep only a partial order
-Full order costs work on every change, and most of it answers questions nobody asks. The parent rule is the least that keeps the smallest findable after a removal: the next one is among a few known places. The price is that a heap can't search, can't give the k-th item without popping, and doesn't keep ties in arrival order.
+Full order costs work on every change, and most of it answers questions nobody asks. The parent rule is enough to keep the smallest findable after a removal: the next one is among a few known places. The price is that a heap can't search, can't give the k-th item directly, and doesn't keep ties in arrival order.
 @end
 
 @deep Removing or changing an item in the middle
@@ -475,7 +475,7 @@ Full order costs work on every change, and most of it answers questions nobody a
 
 @ask
 ? Heap or sorted list?
-If you need only the smallest, or only the largest, a heap. If you need both ends, positions, or neighbours of a value, keep a sorted list and accept O(n) inserts, or use two heaps with lazy deletion.
+If you need only the smallest, or only the largest, a heap. If you need positions or the neighbours of a value, keep a sorted list and accept O(n) inserts. For both ends only, two heaps with lazy deletion also work.
 ? Can I loop over a heap in order?
 Not by looping over the list. Pop until it's empty, which is O(n log n) and destroys it, or take `sorted(h)`.
 ? What is heapsort?

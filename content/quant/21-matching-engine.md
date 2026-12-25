@@ -5,7 +5,7 @@ min: 32
 capstone: yes
 needs: quant/orderbook, dsa/heaps
 ---
-Every exchange has a program that receives orders and matches them, millions a second, without a single mistake. "Design an order book" is one of the most common questions in quant developer interviews. You'll build one, and prove that it works.
+Every exchange has a program that receives orders and matches them. The busiest handle huge numbers, and a mistake means a wrong trade. "Design an order book" is a common question in quant developer interviews. You'll build one, and test it hard.
 
 @quiz A buy order arrives at 105. The cheapest seller asks for 100. At which price do they trade?
 - 105, that's what the buyer offered | The seller was there first, at 100.
@@ -178,7 +178,7 @@ Write a helper `_top(side)` that skips cancelled orders and empty prices, and re
 == hint
 Remember to delete a price from `levels` when its queue is empty. Otherwise it's missing from the heap when the price comes back.
 == why
-Testing the quick version against a slow, simple one is called **differential testing**. It's how you find the case you'd never have thought of. This whole site is tested like that.
+Testing the quick version against a slow, simple one is called **differential testing**. It's how you find the case you'd never have thought of.
 @end
 
 @open The interviewer asks: "How would you get this to a million orders per second in C++?" What changes?

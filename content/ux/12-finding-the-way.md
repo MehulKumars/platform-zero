@@ -62,7 +62,7 @@ People ask "how much?" across every activity, so it earns its own place.
 These three are needed before arriving. Parties fit no group well. Put the page under **Plan a visit**, link to it from the home page and from Swimming, and test it.
 == step
 | row Menu: Swimming | Gym and classes | Prices | Plan a visit
-Four words, two levels. It's still a guess until someone who doesn't work there has used it.
+Four labels, two levels. It's still a guess until someone who doesn't work there has used it.
 @end
 
 ## Check the guess with other people

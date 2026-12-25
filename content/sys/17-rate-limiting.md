@@ -140,7 +140,7 @@ class SlidingWindow:
             return True
         return False
 == why
-The mistake in the wrong version is rule 4: after a long silence it still counts a window from minutes ago as "previous".
+Watch rule 4: after a long silence, a window from minutes ago must not count as "previous".
 @end
 
 ## The token bucket
@@ -248,7 +248,7 @@ class Bucket:
     def wait(self):
         self.refill(); return max(0, (1 - self.tokens) / self.rate)
 == why
-The wrong version rounds the new tokens down and still moves `last`, so a client that calls every second at half a token a second never gets one. Keep the fraction.
+If you round the new tokens down and still move `last`, a client that calls every second at half a token a second never gets one. Keep the fraction.
 @end
 
 A fourth design, the **leaky bucket**, puts requests in a queue and releases them at a steady pace. The output is smooth, which suits calling a fragile service, and requests wait instead of being refused until the queue is full.

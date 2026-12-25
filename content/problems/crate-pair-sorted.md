@@ -90,7 +90,7 @@ Using `while i <= j` can pair a crate with itself: `[40, 60, 90]` with limit 120
 
 A dictionary of earlier weights finds a pair, but not the one asked for. On `[1, 4, 6, 9]` with limit 10 it stops at `[1, 2]`, while the answer is `[0, 3]`. It also spends O(n) space that sorted data doesn't need.
 
-Moving both ends after a wrong sum skips pairs: in `[2, 3, 8, 11]` with limit 11 the answer is `[1, 2]`.
+Moving both ends after a wrong sum skips pairs: in `[2, 3, 8, 11]` with limit 10 the answer is `[0, 2]`.
 == follow
 Find the pair whose sum is closest to the limit without going over.
 Walk the same way, and whenever the sum is at most the limit, record it if it's the best so far, then move `i` right. When it's over, move `j` left. It's still one pass.

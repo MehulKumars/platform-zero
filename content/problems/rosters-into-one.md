@@ -92,7 +92,7 @@ Gluing everything together and sorting is O(N log N). It's correct and short, bu
 == pitfalls
 Pushing `r[0]` for an empty roster. `[[4, 4], [], [4]]` raises an error unless you skip it.
 Storing only the value in the heap. After popping you can't tell which roster to take the next time from.
-Stopping when one roster is left and adding only its front. In `[[3, 8, 20], [5, 9], [1]]` the rest of the last roster goes missing.
+Stopping when one roster is left and adding only its front. In `[[3, 8, 20], [5], [1]]` the 20 goes missing.
 Using a set to merge loses repeated times: `[[4, 4], [], [4]]` must give three 4s.
 == follow
 The rosters are too big for memory and arrive as sorted files. How do you merge them?

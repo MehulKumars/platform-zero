@@ -135,7 +135,7 @@ Divide the dot product by the length of `a` times the length of `b`.
 == hint
 Check for a length of 0 before dividing.
 == why
-Without the division, `truck` beats `tea` for a question about drinks because its numbers are large.
+Without the division, a vector can win just because its numbers are large.
 @end
 
 ## A score is for ranking
@@ -170,7 +170,7 @@ For one threshold, a pair is right when `(score >= t) == relevant`.
 == hint
 `max` with `key=lambda t: (right(t), t)` handles the tie.
 == why
-The two models in the tests need thresholds of 0.84 and 0.38, so a number copied from a blog post would be worthless. Counting only the relevant pairs you catch is the common mistake: the lowest threshold always catches them all. Which errors hurt more, a missed passage or a useless one, is your decision, and you can weight them.
+One model may need a threshold of 0.84 and another 0.38, so a number copied from a blog post is worthless. Counting only the relevant pairs you catch is the common mistake: the lowest threshold always catches them all. Which errors hurt more, a missed passage or a useless one, is your decision, and you can weight them.
 @end
 
 ## Where it misses

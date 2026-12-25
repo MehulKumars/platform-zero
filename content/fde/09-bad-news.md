@@ -146,7 +146,7 @@ Mr Haddad runs operations. Yesterday he quoted a figure from your dashboard to h
 > Our intern changed something in the sync. -> end_bad (-2) You've blamed a person before finding the cause.
 [facts] Mr Haddad: Can I trust the other numbers?
 > Yes, the rest is fine. -> over (-2) Have you compared them?
-> I've compared the other clinics with their source this morning and they match. East is wrong since the 3rd. I've put a warning on the dashboard. -> fix (3) He knows what's safe, what isn't and from when.
+> I've compared the other clinics with their source this morning and they match. East has been wrong since the 3rd. I've put a warning on the dashboard. -> fix (3) He knows what's safe, what isn't and from when.
 [over] Mr Haddad: You also thought yesterday's number was fine.
 > Fair. I'll compare every clinic with its source and send you the result by 11. -> fix (1) Now you're offering evidence.
 > This was a one-off. -> end_bad (-1) You can't know that yet.
@@ -167,7 +167,7 @@ The anger is about his risk in front of others. Confirm what's true, say what's 
 
 Once things work again, write down what happened so that it doesn't happen twice. This document is a **postmortem**. It holds the impact, a timeline, the contributing causes, and actions that each have an owner and a date.
 
-It's **blameless**: it assumes everyone acted reasonably on what they knew at the time, and asks what in the system let a reasonable action cause harm. Google's book on running reliable services lists triggers for writing one, among them any data loss and downtime that users could see.
+It's **blameless**: it assumes everyone acted reasonably on what they knew at the time, and asks what in the system let a reasonable action cause harm. Google's book on running reliable services lists triggers for writing one, among them any data loss, and user-visible downtime beyond a set limit.
 
 @why Why no names in the cause
 Suppose the report says "Priya ran the import with the wrong file". The action that follows is "be more careful", which changes nothing, and next time Priya, or whoever saw what happened to her, hides the mistake or reports it late.

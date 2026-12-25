@@ -66,7 +66,7 @@ Go through the thresholds from high to low and replace the best only when the ne
 Only the scores themselves need trying, because between two neighbouring scores every threshold flags the same cases. "Flag nothing" is a real option that no score gives you.
 @end
 
-## A shortcut when probabilities are honest
+## A shortcut when probabilities can be trusted
 
 Take one pump with probability `p` of a fault. Ignoring it costs 500 when there is one, so on average `p × 500`. Visiting it costs 5 when there isn't, on average `(1 - p) × 5`. This average over what might happen is the **expected cost**.
 
@@ -129,7 +129,7 @@ The score and its truth have to stay together while you sort.
 `zip` pairs them and `sorted(..., reverse=True)` puts the highest scores first. Only the order of the scores matters here, so this works even if they aren't good probabilities.
 @end
 
-## Are the probabilities honest?
+## Can you trust the probabilities?
 
 A model can rank cases well and still state bad probabilities. If every 0.98 really means 0.88, the order is unchanged and the rule above misleads you. A 2017 study by Guo and others found that modern neural networks tend to be poorly calibrated in this way.
 
@@ -172,7 +172,7 @@ Use `min(int(p * n), n - 1)`, and skip any bin with no entries.
 @end
 
 @viz An overconfident model, before and after
-Points on the dashed diagonal are honest. Each point is a bin of 100 held-out cases.
+Points on the dashed diagonal are calibrated. Each point is a bin of 100 held-out cases.
 == draw
 import math
 said = [0.02, 0.2, 0.5, 0.8, 0.98]
@@ -184,7 +184,7 @@ for T, text in [(1, "As the model states them. Low predictions happen more often
     show(plot(points=[(p, h, "a") for p, h in zip(new, happened)], lines=[(line, "honest")], x="mean prediction", y="share that happened", box=(0, 1, 0, 1)), vars(T=T, brier=round(brier, 4)), note=text)
 @end
 
-The picture also reports the **Brier score**: the mean of \( (p - y)^2 \) over all cases, where `y` is 1 or 0. Lower is better. It rewards good ranking and honest probabilities together, so a lower Brier score alone doesn't prove better calibration. Look at the diagram too.
+The picture also reports the **Brier score**: the mean of \( (p - y)^2 \) over all cases, where `y` is 1 or 0. Lower is better. It rewards good ranking and calibration together, so a lower Brier score alone doesn't prove better calibration. Look at the diagram too.
 
 To repair probabilities, you fit a small second model that maps the old output to a new one:
 
@@ -260,7 +260,7 @@ Calibration
 1 A charity can ring 50 lapsed donors this week | The capacity is fixed, so what matters is how good the top 50 are.
 2 First screening of scans, where a doctor reviews everything flagged | Misses are the danger. The precision floor keeps the doctor's pile bearable.
 3 Blocking a card payment, with known prices for a lost fraud and an annoyed customer | Both mistakes have a price.
-4 Showing a farmer "60% chance of frost tonight" | The number itself is what's used, so it has to be honest.
+4 Showing a farmer "60% chance of frost tonight" | The number itself is what's used, so it has to be calibrated.
 == why
 Choose this **before** you look at results. If you try five metrics and report the kindest, you've used your results to choose the question.
 @end

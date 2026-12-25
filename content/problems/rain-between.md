@@ -58,11 +58,11 @@ Take one column. Water above it rises to `min(tallest on the left, tallest on th
 
 The first program computes both maxima for every column by scanning the whole roof again each time: O(n²). Storing the maxima in two arrays fixes the time but uses O(n) space.
 
-You only need the **smaller** maximum. Put a pointer at each end and keep the tallest block each has passed. Suppose `h[left] < h[right]`. Everything in `max_left` is either this block, lower than `h[right]`, or an earlier one that was passed because something on the right was taller. Either way, the right side has a wall at least as high as `max_left`. So this column's level is exactly `max_left`, whatever else lies in the unvisited middle.
+You only need the **smaller** maximum. Put a pointer at each end and keep the tallest block each has passed. Suppose `h[left] < h[right]`. The block that set `max_left` is either this one, lower than `h[right]`, or an earlier one that was passed because something on the right was taller. Either way, the right side has a wall at least as high as `max_left`. So this column's level is exactly `max_left`, whatever else lies in the unvisited middle.
 
 So settle the left column and move on. In the other case, the mirror argument settles the right column. When the pointers meet, the only column left is under the tallest block, which holds nothing.
 
-Every step settles one column, so O(n) time. Four numbers and two positions are stored, so O(1) space.
+Every step settles one column, so O(n) time. Three numbers and two positions are stored, so O(1) space.
 == pitfalls
 Hunting for the edges of each pool leads to messy code, because a small pool can sit inside a bigger one. `[5, 1, 3, 1, 5]` is one pool, not two.
 Using the taller of the two walls overfills: `[5, 0, 2]` holds 2, not 5.

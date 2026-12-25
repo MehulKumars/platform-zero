@@ -374,11 +374,11 @@ Look for 19, 21, 3, 6, 11 and 9. None of them is on the scale.
 == hint
 The two left margins of 6 and 9 are what break the edge. Remove them. Then give the title a 4px gap below.
 == why
-Five changed numbers, and the card looks as if someone meant it. In a real project the scale lives in variables such as `--space-2: 8px`, so nobody has to remember it.
+Six changed numbers, and the card looks as if someone meant it. In a real project the scale lives in variables such as `--space-2: 8px`, so nobody has to remember it.
 @end
 
 @quiz A support team works in a ticket list all day. A new designer doubles the space in each row to make it "breathe". The team hates it. Why?
-+ They now see half as many tickets and scroll far more | Right. People who use a screen for hours and compare rows usually want it **dense**: compact, but still grouped and aligned.
++ They now see far fewer tickets at once and scroll more | Right. People who use a screen for hours and compare rows usually want it **dense**: compact, but still grouped and aligned.
 - White space makes an interface harder to read | Space helps reading. The question is how much suits this job.
 - The new gaps are probably off the spacing scale | Doubling often lands on the scale, as 8 to 16 does. The complaint is about how much fits.
 == why

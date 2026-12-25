@@ -87,7 +87,7 @@ A random pivot usually removes a good share of the range. The rounds then cost a
 == pitfalls
 Equal weights count separately. Removing duplicates first turns `[310, 455, 120, 455, 290], 3` into 290 instead of 310.
 `k` counts from the heavy end, but positions count from the light end. Using position `k - 1` in place of `n - k` answers `[1, 2, 3, 4, 5], 5` with 5 instead of 1.
-Always taking the first or last item as the pivot makes a list that's already sorted take O(n²).
+Always taking the first or last item as the pivot can make a list that's already sorted take O(n²).
 Without a separate "equal" block, a list of many identical weights such as `[5, 5, 5, 5]` shrinks by only one item per round.
 == follow
 The weights arrive one at a time and you must report the k-th heaviest after each one. What do you use?

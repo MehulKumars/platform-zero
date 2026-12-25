@@ -61,7 +61,7 @@ for deg in (135, 90, 60, 0):
     show(pic, vars(angle=deg, kept=round(kept, 2), share=f"{100*kept/total:.0f}%"), note=notes[deg])
 best = max(range(0, 180), key=lambda a: frame(a)[1])
 pic, kept = frame(best)
-show(pic, vars(angle=best, kept=round(kept, 2), share=f"{100*kept/total:.0f}%"), note="The widest shadow of all. The dropped lines are the shortest here too, and that's no accident.", ask=("This line keeps the most variance. What about the total length of the dropped lines?", ["it's the smallest of any angle", "it's the largest of any angle", "it has nothing to do with the angle"]))
+show(pic, vars(angle=best, kept=round(kept, 2), share=f"{100*kept/total:.0f}%"), note="The widest shadow of all. The squared lengths of the dropped lines also add up to the least here, and that's no accident.", ask=("This line keeps the most variance. What about the squared lengths of the dropped lines, added up?", ["it's the smallest of any angle", "it's the largest of any angle", "it has nothing to do with the angle"]))
 @end
 
 For each point, the distance from (0, 0) is fixed. It splits into a part along the line and a part at a right angle to it, and by Pythagoras, \( \text{distance}^2 = \text{kept}^2 + \text{lost}^2 \). Averaged over all points, **total variance = kept + lost**. So keeping the most is the same as losing the least.
@@ -136,7 +136,7 @@ Make the direction length 1 by dividing by `math.sqrt(sum(d * d for d in directi
 == hint
 `kept` is the sum of squared scores and `total` is the sum of all squared centred values. Both would be divided by the number of rows, so you can skip that.
 == why
-The last test is the trap. Without centring, the scores mostly measure how far the data is from zero, and the "widest" direction points at the middle of the cloud.
+Centring is the step that's easy to forget. Without it, the scores mostly measure how far the data is from zero, and the "widest" direction points at the middle of the cloud.
 @end
 
 ## Finding the first component
@@ -268,7 +268,7 @@ Centre the row with the given means before the dot product.
 == hint
 The rebuilt value in each column is that column's mean plus score times that column's part of the direction.
 == why
-(9, 27) and (13, 24) have the same score, so they're rebuilt the same. That difference between them is what one component throws away. Averaging the squared gap between rows and rebuilt rows tells you how much you lost.
+Rows that differ only at a right angle to the direction get the same score, so they're rebuilt the same. That difference is what one component throws away. Averaging the squared gap between rows and rebuilt rows tells you how much you lost.
 @end
 
 Three warnings come with every PCA.
@@ -294,7 +294,7 @@ print(round(variance(salaries) / total, 4))
 == output
 1.0
 == why
-The heights vary by hundredths of a unit squared and the salaries by tens of millions. The direction (0, 1), salary alone, already keeps practically all the variance, so PCA would report it as the first component and height would vanish. Measure salary in lakhs or height in millimetres and the answer changes, which is why you standardise first when units differ.
+The heights have a variance under 0.01 and the salaries one in the tens of millions. The direction (0, 1), salary alone, already keeps practically all the variance, so PCA would report it as the first component and height would vanish. Measure salary in lakhs and the answer changes, which is why you standardise first when units differ.
 @end
 
 **It doesn't pick columns.** A component is a mix of all of them, such as 0.7 × height + 0.7 × arm span. You still have to measure both. Its name is your guess, and its sign is arbitrary: (0.89, 0.45) and (-0.89, -0.45) describe the same line.

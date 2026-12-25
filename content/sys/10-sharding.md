@@ -47,7 +47,7 @@ The conversation's messages are scattered, so every shard must be asked for its 
 @end
 
 @rule A good partition key
-1. It has many different values. A key such as `country` can't fill 18 shards.
+1. It has many different values. A key with only a few values, such as a subscription plan, can't fill 18 shards.
 2. It spreads **traffic** evenly, which is not the same as spreading rows evenly.
 3. The most common query includes it, so that query goes to one shard.
 @end
@@ -57,7 +57,7 @@ The conversation's messages are scattered, so every shard must be asked for its 
 + Nothing: all reads for that one key still go to one shard | Right. Hashing evens out many keys. It can't divide one.
 - It moves the user to a quieter shard over time | A hash function doesn't know about traffic.
 == why
-This is a **hot key**, sometimes called the celebrity problem. Cache it, or split it: write under `key#0` to `key#9`, chosen at random, and have readers ask all ten and merge. Writes spread ten ways, and every read of that key now costs ten reads, so do it only for the few keys that need it.
+This is a **hot key**, sometimes called the celebrity problem. If the load is reads, cache it. If it's writes, split it: write under `key#0` to `key#9`, chosen at random, and have readers ask all ten and merge. Writes spread ten ways, and every read of that key now costs ten reads, so do it only for the few keys that need it.
 @end
 
 ## Finding the shard
@@ -111,7 +111,7 @@ def counts(keys, n):
 == hint
 The remainder `% n` is always a number from 0 to n - 1.
 == why
-8,000 different keys land close to 1,000 each. The last test is the other half of the story: the shard that holds `star` gets over 5,000 requests whatever the hash does.
+8,000 different keys land close to 1,000 each. Traffic is another matter: if one key gets 5,000 requests, its shard gets all of them, whatever the hash does.
 @end
 
 ## Queries that miss the key

@@ -67,7 +67,7 @@ Fine-tuning
 Three of the fixes change what surrounds the model. Only the fourth changes the model itself.
 @end
 
-@quiz Answers are correct but never in your house style, even with varied examples and a clear instruction. Your evals show it in 30% of cases. What now?
+@quiz Answers are correct but often miss your house style, even with varied examples and a clear instruction. Your evals show this in 30% of cases. What now?
 - Add retrieval | Retrieval adds knowledge, and knowledge isn't what's missing.
 + Fine-tuning can now make sense | It teaches behaviour, such as tone and format. Keep the 30% as your baseline, so you can tell whether training helped.
 - Write the instruction in capitals | Capitals add no information about the style.

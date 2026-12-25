@@ -6,7 +6,7 @@ needs: ux/colour, ux/type
 ---
 A climbing gym's app has 14 blues. Each was picked on the day someone needed "a slightly lighter one". Now the gym wants a dark mode, and nobody can say which of the 14 should change into what.
 
-A **palette** is the fixed set of colours a product is allowed to use. It usually has neutrals in 8 to 10 steps, from nearly white to nearly black, one accent in a similar run of steps, and a few status colours with a light and a dark step each. A **tonal step** is one version of a hue at one lightness.
+A **palette** is the fixed set of colours a product is allowed to use. It usually has neutrals in 8 to 10 steps, from nearly white to nearly black, one accent in a similar run of steps, and a few status colours with two or three steps each. A **tonal step** is one version of a hue at one lightness.
 
 ## Build steps by lightness
 
@@ -218,7 +218,7 @@ body { background: var(--surface); color: var(--text); }  ~~ Uses names, so it f
 h1 { color: var(--title); }  ~~ A name with a value in each theme.
 .card h2 { color: #233147; } /*!!*/
 == why
-The value was typed straight into a component, so no theme can change it. Dark navy on dark grey is about 1.3 to 1. In a themed product, a hex code outside the token definitions is a bug waiting for the other theme.
+The value was typed straight into a component, so no theme can change it. Dark navy on dark grey is about 1.4 to 1. In a themed product, a hex code outside the token definitions is a bug waiting for the other theme.
 @end
 
 @web html Fix the light theme, then add a dark one
@@ -486,7 +486,7 @@ test('the dark theme is readable, with cards lighter than the page', async () =>
 == hint
 Sizes: 1rem for paragraphs, 1.25rem for card headings, about 1.6rem for the title. Give `main` a `max-width`.
 == hint
-Make space inside a card small (4 to 12px) and space between cards larger (24px). Then darken `--muted` and `--action` for light.
+Make the gaps between lines inside a card small (4 to 12px) and space between cards larger (24px). Then darken `--muted` and `--action` for light.
 == hint
 In the dark block give all six names new values: a dark grey page, a slightly lighter card, off-white text, a mid grey, a pale blue button and a very dark label.
 == why

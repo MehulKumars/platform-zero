@@ -76,7 +76,7 @@ Find the mean first. You need it inside the second sum.
 == hint
 The variance adds up `(x - mu) ** 2 * p` over every value.
 == why
-The version with `abs` computes the average distance. For 0 or 10 with chances 0.9 and 0.1 that is 1.8, while the variance is 9 and the SD is 3.
+Using `abs` instead of squaring gives the average distance. For 0 or 10 with chances 0.9 and 0.1 that is 1.8, while the variance is 9 and the SD is 3.
 @end
 
 ## Changing the scale

@@ -133,7 +133,7 @@ Fusion needs no tuning to your score scales, so it keeps working when you swap e
 
 A **reranker** can improve the top of the list. It's a slower model that reads the question and one candidate **together** and scores the pair, so it notices that a passage about renewing books doesn't answer a question about DVDs. It's too slow to run on every chunk, so you run it on the best few dozen from the cheaper searches.
 
-Follow-up questions need work too. After "Can I renew a book?", the message "and a DVD?" contains nothing to search for. Have a model rewrite it, using the conversation, into a **standalone query** such as "Can I renew a DVD loan?".
+Follow-up questions need work too. After "Can I renew a book?", the message "and a DVD?" doesn't say what is being asked, so searching for it finds little. Have a model rewrite it, using the conversation, into a **standalone query** such as "Can I renew a DVD loan?".
 
 And some users may not read some documents. Remove those chunks **before** any of them can reach the model. A model that has been given a secret can't be trusted to keep it.
 
@@ -161,7 +161,7 @@ def allowed(chunks, user_groups, ranking, k):
 == hint
 Which should happen first, cutting to `k` or filtering?
 == why
-Cutting first leaves a staff member with nothing, because the two best matches were closed to them, although there were pages they could read. In a large system, do the filtering inside the database query.
+Cutting first can leave a user with nothing: if the best matches are closed to them, the pages they could read are already cut off. In a large system, do the filtering inside the database query.
 @end
 
 ## Answers you can check

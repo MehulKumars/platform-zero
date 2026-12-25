@@ -213,7 +213,7 @@ For each `x` that isn't the mark: `items[write] = x`, then add 1 to `write`.
 == hint
 After the loop, `del items[write:]` cuts off the leftovers.
 == why
-The second wrong version skips items: popping shifts the next one into the position the loop has just left. Never remove from a list while looping over it. `items[:] = [x for x in items if x != mark]` also changes the caller's list and is \(O(n)\), but it builds a second list first.
+Popping items inside a loop over the list skips some: the next one shifts into the position the loop has just left. Never remove from a list while looping over it. `items[:] = [x for x in items if x != mark]` also changes the caller's list and is \(O(n)\), but it builds a second list first.
 @end
 
 ## Rotating with three reversals
@@ -316,7 +316,7 @@ Fill from the last slot backwards. The largest remaining item is either `a[i]` o
 == hint
 Loop while `b` still has items (`j >= 0`). When `a` runs out first, the rest of `b` must still be copied.
 == why
-The free slots are at the back, so that's where writing is safe. The second wrong version stops too early when `b` holds the smallest items.
+The free slots are at the back, so that's where writing is safe. Stopping when `a` runs out would leave the smallest items of `b` uncopied.
 @end
 
 @viz Why the writing never catches the reading

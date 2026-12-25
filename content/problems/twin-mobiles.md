@@ -86,7 +86,7 @@ At most every node of the smaller tree is visited once: O(n). The waiting calls 
 - Returning true whenever one spot is empty. `[1]` and `[1, 2]` then count as identical.
 - Comparing lists of colours without markers for empty hooks. `[1, 2]` and `[1, null, 2]` look the same.
 - Writing `a == b` for two nodes. That asks whether they are the same object, so two separate but equal mobiles give false.
-- Reading `a.val` before checking that `a` exists. `[]` and `[0]` crashes.
+- Reading `a.val` before checking that `a` exists. `[]` against `[0]` crashes.
 == follow
 Now a mobile spins freely, so at any shape the left and right branches may be swapped. When do two mobiles match?
 Keep the colour and emptiness checks. Then accept either pairing: left with left and right with right, or left with right and right with left. Trying both can repeat work on deep trees, so for large ones give every branch a standard form, with its two sub-branches in a fixed order, and compare those.

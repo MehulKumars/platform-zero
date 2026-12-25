@@ -119,7 +119,7 @@ Forgetting `added` when recomputing a parent. After `book(0, 7, 5)` and `book(2,
 A question must also add `added` of the nodes above the answer. After `book(0, 7, 5)`, `busiest(3, 3)` is 5, though no lower node was ever written.
 == follow
 Bookings can be cancelled.
-Cancelling is booking a negative number of people over the same days, and the same code handles it, because maxima still shift by the amount added. Only the answer for untouched parts must stay 0, which it does when every cancellation matches an earlier booking.
+Cancelling is booking a negative number of people over the same days, and the same code handles it, because maxima still shift by the amount added. The 0 returned for parts outside the stretch stays safe as long as every cancellation matches an earlier booking, so no day goes below 0.
 == follow
 Refuse a booking that would put more than C people on any day.
 Ask `busiest` for the stretch first, and book only if that plus the new group is at most C. Both steps are O(log n).

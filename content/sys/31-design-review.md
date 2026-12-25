@@ -5,7 +5,7 @@ min: 30
 capstone: yes
 needs: sys/reliability, sys/realtime-search
 ---
-The task: **a service for online food orders.** People browse menus, order and pay, and then see where their order is. 2 million orders a day, almost all between 12:00 and 14:00 and between 19:00 and 21:00.
+The task: **a service for online food orders.** People browse menus, order and pay, and then see where their order is. 2 million orders a day, most of them between 12:00 and 14:00 and between 19:00 and 21:00.
 
 @quiz Before you draw anything: which part of this must **never** be wrong?
 - The menu | A menu that's a minute old does no harm.
@@ -61,7 +61,7 @@ The review. Neha has run systems like this for ten years, and she's friendly but
 [twice] Neha: Then they've paid twice. This is the part I'd want to see again next week.
 END Not approved yet. The rest was good. In a payment system, "try again" is the most dangerous sentence there is.
 [crash] Neha: Good. Last question: what's the weakest point of your design?
-> Honestly, the single order database. If it fails, no new orders for the minute it takes to switch to the standby. I'd practise that switch every month. -> done (3) You know your weak spot, its cost, and what you do about it.
+> The single order database. If it fails, no new orders for the minute it takes to switch to the standby. I'd practise that switch every month. -> done (3) You know your weak spot, its cost, and what you do about it.
 > I don't see one. -> none (-2) Every design has one. Not seeing it is the weak point.
 > There are many. Everything can fail. -> none (-1) True, and it helps nobody. Which one would you fix first?
 [none] Neha: There always is one. Let's look for it together before we build this.

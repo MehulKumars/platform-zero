@@ -138,7 +138,7 @@ Put the four risk tests together with `or`. Only replies that pass all of them r
 == hint
 `reply.get("refund", 0)` gives 0 when there's no refund.
 == why
-The confidence shortcut in the wrong version sends a ₹9,000 refund without anyone looking, because the model said it was sure. Checkable rules come first and nothing overrides them.
+The starter's confidence shortcut would send a ₹9,000 refund without anyone looking, because the model said it was sure. Checkable rules come first and nothing overrides them.
 @end
 
 ## Show the reviewer the real thing

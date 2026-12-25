@@ -251,7 +251,7 @@ A Set of the contacts compares objects, and these are all different objects. Wha
 == hint
 Keep a Set of ids you've already met. Skip a contact whose id is in it.
 == why
-The Set holds numbers, which match by value. The wrong answer with a `Map` is close, but each later `set` replaces the value, so the **last** copy wins.
+The Set holds numbers, which match by value. Storing the positions in a `Map` with `set` every time is close, but each later `set` replaces the value, so the **last** copy wins.
 @end
 
 ## WeakMap: notes about an object

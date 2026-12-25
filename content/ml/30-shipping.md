@@ -314,7 +314,7 @@ Write a helper that takes some rows and returns the new error minus the old erro
 == hint
 A gain is the old error minus the new one. Use the same helper on all rows, then on each slice.
 == why
-In the first test the average error falls from 2.4 to 0.8, a large win, while airport rides go from perfect to 4 out on every trip. An average is mostly the biggest slice. The gate makes someone look before that ships.
+Say eight city rides go from 3 out to spot on, while two airport rides go from perfect to 4 out. The average error falls from 2.4 to 0.8, a large win, and every airport ride got worse. An average is mostly the biggest slice. The gate makes someone look before that ships.
 @end
 
 @chat The 2 am alert

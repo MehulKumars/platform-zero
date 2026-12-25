@@ -149,7 +149,7 @@ The squared distance between `p` and `q` is `sum((a - b) ** 2 for a, b in zip(p,
 == hint
 `zip(*mine)` turns a list of points into a list of columns. Average each column. Check that `mine` isn't empty first.
 == why
-The distance has to use every column. A version that looks only at the first column passes on tidy data and fails as soon as two groups differ in the second.
+The distance has to use every column. A version that looks only at the first column works on tidy data and fails as soon as two groups differ in the second.
 @end
 
 ## Where you start changes where you end
@@ -241,7 +241,7 @@ Work out the inertia after the loop: `sum(squared(p, centres[g]) for p, g in zip
 == hint
 `min` over the results with `key=lambda result: result[0]` picks the lowest inertia.
 == why
-Look at the box example. Starting both centres on the left side splits the four points into a bottom pair and a top pair, with inertia 100, and nothing in either step can fix it. A different start finds left and right, with inertia 4.
+Take the four corners of a box 10 wide and 2 tall. Starting both centres on the left side splits them into a bottom pair and a top pair, with inertia 100, and nothing in either step can fix it. A different start finds left and right, with inertia 4.
 @end
 
 ## Choosing k

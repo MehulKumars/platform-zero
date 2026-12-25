@@ -54,7 +54,7 @@ for i in range(1, len(a)):
     show(8, array(a, ok=range(i + 1), hi=j + 1), vars(item=item, shifted=moved), note=(f"{moved} bigger item{'s' if moved > 1 else ''} shifted one place right, and {item} went into the gap." if moved else f"The item to the left isn't bigger, so {item} stays where it is. Nothing to its left can be bigger either, because that part is sorted."))
 @end
 
-Why is the result right? Before each round, `a[:i]` holds the first `i` original items, in order. It's true at the start, for one item. Each round keeps it true with one item more, so after the last round it's true of the whole list. A statement that stays true every round is called an **invariant**, and it's how you prove a loop.
+Why is the result right? Before each round, `a[:i]` holds the first `i` original items, sorted. It's true at the start, for one item. Each round keeps it true with one item more, so after the last round it's true of the whole list. A statement that stays true every round is called an **invariant**, and it's how you prove a loop.
 
 The cost is in the shifts. Call two items **out of order** when the bigger one stands first. Each shift fixes exactly one such pair. A reversed list has all n(n-1)/2 pairs out of order, so the sort is O(n²). A nearly sorted list has few, so the sort is close to O(n). It works inside the list, with O(1) extra space.
 

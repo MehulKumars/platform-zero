@@ -220,7 +220,7 @@ Before removing the item, remember two things: the item itself and the one after
 == hint
 The name is `item.firstChild.textContent.trim()`. Write it into `said.textContent`, then set `undo.hidden = false` and call `undo.focus()`.
 == why
-Focus matters here: the button that was focused has just left the page, so a keyboard user would be dropped back at the top. Undo stays until it's used or replaced. A message that vanishes after three seconds is gone before some people have found it.
+Focus matters here: the button that was focused has just left the page, so a keyboard user could lose their place. Undo stays until it's used or replaced. A message that vanishes after three seconds is gone before some people have found it.
 @end
 
 ## What movement is for
@@ -414,7 +414,7 @@ For some people, large movement on screen causes dizziness, nausea or headache. 
 }
 ```
 
-Reduced doesn't have to mean nothing changes. A short fade still tells you something arrived, without anything travelling. Honouring this for motion that a tap or scroll sets off is WCAG 2.3.3, at level AAA. A stricter limit applies to everyone at the lowest level, A: nothing may flash more than three times in one second, because flashing can cause seizures (the guideline, 2.3.1, allows only very small or faint flashes).
+Reduced doesn't have to mean nothing changes. A short fade still tells you something arrived, without anything travelling. Honouring this for motion that a tap or scroll sets off is WCAG 2.3.3, at level AAA. A stricter limit applies to everyone at the lowest level, A: nothing may flash more than three times in one second, because flashing can cause seizures (the criterion, 2.3.1, makes an exception only for very small or faint flashes).
 
 @web html Keep the fade, drop the slide
 This sheet slides up and fades in. For people who asked for reduced motion, make it fade without moving. Add your rules inside an `@media (prefers-reduced-motion: reduce)` block and leave the normal animation alone.

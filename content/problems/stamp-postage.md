@@ -82,7 +82,7 @@ A combination is a count of each value, so write each one in a single standard o
 
 Every combination has exactly one sorted spelling, and the search can build that spelling and no other, so nothing is missed or doubled.
 
-There are fewer than 2^t sorted lists with a sum of at most t, and saving one costs at most t steps, so O(2^t · t) is a generous upper bound. The list and the waiting calls are never longer than t.
+There are at most 2^t sorted lists with a sum of at most t, and saving one costs at most t steps, so O(2^t · t) is a generous upper bound. The list and the waiting calls are never longer than t.
 == pitfalls
 - Looping from 0 in every call. `[2, 3], 5` then returns both `[2, 3]` and `[3, 2]`.
 - Calling `go(i + 1, ...)`. Each value can be used once only, and `[2], 4` returns `[]`.

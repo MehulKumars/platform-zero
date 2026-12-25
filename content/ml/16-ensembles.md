@@ -28,7 +28,7 @@ If all three are copies, they're wrong together, and voting adds nothing. A grou
 
 ## Random forests
 
-So you need trees that differ. But you only have one training set. A **random forest** manufactures differences in two ways.
+So you need trees that differ. But you only have one training set. A **random forest** creates differences in two ways.
 
 The first is the **bootstrap sample**. From `n` rows, draw `n` rows one at a time, putting each back before the next draw. Some rows come up twice or more, others not at all.
 
@@ -48,7 +48,7 @@ Tree 1 has never seen D or E, so it can be tested on them.
 This tree misses C and F, so the two trees learn from different evidence.
 @end
 
-With many rows, a bootstrap sample contains about 63% of the distinct rows and misses about 37%. Those missed ones are **out of bag** for that tree. Predict each training row using only the trees that never saw it, and you get an **out-of-bag score**: an honest estimate without setting rows aside.
+With many rows, a bootstrap sample contains about 63% of the distinct rows and misses about 37%. Those missed ones are **out of bag** for that tree. Predict each training row using only the trees that never saw it, and you get an **out-of-bag score**: a fair estimate without setting rows aside.
 
 The second difference: at **each split**, the tree may only choose among a random few of the features. Otherwise one strong feature would sit at the top of nearly every tree, and the trees would be near copies.
 

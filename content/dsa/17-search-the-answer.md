@@ -20,13 +20,13 @@ A printer that manages with capacity 6 can follow the same plan with 7. So once 
 @rule Searching over answers
 1. **Name the answer** X: here, the daily capacity.
 2. **Show it flips once.** If X works, say why every larger X works too.
-3. **Set the ends.** `lo` may fail. `hi` must surely work. Here one day must hold the biggest job, so `lo = 4`, and `hi = 16` prints everything in one day.
+3. **Set the ends.** `lo` must not be above the answer. `hi` must surely work. Here one day must hold the biggest job, so `lo = 4`, and `hi = 16` prints everything in one day.
 4. **Write `check(X)`**, which answers yes or no.
 5. **Find the first yes.** The cost is the cost of one check, times log(hi - lo).
 @end
 
 @viz The capacities from 4 to 16
-`fits` holds what we know: Y, N or not yet asked. Guess before each probe.
+`fits` holds what we know: Y, N or not yet known. Guess before each probe.
 == code
 def days_needed(jobs, capacity):
     days, used = 1, 0
@@ -94,7 +94,7 @@ The method is only as good as step 2. Look for "more of X can only help": a plan
 
 ## The largest X that still works
 
-"Largest gap", "longest piece" and "most per person" run the other way: yes yes yes no no. Search for the first **no**, then subtract 1. The question "make the biggest of something as small as possible" (the print shop) and "make the smallest of something as big as possible" (below) both have this form.
+"Largest gap", "longest piece" and "most per person" run the other way: yes yes yes no no. Search for the first **no**, then subtract 1. "Make the smallest of something as big as possible" (below) has this form. "Make the biggest of something as small as possible" (the print shop) goes no no yes yes, so there you take the first yes.
 
 @code py Integer square root
 Return the largest whole `x` with `x * x <= n`, for `n` up to 10**18. Don't use `math`, `**` or floats.

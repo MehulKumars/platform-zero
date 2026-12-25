@@ -70,7 +70,7 @@ This is Euclid's algorithm. After two rounds the larger number has at least halv
 == pitfalls
 One remainder step isn't enough. For `1071, 462` the first remainder is 147, which doesn't divide 462. Keep going until the remainder is 0.
 
-Don't swap the numbers by hand. For `450, 600` the first round gives `(600, 450)` by itself, because `450 % 600` is 450.
+There's no need to swap the numbers first. For `450, 600` the first round gives `(600, 450)` by itself, because `450 % 600` is 450.
 
 Return the side of the tile, not the number of tiles. For `600, 450` it's 150, not 12.
 == follow

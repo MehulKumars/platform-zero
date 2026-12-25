@@ -62,7 +62,7 @@ Says the value
 2 --light-grey | In a dark theme it holds a dark colour.
 1 --space-between-fields | Says where it's used.
 2 --blue-button | Wrong on the day the button turns green.
-1 --colour-surface | The background of cards, whatever it is.
+1 --colour-surface | A background, whatever colour it is.
 2 --size-14px | The name and the value will disagree after the first change.
 == why
 Value names are fine in the primitive layer. Components should ask for a job.
@@ -187,7 +187,7 @@ Define the four tokens in `:root`, then write `color: var(--colour-text);` and s
 == hint
 In `[data-theme="dark"]`, give the same four names new values. A lighter blue reads better on a dark surface, so its text must be dark.
 == why
-Dark mode became four lines because no component knows any colour. Tools can share tokens too: the Design Tokens Community Group published a stable file format, version 2025.10. It's a community specification, not a W3C standard.
+Dark mode became four lines because no component knows any colour.
 @end
 
 ## Tokens as a file
@@ -389,7 +389,7 @@ Take `variant` and `type` out of the props with defaults, and gather the rest wi
 == hint
 `<button type={type} className={`btn btn-${variant}`} {...rest} />`. `children` is inside `rest`.
 == why
-The bug with `type` is fixed once, for every screen. That's the practical case for components.
+A `<button>` inside a form submits it unless told otherwise, and the default `type` deals with that once, for every screen. That's the practical case for components.
 @end
 
 ## Rules of use, and change
@@ -406,7 +406,7 @@ A fix made once reaches every screen, and nobody has to decide again what a dang
 + Ask what the 2px is for, and leave it unless the reason applies elsewhere | Right. A real need changes the system for everyone. A one-off stays local or goes away.
 - Refuse, because the system is final | A system that can't change gets bypassed.
 == why
-Break a rule when following it would hurt the person using the screen, say why, and tell the system's owners. If three teams break the same rule, the rule is wrong.
+Break a rule when following it would hurt the person using the screen, say why, and tell the system's owners. If three teams break the same rule, look at the rule again.
 @end
 
 A system also needs a way in. Say who owns it, and let anyone propose a change. A common habit is to add something once it has been needed more than once.

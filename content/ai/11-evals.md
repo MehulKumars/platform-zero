@@ -1,6 +1,6 @@
 ---
 title: "Evals: proving it works"
-goal: Build a test set from real failures and score two versions honestly.
+goal: Build a test set from real failures and score two versions fairly.
 min: 30
 needs: ai/prompting, ai/retrieval
 ---
@@ -165,7 +165,7 @@ Two loops: over the tasks, and inside it over the trials. Collect one True or Fa
 == hint
 `any(results)` and `all(results)` give the two verdicts for one task.
 == why
-The stand-in always says "All booked!", so grading the words would give it full marks. A shared shop is the other trap: what one trial leaves behind changes the next, and you'd be measuring your test harness.
+A bot can say "All booked!" and book nothing, so grading the words would give it full marks. A shared shop is the other trap: what one trial leaves behind changes the next, and you'd be measuring your test harness.
 @end
 
 ## Two suites with different jobs

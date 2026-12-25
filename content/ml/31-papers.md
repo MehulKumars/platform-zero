@@ -157,7 +157,7 @@ The mean first, then the average of `(s - mean) ** 2`, then `math.sqrt`.
 == hint
 In `clear_gain`, call `summary` on both and compare the difference of the means with `max` of the two spreads.
 == why
-Comparing the best run of each, as the second wrong answer does, rewards whoever ran more seeds. If you see "best of 10" for one method next to a single run for another, the comparison is broken.
+Comparing the best run of each method rewards whoever ran more seeds. If you see "best of 10" for one method next to a single run for another, the comparison is broken.
 @end
 
 @inspect The results page of Shuffle-Twice
@@ -183,7 +183,7 @@ p { margin: 8px 0; }
 .tune :: The test set chose a setting | Once you pick the epochs by test accuracy, the test score is no longer a test. The choice belongs on a validation set.
 .metric :: Accuracy on a rare class | With 9% damage, show recall and precision for damaged parcels, and compare with always answering "fine".
 == why
-Each of these can produce a gap of 0.3 points by itself. Resizing all photos the same way is ordinary preprocessing and hurts neither method more than the other.
+Each of the first three can produce a gap of 0.3 points by itself, and accuracy alone can't show whether either method finds damage. Resizing all photos the same way is ordinary preprocessing and hurts neither method more than the other.
 @end
 
 @quiz Shuffle-Twice changed two things: photos appear twice per epoch, and the second copy is in a new order. Which ablation tells you whether the order matters?
@@ -199,7 +199,7 @@ Much machine learning work appears first as a **preprint**, often on arXiv, befo
 
 Numbers copied between papers are another trap. A score depends on the split, the preprocessing and even how the metric is computed, so two 85s from two papers may not mean the same thing.
 
-Then try real abstracts. "Attention Is All You Need" states its claim with two translation scores and a training time, 3.5 days on eight graphics processors (GPUs) for one model, so you can see the result and its cost together. The [Adam paper](https://arxiv.org/abs/1412.6980), presented at the ICLR conference in 2015, claims a method that's simple, light on memory and usually needs little tuning. For each one, find the sentence that is the claim, and name the experiment that could prove it wrong. Then do the [transformer paper](https://arxiv.org/abs/1706.03762).
+Then try real abstracts. "Attention Is All You Need" states its claim with two translation scores and a training time, 3.5 days on eight graphics processors (GPUs) for one model, so you can see the result and its cost together. The [Adam paper](https://arxiv.org/abs/1412.6980), presented at the ICLR conference in 2015, claims a method that's simple, light on memory and usually needs little tuning. For each one, find the sentence that is the claim, and name the experiment that could prove it wrong. Then give the [transformer paper](https://arxiv.org/abs/1706.03762) a full first pass.
 
 @open Read this invented abstract and write your five Cs, plus the first thing you'd check. "We present ReMix, a data trick for predicting which hospital patients return within 30 days. Building on gradient boosted trees, ReMix adds copies of rare cases before splitting the data into training and test sets. It raises AUC from 0.71 to 0.94, showing that readmission is largely predictable."
 == model

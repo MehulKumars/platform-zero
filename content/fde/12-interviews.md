@@ -27,7 +27,7 @@ No company publishes one fixed format for this role, and titles cover different 
 
 Rules about using AI tools differ between companies and even between rounds. Ask before, and follow the answer.
 
-Palantir's own advice to candidates, in its blog, is to treat the interview as working together: talk through your approach, and it matters more than remembering a particular algorithm.
+Palantir's own advice to candidates, in its blog, is to treat the interview as working together: talking through your approach matters more than remembering a particular algorithm.
 
 ## The case, in order
 

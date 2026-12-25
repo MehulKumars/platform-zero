@@ -25,7 +25,7 @@ Only ticket 0 existed.
 == hint
 You know exactly which numbers should be in the box. How does that list differ from what you found?
 == hint
-Put the expected numbers and the found numbers in one heap: every number appears twice except the missing one. XOR cancels pairs.
+Put the expected numbers and the found numbers in one pile: every number appears twice except the missing one. XOR cancels pairs.
 == hint
 The positions 0 to n - 1 supply most of the expected numbers, and you add n yourself. XOR positions and stubs into one value.
 == solution

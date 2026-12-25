@@ -58,7 +58,7 @@ print(routes(4, 4), routes(3, 7), routes(1, 5))
 == output
 20 28 1
 == why
-The loops start at 1, so row 0 and column 0 keep their 1s, and `r - 1` and `c - 1` never go below 0. In Python an index of -1 wouldn't crash. It would silently read the last row or column, which is a worse outcome.
+The loops start at 1, so row 0 and column 0 keep their 1s, and `r - 1` and `c - 1` never go below 0. In Python an index of -1 wouldn't crash. It would read the last row or column with no error, which is a worse outcome.
 @end
 
 ## Blocked squares
@@ -105,7 +105,7 @@ What should a blocked cell hold? What happens to the cells beyond a shelf in the
 == hint
 Make the table one row and one column bigger, all 0. Then every real cell, edges included, uses the same formula.
 == why
-With padding, the floor's square (r, c) lives at `ways[r+1][c+1]`. The wrong version keeps 1s behind a shelf on the edge, counting routes that walk through it.
+With padding, the floor's square (r, c) lives at `ways[r+1][c+1]`. Keeping 1s behind a shelf on the edge would count routes that walk through it.
 @end
 
 ## Cheapest route
@@ -308,7 +308,7 @@ Ask each room: how much health must I have when I walk in?
 == hint
 `max(1, min(below, right) - room)`, filled from the bottom right corner.
 == why
-The wrong version finds the route with the largest total. The total at the end says nothing about the lowest point along the way, which is what kills you.
+Looking for the route with the largest total doesn't work. The total at the end says nothing about the lowest point along the way, which is what kills you.
 @end
 
 ## When there's no row order
@@ -330,7 +330,7 @@ Draw an arrow from each cell to every cell that reads it. A DP needs those arrow
 @quiz A robot may step up, down, left or right, any number of times, and each square has a positive cost. You want the cheapest way to the far corner. What fits?
 - A table filled row by row with `min(above, left)` | That ignores routes that go up or left, and those can be cheaper in a maze of costs.
 + Dijkstra's algorithm | Yes. The dependencies run in circles, so no filling order exists. With costs of zero or more, Dijkstra settles squares in order of distance.
-- A memoised recursion over all four neighbours | The call for a square asks its neighbour, which asks the square again before either has an answer. It never finishes.
+- A memoised recursion over all four neighbours | The call for a square asks its neighbour, which asks the square again before either has an answer. It recurses until Python stops it.
 @end
 
 @code py Two couriers
@@ -384,7 +384,7 @@ After `step` moves, a courier in row r is in column `step - r`. So the state is 
 == hint
 The couriers are on the same square exactly when `r1 == r2`. Count it once. There are four pairs of next moves.
 == why
-Moving in step makes "are they on the same square?" answerable from the state alone, since they can only meet at the same step count. States are steps × rows × rows, each with 4 choices. The wrong version takes the best single route first and leaves the second courier with scraps.
+Moving in step makes "are they on the same square?" answerable from the state alone, since they can only meet at the same step count. States are steps × rows × rows, each with 4 choices. Taking the best single route first can leave the second courier with little.
 @end
 
 @ask

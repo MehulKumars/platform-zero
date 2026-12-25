@@ -355,7 +355,7 @@ More data is the one people reach for by reflex. To see when it helps, plot both
 | 80 | 0.224 | 0.230 | 0.057 | 0.070 |
 | 160 | 0.228 | 0.229 | 0.059 | 0.067 |
 
-Degree 7 on 8 rows is badly overfitted, and data cures it. Degree 1 meets its own training error at about 0.23 and stays there.
+Degree 7 on 8 rows is badly overfitted, and data cures it. Degree 1's two errors meet at about 0.23 and stay there.
 
 @quiz A model has training error 0.224 and validation error 0.230. The noise level is about 0.06. Your manager offers to pay for ten times as much data. What do you say?
 - Take it, since more data always helps a model | It reduces variance, and this model has almost none. The degree 1 column shows what happens: nothing.
@@ -378,7 +378,7 @@ What to do depends on the target. If 6% is good enough, stop. If it needs to be 
 @end
 
 @why Why the training score can't be trusted
-Fitting means choosing the weights that make the training error small. So that number has been pushed down on purpose, using both the real pattern and whatever noise helped. A score that was optimised can't also be an honest estimate.
+Fitting means choosing the weights that make the training error small. So that number has been pushed down on purpose, using both the real pattern and whatever noise helped. A score that was optimised can't also be a fair estimate.
 
 The validation rows had no say in the weights, so the gap between the two shows how much of the training score came from fitting things that don't repeat.
 @end

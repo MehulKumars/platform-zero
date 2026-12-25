@@ -55,7 +55,7 @@ A **prime** is a number above 1 whose only divisors are 1 and itself. To test `n
 
 To find **all** primes up to `n`, testing one by one repeats a lot of work. Turn it round: each prime crosses out its multiples, and whatever survives is prime. This is the **sieve of Eratosthenes**.
 
-Start crossing at `p * p`. A smaller multiple `k * p` has `k < p`, so it has a prime factor below `p` and is already crossed out. For the same reason you can stop once `p * p > n`.
+Start crossing at `p * p`. A smaller multiple `k * p`, with `k` at least 2, has `k < p`, so it has a prime factor below `p` and is already crossed out. For the same reason you can stop once `p * p > n`.
 
 @viz The sieve up to 50
 == code
@@ -292,7 +292,7 @@ Do the transpose first. Which `c` values should the inner loop visit so that eac
 == hint
 `for c in range(r + 1, n)`, then `row.reverse()` for every row.
 == why
-The second wrong answer builds a new grid, so whoever holds the old one sees no change.
+If you build a new grid instead, whoever holds the old one sees no change.
 @end
 
 To read a grid in a **spiral**, keep four walls: `top`, `bottom`, `left`, `right`. The invariant is that the unread cells are exactly the rectangle inside the walls. Read one side, move that wall in, and go on.

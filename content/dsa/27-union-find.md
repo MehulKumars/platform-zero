@@ -84,7 +84,7 @@ The second call overwrites `parent[0]`, so 0 leaves the group of 1 to join 2, an
 
 ## Shortening paths as you go
 
-A `find` walks a path to the leader. Having done the walk, it can leave the path shorter for next time. **Path halving** points each item it passes at its grandparent.
+A `find` walks a path to the leader. Having done the walk, it can leave the path shorter for next time. **Path halving** points each item it lands on at its grandparent.
 
 @viz find(7), before and after
 The same forest as the end of the last picture.
@@ -292,7 +292,7 @@ The records are the items. Which two of them should be joined, and how do you fi
 == hint
 Keep a dictionary from each contact to the first record that had it. A contact seen again means a union.
 == why
-The third test is the trap: a record can join two customers that already exist. Union-find merges them, and a single pass that drops each record into the first matching group can't.
+The catch is that a record can join two customers that already exist. Union-find merges them, and a single pass that drops each record into the first matching group can't.
 @end
 
 ## Grids and the outside

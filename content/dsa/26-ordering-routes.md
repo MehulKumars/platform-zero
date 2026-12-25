@@ -171,7 +171,7 @@ Starting at a, the search goes to c and then d, so they finish in the order d, c
 
 ## Choosing among the orders
 
-Kahn's queue holds every task that could legally come next. If it ever holds two or more, there's more than one valid order. If it never does, the order is **unique**.
+Kahn's queue holds every task that could legally come next. If it ever holds two or more, there's more than one valid order. If it never does, and every task comes out, the order is **unique**.
 
 To get the smallest order, where each position holds the lowest possible number, replace the queue with a heap and always take the smallest ready task. That's safe because whatever remains is still a DAG, so choosing any ready task never paints you into a corner.
 

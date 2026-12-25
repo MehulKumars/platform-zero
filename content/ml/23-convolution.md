@@ -277,7 +277,7 @@ At position `i`, `error = output - target`. The slope for `w[0]` gets `2 * error
 == hint
 Count the positions, divide both sums by the count, then update once per step.
 == why
-Shared weights change one thing in training: the slopes from all positions are added (here, averaged) into one update. Updating after every position is a different method, and the one step test tells them apart.
+Shared weights change one thing in training: the slopes from all positions are added (here, averaged) into one update. Updating after every position is a different method and gives different numbers.
 @end
 
 @quiz A network learned to recognise upright cats. You show it a cat turned upside down. What should you expect from convolution?

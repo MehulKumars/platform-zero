@@ -220,7 +220,7 @@ The method is often called difference in differences. It's as good as the compar
 
 @open Write the value summary for the delivery tracking after four weeks. Facts: calls at depot A fell from 9 to 2 a day, at depot B (no app) from 9 to 7. The period held a holiday. 65% of deliveries are confirmed in the app. Dispatchers spend about 20 minutes a day fixing wrong stops.
 == model
-"**Calls:** at depot A, down from 9 to 2 a day. Depot B, without the app, went from 9 to 7 over the same weeks, probably the holiday, so we credit the app with about 5 fewer calls a day. **Limits:** two depots and four weeks; we'd want another month. **Use:** 65% of deliveries are confirmed in the app; the other 35% are still invisible to hospitals, mostly on two routes. **Costs:** licence, and about 20 minutes of dispatcher time a day fixing wrong stops. **Time freed:** 5 calls at about 20 minutes is up to 100 minutes a day; we haven't yet checked what it's used for. **Next:** find out why the two routes don't confirm."
+"**Calls:** at depot A, down from 9 to 2 a day. Depot B, without the app, went from 9 to 7 over the same weeks, probably the holiday, so we credit the app with about 5 fewer calls a day. **Limits:** two depots and four weeks; we'd want another month. **Use:** 65% of deliveries are confirmed in the app; the other 35% are still invisible to hospitals. **Costs:** licence, and about 20 minutes of dispatcher time a day fixing wrong stops. **Time freed:** about 5 fewer calls a day. We haven't timed a call or checked what the time is used for, so we claim no hours saved. **Next:** find out why 35% of deliveries aren't confirmed."
 == rubric
 - Gives before and after with the comparison, and credits only the difference
 - Names the limits

@@ -219,7 +219,7 @@ If `rng.random() < epsilon`, explore. Otherwise take the arm whose estimate is l
 == hint
 You can update an average without keeping old rewards: `estimate[arm] += (reward - estimate[arm]) / count[arm]`.
 == why
-With epsilon 0 the agent earns 0.2 for ever and never learns that 0.9 was available. A running **total** instead of an average is wrong in another way: the most played arm looks best because it was played most.
+With epsilon 0 the agent can stay on a poor arm for ever and never learn that a better one was there. A running **total** instead of an average is wrong in another way: the most played arm looks best because it was played most.
 @end
 
 ## A grid
@@ -243,7 +243,7 @@ def pic():
     return grid(cells, ok=[goal], bad=[pit], dim=[wall], hi=(2, 0))
 show(pic(), note="The agent starts at the lower left. Every entry is 0.")
 episodes = 0
-for stop, note in [(3, "After 3 episodes only two squares near G know anything."), (10, "After 10, the value of the goal has started to travel back."), (30, "After 30, most squares have a number, smaller the further they are from G."), (300, "After 300 the numbers have settled: 10 next to G, then 9, 8.1 and so on, each step multiplied by 0.9. From any square, move to the neighbour with the largest number.")]:
+for stop, note in [(3, "After 3 episodes only two squares near G know anything."), (10, "After 10, the value of the goal has reached every square."), (30, "After 30 the numbers have grown, and most are smaller the further they are from G."), (300, "After 300 the numbers have settled: 10 next to G, then 9, 8.1 and so on, each step multiplied by 0.9. From any square, move to the neighbour with the largest number.")]:
     while episodes < stop:
         s, done = (2, 0), False
         while not done:

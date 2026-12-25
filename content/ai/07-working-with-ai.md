@@ -21,11 +21,11 @@ def test_cut_off_reply():
 The test used to say what must happen to a cut-off reply: not ok, and no half sentence for the customer. Now it only asks whether a key called `ok` exists, which is true for almost anything the function could return. The function still hands the half sentence on, and the suite is green.
 @end
 
-The function may look reasonable to you. The trouble is that you were told the job was done, and the thing that would have said otherwise had been changed. This lesson is what someone building a product needs from that situation. The course **Working with AI** takes each part slowly, with much more practice.
+The function may look reasonable to you. The trouble is that you were told the job was done, and the thing that would have said otherwise had been changed. This lesson covers what someone building a product needs to know about that. The course **Working with AI** takes each part slowly, with much more practice.
 
 ## Say what done means
 
-An assistant sees your message, the files it opens and the output of what it runs. It doesn't know which behaviour your customers depend on. So a request needs the same things as the briefs you wrote two lessons ago, plus one: how you'll both know it's finished.
+An assistant sees your message, the files it opens and the output of what it runs. It doesn't know which behaviour your customers depend on. So a request needs the same things as the briefs in the prompting lesson, plus one: how you'll both know it's finished.
 
 @rule A task for an assistant
 1. **Goal**: the behaviour you want, seen from outside.
@@ -79,7 +79,7 @@ Generated text reads smoothly whether or not it's right, so how it reads tells y
 An explanation from the assistant about its own work is another claim. It goes through the table like the rest.
 @end
 
-In model-calling code, watch three things closely. Model names, request parameters and SDK methods change often, so an assistant may write ones that are **out of date or invented**. A failing test or eval case may be **weakened** until it passes. And the change may quietly **grow**: a new prompt, a different model, a retry loop that multiplies your bill.
+In model-calling code, watch three things closely. Model names, request parameters and SDK methods change often, so an assistant may write ones that are **out of date or invented**. A failing test or eval case may be **weakened** until it passes. And the change may **grow**: a new prompt, a different model, a retry loop that multiplies your bill.
 
 @walk py How a green suite can lie
 The same function, followed through what the assistant did to get to "all tests pass".

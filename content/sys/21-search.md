@@ -126,7 +126,7 @@ class Search:
         for w in re.findall(r"\w+", query.lower()): found |= self.index.get(w, set())
         return sorted(found)
 == why
-The wrong version returns documents with **any** of the words. That's OR, and it grows the results with every word typed.
+Returning documents with **any** of the words is OR, and then the results grow with every word typed.
 @end
 
 Why keep posting lists **sorted**? Real lists hold millions of ids and live on disk. Two sorted lists can be intersected by walking down both at once, reading each a single time, without loading either into a set.
@@ -196,7 +196,7 @@ If they differ, only the smaller one's position can move forward.
 def both(a, b):
     return [x for x in a if x in b]
 == why
-The wrong version searches the whole of `b` for every item of `a`: 1,000 × 1,000 steps instead of 2,000. Sorted order is what allows the single pass.
+Searching the whole of `b` for every item of `a` takes up to 1,000 × 1,000 steps on lists of 1,000, instead of at most 2,000. Sorted order is what allows the single pass.
 @end
 
 ## Which match comes first?

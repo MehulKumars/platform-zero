@@ -45,7 +45,7 @@ Not idempotent
 1 Delete the file with id 93 | After the first run it's gone. The second finds nothing to do.
 2 Send the reminder email | The person gets two emails.
 1 Add user 5 to the set of subscribers | A set holds each member once.
-2 Append "user 5 paid" to a list | A list happily holds it twice.
+2 Append "user 5 paid" to a list | A list holds it twice.
 2 Charge the card 40 euros | Two charges.
 == why
 **Set** and **delete** describe the end state, so repeating them arrives at the same place. **Add**, **send** and **charge** describe a change, so each repeat changes something again.
@@ -222,7 +222,7 @@ Remember the ids you've finished, in `self.done`.
 == hint
 If charging raises an error, the line after it doesn't run. Use that.
 == why
-The second wrong answer keeps the ids in the program's own memory. A restart forgets them, and a second server never had them.
+Don't keep the ids in the program's own memory. A restart forgets them, and a second server never had them.
 @end
 
 Now the whole rule, on your own server, where the effect **is** in your database.
@@ -371,7 +371,7 @@ Store the body and the reply as text with `JSON.stringify`.
 == hint
 Wrap the money, the transfer and the key in `db.exec('begin')` and `db.exec('commit')`, with `rollback` when there isn't enough.
 == why
-Here one Node process runs each request from start to finish without pausing, so two copies can't interleave. With several servers they can. Then the unique primary key on `keys.key` saves you: the second insert fails, its transaction rolls back, and no money moves twice.
+Here one Node process runs each request from start to finish without pausing, so two copies can't interleave. With several servers they can. Then the unique primary key on `keys.key` saves you: the second insert fails, your code rolls that transaction back, and no money moves twice.
 @end
 
 ## Messages that arrive late

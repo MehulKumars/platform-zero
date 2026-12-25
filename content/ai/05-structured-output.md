@@ -356,7 +356,7 @@ def invoice(reply):
         raise Rejected("wrong")
     return data
 == why
-Even a reply that passes can be wrong: the model may have misread 4.00 as 9.00 on every line consistently. Code rules catch contradictions and impossibilities. For money, compare with another record, such as the order, or have a person look.
+Even a reply that passes can be wrong: the model may have misread 4.00 as 9.00 and given a total that agrees with the mistake. Code rules catch contradictions and impossibilities. For money, compare with another record, such as the order, or have a person look.
 @end
 
 ## Still untrusted input

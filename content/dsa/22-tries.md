@@ -10,7 +10,7 @@ needs: dsa/trees, dsa/hashing, dsa/backtracking
 - About 18 steps, by halving | That would work on a **sorted list**. A set keeps no order.
 @end
 
-A sorted list with `bisect` does better: names with the same beginning sit next to each other, so O(log n) comparisons find them. That's often enough. But it starts over for every new letter, and it can't handle a pattern with an unknown letter in the middle.
+A sorted list with `bisect` does better: names with the same beginning sit next to each other, so O(log n) comparisons find them. That's often enough. But it starts over for every new letter, and it's little help with letters that come after an unknown one.
 
 Here's the other idea. All the names starting with "lam" share those three letters. Store the shared letters **once**, as a path, and let the words branch where they differ.
 
@@ -282,7 +282,7 @@ found = matches("", "t.n")
 show(3, pic("ten"), vars(result=found), note="All three characters are used and this node ends a word, so the answer is `True`.")
 @end
 
-A blank can multiply the work by the number of children, so a pattern of all blanks visits the whole trie. Letters before the first blank cut the search down a lot.
+A blank can multiply the work by the number of children, so a pattern of all blanks visits every node down to its own length. Letters before the first blank cut the search down a lot.
 
 @code py Match with blanks
 `add(word)` stores a word. `has(pattern)` says whether some stored word matches, where `.` matches exactly one letter.
@@ -358,7 +358,7 @@ Here a node is a plain dict: each letter maps to the next dict, and the key `"$"
 == hint
 Write an inner function `go(node, i)`. At a blank, return `True` if **any** child succeeds, and skip the `"$"` key.
 == why
-The wrong version commits to the first child at a blank and never comes back. A blank is a choice, and a choice needs every option tried.
+Don't commit to the first child at a blank. A blank is a choice, and a choice needs every option tried.
 @end
 
 ## Suggestions while typing
@@ -547,7 +547,7 @@ The cost is one node for every distinct prefix. In Python each node is an object
 ? Dict or a list of 26 slots for the children?
 A list of 26 is fast in languages such as C++ or Java when only lowercase letters appear, and it wastes the empty slots. In Python a dict is the natural choice and works with any character.
 ? Should I build the trie for each query?
-No. Building costs the total length of all words. Build once and keep it, or a plain scan would have been cheaper.
+No. Building costs the total length of all words. Build once and keep it. If you can't keep it, a plain scan is cheaper.
 ? Are there smaller tries?
 Yes. A chain of nodes with one child each can be merged into one node holding the whole piece of text. That's called a radix tree, or compressed trie.
 @end

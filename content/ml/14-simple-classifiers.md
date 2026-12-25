@@ -322,9 +322,9 @@ def spam_probability(model, words):
 == hint
 Each class starts at the log of its prior, `totals[label]` divided by all messages.
 == hint
-For each word in the vocabulary, add `math.log((counts[label].get(word, 0) + 1) / (totals[label] + 2))`.
+For each word in `words` that is in the vocabulary, add `math.log((counts[label].get(word, 0) + 1) / (totals[label] + 2))`.
 == why
-An unknown word changes nothing, so `{"zebra"}` gives back the prior, 0.4. The 3,000 word case is why the logs are there. If the normal score can be far above the spam score, `math.exp` overflows, so real code branches on the sign, as you did for the sigmoid.
+An unknown word changes nothing, so a message made only of unknown words gets the prior back. Very long messages are why the logs are there. If the normal score can be far above the spam score, `math.exp` overflows, so real code branches on the sign, as you did for the sigmoid.
 @end
 
 @quiz Your filter says a message is spam with probability 0.9999. What should you make of that number?

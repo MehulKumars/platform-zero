@@ -234,7 +234,7 @@ Keep the chance that everyone differs. It starts at 1 with nobody in the room.
 == hint
 The next person must avoid the `n` days already taken: multiply by `(days - n) / days`, then add 1 to `n`.
 == why
-Among a million ticket numbers, only about 1,200 draws give an even chance of a repeat. The number needed grows roughly like the square root of the number of days. The last test is a different kind of fact: with 13 people and 12 months, two **must** share. If you put more things than boxes into boxes, some box gets two. This is the **pigeonhole principle**.
+Among a million ticket numbers, only about 1,200 draws give an even chance of a repeat. The number needed grows roughly like the square root of the number of days. A different kind of fact: with 13 people and 12 months, two **must** share. If you put more things than boxes into boxes, some box gets two. This is the **pigeonhole principle**.
 @end
 
 ## Overlapping groups

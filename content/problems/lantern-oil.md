@@ -88,7 +88,7 @@ Fill from the bottom right, keeping one row. Each chamber is handled once: O(row
 == pitfalls
 Keeping only the best balance, or only the best lowest point, while walking forward gives wrong answers, because you need both and they disagree.
 
-Letting a requirement fall to 0 or below lets a later refill pay for an earlier burn. [[-3, 10]] needs 4, and [[10, -20]] needs 11.
+Letting a requirement fall to 0 or below lets a later refill pay for an earlier burn. [[-3, 10]] needs 4.
 
 Using the total of the best route forgets the dip along the way: a route can end with plenty of oil after running dry in the middle.
 

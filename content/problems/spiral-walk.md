@@ -10,7 +10,7 @@ space: O(1)
 decoys: O(rows + cols), O((rows · cols)²), O(rows · cols · log n)
 limits: 1 × 1 up to 20 × 20
 ---
-Return all the numbers in spiral order: along the top, down the right side, back along the bottom, up the left, and inwards.
+`m` is a grid of numbers. Return all of them in spiral order: along the top, down the right side, back along the bottom, up the left, and inwards.
 
 The numbers stand for plants in a rectangular garden, given row by row, and the gardener starts at the top left corner heading right. Every plant is listed exactly once. The garden has at least one row and one column, and it need not be square.
 == cases

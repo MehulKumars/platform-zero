@@ -35,7 +35,7 @@ You usually make more than one choice. Gradient descent picks the weights. You p
 | **validation** | choose between models and hyperparameters | many times |
 | **test** | report how good the final choice is | once, at the end |
 
-A score that you use to make a choice stops being an honest estimate for the thing you chose.
+A score that you use to make a choice stops being a fair estimate for the thing you chose.
 @end
 
 That last sentence sounds odd, because looking at a score doesn't change the model. It changes which model you keep. Watch what choosing does when every candidate is worthless.
@@ -136,7 +136,7 @@ The data is a table exported months later.
 == step
 | row columns: age | days in ward | follow-up code
 | validation accuracy = 0.98
-The first model is astonishingly good. That's a reason to be suspicious.
+The first model is very good. That's a reason to be suspicious.
 == step
 | follow-up code = filled in at the follow-up visit
 | ask: On the day the patient goes home, what's in that column? :: nothing yet | the same code as in the export | the number of days in the ward
@@ -166,7 +166,7 @@ Leak
 Ask of every column: would I have this value, in this form, at the moment of the prediction?
 @end
 
-The second kind of leak is quieter. Scaling, filling missing values, building a list of known words (a **vocabulary**) and picking the most useful columns all **learn something from data**. So split first, fit these on the training part, and apply them unchanged to the rest.
+The second kind of leak is harder to see. Scaling, filling missing values, building a list of known words (a **vocabulary**) and picking the most useful columns all **learn something from data**. So split first, fit these on the training part, and apply them unchanged to the rest.
 
 @predict py Scaling before or after the split
 def scale(value, data):

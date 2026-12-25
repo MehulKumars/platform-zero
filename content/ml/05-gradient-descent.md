@@ -6,7 +6,7 @@ min: 30
 @sim descent
 The height of the curve is the loss (how wrong), and the position along the bottom is one parameter. Press **One step** a few times. The **learning rate** slider sets how big the steps are, so try a small one and a large one.
 == why
-The ball always moves towards lower ground. How far it moves depends on the learning rate and on how steep the ground is, and a rate that's too large throws it across the valley.
+Each step sets off downhill. How far it moves depends on the learning rate and on how steep the ground is, and a rate that's too large throws it across the valley.
 @end
 
 Trying every value of every parameter failed once there were many of them. There's a way to ask, at the values you have now, which direction makes the loss smaller.

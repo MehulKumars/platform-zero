@@ -90,7 +90,7 @@ If both posts are equally tall, the same argument works for either one, so move 
 
 No pair that could beat the best is ever thrown away, so the answer is right. Each step removes one post, which gives at most n − 1 steps: O(n) time. Only two positions and one number are stored, so O(1) space.
 == pitfalls
-Moving the **taller** post can never help: the depth stays limited by the shorter one while the width shrinks. On `[5, 1, 8, 8]` moving the taller end misses answers.
+Moving the **taller** post can never help: the depth stays limited by the shorter one while the width shrinks. On `[1, 8, 8]` moving the taller end gives 2 instead of 8.
 Taking the two tallest posts is wrong. In `[10, 1, 1, 1, 1, 10]` it works by luck, but in `[9, 9, 1, 1, 1, 1, 8]` the two tallest stand side by side and hold 9, while the first and last hold 48.
 The width is `right - left`, not the number of posts between them plus both ends. `[5, 5]` holds 5, not 10.
 == follow

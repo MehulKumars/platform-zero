@@ -125,7 +125,7 @@ The step between starts is `size - overlap`. When should you stop?
 == hint
 Stop after adding a chunk whose end, `i + size`, is at or past the last word.
 == why
-The one-line version makes a last chunk that repeats words already stored, which then competes with the full one in search results.
+A one-line version that steps by `size - overlap` can make a last chunk that repeats words already stored, which then competes with the full one in search results.
 @end
 
 What size is right? A very small chunk loses what it was about. A very large one mixes topics, so its single vector matches none of them sharply, and it spends more tokens per result. No number is right for every collection. Write down real questions with the passage that answers each, try a few sizes, and keep the one that retrieves those passages most often.
@@ -196,7 +196,7 @@ The list behaves as a stack: the deepest open heading is on top and leaves first
 This does not apply to them. They pay one week's rent instead.  #!!
 [Tenant guide > Repairs] Report a broken boiler by phone, at any hour.  ~~ complete on its own
 == why
-Who are "them", and what doesn't apply? The paragraph that said "students in shared houses" was in the piece before. A model handed this chunk may apply the one-week deposit to anyone. It needs its title path and a line saying who it's about.
+Who are "them", and what doesn't apply? The paragraph that said "students in shared houses" was cut into a different piece. A model handed this chunk may apply the one-week deposit to anyone. It needs its title path and a line saying who it's about.
 @end
 
 ## Keeping the index true

@@ -4,7 +4,7 @@ goal: Build short, labelled, one column forms that accept how people type and ex
 min: 30
 needs: ux/states
 ---
-A form is where someone has to do work for you: book, pay, apply, sign up. Each field costs some typing, and some of them cost doubt too. "Why do they want my date of birth?" is a place where people stop.
+A form is where someone has to do work for you: book, pay, apply, sign up. Each field costs some typing, and some of them cost doubt too. "Why do they want my date of birth?" is the kind of question that makes people stop.
 
 @sort A café takes table bookings for tonight. What should the form ask?
 == buckets
@@ -295,7 +295,7 @@ Here is one message, improved twice:
 Put the message beside its field. Once it's showing, clear it as soon as the answer is good, and keep everything they typed. In HTML, `aria-invalid="true"` marks the field as wrong, and `aria-describedby` points at the message, so that a screen reader reads it with the field.
 
 @web html Stop shouting at people
-This form says "Error" after one letter. In `app.js`, move the first check to a better moment, and on **submit** check every field and move to the first problem. A message that's showing should still clear as soon as the answer is good. In `index.html`, rewrite the messages in the `data-missing` and `data-wrong` attributes.
+This form calls an email address invalid after one letter. In `app.js`, move the first check to a better moment, and on **submit** check every field and move to the first problem. A message that's showing should still clear as soon as the answer is good. In `index.html`, rewrite the messages in the `data-missing` and `data-wrong` attributes.
 == file app.js
 const form = document.querySelector('form');
 const fields = [...form.querySelectorAll('input')];

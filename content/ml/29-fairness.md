@@ -94,7 +94,7 @@ Build a dictionary from each column value to the list of groups seen with it, us
 == hint
 For each test row, look the value up with `seen.get(...)`. If there's nothing there, guess the most common group in `train`.
 == why
-The `id` column is the trap. Every id is different, so if you learn and score on the same rows it guesses the group perfectly while knowing nothing. Scoring on fresh rows, as you did in the lesson on splits, shows it's no better than guessing blue every time. Real proxies are usually spread over many columns, each a little informative, so teams also train a full model to predict the group from all of them together.
+A column such as an id is a trap. Every id is different, so if you learn and score on the same rows it guesses the group perfectly while knowing nothing. Scoring on fresh rows, as you did in the lesson on splits, shows it's no better than always naming the biggest group. Real proxies are usually spread over many columns, each a little informative, so teams also train a full model to predict the group from all of them together.
 @end
 
 @quiz A team removes `sex` from a hiring model's inputs. The model still picks far more men than women. What's the most likely explanation?
@@ -261,7 +261,7 @@ Don't automate it
 3 A school wants to predict which children will commit crimes | A wrong flag damages a child, nobody can check it in time, and the label would record who gets watched.
 3 A firm wants to rank staff for redundancy using their typing speed and message times | The inputs don't measure the thing being decided, so no tuning fixes it.
 == why
-Teams tend to reach for the middle bucket because it's code. The first one usually does more, and the third one has to stay a real option or the audit is theatre.
+Teams tend to reach for the middle bucket because it's code. The first one usually does more, and the third one has to stay a real option or the audit means little.
 @end
 
 ## Write it down

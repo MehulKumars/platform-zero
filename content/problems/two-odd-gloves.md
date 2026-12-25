@@ -92,7 +92,7 @@ Two walks over the box give O(n) time, and three numbers of memory give O(1) spa
 == pitfalls
 Splitting by odd and even only works when one lonely number is odd and the other even. In `[8, 2]` both are even, so one group is empty. Split by a bit where `both` has a 1.
 
-Return them in order. The group with the chosen bit can hold the larger number: in `[8, 2]` the lowest differing bit belongs to 2, but in `[5, 9, 5, 3, 7, 3]` it isn't decided by size at all.
+Return them in order. The group with the chosen bit can hold either number: in `[8, 2]` it holds 2, and in `[5, 2]` it holds 5.
 
 Don't test `code & bit == 1`. The result of `code & bit` is `bit` or 0, so for `[8, 2]`, where `bit` is 2, the test never succeeds.
 == follow

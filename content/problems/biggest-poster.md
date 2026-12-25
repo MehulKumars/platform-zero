@@ -73,7 +73,7 @@ With equal heights, the earlier one is scored and the new one takes over its sta
 Each building is pushed and popped at most once: O(n) time, O(n) space.
 == pitfalls
 Leaving out the closing 0. On `[1, 2, 3, 4, 5]` nothing is ever popped and the answer is 0.
-Pushing the new height with start `i`. On `[2, 1, 5]` the 1 must reach back to position 0, giving width 3.
+Pushing the new height with start `i`. On `[2, 1, 2]` the 1 must reach back to position 0, giving width 3 and area 3.
 Computing the width as `i - start + 1`. Building `i` is the lower one and isn't part of the popped poster: `[4]` would give 8.
 == follow
 You have a grid of 0s and 1s. What's the largest rectangle containing only 1s?

@@ -188,7 +188,7 @@ for vals, nx in [([5, 8, 1, 6, 2, 9], [1, 2, 3, 4, 5, 1]), ([5, 8, 1, 6, 2, 9, 4
             break
 @end
 
-The argument depends on the speeds differing by exactly 1. With speeds 1 and 3 the gap changes by 2 each round, so it can step over 0, and whether it ever lands on 0 depends on where the two were when they entered. You'd need a new proof. With 1 and 2 no value can be skipped, wherever they are, so use 1 and 2.
+The argument depends on the speeds differing by exactly 1. With speeds 1 and 3 the gap changes by 2 each round, so it can step over 0, and the proof above no longer works. With 1 and 2 no value can be skipped, wherever they are, so use 1 and 2.
 
 Compare the **nodes**, with `is`. Two different nodes may hold the same value.
 

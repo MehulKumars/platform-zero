@@ -33,19 +33,20 @@ Keep `text` and `times`. At `[` push both and start fresh. At `]` pop them and s
 == solution
 def unfold(s):
     stack = []
-    text, times = "", 0
+    text, times = [], 0
     for c in s:
         if c.isdigit():
             times = times * 10 + int(c)
         elif c == "[":
             stack.append((text, times))
-            text, times = "", 0
+            text, times = [], 0
         elif c == "]":
             before, n = stack.pop()
-            text = before + text * n
+            before += text * n
+            text = before
         else:
-            text += c
-    return text
+            text.append(c)
+    return "".join(text)
 == brute
 def unfold(s):
     import re
@@ -67,7 +68,7 @@ Inner brackets close before outer ones, so what you set aside last is needed fir
 3. `]`: pop the pair, and the new text is the old text plus the inside repeated.
 4. A letter: append it.
 
-At any moment `text` is the full unfolding of the current level so far, so at the end it's the whole chart.
+At any moment `text` is the full unfolding of the current level so far, so at the end it's the whole chart. The code keeps it as a list of letters, so adding to it doesn't copy what's already there, and joins it at the end.
 
 The letters produced make up the work, and each is copied at most once per level above it. With at most 30 levels, time and space are O(length of the result).
 == pitfalls

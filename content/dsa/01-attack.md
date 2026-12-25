@@ -121,10 +121,10 @@ One pass or a sort (n or n log n)
 Halving or a formula (log n or less)
 == items
 1 Choose which of 18 errands to do today | 2¹⁸ is about 260,000 subsets. Trying them all is fine.
-2 Find the closest two of 3,000 delivery addresses | 3,000 × 3,000 is 9 million pairs. That fits.
-3 Find the two closest values among 800,000 sensor readings | Every pair is 640 billion. Sort, then compare neighbours.
+2 Find the closest two of 3,000 delivery addresses | That's about 4.5 million pairs, which fits.
+3 Find the two closest values among 800,000 sensor readings | Every pair means about 320 billion. Sort, then compare neighbours.
 4 Find the largest square number not above 10¹⁸ | You can't even count to 10¹⁸. Halve the range of candidates, or use a square root.
-2 Pick the best three players from a club of 200 | 200³ is 8 million triples.
+2 Pick the best three players from a club of 200 | That's about 1.3 million triples.
 3 Count repeated words in a book of 1,000,000 words | One pass with a dictionary.
 == why
 The same question can need a different method at a different size. "Closest two" is a pair loop at 3,000 and a sort at 800,000.
@@ -312,7 +312,7 @@ Put that in a loop of a few thousand rounds. In each round, compare `slow(xs)` w
 == hint
 Include negative values: something like `randint(-5, 5)` with a length of `randint(0, 6)`.
 == why
-Hand-picked lists test what you already thought of. Random ones don't share your blind spots. The second wrong version never makes a negative number, so a `best = 0` bug is invisible to it: the range of your random values is a choice about what you can catch.
+Hand-picked lists test what you already thought of. Random ones don't share your blind spots. A generator that never makes a negative number can't catch a `best = 0` bug: the range of your random values is a choice about what you can catch.
 @end
 
 @deep Why the guide is only rough

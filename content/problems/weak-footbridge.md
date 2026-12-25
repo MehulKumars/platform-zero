@@ -156,8 +156,8 @@ A recursive walk breaks on a chain of 10,000 buildings. Keep your own stack.
 Which **buildings** would split the campus if closed?
 The same numbers answer it. A building that isn't a root is critical when some child has `low[child] >= seen[building]`, where equal now counts because the building itself disappears. A root is critical when it has two or more children in the walk.
 == follow
-One new footbridge is allowed. Which makes the fewest bridges critical?
-Shrink each part without critical bridges into one node, which leaves a tree whose edges are the critical ones. A new bridge closes a circle along the tree path between its ends, so join the two ends of the longest path in the tree.
+One new footbridge is allowed. Where should it go to leave the fewest critical bridges?
+Shrink each part without critical bridges into one node, which leaves a tree for each separate part, with the critical bridges as its edges. A new bridge closes a circle along the tree path between its ends, so join the two ends of the longest path in any of the trees.
 == draw
 bridges = [(0, 1), (1, 2), (2, 0), (1, 3), (3, 4)]
 at = {0: (0, 0), 2: (0, 1.6), 1: (1.2, 0.8), 3: (2.5, 0.8), 4: (3.8, 0.8)}

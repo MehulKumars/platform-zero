@@ -87,7 +87,7 @@ What's left is always an unbroken stretch, and there are only about n²/2 of the
 
 There are O(n²) stretches at constant cost each. Only one list of length n is kept.
 == pitfalls
-**Grabbing the larger end.** With `[4, 9, 3]` there's no way to get the 9, and with `[3, 1, 5, 2]` greed takes 3 first, opening nothing useful, where taking 2 wins the 5.
+**Grabbing the larger end.** With `[4, 9, 3]` there's no way to get the 9, and with `[3, 2, 20, 4]` greed takes the 4 and hands over the 20, where taking the 3 first wins the 20.
 
 **Adding the opponent's margin.** It's subtracted: their lead is your loss.
 

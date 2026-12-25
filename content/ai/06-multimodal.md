@@ -8,7 +8,7 @@ Your expenses app lets people photograph a receipt instead of typing it in. The 
 
 @quiz A phone photo shows a small receipt in the middle of a large kitchen table, 3000 by 4000 pixels. The model misreads some prices. What's the most useful change?
 - Send the photo at an even higher resolution | Large images are shrunk before the model sees them, and most of these pixels are table.
-+ Crop the photo to the receipt before sending it | Right. The receipt's text then gets far more of the pixels the model actually receives, and you pay for less table.
++ Crop the photo to the receipt before sending it | Right. The receipt's text then gets far more of the pixels the model receives, and you pay for less table.
 - Add "read very carefully" to the prompt | No instruction puts back detail that was lost when the picture was shrunk.
 @end
 

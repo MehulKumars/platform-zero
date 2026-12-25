@@ -74,7 +74,7 @@ def largest_code(tiles):
     words.sort(key=cmp_to_key(lambda a, b: 1 if a + b < b + a else -1))
     return "".join(words)
 == approach
-Trying every row of tiles and keeping the largest is correct, but there are n! rows. Sorting the numbers from large to small puts 40 before 4 and gives 404. Sorting the texts in reverse alphabetical order fixes that pair and then fails on others: it puts 30 before 3, giving 303 where 330 is possible.
+Trying every row of tiles and keeping the largest is correct, but there are n! rows. Sorting the numbers from large to small puts 40 before 4 and gives 404. Sorting the texts in reverse alphabetical order does better with 9 and 40, but it still puts 30 before 3, giving 303 where 330 is possible.
 
 So ask a smaller question. Take two tiles `a` and `b` that stand next to each other. Swapping them changes only that stretch of the row, and the two versions have the same length. So the row with `a + b` is at least as large exactly when the text `a + b` is at least `b + a`.
 

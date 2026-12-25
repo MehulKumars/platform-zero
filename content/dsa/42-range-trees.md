@@ -239,7 +239,7 @@ Earlier values that are bigger number "seen so far" minus "seen and not bigger".
 
 ## The segment tree
 
-A Fenwick range needs subtraction. There's no way to subtract for a **minimum**: knowing the smallest of 1 to 9 and of 1 to 4 tells you nothing about the smallest of 5 to 9.
+A Fenwick range needs subtraction. There's no way to subtract for a **minimum**: knowing the smallest of 1 to 9 and of 1 to 4 isn't enough to find the smallest of 5 to 9.
 
 A **segment tree** works for that. The root holds the answer for the whole list, its two children for the two halves, and so on down to single items. Node `k` has children `2k` and `2k + 1`. A query takes a node whole if it lies inside the range, ignores it if it lies outside, and otherwise asks both children.
 
@@ -369,7 +369,7 @@ Every function takes the node `k` and the range `a..b` that it covers. Start at 
 == hint
 Outside: return infinity. Inside: return `t[k]`. Partly: the smaller of the two children.
 == why
-Running minimums can't be subtracted from the left and can't absorb a value going up.
+A list of running minimums can't answer a range that starts in the middle, and can't cope with a value going up.
 @end
 
 ## Changing a whole range at once

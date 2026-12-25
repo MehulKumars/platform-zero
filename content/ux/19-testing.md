@@ -276,7 +276,7 @@ For `people`, ask each session whether its list `includes` the name. That answer
 == hint
 A sort function can return `b.severity - a.severity || b.people - a.people`. The part after `||` is used only when the first difference is 0.
 == why
-Counting mentions would let one talkative person make a problem look common. And the success count says "2 of 4" because a percentage from four people would suggest far more certainty than you have.
+Counting mentions would let one talkative person make a problem look common. And success is reported as a count, such as "2 of 4", because a percentage from four people would suggest far more certainty than you have.
 @end
 
 ## Review without users
@@ -346,7 +346,7 @@ button { font: inherit; padding: 10px 18px; border: 0; border-radius: 8px; backg
 .c :: The system's language, not the user's | Say "Someone has just taken 2 o'clock. 3 o'clock is free."
 .d, main b :: One action, three names | The page says book, reserve and hold. Pick one. And there's no way back or cancel.
 == why
-A review is quick and catches the known faults, so your test sessions are spent on what you couldn't predict. It doesn't replace watching people.
+You can find all of these without a single participant, so fix them before your sessions.
 @end
 
 ## Numbers, and what they can tell you
@@ -370,7 +370,7 @@ console.log(total * 2.5);
 == output
 75
 == why
-Each of the ten scores 3, for 30, and 30 times 2.5 is 75. The result runs from 0 to 100 and isn't a percentage of anything. Jeff Sauro's collection of 500 products has an average of 68, so 68 sits in the middle and 75 is above it.
+Each of the ten scores 3, for 30, and 30 times 2.5 is 75. The result runs from 0 to 100 and isn't a percentage of anything. Jeff Sauro's collection of 500 studies has an average of 68, so 68 sits in the middle and 75 is above it.
 @end
 
 ## A/B tests
@@ -409,10 +409,10 @@ for day in range(1, 15):
 - Stop and start again with a bigger difference | Nothing is wrong with the test. It isn't finished.
 - Ask five users which they prefer | Preference isn't what the test measures, and five can't settle it.
 == why
-This is called **peeking**. In a worked example by Evan Miller, where the change did nothing and someone checked after every visitor, up to 150 of them, stopping at the first "significant" result gave a false winner 26% of the time, not 5%. Decide the size before you start. A/B tests also need a lot of traffic, and they tell you which was better, never why.
+This is called **peeking**. In a worked example by Evan Miller, where the change did nothing and someone checked after every visitor, up to 150 of them, stopping at the first "significant" result gave a false winner 26% of the time, not 5%. Decide the size before you start.
 @end
 
-An A/B test also needs a lot of traffic to see a small change, and it tells you which version did better, never why. Sessions with five people are the other half.
+An A/B test also needs a lot of traffic to see a small change, and it tells you which version did better, never why. For why, watch people.
 
 @open You have one week and a new "return a parcel" screen. Write the plan for a test: who, how many, one task with its success rule, and what you'll report.
 == model

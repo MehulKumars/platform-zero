@@ -90,7 +90,7 @@ This is the sieve of Eratosthenes. The crossing costs n/2 + n/3 + n/5 + … over
 With `n = 0` or `n = 1` the list is empty or has one place, and nothing may be read from it. A loop from 2 to `n` does no rounds then.
 == follow
 You only need the primes between a billion and a billion plus 100,000.
-First sieve the primes up to the square root of the upper end, about 31,700. Then make flags for the 100,001 numbers of the window and cross off, for each small prime, its multiples that fall inside it. This is called a segmented sieve and never builds the billion-long list.
+First sieve the primes up to the square root of the upper end, about 31,600. Then make flags for the 100,001 numbers of the window and cross off, for each small prime, its multiples that fall inside it. This is called a segmented sieve and never builds the billion-long list.
 == draw
 n = 30
 crossed = [False] * n

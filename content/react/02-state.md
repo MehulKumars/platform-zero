@@ -484,7 +484,7 @@ The path to the city is `order`, `customer`, `address`. That's three objects, so
 == hint
 Start with `setOrder({ ...order, customer: { ...order.customer, address: ... } })` and fill in the last part the same way.
 == why
-The broken version appears to work, because `{ ...order }` is new at the top and React redraws. It has still edited the old data underneath, so anything that kept the previous order, such as an undo button, now holds the new city.
+Changing the nested object directly appears to work, because `{ ...order }` is new at the top and React redraws. It has still edited the old data underneath, so anything that kept the previous order, such as an undo button, now holds the new city.
 @end
 
 ## The starting value, and storing functions

@@ -27,7 +27,7 @@ print("start typing at once so no time is lost")
 5 write the code, talking as you go
 6 test it by hand, starting with edge cases
 == why
-The first four take 10 of your 45 minutes, and save more than that. Say the brute force even if it's obvious, because it's a safe place to return to.
+The first four take 15 of your 45 minutes, and save more than that. Say the brute force even if it's obvious, because it's a safe place to return to.
 @end
 
 @rule A plan for 45 minutes

@@ -19,7 +19,7 @@ Guess, wish or opinion
 1 A man tried the lock code twice, then walked to the shop to ask | You saw it. It's the strongest kind.
 2 "On Monday I gave up and took the bus because the booking page logged me out" | A real event, remembered. Good, though memory trims details.
 3 "I'd definitely use a loyalty card" | A promise about the future, often made to be kind.
-1 Three people in the queue photographed the price board | Behaviour. Something on that board is hard to remember.
+1 Three people in the queue photographed the price board | Behaviour. They want that information later, and it's worth asking why.
 3 "Young people want everything on their phone" | About other people, with no event behind it.
 2 "I rented last Saturday and paid with cash at the counter" | Something that happened to them.
 == why
@@ -45,7 +45,7 @@ Some questions ask **why** or **how**. A handful of people in depth can answer t
 | Analytics (the product's own records) | what was clicked, and where people left | who they were, what they wanted or why they left |
 
 @quiz The owner has a booking page. Records show that 40% of visitors leave at the page asking for a deposit. She wants to know **why**. What do you do next?
-- Read the analytics more closely | They can tell you who left and when in finer detail. The reason isn't in the records.
+- Read the analytics more closely | They can show when people left, and on what kind of device, in finer detail. The reason isn't in the records.
 + Watch a few people try to book, and ask what they're thinking at that page | Right. The number found the place, and watching finds the cause.
 - Send a survey asking whether the deposit is fair | It asks your own guess back. People who left may never see it, and "fair" may not be the problem.
 - Ask her staff to vote on the likeliest reason | A vote gives you the most popular guess.
@@ -119,7 +119,7 @@ After a few conversations you have pages of notes. **Affinity grouping** sorts t
 A **finding** has three parts: what was observed, how much evidence there is, and why it matters.
 
 @walk text Six notes, two findings
-Notes from five people at the rental shop, one observation each.
+Six notes about five people at the rental shop, one observation on each.
 == step
 | row Notes: A: rang before 9, no answer | B: waited outside at 8:45 | C: typed lock code twice in rain | D: borrowed a bike before opening | E: screenshot the code to enlarge it | F: left at 8:50 without renting
 Each note says what one person did. No note says "customers are frustrated", because nobody observed that.

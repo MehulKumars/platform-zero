@@ -99,7 +99,7 @@ Sorting costs O(n log n) and the walk O(n). Sorting in place needs no extra list
 == pitfalls
 **Pairing neighbours in sorted order.** `[10, 20, 80, 90]` with limit 100 needs 2 canoes (10 with 90, 20 with 80), but neighbours give 3.
 
-**Dividing the total weight by the limit.** `[60, 60]` with limit 100 gives 2, and three 30s need 2 canoes because of the seats.
+**Dividing the total weight by the limit.** `[60, 60, 60]` with limit 100 needs 3 canoes, not 2, and three 30s need 2 because of the seats.
 
 **Using `<` in the loop.** When the pointers meet, that person still needs a canoe: `[90]` is 1.
 == follow

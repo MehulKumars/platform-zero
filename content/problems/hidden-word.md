@@ -84,7 +84,7 @@ There are `cells` starting points. After the first step at most three neighbours
 == pitfalls
 - Not freeing a cell on the way back. A dead end then blocks later routes: `["CAA", "AAA", "BCD"]` with `"AAB"` can give false.
 - Never marking cells at all. `["AA"]` with `"AAA"` bounces between two cells and says true.
-- Checking the letter before checking the bounds. Stepping off the bottom crashes, and a negative index silently reads the other side of the grid.
+- Checking the letter before checking the bounds. Stepping off the bottom crashes, and a negative index reads the other side of the grid without any error.
 == follow
 Now you have 10,000 words to look for in the same grid. What would you change?
 Searching once per word repeats the same walks. Put all the words in a trie, a tree with one branch per letter, and walk the grid once while moving down the trie. Stop as soon as no word starts with the letters walked so far, and remove words from the trie once found.

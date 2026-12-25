@@ -209,7 +209,7 @@ def run(tokens):
 The first `pop` returns the number pushed **last**, which is the right-hand one. It should be `b, a = stack.pop(), stack.pop()`. Plus and times hide the mistake, because order doesn't matter to them.
 @end
 
-A detail about division: `int(a / b)` drops the decimals, moving toward zero, while `a // b` rounds down. They agree for positive results and differ for negative ones: `int(-7 / 2)` is `-3` and `-7 // 2` is `-4`. Read which one the problem wants.
+A detail about division: `int(a / b)` drops the decimals, moving toward zero, while `a // b` rounds down. They agree for positive results and can differ for negative ones: `int(-7 / 2)` is `-3` and `-7 // 2` is `-4`. Read which one the problem wants.
 
 ## A queue made of two stacks
 
@@ -479,7 +479,7 @@ When you meet an operator or `)`, deal with the number you just finished, using 
 == hint
 On `(`: `saved.append((terms, op))`, then start with `terms, op = [], "+"`. On `)`: after adding the last number, `number = sum(terms)` and pop the outer pair back.
 == why
-The single running total in the wrong version works from left to right and gives `(2 + 3) * 4` for `2+3*4`. Keeping terms apart delays the addition until every `*` and `/` has had its turn.
+A single running total works from left to right and gives `(2 + 3) * 4` for `2+3*4`. Keeping terms apart delays the addition until every `*` and `/` has had its turn.
 @end
 
 @ask

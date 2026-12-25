@@ -99,7 +99,7 @@ for i in range(1, len(p)):
     show(9, *pic(i, i, ok=range(j)), vars(i=i, j=j), note=f"pi[{i}] is {j}" + (f": `{p[:j]}` starts and ends `{p[:i+1]}`." if j else f": no border, since no prefix ends at this `{p[i]}`."))
 @end
 
-Why is this O(m)? `j` goes up by at most 1 for each `i`, so at most m times in total. Every fall back makes `j` smaller, and `j` never goes below 0. So all the runs of the `while` loop together number at most m.
+Why is this O(m)? `j` goes up by at most 1 for each `i`, so at most m times in total. Every fall back makes `j` smaller, and `j` never goes below 0. So the `while` loop goes round at most m times in all.
 
 @predict py Work it out on paper first
 def prefix_function(p):
@@ -121,7 +121,7 @@ print(prefix_function("aabaaab"))
 == output
 [0, 1, 0, 1, 2, 2, 3]
 == why
-At the sixth letter the border `aa` wants a `b` next and gets an `a`. Its own border `a` can be extended, giving 2. Resetting to 0 there would give the second answer.
+At the sixth letter the border `aa` wants a `b` next and gets an `a`. Its own border `a` can be extended, giving 2. Giving up there, without trying that shorter border, is the usual slip.
 @end
 
 @code py Build the table
@@ -359,7 +359,7 @@ The function returns on equal hashes without looking at the letters. It should r
 
 ## Two questions, answered with these tools
 
-**The longest stretch that appears twice.** If some stretch of length `L` repeats, then so does its first `L - 1` letters. So the answers for L = 1, 2, 3, ... go yes, yes, yes, no, no, and you can binary search for the last yes. Each test slides a hash over the text and looks in a dictionary.
+**The longest stretch that appears twice.** If some stretch of length `L` repeats, then so do its first `L - 1` letters. So the answers for L = 1, 2, 3, ... go yes, yes, yes, no, no, and you can binary search for the last yes. Each test slides a hash over the text and looks in a dictionary.
 
 @viz Searching for the longest repeat in banana
 == draw
@@ -444,7 +444,7 @@ Write `repeats(size)` first, returning True or False. Then search over `size`.
 == hint
 Keep a dictionary from hash to the start positions seen. On a hit, compare the actual letters.
 == why
-The wrong answer demands that the second copy starts after the first one ends. Binary search does about 15 passes of 20,000 letters each.
+The second copy doesn't have to start after the first one ends. Binary search does about 15 passes of 20,000 letters each.
 @end
 
 **The shortest palindrome by adding letters in front.** You need the longest palindrome that starts at position 0: everything after it gets mirrored to the front. A beginning of `s` is a palindrome exactly when it equals an ending of `s` reversed. So build `s + "#" + s[::-1]` and take the last entry of its prefix function: the longest beginning of `s` that is also an end of the reversed copy. The `#`, which appears in neither, stops a border from running across the middle.
@@ -504,7 +504,7 @@ Without the separator, `aaba` followed by its reverse has a border of 5, longer 
 @end
 
 @why When to write these yourself
-`pattern in text` and `text.find(pattern)` run in compiled code, so use them for a plain search. Write the table when you need what it knows, such as borders or periods, or when the text arrives one letter at a time. Use hashing when you compare many stretches with each other. KMP is certain and needs care with indices. Hashing is shorter to reason about and trades certainty for it.
+`pattern in text` and `text.find(pattern)` run in compiled code, so use them for a plain search. Write the table when you need what it knows, such as borders or periods, or when the text arrives one letter at a time. Use hashing when you compare many stretches with each other. KMP is certain and needs care with indices. Hashing is shorter to reason about, but gives up a guarantee: of a right answer if you skip the letter check, of speed if you keep it.
 @end
 
 @ask

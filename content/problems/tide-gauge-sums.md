@@ -109,7 +109,7 @@ Adding up the stretch on every question costs n steps each time, and re-adds the
 The middle way is to store sums of **blocks**. In a Fenwick tree, entry `i` (counting from 1) holds the sum of the `i & -i` readings that end at gauge `i`. `i & -i` is the lowest 1 bit of `i`, so entry 6 covers 2 readings, entry 8 covers 8 and entry 7 covers 1.
 
 - A prefix of 7 is entry 7, then 6, then 4: remove the lowest bit each time, and the blocks sit side by side with no gap or overlap.
-- A gauge belongs to the blocks found by **adding** the lowest bit: 3, then 4, then 8.
+- Gauge 3 belongs to entries 3, 4 and 8, found by **adding** the lowest bit each time.
 - A stretch is the prefix up to `last` minus the prefix before `first`.
 
 The tree stores sums, so a correction must add the **difference** between the new and old reading. Keep the plain values to know it.
@@ -123,7 +123,7 @@ The tree counts from 1. With node 0, `0 & -0` is 0, so the loop adds nothing and
 `total(first, last)` needs the prefix **before** `first`. Subtracting the prefix that includes it loses a gauge: `total(1, 3)` on `[5, 2, 7, 1]` would give 8.
 == follow
 Planners also want the largest single reading in a stretch.
-A Fenwick tree relies on subtracting prefixes, which maxima don't allow. Use a segment tree: each node stores the maximum of its half-and-half children, and both a correction and a question take O(log n).
+A Fenwick tree relies on subtracting prefixes, which maxima don't allow. Use a segment tree: each node stores the maximum of its two halves, and both a correction and a question take O(log n).
 == follow
 Can you build the tree in O(n)?
 Copy the readings into the tree, then walk `i` from 1 to n and add `tree[i]` to `tree[i + (i & -i)]` if that is inside. Every block is finished before it is passed up.

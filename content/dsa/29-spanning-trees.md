@@ -28,7 +28,7 @@ Let e be a lightest crossing edge, and let T be a minimum tree that contains you
 That cycle goes from one side to the other through e, so it must come back through another crossing edge f. Remove f. Everything is still connected, round the other way. e is no heavier than f, so the new tree costs no more than T. It's also minimal, it contains e, and it kept your chosen edges, since f crosses and they don't.
 @end
 
-So you never have to undo a choice. Taking what looks best now and never going back is called a **greedy** method. Most greedy ideas are wrong, and this one is right because of the swap.
+So you never have to undo a choice. Taking what looks best now and never going back is called a **greedy** method. Many greedy ideas are wrong, and this one is right because of the swap.
 
 @quiz In some network, one road is the only road out of a village, and it's the most expensive road on the whole map. Is it in the minimum spanning tree?
 + Yes, always | Put the village on one side and everything else on the other. It's the only crossing edge, so it's also the lightest one.
@@ -277,7 +277,7 @@ The second half of the cut property is at work: the chosen edges are fixed, and 
 
 @quiz Huts A, B and C are joined by AB at 3, BC at 3 and AC at 4. How far is it from A to C along the minimum spanning tree?
 + 6 | The tree takes the two cheapest edges, AB and BC. The direct edge of 4 is left out, so the trip along the tree is 3 + 3.
-- 4 | That's the direct edge, which isn't in the tree. Swapping it for a 3 would raise the total from 6 to 7.
+- 4 | That's the direct edge, which isn't in the tree. Putting it in place of a 3 would raise the total from 6 to 7.
 - 3 | That's one hop. A and C aren't joined directly in the tree.
 @end
 

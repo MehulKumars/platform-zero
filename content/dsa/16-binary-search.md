@@ -93,7 +93,7 @@ No sorting happened here. The list of builds already flips once, and that's all 
 @end
 
 @quiz My binary search never ends. What's the usual cause?
-+ `lo = mid` instead of `lo = mid + 1` | Right. With two items left, `mid` equals `lo`, so nothing changes.
++ `lo = mid` instead of `lo = mid + 1` | Right. When `hi` is `lo + 1`, `mid` equals `lo`, so a no changes nothing.
 - The list is too long | Even a billion items take only 30 steps.
 - `mid` isn't a whole number | `//` takes care of that.
 @end
@@ -406,7 +406,7 @@ The search runs over the shorter list only, so it takes O(log min(m, n)) steps.
 @end
 
 @why Why write mid as lo + (hi - lo) // 2 in some languages
-In Java or C++ whole numbers have a fixed size, so `lo + hi` can pass the largest one and turn negative. Joshua Bloch wrote in 2006 that Java's own library had this bug for about nine years. It only shows with around a billion items, so tests never met it. Python's whole numbers grow as needed, so `(lo + hi) // 2` is safe here.
+In Java or C++ whole numbers have a fixed size, so `lo + hi` can pass the largest one. In Java it turns negative, and in C++ the result is undefined. Joshua Bloch wrote in 2006 that Java's own library had this bug for about nine years. It only shows with around a billion items, so tests never met it. Python's whole numbers grow as needed, so `(lo + hi) // 2` is safe here.
 @end
 
 @ask

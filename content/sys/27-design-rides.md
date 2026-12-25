@@ -198,7 +198,7 @@ class Grid:
         near = [(math.dist((x, y), self.where[d]), d) for d in found]
         return [d for away, d in sorted(near) if away <= radius]
 == why
-A missing removal from the old cell goes unnoticed, because the search still looks right: the true distance filters the ghost out. The sets grow all day, and every search gets slower.
+A missing removal from the old cell is easy to overlook, because the distance check often hides it. But a driver left in two searched cells is listed twice, the sets grow all day, and every search gets slower.
 @end
 
 @deep Geohashes and uneven cities
@@ -309,7 +309,7 @@ check("a late accept can't revive a cancelled ride", move("cancelled", "accepted
 == hint
 Make a dictionary from each state to the set of states that may follow it.
 == why
-The same map becomes the condition in the database: `set state = 'accepted' where id = ? and state = 'requested'`. A rider's cancel and a driver's accept can cross on the way, and whichever is applied first decides.
+The same map becomes the condition in the database: `set state = 'accepted' where id = ? and state = 'requested'`. A rider's cancel and a driver's accept can cross on the way. If the cancel is applied first, the accept is refused. If the accept is first, the cancel can still follow, since an accepted ride may be cancelled.
 @end
 
 ## One request, start to finish
@@ -346,7 +346,7 @@ Location and matching are split by **region**, such as a city, since a rider nev
 
 @open A plane lands and 3,000 people request a ride from one airport in five minutes. What strains, and what do you do?
 == model
-One or a few cells get almost all the writes and searches, so the server that owns them is hot while others idle. I'd split dense areas into smaller cells and spread them over servers, or copy the airport's driver sets for reading. Matching is the other strain: many matchers fight over the same front drivers and most reserves fail. For a place like this I'd stop matching one request at a time and either keep a first-in queue of drivers against a queue of riders, or collect requests for a few seconds and assign them as a batch. Ride requests go into a queue, and riders see an honest wait. I'd watch the age of the oldest unmatched ride.
+One or a few cells get almost all the writes and searches, so the server that owns them is hot while others idle. I'd split dense areas into smaller cells and spread them over servers, or copy the airport's driver sets for reading. Matching is the other strain: many matchers fight over the same front drivers and most reserves fail. For a place like this I'd stop matching one request at a time and either keep a first-in queue of drivers against a queue of riders, or collect requests for a few seconds and assign them as a batch. Ride requests go into a queue, and riders see the true wait. I'd watch the age of the oldest unmatched ride.
 == rubric
 - Says one area is hot, and that adding servers elsewhere doesn't help by itself
 - Splits or copies the busy cells

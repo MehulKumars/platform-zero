@@ -234,7 +234,7 @@ function sniff(bytes) {
 == hint
 Walk over the signature, not over the file. An empty file has no bytes, and `every` on an empty list says `true`.
 == why
-The wrong version you might have written slices the file first. For an empty file the slice is empty, `every` has nothing to disagree with, and nothing counts as a PNG.
+An easy slip is to slice the file first and check only the bytes you got. For an empty file the slice is empty, `every` has nothing to disagree with, and nothing counts as a PNG.
 @end
 
 A matching signature proves only how the file **starts**. Someone can put other content after a correct beginning. So the signature is one check, and what you send back later matters as much.

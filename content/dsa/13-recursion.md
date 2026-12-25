@@ -45,7 +45,7 @@ It calls `dive(1)` and pauses on this line. The new call has its own `depth`, wh
 == step 6
 | out: up 1
 | row Call stack: dive(2)
-`dive(1)` wakes up exactly where it paused, prints, and ends.
+`dive(1)` wakes up where it paused, prints, and ends.
 == step 6
 | out: up 2
 | row Call stack: empty
@@ -179,7 +179,7 @@ Suppose `flatten` already works on the inner list. What do you do with what it r
 == why
 The base case is hiding here: a list with no lists inside makes no further call.
 
-One tempting version collects into a default argument, `out=[]`. Python creates that list **once**, when the function is defined, and every later call shares it. The second test catches it: the result still holds the numbers from the first call.
+One tempting version collects into a default argument, `out=[]`. Python creates that list **once**, when the function is defined, and every later call shares it. Call it twice, and the second result still holds the numbers from the first call.
 @end
 
 ## What it costs
@@ -193,7 +193,7 @@ Draw the calls as a tree, each call with the calls it makes below it. **Time** i
 | two calls of size n/2, plus n work | O(n log n) | merge sort, next lesson |
 | two calls of size n-1, plus constant work | O(2^n) | the pegs, below |
 
-The second row is worth seeing. To compute 3 to the power 13 you could multiply 13 times. But 3^13 = 3^6 × 3^6 × 3, so one smaller answer, used twice, does half the work.
+Take the second row. To compute 3 to the power 13 you could multiply 13 times. But 3^13 = 3^6 × 3^6 × 3, so one smaller answer, used twice, does half the work.
 
 @viz 3 to the power 13, by halving
 Count the frames: how many would `n = 1000` need?
@@ -359,10 +359,10 @@ A long last tile forces a short one before it, so 3 squares are used up and `n -
 The two groups don't overlap and leave nothing out, so adding their sizes counts every covering once. That "sort by the last choice" move solves a great many counting problems. `n = 2` needs its own line, because `11` and `2` are both allowed and there's no room for the forced short tile.
 @end
 
-@quiz Why does `ways(n)` get very slow somewhere past `n = 60`?
+@quiz Why does `ways(n)` get very slow well before `n = 60`?
 - The call stack gets too deep | The longest chain is about n frames, so 60 is nowhere near the limit.
 + It works out the same sizes again and again | Yes. `ways(n - 1)` calls `ways(n - 2)`, which calls `ways(n - 3)`, and `ways(n)` also calls `ways(n - 3)` itself. The repeats multiply, so the number of calls grows exponentially.
-- Adding large numbers is slow | The numbers have around a dozen digits, which costs almost nothing.
+- Adding large numbers is slow | The numbers have about ten digits, which costs almost nothing.
 @end
 
 Remembering each answer the first time fixes that. It's the start of dynamic programming, later in the course.

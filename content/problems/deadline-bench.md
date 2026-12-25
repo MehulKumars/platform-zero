@@ -89,7 +89,7 @@ def most_repairs(jobs):
 == approach
 Trying every subset of jobs takes 2ⁿ tries. Start with the order instead. A chosen set can be finished on time exactly when doing it by due hour works: swapping a neighbouring pair into that order never makes either one late. So sort by `due`.
 
-The natural next step is to accept each job if it still fits. That fails on `[4, 5]`, `[2, 6]`, `[3, 7]`: the 4 hour job blocks the bench, and only one job gets done, while the last two both fit.
+The natural next step is to accept each job if it still fits. That fails on `[4, 4]`, `[2, 5]`, `[3, 6]`: the 4 hour job blocks the bench, and only one job gets done, while the last two both fit.
 
 The fix is to allow a change of mind. Accept the job, and if the total now passes its due hour, turn away the **longest** accepted job, which may be the new one. Removing one job brings you back in time, since the longest is at least as long as the newcomer. You have as many jobs as before the newcomer, using as few hours as possible. Fewer hours used can never hurt a later job, and earlier jobs only move sooner.
 
@@ -97,7 +97,7 @@ A max-heap hands over the longest job without searching the whole list. Python's
 
 Sorting and at most n pushes and pops cost O(n log n). The heap holds up to n jobs.
 == pitfalls
-Skipping a job that doesn't fit without looking at what you hold. `[[4, 5], [2, 6], [3, 7]]` then gives 1 and the answer is 2.
+Skipping a job that doesn't fit without looking at what you hold. `[[4, 4], [2, 5], [3, 6]]` then gives 1 and the answer is 2.
 == pitfalls
 Sorting by length and taking what fits. With `[[1, 9], [6, 6]]` the short job goes first and the 6 hour job misses its hour, though doing it first gets both done.
 == pitfalls

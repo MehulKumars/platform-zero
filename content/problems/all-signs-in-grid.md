@@ -126,7 +126,7 @@ From each tile the path has 4 first steps and then at most 3 onward, so about O(
 == pitfalls
 Not marking used tiles. In `["ab", "cd"]`, `aba` would be found by stepping back onto the same `a`.
 Not unmarking them afterwards. A tile taken by a dead end stays blocked, and `abdc` or a later name is missed.
-Reporting a name once per route. `["a"]` can be asked for `a` twice, and larger gardens spell a name in several places. Remove the end mark when you record it.
+Reporting a name once per route. A garden may spell a name in several places. Remove the end mark when you record it.
 Stopping at the first name you reach. `iv`, `ivy` and `ivyx` lie on one path and all count.
 == follow
 Diagonal steps are now allowed too. What changes, and what does it cost?

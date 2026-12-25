@@ -213,7 +213,7 @@ def encode(text, merges):
             i += 1
     return tokens
 == why
-The wrong version reads left to right and glues anything it knows. On `abc` with the merges `b c` then `a b`, it glues `ab` first, though `b c` was learned earlier. The order of the merges decides the cut, so it's part of the tokenizer.
+A tempting mistake is to read left to right and glue anything that matches a merge. On `abc` with the merges `b c` then `a b`, that glues `ab` first, though `b c` was learned earlier. The order of the merges decides the cut, so it's part of the tokenizer.
 @end
 
 ## Spaces and capitals are part of the token

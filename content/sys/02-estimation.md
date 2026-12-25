@@ -64,7 +64,7 @@ box = (0, 23, 0, 250)
 show(plot(lines=[(pts, "requests per second")], x="hour of day", y="req/s", box=box), note="Each point is the rate during one hour. The night is nearly empty.")
 show(plot(lines=[(pts, "requests per second"), (avg, "average", "hi")], x="hour of day", y="req/s", box=box), vars(average=100), note="The average is 8,640,000 / 86,400 = 100 a second. The app spends much of the day above it.", ask=("The busiest hour takes 9 parts of the day's 100. About what rate is that?", ["about 216 a second", "about 100 a second", "about 900 a second"]))
 top = max(rate); at = rate.index(top)
-show(plot(points=[(at, top)], lines=[(pts, "requests per second"), (avg, "average", "hi")], x="hour of day", y="req/s", box=box), vars(peak=top, factor=top / 100), note=f"The hour starting at {at}:00 takes 9% of the day: 777,600 requests in 3,600 seconds, or {top} a second. The **peak factor** here is {top / 100:.2f}. Servers must be sized for this hour, because the average never knocks on the door.")
+show(plot(points=[(at, top)], lines=[(pts, "requests per second"), (avg, "average", "hi")], x="hour of day", y="req/s", box=box), vars(peak=top, factor=top / 100), note=f"The hour starting at {at}:00 takes 9% of the day: 777,600 requests in 3,600 seconds, or {top} a second. The **peak factor** here is {top / 100:.2f}. Servers must be sized for this hour, not for the average.")
 @end
 
 So the peak decides how many machines you need. It does **not** decide how much disk you need: a disk fills with everything that was stored, and the total for a day is the same however it was spread. Storage uses the average, and anything that has to keep up right now uses the peak.
@@ -151,7 +151,7 @@ A rate is a per-day total divided by 86,400, then multiplied by the peak.
 == hint
 Storage is uploads per day × mb × 365, divided by 1,000,000. The peak isn't in it.
 == why
-The starter's three numbers are the whole point of step 3: 17,000 reads a second against 70 writes, and petabytes of files. You can already say that reads need copies close to users and that photos don't belong in the database.
+These three numbers are the point of step 3: 17,000 reads a second against 70 writes, and petabytes of files. You can already say that reads need copies close to users and that photos don't belong in the database.
 @end
 
 ## How much fits in memory
