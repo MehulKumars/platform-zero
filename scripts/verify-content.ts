@@ -14,6 +14,8 @@ const share = /^--shard=(\d+)\/(\d+)$/.exec(process.argv.find((x) => x.startsWit
 const only = process.argv.slice(2).filter((x) => !x.startsWith('--'));
 const { lines, routes, lessons, problems, projects } = loadContent(only);
 const R = makeRunners(nodeAssets);
+/* A program can wait for something that never comes. In the page a clock stops it after a while, so here too: without one, Node sees nothing left to do and quits in the middle of the list. */
+for (const lang of ['js', 'ts'] as const) { const run = R[lang].run.bind(R[lang]); R[lang].run = async (q) => { let t: NodeJS.Timeout | undefined; const late = new Promise<Awaited<ReturnType<typeof run>>>((ok) => { t = setTimeout(() => ok({ stdout: '', checks: [], ms: 20000, error: { kind: 'runtime', message: 'It never finished' } }), 20000); }); try { return await Promise.race([run(q), late]); } finally { clearTimeout(t); } }; }
 const bad: string[] = []; let ran = 0;
 const say = (id: string, m: string) => { bad.push(`${id}: ${m}`); console.log(`  ✗ ${id}: ${m}`); };
 /* Code that fails after it has returned, in a timer or a promise nobody waits for, is a fault in that lesson, not in this script. */
