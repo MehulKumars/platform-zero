@@ -58,7 +58,7 @@ const idx: ContentIndex = {
     ...(existsSync(`public/shots/${p.id}.webp`) ? { shot: true } : {}),
   })),
   built: new Date().toISOString().slice(0, 10),
-  lessons: lessons.map(({ steps, cards: _c, ...m }) => ({ ...m, activities: steps.filter((s) => s.t !== 'text' && s.t !== 'ask').length })),
+  lessons: lessons.map(({ steps, cards: _c, ...m }) => ({ ...m, activities: steps.filter((s) => s.t !== 'text' && s.t !== 'ask' && s.t !== 'note').length })),
   problems: problems.map((p) => ({ id: p.id, title: p.title, pattern: p.pattern, level: p.level, core: p.core, lesson: p.lesson })),
   cards: lessons.flatMap((l) => l.cards.map((c) => ({ id: c.id, lesson: l.id }))),
 };

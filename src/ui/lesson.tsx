@@ -12,6 +12,7 @@ import { addCards, gain, get, loadLesson, restoring, set, setSettings, useLoad, 
 
 const NAME: Partial<Record<Step['t'], string>> = {
   predict: 'Guess',
+  show: 'Step through',
   quiz: 'Question',
   fill: 'Fill in',
   order: 'Put in order',
@@ -106,7 +107,7 @@ export function LessonPage({ idx, id }: X & { id: string }) {
   const stopAt = list.findIndex((s) => !passed(s, steps[s.id])),
     all = !!l && stopAt < 0,
     shown = stopAt < 0 || (doneAt && !test) ? list : list.slice(0, stopAt + 1),
-    acts = list.filter((s) => s.t !== 'text' && s.t !== 'ask'),
+    acts = list.filter((s) => s.t !== 'text' && s.t !== 'ask' && s.t !== 'note'),
     n = acts.filter((s) => passed(s, steps[s.id])).length;
   /* Coming back to a half-finished lesson continues where you stopped. */
   const placed = useRef('');
@@ -308,7 +309,17 @@ export function LessonPage({ idx, id }: X & { id: string }) {
 function Arrival({ idx, l, at, next }: X & { l: LessonMeta; at: string; next?: LessonMeta }) {
   const s = useStore((x) => x),
     route = idx.routes.find((r) => r.id === s.settings.route),
-    n = nextLesson(s, idx, route) ?? next,
+    /* Carry on in this course, unless the route picked this one lesson out of it. */
+    n =
+      (route?.stops.includes(l.id) ? nextLesson(s, idx, route) : undefined) ??
+      (next && !s.lessons[next.id] ? next : nextLesson(s, idx, route)) ??
+      next,
+    line = LINE(idx, l.line),
+    unit = line.units.find((u) => u.lessons.includes(l.id.split('/')[1])),
+    inUnit = idx.lessons.filter((x) => x.line === l.line && unit?.lessons.includes(x.id.split('/')[1])),
+    unitDone = inUnit.length > 1 && inUnit.every((x) => s.lessons[x.id]),
+    all = idx.lessons.filter((x) => x.line === l.line),
+    did = all.filter((x) => s.lessons[x.id]).length,
     probs = idx.problems.filter((p) => p.lesson === l.id).slice(0, 5),
     js = idx.projects.filter((p) => p.line === l.line && !s.projects[p.id]?.done).slice(0, l.capstone ? 4 : 1),
     cards = idx.cards.filter((c) => c.lesson === l.id).length;
@@ -330,6 +341,28 @@ function Arrival({ idx, l, at, next }: X & { l: LessonMeta; at: string; next?: L
             Today's plan
           </a>
         </div>
+        <p className={`along l-${l.line}`}>
+          <i>
+            <b style={{ width: `${(did / all.length) * 100}%` }} />
+          </i>
+          {did} of {all.length} lessons in {line.name}
+        </p>
+        {unitDone && (
+          <div className="reached">
+            <h3>You've finished "{unit!.name}"</h3>
+            You can now:
+            <ul>
+              {inUnit
+                .filter((x) => !x.checkpoint)
+                .map((x) => (
+                  <li key={x.id}>
+                    <Icon n="check" s={18} />
+                    {x.goal}
+                  </li>
+                ))}
+            </ul>
+          </div>
+        )}
         {(probs.length > 0 || js.length > 0) && (
           <>
             <h3>Use it now</h3>

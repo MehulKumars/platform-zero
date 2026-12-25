@@ -1,0 +1,735 @@
+/* Stepping through how something works. The player is the card, so the block around it draws nothing. Pictures beside code get more room than text does. */
+.block.show {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.block.show > .player {
+  margin: var(--s3) 0;
+}
+@media (min-width: 1200px) {
+  .block.show:has(.withcode) > .player {
+    width: calc(100% + min(280px, 50vw - 330px));
+  }
+}
+/* It lives in lessons and in the narrow half of a problem page, so it looks at its own width. */
+.player {
+  container: player / inline-size;
+  --pad: clamp(14px, 2.6vw, 22px);
+  margin: var(--s4) 0;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--rule);
+  overflow: hidden;
+}
+.player.bare {
+  margin: var(--s3) 0 0;
+}
+.player > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s3);
+  padding: 14px var(--pad) 10px;
+}
+.player > header h3 {
+  margin: 0;
+  font-size: 1.06rem;
+}
+.player > header h3 code {
+  font-size: 0.95em;
+}
+.player > header span {
+  color: var(--soft);
+  font-size: 0.88rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.player > footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px var(--pad) 14px;
+  border-top: 1px solid var(--rule);
+}
+.player > footer button {
+  margin: 0;
+  min-width: 5.2rem;
+}
+.player > footer button[aria-label] {
+  min-width: 44px;
+  padding-inline: 0;
+  display: grid;
+  place-items: center;
+  height: 42px;
+}
+.player > footer input {
+  flex: 1;
+  min-width: 60px;
+  margin-left: 8px;
+}
+/* a value being worked out, line by line */
+.derive {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--pad) var(--s3);
+}
+.derive li {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 6px 22px;
+  align-items: baseline;
+  padding: 11px 0 11px 16px;
+  border-left: 3px solid var(--rule);
+  animation: stepin var(--enter) var(--out) backwards;
+}
+.derive li.now {
+  border-left-color: var(--sign);
+}
+.derive pre,
+.exprs pre {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 550;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.derive li:not(.now) pre {
+  opacity: 0.78;
+}
+.derive li > div > :first-child {
+  margin-top: 0;
+}
+.derive li > div > :last-child {
+  margin-bottom: 0;
+}
+.player mark {
+  color: inherit;
+  background: color-mix(in srgb, var(--sign) 34%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sign) 34%, transparent);
+  border-radius: 3px;
+}
+.exprs pre + pre {
+  margin-top: 6px;
+}
+.exprs pre:not(.now) {
+  opacity: 0.6;
+  font-size: 1rem;
+}
+/* code beside what it does */
+.withcode {
+  display: grid;
+  grid-template-columns: fit-content(52%) minmax(0, 1fr);
+}
+.withcode .src {
+  margin: 0;
+  max-height: 440px;
+  overflow: auto;
+  padding: 12px 0;
+  background: var(--code);
+  font-size: 0.9rem;
+  line-height: 1.72;
+}
+.src > span {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding-right: 14px;
+  border-left: 3px solid transparent;
+  transition: background-color var(--fast) var(--ease);
+}
+.src i {
+  display: inline-block;
+  width: 2.5em;
+  padding-right: 1em;
+  text-align: right;
+  font-style: normal;
+  color: var(--faint);
+  user-select: none;
+}
+.src .on {
+  background: color-mix(in srgb, var(--sign) 22%, transparent);
+  border-left-color: var(--sign);
+}
+.scene {
+  padding: 10px var(--pad);
+  overflow-x: auto;
+  min-width: 0;
+}
+.scene > div {
+  container-type: inline-size;
+}
+.part {
+  margin: 0 0 14px;
+}
+.part > figcaption {
+  color: var(--soft);
+  font-size: 0.86rem;
+  margin-bottom: 5px;
+}
+.notes {
+  display: grid;
+  padding: 12px var(--pad) 14px;
+  border-top: 1px solid var(--rule);
+}
+.notes > div {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+.notes > .on {
+  visibility: visible;
+  animation: appear 240ms var(--ease);
+}
+.notes > div > div > :first-child {
+  margin-top: 0;
+}
+.notes > div > div > :last-child {
+  margin-bottom: 0;
+}
+.guess {
+  margin-top: 10px;
+}
+.guess > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.guess .opt {
+  margin: 0;
+  width: auto;
+  padding: 7px 14px;
+}
+/* what each name holds */
+.held {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0;
+}
+.held > div:not(.none) {
+  display: flex;
+  font: 550 0.95rem/1.5 var(--mono);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--rule);
+  transition: box-shadow var(--med) var(--ease);
+}
+.held dt {
+  padding: 4px 9px;
+  background: var(--field);
+  color: var(--soft);
+}
+.held dd {
+  margin: 0;
+  padding: 4px 10px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.held .new {
+  box-shadow: inset 0 0 0 2px var(--sign);
+}
+.held .new dd {
+  background: color-mix(in srgb, var(--sign) 22%, transparent);
+}
+.none {
+  color: var(--faint);
+  font-style: normal;
+}
+.outp {
+  margin: 0;
+  padding: 9px 13px;
+  border-radius: 9px;
+  background: var(--deep);
+  color: var(--deep-ink);
+  white-space: pre-wrap;
+}
+.lane {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-height: 34px;
+  align-items: center;
+}
+.lane li:not(.none) {
+  font: 550 0.92rem var(--mono);
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: var(--field);
+  animation: stepin var(--med) var(--out) backwards;
+}
+.lane.stack li:last-child:not(.none),
+.lane.queue li:first-child:not(.none) {
+  background: color-mix(in srgb, var(--sign) 34%, var(--card));
+}
+/* rows of cells */
+.arr {
+  position: relative;
+}
+.cells {
+  display: flex;
+}
+.cells > span:not(.none) {
+  width: var(--w);
+  text-align: center;
+}
+.cells small {
+  display: block;
+  color: var(--faint);
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+.cells em {
+  display: grid;
+  place-items: center;
+  height: 42px;
+  margin: 0 2px;
+  border-radius: 8px;
+  background: var(--field);
+  font: 600 1rem var(--mono);
+  transition:
+    background-color var(--med) var(--ease),
+    color var(--med) var(--ease),
+    opacity var(--med) var(--ease);
+}
+.win {
+  position: absolute;
+  left: calc(var(--l) * var(--w));
+  width: calc(var(--n) * var(--w));
+  bottom: auto;
+  top: 1.05rem;
+  height: 50px;
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 2.5px var(--act);
+  transition:
+    left var(--enter) var(--out),
+    width var(--enter) var(--out);
+}
+.m-hi em,
+td.m-hi {
+  background: var(--sign);
+  color: var(--sign-ink);
+}
+.m-ok em,
+td.m-ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.m-bad em,
+td.m-bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.m-dim em,
+td.m-dim {
+  background: transparent;
+  color: var(--faint);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.ptrs {
+  position: relative;
+  height: 40px;
+}
+.ptrs span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translateX(calc(var(--x) * var(--w) - 50%));
+  font: 600 0.86rem var(--mono);
+  white-space: nowrap;
+  text-align: center;
+  transition: transform var(--enter) var(--out);
+}
+.ptrs i {
+  display: block;
+  width: 0;
+  height: 0;
+  margin: 5px auto 1px;
+  border: 5px solid transparent;
+  border-top: 0;
+  border-bottom: 7px solid var(--act);
+}
+/* graphs, trees and linked lists */
+.gph,
+.plt {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.gph .ed path {
+  stroke: var(--border);
+  stroke-width: 2;
+  fill: none;
+  transition: stroke var(--med) var(--ease);
+}
+.gph path.ed {
+  stroke: var(--border);
+  stroke-width: 2;
+  fill: none;
+}
+.gph marker path {
+  fill: var(--border);
+  stroke: none;
+}
+.gph text {
+  text-anchor: middle;
+  font: 600 14.5px var(--mono);
+  fill: var(--ink);
+}
+.gph .ed text,
+.gph .sub,
+.gph .nil {
+  font-size: 12.5px;
+  fill: var(--soft);
+}
+.gph .ed text {
+  stroke: var(--card);
+  stroke-width: 5px;
+  paint-order: stroke;
+}
+.gph .ptr {
+  fill: var(--act);
+  font-size: 13px;
+}
+.gph .nd {
+  transition: transform var(--enter) var(--out);
+}
+.gph .nd rect {
+  fill: var(--field);
+  stroke: var(--border);
+  stroke-width: 1.5;
+  transition: fill var(--med) var(--ease);
+}
+.gph .nd.m-hi rect {
+  fill: var(--sign);
+  stroke: var(--sign);
+}
+.gph .nd.m-hi text:not(.sub) {
+  fill: var(--sign-ink);
+}
+.gph .nd.m-ok rect {
+  fill: var(--ok-bg);
+  stroke: var(--ok);
+}
+.gph .nd.m-ok text:not(.sub) {
+  fill: var(--ok);
+}
+.gph .nd.m-bad rect {
+  fill: var(--bad-bg);
+  stroke: var(--bad);
+}
+.gph .nd.m-dim {
+  opacity: 0.42;
+}
+.gph .ed.m-hi path {
+  stroke: var(--btn-hi);
+  stroke-width: 4;
+}
+.gph .ed.m-ok path {
+  stroke: var(--ok);
+  stroke-width: 3;
+}
+/* tables being filled */
+.gridbox {
+  overflow-x: auto;
+}
+.grd {
+  border-collapse: separate;
+  border-spacing: 3px;
+  width: auto;
+  margin: 0;
+}
+.grd td,
+.grd th {
+  vertical-align: middle;
+  min-width: 38px;
+  height: 36px;
+  padding: 2px 6px;
+  text-align: center;
+  border: 0;
+  border-radius: 6px;
+  font: 600 0.94rem var(--mono);
+  transition: background-color var(--med) var(--ease);
+}
+.grd td:not([class^='m-']) {
+  background: var(--field);
+}
+.grd th {
+  color: var(--soft);
+  background: none;
+  font-weight: 500;
+}
+.grd.tight td {
+  min-width: 26px;
+  height: 26px;
+  padding: 0;
+  font-size: 0.82rem;
+}
+.spans {
+  position: relative;
+}
+.spans > div {
+  position: relative;
+  height: 33px;
+}
+.spans span {
+  position: absolute;
+  min-width: 26px;
+  height: 27px;
+  border-radius: 7px;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--border);
+  font-size: 0.82rem;
+  line-height: 27px;
+  padding: 0 7px;
+  white-space: nowrap;
+  box-sizing: border-box;
+  transition:
+    background-color var(--med) var(--ease),
+    left var(--enter) var(--out),
+    width var(--enter) var(--out);
+}
+.spans .m-hi {
+  background: var(--sign);
+  color: var(--sign-ink);
+}
+.spans .m-ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.spans .m-bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.spans .m-dim {
+  color: var(--faint);
+  background: none;
+}
+.spans > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--act);
+  transition: left var(--enter) var(--out);
+}
+/* charts */
+.plt {
+  max-width: 560px;
+}
+.plt text {
+  font-size: 12px;
+  fill: var(--soft);
+}
+.plt .gl {
+  stroke: var(--rule);
+}
+.plt .ax {
+  font-size: 12.5px;
+}
+.plt .val {
+  fill: var(--ink);
+  font-weight: 600;
+}
+.plt .ln path {
+  fill: none;
+  stroke: var(--act);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+.plt .ln.n1 path {
+  stroke: var(--react);
+}
+.plt .ln.n2 path {
+  stroke: var(--ai);
+}
+.plt .ln.n3 path {
+  stroke: var(--ux);
+}
+.plt .ln.m-hi path {
+  stroke: var(--btn-hi);
+  stroke-width: 3.4;
+}
+.plt .ln.m-dim path {
+  opacity: 0.35;
+}
+.plt .ln text {
+  font-weight: 600;
+  fill: var(--ink);
+  stroke: var(--card);
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+.plt .pt {
+  fill: var(--act);
+  stroke: var(--card);
+  stroke-width: 1.5;
+  transition: transform var(--enter) var(--out);
+}
+.plt .g-b {
+  fill: var(--btn-hi);
+}
+.plt .g-c {
+  fill: var(--ai);
+}
+.plt .br rect {
+  fill: var(--act);
+  opacity: 0.82;
+  transition:
+    y var(--med) var(--out),
+    height var(--med) var(--out);
+}
+.plt .br.m-hi rect {
+  fill: var(--btn-hi);
+  opacity: 1;
+}
+.plt .br.m-ok rect {
+  fill: var(--ok);
+}
+.plt .br.m-dim rect {
+  opacity: 0.3;
+}
+/* the exact rule, the reason, and more for the curious */
+.fact {
+  margin: var(--s5) 0;
+  padding: 4px 0 4px 20px;
+  border-left: 4px solid var(--act);
+}
+.fact.why-so {
+  border-left-color: var(--btn-hi);
+}
+.fact h3 {
+  margin: 0 0 4px;
+  font-size: 1.12rem;
+}
+.fact > small {
+  display: block;
+  color: var(--soft);
+  font-size: 0.88rem;
+}
+.fact > div > :last-child {
+  margin-bottom: 0;
+}
+.further {
+  margin: var(--s4) 0;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.further > summary {
+  cursor: pointer;
+  padding: 13px 18px;
+  font-weight: 600;
+  border-radius: 14px;
+}
+.further > summary small {
+  display: block;
+  color: var(--soft);
+  font-weight: 400;
+}
+.further > div {
+  padding: 0 18px 16px;
+}
+@keyframes stepin {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+@container player (max-width: 620px) {
+  .withcode {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .withcode .src {
+    max-height: 250px;
+  }
+  .derive li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .player > footer {
+    flex-wrap: wrap;
+  }
+  .player > footer input {
+    flex-basis: 100%;
+    order: 5;
+    margin: 4px 0 0;
+  }
+}
+/* a formula on its own line */
+.math {
+  margin: var(--s4) 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  font-size: 1.12em;
+  text-align: center;
+}
+math {
+  font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', math;
+}
+/* the end of a unit */
+.reached {
+  margin-top: var(--s5);
+  padding: var(--s4) var(--s5);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--sign) 16%, var(--card));
+}
+.reached h3 {
+  margin: 0 0 6px;
+}
+.reached ul {
+  list-style: none;
+  margin: var(--s3) 0 0;
+  padding: 0;
+}
+.reached li {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 8px;
+  padding: 4px 0;
+}
+.reached li svg {
+  margin-top: 3px;
+  color: var(--ok);
+}
+.along {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: var(--s4) 0 0;
+  color: var(--soft);
+  font-size: var(--t2);
+}
+.along > i {
+  flex: 1;
+  max-width: 260px;
+  height: 7px;
+  border-radius: 9px;
+  background: var(--rule);
+  overflow: hidden;
+}
+.along > i > b {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--line);
+  transform-origin: left;
+  animation: fillup 900ms var(--out) 250ms backwards;
+}
+@keyframes fillup {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* longer explanations need air before each heading */
+.lbody .text h2:not(:first-child) {
+  margin-top: 1.7em;
+}
+.lbody .text h3:not(:first-child) {
+  margin-top: 1.4em;
+}
+.derive pre,
+.exprs pre {
+  overflow: visible;
+}

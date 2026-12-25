@@ -174,6 +174,37 @@ const G: Record<string, ReactNode> = {
       <path className="m meet-r s" d="M28 10v7a7 7 0 0 0 0 14v7h9a4 4 0 0 0 4-4V14a4 4 0 0 0-4-4z" />
     </>
   ),
+  /* A lock with a keyhole. */
+  sec: (
+    <>
+      <path className="m ls" d="M16 21v-5a8 8 0 0 1 16 0v5" />
+      <rect className="s" x="10" y="20" width="28" height="20" rx="5" />
+      <path className="m f" d="M24 26a3 3 0 0 1 1.6 5.5V35h-3.2v-3.500A3 3 0 0 1 24 26z" />
+    </>
+  ),
+  /* Points, and the line that fits them. */
+  ml: (
+    <>
+      <path className="m ls" d="M8 37L40 11" />
+      {[
+        [12, 27],
+        [18, 34],
+        [23, 19],
+        [30, 26],
+        [36, 9],
+        [38, 20],
+      ].map(([x, y], i) => (
+        <circle key={i} className={i % 2 ? 'f' : 's'} cx={x} cy={y} r="3.4" />
+      ))}
+    </>
+  ),
+  /* Two speech bubbles, one answering the other. */
+  pair: (
+    <>
+      <path className="m s" d="M12 8h17a5 5 0 0 1 5 5v7a5 5 0 0 1-5 5H17l-6 6v-6.500A5 5 0 0 1 7 20v-7a5 5 0 0 1 5-5z" />
+      <path className="m f" d="M38 21a4 4 0 0 1 3 4v7a5 5 0 0 1-4 4.900V42l-5.500-5H22a4 4 0 0 1-4-4v-4h12a8 8 0 0 0 8-8z" />
+    </>
+  ),
   quant: [
     [11, 24, 12, 's'],
     [24, 15, 16, 'f'],

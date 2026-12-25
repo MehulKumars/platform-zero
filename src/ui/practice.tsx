@@ -1,4 +1,5 @@
 /** Practice: problems, interface challenges, spaced review and mock interviews. */
+import { Player } from './player.tsx';
 import { useEffect, useState } from 'react';
 import { dayKey } from '../engine/dates.ts';
 import { due, interleave, KM, Rating, type Grade } from '../engine/progress.ts';
@@ -353,6 +354,7 @@ export function ProblemPage({ idx, id, interview, onSolved }: X & { id: string; 
                 </p>
                 <h2>The idea</h2>
                 <Html html={p.approach} />
+                {p.show && <Player s={p.show} />}
                 <h3>Easy to get wrong</h3>
                 <Html html={p.pitfalls} />
                 {p.followups.length > 0 && (
@@ -388,6 +390,7 @@ export function ProblemPage({ idx, id, interview, onSolved }: X & { id: string; 
               <>
                 <h3>The idea</h3>
                 <Html html={p.approach} />
+                {p.show && <Player s={p.show} />}
                 <pre className="code">
                   <code>{p.solution}</code>
                 </pre>

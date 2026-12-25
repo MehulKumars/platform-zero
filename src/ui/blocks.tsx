@@ -5,10 +5,12 @@ import type {
   CodeStep,
   DesignStep,
   FillStep,
+  NoteStep,
   OpenStep,
   OrderStep,
   PredictStep,
   QuizStep,
+  ShowStep,
   SimStep,
   Step,
   TermStep,
@@ -33,9 +35,11 @@ import {
   testsFor,
   Tracer,
   useFocusOn,
+  Ticks,
 } from './bits.tsx';
 import { Editor } from './editor.tsx';
 import { DesignLab } from './designlab.tsx';
+import { Player } from './player.tsx';
 import { SIM } from './sims.tsx';
 import { gain, get, setCode, setStep, useDraft, useStore } from './store.tsx';
 import { toast } from './toast.tsx';
@@ -62,6 +66,7 @@ function Predict({ s }: { s: PredictStep }) {
   const [v, setV] = useState(''),
     [r, setR] = useState<RunResult | null>(null),
     [busy, setBusy] = useState(false);
+  const [walk, setWalk] = useState(false);
   const opts = useMemo(() => (s.options ? shuffle(s.options, s.id) : null), [s]);
   const answer = (a: string) => {
     setV(a);
@@ -125,7 +130,14 @@ function Predict({ s }: { s: PredictStep }) {
             </div>
           </div>
           <Why html={s.why} ok={!!st.ok} />
+          {/* A wrong guess gets the whole working straight away. A right one can ask for it. */}
+          {s.walk && (walk || !st.ok) && <Player s={s.walk} bare />}
           <div className="row">
+            {s.walk && st.ok && !walk && (
+              <button className="quiet" onClick={() => setWalk(true)}>
+                Show me why, step by step
+              </button>
+            )}
             <button className="quiet" onClick={real} disabled={busy}>
               {busy ? 'Running …' : 'Run it for real'}
             </button>
@@ -627,6 +639,38 @@ function Sim({ s }: { s: SimStep }) {
   );
 }
 
+function Show({ s }: { s: ShowStep }) {
+  const st = useSt(s.id);
+  return (
+    <div className="block show">
+      <Html html={s.prompt} />
+      <Player s={s} onEnd={() => !st?.ok && attempt(s.id, true, KM.quiz)} />
+      {st?.ok && s.why && <Html html={s.why} />}
+      {!st && (
+        <button className="quiet" onClick={() => setStep(s.id, (x) => ({ ...x, tries: x.tries + 1, ok: true, peeked: true }))}>
+          I know how this works
+        </button>
+      )}
+    </div>
+  );
+}
+const Note = ({ s }: { s: NoteStep }) =>
+  s.kind === 'deep' ? (
+    <details className="further">
+      <summary>
+        {s.title}
+        <small>Go deeper. You can skip this the first time.</small>
+      </summary>
+      <Html html={s.html} className="text" />
+    </details>
+  ) : (
+    <aside className={`fact ${s.kind === 'why' ? 'why-so' : ''}`}>
+      <small>{s.kind === 'why' ? "Why it's like this" : 'The exact rule'}</small>
+      <h3>{s.title}</h3>
+      <Html html={s.html} className="text" />
+    </aside>
+  );
+
 function Open({ s }: { s: OpenStep }) {
   const st = useSt(s.id),
     text = useStore((x) => x.notes[s.id] ?? '');
@@ -1069,11 +1113,13 @@ function Chat({ s }: { s: ChatStep }) {
             <div key={k}>
               <p className="them">
                 <b>{x.who}</b>
-                {x.say}
+                <Ticks text={x.say} />
               </p>
               {p && (
                 <>
-                  <p className="me">{p.text}</p>
+                  <p className="me">
+                    <Ticks text={p.text} />
+                  </p>
                   <p className={`note ${p.pts > 0 ? 'ok' : p.pts < 0 ? 'bad' : ''}`}>{p.note}</p>
                 </>
               )}
@@ -1086,7 +1132,7 @@ function Chat({ s }: { s: ChatStep }) {
           <div className="opts">
             {order.map((p) => (
               <button key={p.i} data-i={p.i} className="opt" onClick={() => pick(p.i)}>
-                {p.text}
+                <Ticks text={p.text} />
               </button>
             ))}
           </div>
@@ -1130,6 +1176,10 @@ function pick(s: Step) {
   switch (s.t) {
     case 'text':
       return <Html html={s.html} className="text" />;
+    case 'show':
+      return <Show s={s} />;
+    case 'note':
+      return <Note s={s} />;
     case 'predict':
       return <Predict s={s} />;
     case 'quiz':
@@ -1170,6 +1220,7 @@ function pick(s: Step) {
 export const passed = (s: Step, st?: { ok?: boolean; tries: number; peeked?: boolean }) =>
   s.t === 'text' ||
   s.t === 'ask' ||
+  s.t === 'note' ||
   s.t === 'demo' ||
   (!!st &&
     (st.ok || st.peeked || s.t === 'quiz' || s.t === 'predict' || s.t === 'spot' || s.t === 'sort' || (s.t === 'chat' && st.tries > 0)) ===

@@ -1,4 +1,4 @@
-"""Writes src/ui/css/tokens.css. Colours are chosen in OKLCH, so all 20 course colours have the same lightness and strength.
+"""Writes src/ui/css/tokens.css. Colours are chosen in OKLCH, so all 23 course colours have the same lightness and strength.
 Usage: python3 scripts/palette.py   (tests/tokens.test.ts checks the result against WCAG)"""
 import math, json, re
 def srgb(L, C, H):
@@ -22,7 +22,7 @@ DARK = dict(bg=(.187,.014,N), card=(.228,.017,N), field=(.17,.013,N), ink=(.945,
   ok=(.82,.12,158), **{'ok-bg': (.29,.045,160)}, bad=(.77,.115,25), **{'bad-bg': (.29,.055,22)}, warn=(.83,.105,82), **{'warn-bg': (.29,.04,80)},
   code=(.17,.013,N), kw=(.79,.115,305), str=(.82,.1,165), num=(.82,.1,60), com=(.67,.02,N), fnc=(.81,.09,250), **{'on-line': (.187,.014,N)}, deep=(.15,.014,N), **{'deep-ink': (.945,.007,N), 'deep-soft': (.76,.017,N)})
 # course: hue, and strength where it isn't the usual
-HUE = dict(py=(250,), js=(92,), ts=(268,), sql=(190,), go=(218,), cpp=(292,), web=(38,), dom=(66,), react=(208,), next=(268,.25), frame=(158,), api=(128,), ux=(350,), ship=(52,.75), work=(240,.35), dsa=(18,), sys=(172,), ai=(318,), fde=(28,), quant=(105,.8))
+HUE = dict(py=(250,), js=(92,), ts=(268,), sql=(190,), go=(218,), cpp=(292,), web=(38,), dom=(66,), react=(208,), next=(268,.25), frame=(158,), api=(128,), ux=(350,), ship=(52,.75), work=(240,.35), dsa=(18,), sys=(172,), ai=(318,), fde=(28,), quant=(105,.8), ml=(305,), sec=(4,), pair=(142,))
 def theme(t, L, C):
     out = {k: hexa(*v) for k, v in t.items()}
     out |= {k: hexa(L, C*(v[1] if len(v) > 1 else 1), v[0]) for k, v in HUE.items()}
