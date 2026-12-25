@@ -4,17 +4,18 @@ Learn to build software by building it. Real compilers and real frameworks run i
 
 **[Open the site](https://mehulkumars.github.io/platform-zero/)** or **[watch the film](https://mehulkumars.github.io/platform-zero/film/demo.mp4)** (78 seconds, with sound).
 
-[![Rolling a number and watching the design change, the 20 courses, picking a goal and seeing the path build itself, repairing a React component, and a wall of finished projects](docs/media/demo.webp)](https://mehulkumars.github.io/platform-zero/film/demo.mp4)
+[![Rolling a number and watching the design change, the courses, picking a goal and seeing the path build itself, repairing a React component, and a wall of finished projects](docs/media/demo.webp)](https://mehulkumars.github.io/platform-zero/film/demo.mp4)
 
 ## What's in it
 
-- **Courses in 20 lines**: Python, JavaScript, TypeScript, SQL, Go and C++. HTML and CSS, the browser, React, Next.js, other frameworks (Vue, Svelte, Angular) and backend. Interface design, from idea to release, tools and teamwork. Algorithms and system design. AI engineering, forward deployed engineering and quant.
+- **23 courses that start from nothing**: Python, JavaScript, TypeScript, SQL, Go and C++. HTML and CSS, the browser, React, Next.js, other frameworks (Vue, Svelte, Angular) and backend. Interface design, from idea to release, security, tools and teamwork, working with AI. Algorithms and system design. AI engineering, machine learning, forward deployed engineering and quant.
+- **Lessons that answer "but why?"**: the exact rule, the reason it was made that way, and the working one step at a time. Pictures of algorithms come from real runs, and stop to ask you what happens next.
 - **Routes** that put lessons in order for a goal, such as full-stack web developer, AI engineer or quant developer.
 - **Projects** in milestones, each milestone checked, and web projects download as a folder you can run and put on GitHub.
-- **Practice**: coding problems with hidden tests, screens to build as in front-end interviews, spaced review, and a mock interview with a clock.
+- **Practice**: coding problems for every pattern interviews use, each with hidden tests and a picture of the solution at work, screens to build as in front-end interviews, spaced review, and a mock interview with a clock.
 - **Benches**: a page studio where you drag elements and read the HTML and CSS they stand for, a web playground, a code playground, a terminal with git, and a system design simulator.
 
-That's 226 lessons, 52 problems and 48 projects.
+That's 496 lessons, 172 problems and 48 projects.
 
 Everything a lesson claims is run by a checker before it ships. A lesson can't be published if its own solution fails, its starting code already passes, or a known mistake gets through.
 

@@ -1,10 +1,22 @@
 ---
 title: Passwords and tokens
-goal: Store passwords so that a stolen table doesn't give them away, and choose tokens for the right jobs.
-min: 16
+goal: Store passwords so a stolen table doesn't give them away, and check signed tokens properly.
+min: 30
 needs: api/sessions
 ---
-Assume that one day someone gets a copy of your `users` table: a lost backup, or a hole in one query. What do they learn? A **hash** is a one-way scramble of some text. It helps, but which hash matters a great deal.
+Assume that one day someone gets a copy of your `users` table: a lost backup, or a hole in one query. What they learn from it depends on how you wrote the passwords down.
+
+Three things can be done to a piece of text, and they're often confused.
+
+@rule Encode, encrypt, hash
+| Operation | Can it be undone? | By whom | Used for |
+|---|---|---|---|
+| Encode (base64, hex) | yes | anybody | carrying bytes as text. It hides nothing |
+| Encrypt | yes | whoever has the key | data you need to read again |
+| Hash | no | nobody | checking that something matches |
+@end
+
+`sunshine` in base64 is `c3Vuc2hpbmU=`, and anyone can turn it back. You never need to read a password again, only to check an attempt, so you hash it: hash the attempt the same way and compare. But which hash, and how?
 
 @demo api Two people, one password
 Ada and Grace both chose `sunshine`. Send `GET /compare` and compare the two columns.
@@ -37,7 +49,27 @@ test('sha256 repeats and salted scrypt does not', async () => {
 Equal hashes say "these two have the same password", and one correct guess opens both. A **salt**, random text stored next to each hash, makes every row a separate puzzle.
 @end
 
-A salt isn't enough alone. SHA-256 is built to be fast, so an attacker can try billions of guesses. A password hash such as **scrypt** is built to be slow and to need a lot of memory.
+## Salt, then make guessing slow
+
+A hash can't be run backwards, so an attacker guesses: hash a likely password, look for it in the table, repeat. A salt forces them to redo that work for every row. It's stored in the clear beside the hash, and it doesn't need to be secret.
+
+A salt isn't enough alone. SHA-256 is built to be fast, so graphics hardware tries billions of guesses a second. A **password hash** is built to be slow and to use a lot of memory, which makes each guess expensive.
+
+@rule The least OWASP accepts for stored passwords
+| Choose | Settings | What they control |
+|---|---|---|
+| 1. Argon2id | `m=19456` KiB, `t=2`, `p=1` | memory, passes over it, parallel lanes |
+| 2. scrypt, if there's no Argon2id | `N=2^17`, `r=8`, `p=1` | cost, block size, parallel runs |
+| 3. bcrypt, for old systems | cost 10 or more | each step up doubles the work |
+
+bcrypt only reads the first **72 bytes** of a password, so refuse longer ones if you use it.
+@end
+
+scrypt's memory is 128 × N × r bytes, which for those settings is 128 MiB per guess. A login can afford that once. An attacker pays it billions of times.
+
+@why Why slow, when we want everything else to be fast?
+Your server hashes one password per login. A guesser hashes as many as they can afford. A delay of a fraction of a second is hardly felt by the first and multiplies the second's bill enormously. The cost to you is real memory and processor time on every login, which is also why login needs a limit on attempts. Store the settings beside each hash, so you can raise them later and re-hash each password at its owner's next login.
+@end
 
 @web api Store and check passwords
 In `auth.js`, `hashPassword` returns `salt:hash`, both in hex, with a fresh 16 byte salt and a 64 byte scrypt hash. `verifyPassword` hashes the attempt with the stored salt and compares with `timingSafeEqual`. A stored value that isn't in that form gives `false`, not a crash. Then make `/login` give one answer, `401`, for an unknown name and for a wrong password. Keep `N` at 1024 so the preview stays quick.
@@ -199,11 +231,36 @@ To verify, split at `:`, hash the attempt with that salt, and turn the stored he
 `===` stops at the first difference, so its speed can hint at how much matched. `timingSafeEqual` takes the same time either way. The dummy hash does a similar job for names: without it, an unknown name answers noticeably faster.
 @end
 
-`N: 1024` is far too weak for real use. OWASP's scrypt minimum is `N: 2 ** 17, r: 8, p: 1`, which takes 128 MiB per hash. Node refuses that unless you raise `maxmem`, for example to `256 * 1024 * 1024`. On a server, use the async `scrypt`, because `scryptSync` stops every other request while it works. OWASP's first choice is Argon2id, which Node 24.7 and later include.
+In the exercise, `N: 1024` keeps the preview quick and is far too weak for real use. Real scrypt settings need more memory than Node allows by default, so you also pass `maxmem`, for example `256 * 1024 * 1024`. On a server use the async `scrypt`, because `scryptSync` stops every other request while it works.
 
-## Signed tokens
+A **pepper** is one more secret, the same for every user, mixed into each hash and kept outside the database, in a secrets store. A stolen table alone then can't be guessed against. It's an extra layer: it doesn't replace the salt or the slow hash.
 
-A **JWT** is a small piece of JSON with a signature. The server can check it without looking anything up.
+## Tokens that carry their own proof
+
+A session id means nothing until the server looks it up. A **signed token** carries the facts themselves, plus a signature that shows who wrote them. The common format is the **JWT** (JSON Web Token): three pieces joined by dots, `header.payload.signature`.
+
+@walk text Building and checking a token by hand
+The signing key is `kitchen-door`. HMAC-SHA256 is a hash that takes a secret key as well as the text.
+== step
+| header = {"alg":"HS256"}
+| payload = {"sub":"7","exp":1800000000}
+The header names the method, `HS256`, which is short for HMAC-SHA256. The payload holds **claims**: `sub` (subject) says who it's about, and `exp` when it stops being valid, in seconds since 1970.
+== step
+| part1 = eyJhbGciOiJIUzI1NiJ9
+| part2 = eyJzdWIiOiI3IiwiZXhwIjoxODAwMDAwMDAwfQ
+Each piece is written as **base64url**, a form of base64 that's safe in an address. It's encoding, so anyone can read it back.
+== step
+| signature = jMQuV-pKAad5KK-cWc1JWt1s7tPvzEDTsZ78xEkeTWQ
+HMAC of the text `part1.part2` with the key. The token is `part1.part2.signature`.
+== step
+| part2 = eyJzdWIiOiIxIiwiZXhwIjoxODAwMDAwMDAwfQ
+Someone changes `sub` from `"7"` to `"1"` and sends the token back with the old signature.
+== step
+| ask: What does the server find? :: the signature it computes differs from the one sent | the signature still matches, since the key is unchanged | the payload can't be decoded
+| computed = sTWfTxBYg_Tfba1qeuyTCvQR0XSsRPI8JAl7DD1exHE
+| sent = jMQuV-pKAad5KK-cWc1JWt1s7tPvzEDTsZ78xEkeTWQ
+The server signs what arrived and gets a different result, so it refuses. Making a matching signature needs the key.
+@end
 
 @predict js Someone pastes a JWT into the console. What prints?
 const token = 'eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyIjoiYWRhIiwicm9sZSI6InN0YWZmIn0.c2ln';
@@ -219,6 +276,165 @@ staff
 The payload is encoded, not encrypted. The signature stops people changing it. It doesn't stop them reading it, so keep secrets out. A server must verify the signature, with an algorithm it chose itself, and check the expiry and who the token was made for before it believes anything inside.
 @end
 
+A matching signature is only the first check. A token your own server signed can still be old, or meant for something else.
+
+@rule Checking a JWT, in order
+1. Decide **in your own code** which algorithm you accept, and refuse a header that names anything else.
+2. Verify the signature with that algorithm and the key that belongs to it.
+3. Only then believe the payload. Refuse it if `exp` has passed.
+4. Refuse it if `iss` (issuer, who signed it) isn't who you expect.
+5. Refuse it if `aud` (audience, who it's for) doesn't include you. It may be one string or a list.
+@end
+
+The first rule exists because the header arrives from the caller. The format even defines `"alg": "none"`, meaning no signature at all.
+
+@spot js This accepts a token anyone can write. Which line is to blame?
+== code
+function read(token) {
+  const [head, body, sig] = token.split('.');
+  const header = JSON.parse(atob(head));  ~~ Reading the header is fine. Obeying it is the risk.
+  if (header.alg === 'none') return JSON.parse(atob(body)); //!!
+  const expected = hmac(head + '.' + body, SECRET);  ~~ The signature covers both the header and the body.
+  if (!sameText(sig, expected)) return null;  ~~ Comparing signatures is the right check.
+  return JSON.parse(atob(body));
+}
+== why
+The caller writes `{"alg":"none"}`, any payload they like, and no signature. The server then skips the only check that matters. A sister mistake is letting the header pick between algorithms: some libraries could be tricked into using a public key as an HMAC secret. Name the algorithm yourself.
+@end
+
+@web api Verify a token properly
+Write `verify(token, expected)` in `verify.js`, where `expected` is `{ secret, issuer, audience, now }` and `now` is in seconds. Return the claims only if all five rules above hold, with `HS256` as the one accepted algorithm. A token is dead from the second named by `exp`, and one without `exp` is refused. Anything else returns `null`, and nothing may throw.
+== file verify.js
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+export function verify(token, { secret, issuer, audience, now }) {
+  const [head, body, signature] = token.split('.');
+  return JSON.parse(Buffer.from(body, 'base64url').toString());
+}
+== lock sign.js
+import { createHmac } from 'node:crypto';
+
+const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+
+export function sign(claims, secret, header = { alg: 'HS256' }) {
+  const text = `${encode(header)}.${encode(claims)}`;
+  return `${text}.${createHmac('sha256', secret).update(text).digest('base64url')}`;
+}
+== lock server.js
+import express from 'express';
+import { sign } from './sign.js';
+import { verify } from './verify.js';
+
+const app = express();
+const expected = () => ({ secret: 'dev-secret', issuer: 'https://id.example.com', audience: 'photos', now: Math.floor(Date.now() / 1000) });
+
+app.get('/token', (req, res) => {
+  const claims = { sub: '7', iss: 'https://id.example.com', aud: 'photos', exp: expected().now + 300 };
+  res.json({ token: sign(claims, 'dev-secret') });
+});
+app.get('/check', (req, res) => res.json({ claims: verify(String(req.query.token ?? ''), expected()) }));
+app.listen(3000);
+== solve verify.js
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+const decode = (part) => JSON.parse(Buffer.from(part, 'base64url').toString());
+
+export function verify(token, { secret, issuer, audience, now }) {
+  const parts = String(token).split('.');
+  if (parts.length !== 3) return null;
+  const [head, body, signature] = parts;
+  try {
+    if (decode(head).alg !== 'HS256') return null;
+    const good = Buffer.from(createHmac('sha256', secret).update(`${head}.${body}`).digest('base64url'));
+    const sent = Buffer.from(signature);
+    if (sent.length !== good.length || !timingSafeEqual(sent, good)) return null;
+    const claims = decode(body);
+    if (typeof claims.exp !== 'number' || now >= claims.exp) return null;
+    if (claims.iss !== issuer) return null;
+    if (![claims.aud].flat().includes(audience)) return null;
+    return claims;
+  } catch {
+    return null;
+  }
+}
+== wrong verify.js | checking the signature and believing everything it covers, however old or whoever it was for
+import { createHmac } from 'node:crypto';
+
+export function verify(token, { secret }) {
+  const [head, body, signature] = String(token).split('.');
+  const good = createHmac('sha256', secret).update(`${head}.${body}`).digest('base64url');
+  if (signature !== good) return null;
+  return JSON.parse(Buffer.from(body, 'base64url').toString());
+}
+== wrong verify.js | only refusing exp when it is there, so a token without one lasts for ever
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+const decode = (part) => JSON.parse(Buffer.from(part, 'base64url').toString());
+
+export function verify(token, { secret, issuer, audience, now }) {
+  const parts = String(token).split('.');
+  if (parts.length !== 3) return null;
+  const [head, body, signature] = parts;
+  try {
+    if (decode(head).alg !== 'HS256') return null;
+    const good = Buffer.from(createHmac('sha256', secret).update(`${head}.${body}`).digest('base64url'));
+    const sent = Buffer.from(signature);
+    if (sent.length !== good.length || !timingSafeEqual(sent, good)) return null;
+    const claims = decode(body);
+    if (claims.exp && now > claims.exp) return null;
+    if (claims.iss !== issuer) return null;
+    if (![claims.aud].flat().includes(audience)) return null;
+    return claims;
+  } catch {
+    return null;
+  }
+}
+== tests
+const good = { sub: '7', iss: 'https://id.example.com', aud: 'photos', exp: 2000 };
+const want = { secret: 'k', issuer: 'https://id.example.com', audience: 'photos', now: 1000 };
+const make = (claims, secret = 'k', header) => load('sign.js').sign(claims, secret, header);
+const check = (token) => load('verify.js').verify(token, want);
+const enc = (v) => btoa(JSON.stringify(v)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+
+test('a good token gives its claims', () => {
+  expect(check(make(good))).toEqual(good);
+  expect(check(make({ ...good, aud: ['billing', 'photos'] }))).toMatchObject({ sub: '7' });
+});
+test('a changed payload or another key is refused', () => {
+  const [h, , s] = make(good).split('.');
+  expect(check(`${h}.${enc({ ...good, sub: '1' })}.${s}`)).toBeNull();
+  expect(check(make(good, 'other-key'))).toBeNull();
+});
+test('the header cannot choose the algorithm', () => {
+  expect(check(`${enc({ alg: 'none' })}.${enc(good)}.`)).toBeNull();
+  expect(check(make(good, 'k', { alg: 'none' }))).toBeNull();
+});
+test('expired tokens and tokens without exp are refused', () => {
+  expect(check(make({ ...good, exp: 1000 }))).toBeNull();
+  expect(check(make({ sub: '7', iss: good.iss, aud: 'photos' }))).toBeNull();
+});
+test('another issuer or another audience is refused', () => {
+  expect(check(make({ ...good, iss: 'https://evil.test' }))).toBeNull();
+  expect(check(make({ ...good, aud: 'billing' }))).toBeNull();
+  expect(check(make({ ...good, aud: ['billing'] }))).toBeNull();
+});
+test('rubbish gives null and no crash', () => {
+  for (const text of ['', 'abc', 'a.b.c', 'a.b.c.d']) expect(check(text)).toBeNull();
+});
+== hint
+Split into three parts first. Sign `head.body` yourself and compare with the third part before you read any claim.
+== hint
+`timingSafeEqual` wants two buffers of equal length, so compare the lengths first. `[claims.aud].flat()` handles a string and a list alike.
+== hint
+Decoding and `JSON.parse` can throw on rubbish. One `try` around them that returns `null` covers it.
+== why
+Every `return null` is a rule from the list, and leaving one out gives a token that works somewhere it shouldn't. Real projects use a maintained library such as `jose`, where you still have to say which algorithm, issuer and audience you expect.
+@end
+
+@why A signature proves origin and hides nothing
+The point of a signed token is that a server holding the key, or the public half of a key pair, can check it alone. The price is that nobody can take it back: it's believed until `exp`. So access tokens are kept short, often minutes, and a longer-lived **refresh token**, stored on the server where it can be deleted, is traded for new ones. To cancel an access token at once, you have to keep a list and look it up on each request, and that's the cost you were trying to avoid.
+@end
+
 @sort A session in your database, or a short-lived signed token?
 == buckets
 Session row
@@ -231,6 +447,8 @@ Signed token
 == why
 A token you can't withdraw is the price of not looking anything up. Don't reach for JWTs as your login system unless you have the problem they solve.
 @end
+
+## Reset links
 
 A password reset link is a token too, and whoever holds it can take the account.
 
@@ -437,9 +655,35 @@ After a successful reset, delete that user's rows from `resets`.
 A real app would also delete the user's sessions here. And notice that the link's address is written in your code. Building it from the request's `Host` header would let a caller choose where your users' tokens go.
 @end
 
-## Signing in without a password of yours
+@quiz The reset exercise hashed its token with plain SHA-256. Why is that fine there, and wrong for passwords?
++ The token is 32 random bytes, so there's nothing anyone could guess | Right. Slow hashing protects secrets that can be guessed. People's passwords can be, random tokens can't.
+- Reset tokens expire, so their hashes don't matter | Expiry helps, but a readable or guessable token is a way in during those 15 minutes.
+- SHA-256 is slower for long input | Its speed is the same kind of fast for any input this size.
+- It isn't fine: tokens need scrypt too | It would cost server time on every reset and protect against a guess nobody can make.
 
-**OAuth** lets a user allow your app to use something at another service. **OpenID Connect** builds sign-in on top of it: "Sign in with Google" gives you a signed statement of who the person is. A **passkey** is a key pair made for your site on the user's side. The private half stays there, on the device or in a password manager that syncs it, and signs a fresh challenge at each login.
+@end
+
+## Passkeys
+
+A **passkey** replaces the password with a key pair made for your site. The private half stays with the user, on a device or in a password manager that syncs it. Both steps are a **challenge**: your server sends fresh random bytes and checks what comes back.
+
+@walk text Registering, then logging in
+== step
+| row Server: challenge A, "register for shop.com"
+The user is signed in some other way and asks to add a passkey. The server makes challenge A and remembers it.
+== step
+| row Device: new key pair for shop.com | private key stays
+| row Server: stores public key
+The device checks the person with a fingerprint or PIN, makes the pair, and returns the public key.
+== step
+| row Server: challenge B
+| row Device: signs B and the site it saw
+Later, at login, the server sends a new challenge. The browser includes the site's address in what gets signed.
+== step
+| ask: A look-alike site passes challenge B on to the user. Does it get a usable signature? :: No, the passkey belongs to shop.com | Yes, any signature over B will do | Yes, if the user approves
+| row Server: verify with public key | challenge is B | site is shop.com
+The browser only offers a passkey to the site it was made for, and the server checks the challenge, the site and the signature.
+@end
 
 @quiz For a passkey, what does your server keep?
 - The user's fingerprint or face data | That stays on the device. It only unlocks the key there.
@@ -452,11 +696,12 @@ A real app would also delete the user's sessions here. And notice that the link'
 ? Should I build login myself?
 Know how it works, then use a maintained library such as Better Auth or your framework's recommended one, or an identity provider. The risk is in the details you didn't think of.
 ? What rules should passwords follow?
-NIST's 2025 guidance: at least 15 characters when the password is the only factor, allow at least 64, refuse ones that are common or known from leaks, no "one capital and one symbol" rules, and no forced changes unless there's evidence of a break-in. Also limit how many guesses anyone gets.
-? Why is plain SHA-256 fine for reset tokens?
-The token is 32 random bytes. Nobody can guess it, so there's nothing for a slow hash to protect. People's passwords can be guessed.
+NIST, the US standards body, says in its 2025 guidance: at least 15 characters when the password is the only factor, allow at least 64, refuse ones that are common or known from leaks, no "one capital and one symbol" rules, and no forced changes unless there's evidence of a break-in.
+? Can't I put the user's role in the JWT and skip the database?
+You can, and the role stays as it was until the token expires. Someone you demote keeps their old powers for that long.
 @end
 
 @card How should a password be stored? :: With a slow, salted password hash such as Argon2id or scrypt, never plain or with a fast hash.
-@card What does a JWT's signature protect? :: It stops changes. It doesn't hide the contents.
+@card What does a JWT's signature do, and not do? :: It shows who wrote it and that nothing changed. It doesn't hide the contents.
+@card What must you check before believing a JWT? :: Your own choice of algorithm, the signature, then expiry, issuer and audience.
 @card What makes a reset link safe? :: A long random token, stored hashed, short-lived and usable once.

@@ -1,8 +1,8 @@
 ---
 title: Starting a project
-goal: Take an empty folder to a shared, checked and deployed project that a teammate can run.
-min: 16
-needs: ship/architecture, work/git-basics
+goal: Make a project a stranger can clone and run.
+min: 35
+needs: ship/architecture, work/git-basics, work/environment, work/packages
 ---
 A neighbourhood tool library wants a small site for borrowing drills and ladders. You send your teammate the code. An hour later: *"It doesn't start."*
 
@@ -12,11 +12,36 @@ A neighbourhood tool library wants a small site for borrowing drills and ladders
 - Their code editor isn't the same one that you use | An editor doesn't decide whether code runs.
 @end
 
-The test of a good start is that a stranger can clone it and run it from the **README**, the front-page file that says what this is and how to run it.
+The test of a good start is that a stranger can clone the repository and run it from the **README**, the front-page file that says what this is and how to run it. Setup steps kept in one person's head are lost the day that person is busy.
+
+@walk text "It doesn't start", from a clean clone
+Clone your own project into a new folder and follow only what's written. You'll hit what your teammate hit.
+== step
+| row Done: clone
+A fresh folder has only what's in git. Your installed packages and your `.env` aren't there.
+== step
+| row Done: clone | npm ci
+| out: added 212 packages
+`npm ci` installs exactly what the lockfile lists, so package versions match yours.
+== step
+| row Done: clone | npm ci | npm run dev
+| out: Error: styleText is not exported by node:util
+The new machine runs an old version of Node, the program that runs JavaScript outside the browser. Your code uses something that version lacks. Nothing in the repository said which one to use.
+== step
+| Fix = add .nvmrc containing 26
+Now the version is written down. Tools such as `nvm` read this file and switch to it.
+== step
+| ask: Node is right now, but the page says "Cannot reach undefined/tools". What's missing? :: a setting that lived only in your .env file | the lockfile | a faster network
+| out: Cannot reach undefined/tools
+The address of the server came from a `.env` file that never went into git, and rightly so. But nothing told your teammate it was needed.
+== step
+| Fix = add .env.example and a README line to copy it
+The repository now lists every setting by name, with harmless values. Clone once more to check.
+@end
 
 ## From nothing to running
 
-These commands need your own computer. [Node](https://nodejs.org) runs JavaScript outside the browser and comes with `npm`, which installs packages. Use the current long-term support release. **Vite** creates a project, serves it while you work and builds it for release.
+These commands need your own computer. Node comes with `npm`, which installs packages. Use the current long-term support release, the one that gets fixes for years. **Vite** creates a project, serves it while you work (the **dev server**) and builds it for release.
 
 ```
 npm create vite@latest tool-library -- --template react-ts
@@ -36,13 +61,23 @@ Borrow tools from your neighbours.
 ## Run it
 1. Install Node (see .nvmrc for the version)
 2. Copy .env.example to .env
-3. npm install
+3. npm ci
 4. npm run dev
+
+## Test it
+npm run check
+
+## Deploy it
+Pushing to main builds and publishes the site.
+
+## Stuck?
+Open an issue in this repository.
 == file package.json
 {
   "name": "tool-library",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=26" },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -80,37 +115,62 @@ test('the page shows the library name', () => {
   expect(screen.getByRole('heading', { name: 'Riverside Tool Library' })).toBeVisible();
 });
 == why
-Grow folders when you need them. One `src/` folder is plenty on day one.
+Five headings in the README answer the newcomer's five questions: what is this, how do I run it, test it and ship it, and who do I ask. Grow folders when you need them. One `src/` folder is plenty on day one.
 @end
 
-A **linter** reads your code for likely mistakes. A **formatter** settles layout so nobody argues about it. Vite's React template includes a linter, Oxlint. Many older projects use ESLint. Add Prettier for formatting and Vitest for tests with `npm install -D prettier vitest`, then add their scripts.
+`.nvmrc` is read by version tools. The `engines` line says the same to `npm`, which by default only warns when it doesn't match.
+
+@quiz A teammate's setup script runs `npm install`, and after it `git status` shows `package-lock.json` changed. Which command should a setup script use, and why?
+- `npm install`, then commit the changed lockfile each time | Then every machine can rewrite the record of what's installed, and nobody is testing the same versions.
++ `npm ci`, which installs what the lockfile says and fails if it disagrees with `package.json` | Right. It never writes either file. Use `npm install` when you mean to change what the project depends on.
+- Delete the lockfile first, so there's nothing to change | Then each install picks whatever is newest that day.
+@end
+
+@inspect What would stop a newcomer?
+This README was written by someone who has run the project a hundred times. Click each gap.
+== html
+<article>
+  <h3 class="title">app2</h3>
+  <p><b>Setup</b> <span class="install">Install everything.</span></p>
+  <p><b>Settings</b> <span class="env">Ask Sam for the .env file.</span></p>
+  <p><b>Run</b> <span class="run">npm run dev</span></p>
+  <p><b>Tests</b> <span class="test">Some tests fail, that's normal.</span></p>
+  <p><b>Licence</b> <span class="lic">MIT</span></p>
+</article>
+== css
+:host { font: 16px/1.5 system-ui; color: #1f2933; }
+article { padding: 16px; display: grid; gap: 8px; }
+h3, p { margin: 0; }
+b { display: block; font-size: 13px; color: #52606d; }
+span { display: inline-block; padding: 2px 0; }
+== issues
+.title :: Doesn't say what this is | One or two sentences: what it does and for whom.
+.install :: No versions and no command | Name the Node version and write the exact command, `npm ci`.
+.env :: Setup depends on one person | Commit a `.env.example` and say where each real value comes from.
+.test :: Failing tests called normal | A reader can't tell their own breakage from the usual one. Fix or remove them, and give the command.
+== why
+`npm run dev` and the licence are fine. A newcomer can't ask what you meant, so each step has to be a command or a fact.
+@end
+
+## Checks before anything gets big
+
+A **linter** reads your code for likely mistakes. A **formatter** settles layout so nobody argues about it. Vite's React template includes a linter, Oxlint. Add Prettier for formatting and Vitest for tests with `npm install -D prettier vitest`, then add their scripts.
 
 @quiz `npm run dev` shows the page, although one file passes a number where TypeScript expects text. Why?
 - TypeScript only checks files you've opened | Your editor may, but that isn't why the page runs.
-+ The dev server removes the types without checking them | Right. Vite is fast because it doesn't check. The `tsc -b` step does, so run it before you push.
++ The dev server removes the types without checking them | Right. Vite is fast because it doesn't check. The `tsc -b` step does.
 - The browser fixes types while running | Browsers never see the types.
 @end
 
-The template's `tsconfig` files tell TypeScript how to check. These lines from `tsconfig.app.json` are worth knowing:
+So something has to run the check. A **pre-commit hook** is a script git runs before each commit, and it can lint and check types on your machine. It helps you, but it isn't a guarantee: hooks don't travel with a clone, and `git commit --no-verify` skips them. The **gate**, the check nobody can skip, is **CI** (continuous integration): a shared server that runs `npm run check` on every change. The pipelines lesson builds one.
 
-```json
-{
-  "compilerOptions": {
-    "noEmit": true,
-    "noUnusedLocals": true,
-    "moduleResolution": "bundler"
-  },
-  "include": ["src"]
-}
-```
-
-`tsc` only checks here, because Vite produces the JavaScript. Unused variables are errors, imports are found the way Vite finds them, and only `src/` is looked at. TypeScript 7 is also strict unless you turn that off. Leave it on, because tightening an old project is much harder than starting tight.
+TypeScript 7 is strict unless you turn that off. Leave it on, because tightening an old project is much harder than starting tight.
 
 ## Settings and secrets
 
-Values that differ between machines go in a `.env` file, which stays out of git. Commit a `.env.example` with the names and harmless values.
+Values that differ between machines go in a `.env` file, which stays out of git. Commit a `.env.example` with the names and harmless values. One test from the Twelve-Factor App, a well known guide to building web services: could you publish the code this minute without giving away a password?
 
-One trap: Vite copies every variable starting `VITE_` into the JavaScript it sends to visitors.
+One trap: Vite copies every variable whose name starts `VITE_` into the JavaScript it sends to visitors. The prefix means "show this to the browser".
 
 @spot env Which line gives something away?
 == code
@@ -119,12 +179,12 @@ VITE_LIBRARY_NAME=Riverside  ~~ It's printed on the page.
 VITE_PAYMENT_SECRET=sk_live_8f2a91 #!!
 DATABASE_URL=postgres://app:pw@localhost/tools  ~~ No VITE_ prefix, so it never reaches the browser. Only server code reads it.
 == why
-Anyone can read a site's JavaScript. A secret key belongs on a server. If one has been published, replace it at once.
+Anyone can read a site's JavaScript. A secret key belongs on a server. Keeping `.env` out of git doesn't help here, because the build puts the value into the files you publish. If one has been published, replace it at once.
 @end
 
 ## Share it
 
-The template's `.gitignore` covers installed packages and build output, and `*.local` files. Read the next exercise's version carefully.
+Write `.gitignore` **before the first commit**. Once a file is committed it stays in history, even if you ignore it afterwards. The template's `.gitignore` covers installed packages, build output and `*.local` files. Read the next exercise's version carefully.
 
 @term Make the first commit, safely
 This folder came from a template. Keep the secret in `.env` out of git, say how to run the project in `README.md`, then make a repository, commit, and push `main`. The empty shared repository is at `git@example.com:team/tool-library.git`.
@@ -140,17 +200,17 @@ write src/App.tsx "export default function App() {}"
 write node_modules/react/index.js "installed package"
 == goals
 .gitignore lists .env :: file tool-library/.gitignore has .env
-README.md says to run npm install :: file tool-library/README.md has npm install
+README.md says how to install, with npm :: file tool-library/README.md has npm
 .env was never committed :: not tracked .env
 The example file is committed :: tracked .env.example
 package.json is committed :: tracked package.json
 Installed packages are left out :: not tracked node_modules/react/index.js
-You committed before anything else was at risk :: commits main 1
+You made the first commit :: commits main 1
 The shared repository has your work :: synced main
 == solution
 cat .gitignore
 echo ".env" >> .gitignore
-write README.md "# Tool library\nRun npm install, then npm run dev"
+write README.md "# Tool library\nRun npm ci, then npm run dev"
 git init
 git status
 git add .
@@ -215,13 +275,13 @@ Try a date near the end of January and one near the end of December.
 [Tests that earn their keep](#/learn/work/testing) goes further. Today's goal is that `npm test` exists before the project gets busy.
 @end
 
-For the **first deploy**, connect the repository to a static host. Give it the build command `npm run build`, the output folder `dist`, your Node version and your settings. Do it on day one, while there's little that can go wrong. See [Containers, CI and releases](#/learn/work/shipping) for what comes next.
+For the **first deploy**, connect the repository to a static host, a service that serves ready-made files. Give it the build command `npm run build`, the output folder `dist`, your Node version and your settings. Do it on day one, while there's little that can go wrong.
 
 @ask
 ? Should I set all this up before writing any feature?
 Spend an hour or two: run, commit, check, deploy. Add more tooling when a real problem asks for it.
 ? Should I use ESLint instead?
-Follow the project you're in. If you use `typescript-eslint` today, check which TypeScript versions it supports, because at the end of 2026 it doesn't accept TypeScript 7 and needs version 6.
+Follow the project you're in. If it uses `typescript-eslint`, check which TypeScript versions that supports: at the end of 2026 it stops below 6.1, so it can't check with TypeScript 7.
 ? Where do I put the server?
 In its own folder or repository, with its own `package.json` and its own secrets. The browser code calls it over HTTP.
 @end
@@ -229,3 +289,4 @@ In its own folder or repository, with its own `package.json` and its own secrets
 @card Why commit <code>.env.example</code> but not <code>.env</code>? :: The example tells others which settings exist. The real file holds secrets and differs per machine.
 @card Is a <code>VITE_</code> variable secret? :: No. It's copied into the JavaScript that every visitor downloads.
 @card Does Vite's dev server check TypeScript types? :: No. It strips them. Run <code>tsc</code> to check.
+@card Why is a pre-commit hook not enough? :: It can be skipped and isn't copied by a clone. CI is the check everyone's change must pass.

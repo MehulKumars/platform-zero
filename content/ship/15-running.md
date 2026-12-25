@@ -1,8 +1,8 @@
 ---
 title: Keeping it running
-goal: Notice trouble before customers tell you, and work an incident calmly.
-min: 16
-needs: api/errors-logs
+goal: Notice harm early, lead an incident and write it up.
+min: 30
+needs: ship/releasing, api/errors-logs
 ---
 A ticket shop's server is up. Its status page is green. For three hours, nobody has managed to buy a ticket, and the first anyone hears of it is an angry phone call.
 
@@ -10,47 +10,41 @@ A ticket shop's server is up. Its status page is green. For three hours, nobody 
 - Is the server process running? | It was running the whole time.
 - Is the processor below 80 percent? | A broken payment call uses hardly any.
 + Are purchases succeeding at the usual rate? | Right. Watch what people came to do.
-
 @end
 
-## Three kinds of signal
+## What to watch
 
-You wrote request logs in [Errors and logs](#/learn/api/errors-logs). They're one of three.
+In [Errors and logs](#/learn/api/errors-logs) you met three kinds of signal. **Logs** record single events, **metrics** are numbers counted over time, and **traces** follow one request through every service it touches.
 
-- **Logs** are records of single events: this request, at this time, failed like this.
-- **Metrics** are numbers counted over time: requests per minute, share that failed, how long they took.
-- **Traces** follow one request through every service it touched, with the time spent in each.
+Write logs as **structured** lines, one JSON object each, so a program can filter them. Give every request an id, put it in every line that request produces, and show it in the error the customer sees. Then "it failed at ten past nine" becomes one search.
 
-@sort Which would you open first?
+@rule The four golden signals
+Google's book on running services says that if you can measure only four things about a service people use, measure these.
+
+| Signal | Question | Ticket shop |
+|---|---|---|
+| Latency | How long does a request take? | time to confirm a purchase |
+| Traffic | How much is being asked of it? | purchases attempted per minute |
+| Errors | What share of requests fail? | failed or wrong purchases |
+| Saturation | How full is it? | database connections in use, disk space |
+
+Time failed requests separately from successful ones. A fast error can make the average look better while things get worse.
+@end
+
+@sort Which signal is each one?
 == buckets
-Logs
-Metrics
-Traces
+Latency
+Traffic
+Errors
+Saturation
 == items
-2 Has checkout been getting slower this month? | A trend over time is a number on a graph.
-1 What exactly went wrong with order 5521? | One event, with its details.
-3 One page takes 4 seconds and calls five services. Where does the time go? | A trace shows each hop and how long it took.
-2 Are more requests failing now than an hour ago? | Compare two counts.
-1 What did the payment provider answer when it refused? | The record of that one reply.
+3 One in twenty purchases ends in "something went wrong" | A share of requests failing.
+4 The database allows 100 connections and 97 are taken | It's nearly full, though nothing has failed yet.
+1 Buying a ticket now takes 6 seconds instead of 1 | Time taken.
+2 Ten times the usual number of people opened the seat map | Demand.
+3 The page answers "200 OK" with an empty list of events | A wrong answer is a failure, even with a success code. Only a check of the content sees it.
 == why
-Metrics tell you **that** something is wrong, traces tell you **where**, logs tell you **why**.
-@end
-
-Averages hide the people having the worst time.
-
-@predict js What does this print?
-const ms = [100, 100, 100, 100, 100, 100, 100, 100, 100, 9100];
-const average = ms.reduce((a, b) => a + b) / ms.length;
-const middle = [...ms].sort((a, b) => a - b)[4];
-console.log(average, middle);
-== options
-1000 100
-100 100
-1000 9100
-== output
-1000 100
-== why
-Nobody waited 1000 ms. Most waited 100, and one person waited nine seconds. That's why teams watch **percentiles**: "95 percent of requests finish within this time".
+Saturation is the early one: it can warn you before anyone is hurt. The other three describe what people are getting now.
 @end
 
 @code js Find the failing route
@@ -105,11 +99,11 @@ Keep two counts for each route, all requests and failed ones, then compare `fail
 A 404 usually means someone asked for something that isn't there. Counting it as your failure buries the real ones.
 @end
 
-## How much failure is acceptable
+## Alerts
 
-A team might promise that 99.9 percent of purchases succeed over a month. The other 0.1 percent is the **error budget**: with a million purchases, 1,000 may fail. Plenty left means you can ship boldly. Nearly spent means slow down and fix reliability.
+A **symptom** is something a user can feel, such as purchases failing. A **cause** is what's behind it, such as a full disk. Send urgent alerts for symptoms. There are many causes, including ones you haven't imagined, and all of those that matter show up as a symptom.
 
-An alert that wakes someone should mean people are being hurt **now**, and that a person can act.
+An alert that interrupts someone should be **urgent**, **something a person can act on**, and about harm that's happening or about to. A dashboard is for looking at when you already have a question. Nobody watches one at 3 a.m., so it can't replace an alert.
 
 @sort What should each one do?
 == buckets
@@ -124,6 +118,78 @@ No alert
 1 No ticket has sold for twenty minutes on a sale morning | Silence can be the loudest failure.
 == why
 Alerts that need no action teach people to ignore the phone. Delete them or demote them.
+@end
+
+Each alert that wakes someone should link to a **runbook**: a short page saying what the alert means, how to confirm it, the first things to try, and who to ask. It's written on a calm day for a tired reader.
+
+## How much failure is acceptable
+
+A team might promise that 99.9 percent of purchases succeed over 30 days. The other 0.1 percent is the **error budget**: with a million purchases, 1,000 may fail. Plenty left means you can ship boldly. Nearly spent means slow down and fix reliability.
+
+The **burn rate** says how fast you're spending it. It's the share of requests failing now, divided by the share you're allowed. At burn rate 1 the budget lasts exactly the 30 days. At burn rate 10 it's gone in 3.
+
+@code js How fast is the budget going?
+`burn(target, requests, failures)` takes a target such as `99.9` (percent that must succeed) and what happened in the last hour. Return `{ rate, daysToEmpty }`: the burn rate, and how many days a full 30 day budget would last at that rate. Round both to 1 decimal. With no failures, `daysToEmpty` is `null`.
+== starter
+function burn(target, requests, failures) {
+  return { rate: failures / requests, daysToEmpty: 30 };
+}
+== solution
+function burn(target, requests, failures) {
+  const allowed = (100 - target) / 100;
+  const rate = failures / requests / allowed;
+  const round = (n) => Math.round(n * 10) / 10;
+  return { rate: round(rate), daysToEmpty: rate === 0 ? null : round(30 / rate) };
+}
+== tests
+check("exactly on the limit", burn(99.9, 10000, 10), { rate: 1, daysToEmpty: 30 });
+check("one percent failing against 99.9", burn(99.9, 2000, 20), { rate: 10, daysToEmpty: 3 });
+check("a looser target burns more slowly", burn(99, 2000, 20), { rate: 1, daysToEmpty: 30 });
+check("half the allowance", burn(99.5, 4000, 10), { rate: 0.5, daysToEmpty: 60 });
+check("nothing failed", burn(99.9, 500, 0), { rate: 0, daysToEmpty: null });
+== wrong
+function burn(target, requests, failures) {
+  const rate = failures / requests / (1 - target);
+  return { rate, daysToEmpty: 30 / rate };
+}
+== wrong
+function burn(target, requests, failures) {
+  const rate = failures / requests / ((100 - target) / 100);
+  return { rate: Math.round(rate * 10) / 10, daysToEmpty: Math.round((30 / rate) * 10) / 10 };
+}
+== hint
+The allowed share of failures for a target of `99.9` is `(100 - 99.9) / 100`.
+== hint
+`Math.round(n * 10) / 10` rounds to 1 decimal. Dividing by a rate of 0 gives `Infinity`, so handle that case yourself.
+== why
+The rate tells you how to react. A burn rate of 10 has days to spare only if it stops soon, so it wakes someone. A rate of 1.2 will overspend by the end of the month, and can be a ticket.
+@end
+
+## When it goes wrong
+
+An **incident** is trouble serious enough to need an organised response. Declare one early. Google's guidance is to declare if any of these is true: a second team is needed, customers can see the problem, or an hour of concentrated work hasn't solved it.
+
+@rule Roles in an incident
+| Role | Does |
+|---|---|
+| Incident commander | keeps the overall picture, hands out work, decides. Holds every role not handed to someone else |
+| Operations | looks at the system and changes it. **Only** this role changes it |
+| Communications | sends regular updates to the team, support and customers |
+| Planning | handles what comes later: bugs to file, relief for tired people, a note of what was changed so it can be put back |
+
+To hand over command, brief the new commander, say "you're now in command", wait for a clear yes, and tell everyone.
+
+**Mitigate before you diagnose.** Stop the harm (switch off a flag, roll back, turn a feature away), keep the evidence, then look for the cause.
+@end
+
+@why Why roles, for three people in a chat window
+Without them, two people fix the same thing in opposite ways. One restarts the server while another is reading its memory, and neither knows why the graphs moved. Support hears nothing, because everyone assumed someone else was telling them. Giving one person the picture and one the controls costs a moment at the start and saves those collisions. In a team of one you hold every role, and the list still reminds you to send the update.
+@end
+
+@quiz Twenty minutes into an incident, Ravi, who isn't in any role, sees what he thinks is the problem. What should he do?
+- Fix it quickly and mention it afterwards | If it isn't the problem, the others now see changes they can't explain, and may undo each other's work.
++ Tell the commander or the operations lead, and let operations make the change | Right. One pair of hands on the system, and the idea still arrives.
+- Keep quiet so he doesn't add noise | The idea may be the right one. It needs a route, not silence.
 @end
 
 @chat Saturday, 10:02. An alert says purchases are failing
@@ -156,14 +222,74 @@ END Seven minutes from alert to mitigation. Now the cause can be found without a
 The order: say you have it, stop the harm, check that it stopped, then find the cause. On a bigger team, one person leads, one fixes and one keeps everyone informed, so nobody does all three.
 @end
 
-A **blameless write-up** follows. It asks how the system let this happen, because someone who expects blame will leave out the details you need.
+## Afterwards
+
+A **postmortem** is the written record of an incident: the impact, the timeline, what triggered it, the causes that let it happen, what went well, and actions that each have an owner and a date. Teams agree in advance what needs one, for example any lost data, anything customers saw, or any release that had to be rolled back.
+
+It's **blameless**: it assumes people acted sensibly on what they knew, and asks why the system let a sensible action cause harm. Look for **several** causes. An outage almost always needs more than one thing to go wrong, and fixing any of them helps.
+
+@walk text From alert to review
+The same Saturday, written up on Monday.
+== code
+09:50  seat map switched on
+10:00  sale opens, purchases start failing
+10:02  alert, on-call acknowledges, incident declared
+10:09  seat map switched off, failures stop
+10:30  unpaid and double orders counted
+Mon    postmortem, actions assigned
+== step 1
+| row Causes:
+The **trigger** is the change that set things off. It's one item on the list, and it isn't the whole explanation.
+== step 2
+| row Causes: tested with 20 seats, not 2000
+Harm begins. The first cause: the tests didn't look like a sale.
+== step 3
+| row Causes: tested with 20 seats, not 2000
+| detected = 2 minutes after harm began
+The timeline records how long detection took. If a customer had noticed first, that would be a finding of its own.
+== step 4
+| mitigated = 9 minutes after harm began
+| row Causes: tested with 20 seats, not 2000 | changes allowed just before a sale
+| ask: The team now knows the seat map broke it. Is the postmortem's "why" finished? :: No. Also ask why a change could go live ten minutes before a sale | Yes. The seat map was the root cause | Yes, once the person who switched it on is named
+Turning the flag off worked. A second cause: nothing stopped a risky change at the worst moment.
+== step 5
+| row To do: refund double charges | contact buyers without tickets
+Mitigated isn't the end. People were hurt during those nine minutes, and someone has to find them.
+== step 6
+| row Actions: load test a full venue (Asha, Fri) | freeze flags before sales (Ben, today)
+Each action changes the system, names one person and has a date. "Be more careful" changes nothing.
+@end
+
+@order js Put the response to a new incident in order
+== lines
+console.log("the on-call person acknowledges the alert");
+console.log("they see customers are affected and declare an incident");
+console.log("the commander asks operations to switch off the new feature");
+console.log("operations confirms that purchases succeed again");
+console.log("communications reports that the harm has stopped");
+console.log("the team works out why it broke");
+console.log("the team writes the postmortem and assigns actions");
+== extra
+console.log("everyone tries their own fix at once");
+console.log("find the root cause before changing anything");
+== output
+the on-call person acknowledges the alert
+they see customers are affected and declare an incident
+the commander asks operations to switch off the new feature
+operations confirms that purchases succeed again
+communications reports that the harm has stopped
+the team works out why it broke
+the team writes the postmortem and assigns actions
+== why
+Harm is stopped, and checked to be stopped, before anyone says so. The cause is studied once nobody is being hurt by the delay.
+@end
 
 @open Rewrite this write-up: *"Outage caused by Sam, who turned on the seat map without testing it properly. Sam will be more careful."*
 == model
 **Impact:** 40 to 70 percent of purchases failed from 10:00 to 10:09. **What happened:** the new seat map was switched on at 09:50, minutes before a big sale, and it failed under load. **Why it could:** tests used 20 seats, not 2,000, and nothing stops a release just before a sale. **What helped:** the flag turned it off in seconds. **Actions:** load test with a full venue (Asha, by Friday). No flag changes in the two hours before a sale (Ben, today). Refund anyone charged without a ticket (Priya, today).
 == rubric
 - Says what customers experienced, and for how long
-- Names causes in the process and the system, not a person's carelessness
+- Names more than one contributing cause, in the process and the system, not a person's carelessness
 - Records what went well
 - Gives each action an owner and a date
 - "Be more careful" isn't one of the actions
@@ -178,6 +304,7 @@ Passwords, tokens, card numbers, and personal details you don't need. Logs are c
 People who can fix things, on a fair rota, with time off after a bad night. An alert nobody is responsible for won't be answered.
 @end
 
-@card Logs, metrics, traces: what does each tell you? :: Metrics that something is wrong, traces where, logs why.
+@card What are the four golden signals? :: Latency, traffic, errors and saturation.
 @card What is an error budget? :: The amount of failure your target allows. When it's nearly spent, work on reliability before new features.
 @card An incident starts. What comes before finding the cause? :: Say you're handling it, then stop the harm.
+@card Who changes the system during an incident? :: Only the operations role, so changes don't collide.

@@ -35,4 +35,7 @@ def main():
     for f in os.listdir(f"{ROOT}/viz"):
         if f[:-5] not in used and not check: os.remove(f"{ROOT}/viz/{f}")
     print(f"{n} pictures, {total} frames" + (f", {bad} problems" if bad else "")); sys.exit(1 if bad else 0)
-if __name__ == "__main__": main()
+if __name__ == "__main__":
+    # Python shuffles sets of text on every start. Pictures must come out the same each time, so that's switched off.
+    if os.environ.get("PYTHONHASHSEED") != "0": os.execve(sys.executable, [sys.executable, *sys.argv], {**os.environ, "PYTHONHASHSEED": "0"})
+    main()

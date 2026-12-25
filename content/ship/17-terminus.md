@@ -1,9 +1,9 @@
 ---
 title: "Terminus: take a product to launch"
 goal: Cut a product to size, build its riskiest part, release it and handle its first bad day.
-min: 35
+min: 45
 capstone: yes
-needs: api/express, work/testing
+needs: api/express, work/testing, ship/pipelines, ship/releasing, ship/running
 ---
 Rosa runs a bakery. Every December she takes holiday cake orders by phone and on scraps of paper, and last year she promised two more cakes than she could bake. She has ten days and one developer: you. "A website where people order," she says. "With accounts, photos, payments, delivery, the lot."
 
@@ -22,6 +22,28 @@ Later
 == why
 Each thing kept is something to build, test and look after. Tell Rosa what's left out, and when you'll look at it again, so it's a decision and not a surprise.
 @end
+
+## Write down the one big choice
+
+Where the orders are kept decides what the app can promise. That's worth a [decision record](#/learn/ship/architecture), written before the code.
+
+@open Write a short ADR for Rosa's app: orders go in a database, not in the server's memory. Give it a title, status, context, decision and consequences.
+== model
+**ADR 1: Keep orders in a database.** Status: accepted.
+
+**Context:** Rosa can bake a limited number of cakes each day, and an order she can't see is a broken promise. The host restarts the app on every deploy and may run more than one copy. There is one developer and ten days.
+
+**Decision:** We will keep orders in one managed database, and check the limit and save the order in a single transaction.
+
+**Consequences:** Orders survive restarts, and every copy sees the same count. We now pay for a database, must write a migration, and must back it up and test a restore. If the database is down, we can't take orders, and the page will say to ring the shop.
+== rubric
+- The context gives the forces: the limit, restarts or several copies, little time
+- The decision is one clear "We will" sentence
+- The consequences include at least one cost, not only benefits
+- It's short enough to read in a minute
+@end
+
+To keep the next two exercises small enough to run here, the server still keeps orders in a list. Your record says that mustn't ship.
 
 The riskiest part isn't the form. It's the promise: never sell a cake that can't be baked, even when a phone on a bad connection sends the same order twice. Build that first.
 
@@ -392,6 +414,40 @@ Log an object with only the fields you choose: the id, the day and the number of
 You now have the pieces of a release: a check for the host to call, a switch for a bad day, and a record that's safe to keep. The list holds phone numbers, so it needs the same lock as the switch.
 @end
 
+## Get it to her the same way every time
+
+@order js Put Rosa's pipeline in order, with the quicker check first
+== lines
+console.log("install from the lockfile");
+console.log("lint");
+console.log("run the tests");
+console.log("build the image once");
+console.log("deploy that image to staging");
+console.log("try placing an order on staging");
+console.log("deploy the same image to production");
+console.log("check /health in production");
+== extra
+console.log("build a new image for production");
+console.log("edit the files on the server by hand");
+== output
+install from the lockfile
+lint
+run the tests
+build the image once
+deploy that image to staging
+try placing an order on staging
+deploy the same image to production
+check /health in production
+== why
+Cheap checks fail first. The image is built once, so what reaches production is what was tried on staging.
+@end
+
+@quiz It's Tuesday afternoon. A release from an hour ago answers every new order with an error. The database wasn't migrated, and the morning's orders are safe in it. What do you do?
++ Roll the code back to the previous release, then find the fault | Right. The last version worked against this same data, and no order is lost.
+- Restore last night's database backup | The data isn't damaged. Restoring would delete every order taken since last night.
+- Fix it live on the server | An untested edit on a running server can add a second fault, and the next deploy wipes it out.
+@end
+
 It goes live on Monday. On Wednesday Rosa rings.
 
 @chat The first bad day
@@ -423,6 +479,25 @@ END Not yet. The list still lives inside the program, where a second copy can't 
 END Yes. You closed the door, told the people affected, found the real cause and fixed it where it lives. Now write it down, without blame, including why your tests with one copy couldn't see it.
 == debrief
 Every part of this line was in that half hour: a scope small enough to understand, a switch to close it, logs that showed two copies, and a fix aimed at the cause. The exercise kept orders in memory so it could run here. A real launch needs a database.
+@end
+
+@open Write the blameless write-up of Wednesday for Rosa and for your future self.
+== model
+**Impact:** five cakes were sold for Friday against a limit of three. Two customers were moved to Saturday. Online ordering was closed for part of Wednesday.
+
+**Timeline:** the local paper mentioned the shop and the host started a second copy. Both took Friday orders. Rosa saw five on her list and rang. Ordering was closed, the two customers were rung, and the cause was found in the logs.
+
+**Contributing causes:** orders were kept in each copy's memory, although the decision record said database. The tests only ever ran one copy. Nothing alerted when a day's total passed its limit, so Rosa was the alarm.
+
+**What went well:** the switch closed ordering without a deploy, and the logs showed two copies.
+
+**Actions:** move orders to a database with the limit checked in one transaction (me, before reopening). Add a test that two copies sharing the database can't oversell (me, same day). Alert when any day exceeds its limit (me, this week).
+== rubric
+- Says what happened to customers, in plain words
+- Gives a timeline including how it was noticed
+- Names more than one contributing cause, none of them a person's carelessness
+- Includes what went well
+- Each action has an owner and a time
 @end
 
 @ask

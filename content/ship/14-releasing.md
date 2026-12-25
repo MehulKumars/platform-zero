@@ -1,8 +1,8 @@
 ---
 title: Releasing without fear
-goal: Turn a change on for a few people first, and have a way back.
-min: 16
-needs: work/http
+goal: Turn a change on for a few people, watch it, and keep a way back.
+min: 30
+needs: ship/deploying, api/schema-changes
 ---
 A gym's booking app has a new checkout. Marketing will announce it on Monday. The developers are nervous about putting it live on Monday morning.
 
@@ -10,10 +10,11 @@ A gym's booking app has a new checkout. Marketing will announce it on Monday. Th
 - Deploy on Monday, just before the announcement | Any surprise now arrives in front of the biggest crowd.
 + Deploy it last week switched off, try it with staff, and switch it on on Monday | Right. **Deploying** puts code on servers. **Releasing** lets people use it.
 - Wait until there are no bugs left | You can't know that without people using it.
-
 @end
 
 The switch is a **feature flag**: a setting the code reads while running. It can list the people who get the feature early, give it to a percentage of everyone else, and turn it off without a deploy. That last part is the **kill switch**.
+
+To give a feature to 20 percent of people, the code has to put each person in the same group every time. A **hash function** helps: it turns any text into a long jumble of characters, and the same text always gives the same jumble.
 
 @web api Build the flag
 `isOn(flag, userId)` decides who sees the new checkout. When `flag.on` is false, nobody does. People in `flag.allow` do. Otherwise `flag.percent` of users do: the same user always gets the same answer, raising the percentage removes nobody, and another flag picks other people.
@@ -116,20 +117,125 @@ You need a number from 0 to 99 that never changes for a given flag and user. A h
 The server decides, so nobody can switch themselves on by editing the page. Delete the flag and the old path once everyone has the new one.
 @end
 
-## Other ways to go gently
+## Flags cost something
 
-A **canary** release sends a small share of real traffic to the new version and watches it before sending more. **Blue-green** keeps two full copies of production: you prepare the idle one, move all traffic to it, and can move it straight back.
+Every flag is an `if` with two sides, and both sides are live code. With three flags there are eight combinations of on and off. Nobody tests all of them, so test at least the combination you're about to release, and the same one with the new flag off, because off is where you'll go if it breaks.
 
-@quiz Your new version might be slow under real load, and you want few people to feel it if so. Which fits?
-+ A canary at a few percent | Right. Real load on a small group, and you compare its errors and speed with the rest.
-- Blue-green | Everyone moves at once. You can get back quickly, but everyone felt it.
-- A longer test run on your laptop | Your laptop doesn't have your users, data or traffic.
+@rule Four kinds of flag, and how long each lives
+| Kind | What it's for | Lives for |
+|---|---|---|
+| Release | hiding a feature until it's ready | days or a few weeks |
+| Experiment | comparing two versions on real users | until the result is clear |
+| Ops, or kill switch | turning something off under strain or failure | usually short, a few stay for years |
+| Permission | giving some customers a feature, such as a paid plan | years |
 
+When you create a flag that should be temporary, create the task to remove it at the same time, with an owner and a date. Some teams also cap how many flags may exist at once.
 @end
+
+@why Why flags are treated like stock on a shelf
+A flag separates deploying from releasing, so unfinished work can reach production safely and a bad feature can be withdrawn in seconds. The price is that the code now has more paths than it seems to, and each one has to keep working. Pete Hodgson, writing on Martin Fowler's site, suggests seeing flags as inventory with a carrying cost: useful to have, and something you work to keep low.
+@end
+
+@sort What should happen to each flag?
+== buckets
+Remove it now
+Keep it
+== items
+1 `new-checkout`, on for everyone for two months | It has done its job. Delete the flag and the old checkout.
+2 `pause-card-payments`, used when the payment company has trouble | A kill switch for something that can fail again.
+2 `premium-reports`, on for gyms on the paid plan | A permission flag is part of the product.
+1 `blue-button-test`, whose result was decided in spring | The experiment is over. Keep the winner as ordinary code.
+== why
+Ask whether both sides of the `if` can still be wanted. If only one can, the other side is dead code that still has to be read and can be switched on by mistake.
+@end
+
+## Going out a few copies at a time
+
+Flags control who sees a feature. You can also release the new **build** gradually. A **rolling deploy** replaces the running copies a few at a time, waiting for each new one to pass its health check, so the app never stops.
+
+A **canary** release goes further. The new version gets a small share of real traffic, you compare it with the old version over the same minutes, and a rule decided **before** the release says what happens next.
+
+@code js Let the numbers decide
+`verdict(old, canary)` gets two sets of `{ requests, errors, p95 }`, where `p95` is the time in milliseconds within which 95 percent of requests finished. Return `"wait"` while the canary has had fewer than 500 requests. Then return `"abort"` if its error rate is more than 1 percentage point above the old one, or its `p95` is more than 1.2 times the old one. Otherwise return `"promote"`.
+== starter
+function verdict(old, canary) {
+  if (canary.errors > old.errors) return "abort";
+  return "promote";
+}
+== solution
+function verdict(old, canary) {
+  if (canary.requests < 500) return "wait";
+  const rate = (v) => v.errors / v.requests;
+  if (rate(canary) - rate(old) > 0.01 || canary.p95 > old.p95 * 1.2) return "abort";
+  return "promote";
+}
+== tests
+const old = { requests: 20000, errors: 100, p95: 300 };
+check("too little traffic to judge", verdict(old, { requests: 40, errors: 0, p95: 250 }), "wait");
+check("healthy", verdict(old, { requests: 1000, errors: 8, p95: 310 }), "promote");
+check("fewer errors in number, far more as a share", verdict(old, { requests: 1000, errors: 60, p95: 300 }), "abort");
+check("no new errors but much slower", verdict(old, { requests: 1000, errors: 5, p95: 600 }), "abort");
+check("a little slower is allowed", verdict(old, { requests: 500, errors: 3, p95: 350 }), "promote");
+== wrong
+function verdict(old, canary) {
+  if (canary.requests < 500) return "wait";
+  if (canary.errors > old.errors || canary.p95 > old.p95 * 1.2) return "abort";
+  return "promote";
+}
+== wrong
+function verdict(old, canary) {
+  const rate = (v) => v.errors / v.requests;
+  if (rate(canary) - rate(old) > 0.01 || canary.p95 > old.p95 * 1.2) return "abort";
+  return "promote";
+}
+== hint
+The canary gets far less traffic than the old version, so counts can't be compared. Divide errors by requests.
+== hint
+One percentage point is `0.01` when rates are written as fractions. Check the traffic first, then the two abort rules.
+== why
+Deciding the limits beforehand matters. In the middle of a release, with the announcement waiting, it's tempting to explain a bad number away.
+@end
+
+**Blue-green** is another way. You keep two full copies of production, prepare the idle one, move all traffic to it at once, and can move it straight back.
 
 ## The database doesn't roll back
 
-During a release, old and new code run at the same time, against one database. You did the safe recipe in [Changing the schema safely](#/learn/api/schema-changes): expand, move, contract.
+During a rolling deploy or a canary, old and new code run **at the same time** against one database. Blue-green has the same problem: both colours normally share the data, and moving traffic back doesn't move the data back. So a change to the tables has to work with both versions.
+
+The safe recipe is **expand, migrate, contract**, which you met in [Changing the schema safely](#/learn/api/schema-changes). Here it is as releases.
+
+@walk text Renaming the column phone to mobile
+The old code reads and writes `phone`. One release can't swap both the column and the code at the same instant.
+== code
+start:    code uses phone
+deploy 1: add mobile; code writes both, reads phone
+fill:     copy phone into mobile for the old rows
+deploy 2: code reads mobile, still writes both
+deploy 3: code uses only mobile
+later:    drop phone
+== step 1
+| row Columns: phone
+| row Safe to go back to: the current version
+Where you start.
+== step 2
+| row Columns: phone | mobile
+| row Safe to go back to: the start
+**Expand.** A new empty column hurts nobody, since old code never mentions it. New code writes every number to both places, and still reads the old one.
+== step 3
+| row Columns: phone | mobile (filled)
+**Migrate.** Rows saved before deploy 1 have an empty `mobile`. A script copies them across. It runs after deploy 1, so no new row can slip through with only `phone`.
+== step 4
+| row Safe to go back to: deploy 1
+| ask: Why does deploy 2 still write phone? :: So that going back to deploy 1, which reads phone, finds every number | Because the database requires it | So that the column can never be dropped
+Reads move to `mobile`. If something is wrong, you return to deploy 1, and `phone` is up to date because deploy 2 kept writing it.
+== step 5
+| row Safe to go back to: deploy 2
+**Contract** begins. Nothing reads `phone` now, and this version stops writing it. Deploy 2 reads `mobile`, so it's still a safe place to return to.
+== step 6
+| row Columns: mobile
+| row Safe to go back to: deploy 3
+Drop `phone` only when you're sure you won't return to deploy 2 or anything older. This is the one step you can't undo from code.
+@end
 
 @spot sql This runs while the old version is still serving. Which statement breaks it?
 == code
@@ -141,7 +247,7 @@ CREATE TABLE waitlist (id integer PRIMARY KEY, class_id integer);  ~~ Nothing ol
 Old code still reads `phone`. Even if the new code doesn't, drop it only after the old version is gone for good, and you're sure you won't go back.
 @end
 
-**Rolling back** returns to the previous version. **Rolling forward** fixes the problem with a newer one.
+**Rolling back** returns to the previous version of the code. It doesn't undo what that code did: rows it wrote stay as it wrote them, and emails it sent stay sent. **Rolling forward** fixes the problem with a newer version.
 
 @sort The release is live and something is wrong. What do you do first?
 == buckets
@@ -159,7 +265,16 @@ Decide the way back before you release. "We can't go back" is worth knowing on F
 
 ## Say what changed
 
-Many projects number releases as `MAJOR.MINOR.PATCH`, called **semantic versioning**. Raise MAJOR when you break people who depend on you, MINOR for a new feature, PATCH for a fix.
+Many projects number releases `MAJOR.MINOR.PATCH`, which is called **semantic versioning**, or SemVer. It's a promise to people who depend on your code.
+
+@rule Semantic versioning
+1. Raise MAJOR for a change that can break people who use the old version. MINOR and PATCH go back to 0.
+2. Raise MINOR for a new feature that breaks nothing. PATCH goes back to 0.
+3. Raise PATCH for a fix that breaks nothing.
+4. While MAJOR is 0, as in `0.4.2`, anything may change at any time.
+5. A **pre-release** such as `2.0.0-beta.1` comes **before** `2.0.0`.
+6. A released number is never reused. A mistake gets a new one.
+@end
 
 @predict js What does this pick as the latest release?
 const releases = ['1.9.0', '1.10.0', '1.2.0'];
@@ -220,12 +335,15 @@ A **changelog** tells people what a release means for them, newest first.
 @end
 
 @ask
-? Aren't flags just `if` statements that pile up?
-They are `if` statements, and they do pile up. Give each one an owner and a removal date when you create it.
+? Should flags live in the code or in a database?
+A flag you can only change with a deploy isn't much of a kill switch. Keep the value somewhere the running app reads again, such as a database row or a flag service, and keep a safe default for when that can't be reached.
 ? Should we avoid releasing on Fridays?
 Release when someone can watch and fix. If Friday feels dangerous, the thing to improve is how fast you can undo.
+? Does a canary need lots of traffic?
+It needs enough requests for a difference to show. With a few requests an hour, try the change with staff and friendly users behind a flag instead.
 @end
 
 @card Deploying and releasing: what's the difference? :: Deploying puts code on servers. Releasing lets people use it.
 @card Why hash the flag name together with the user id? :: So each feature goes to a different, stable group of users.
 @card When is rolling back the wrong move? :: When the new version has changed data in a way the old one can't handle.
+@card What are the three stages of a safe schema change? :: Expand (add the new shape), migrate (move data and reads), contract (remove the old).

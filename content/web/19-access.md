@@ -1,8 +1,8 @@
 ---
 title: A page everyone can use
 goal: Make a page work with a keyboard, a screen reader, weak eyes and unsteady hands.
-min: 16
-needs: web/forms
+min: 32
+needs: web/meaning, web/forms, web/positioning
 ---
 Put your mouse aside. In the preview below, click once on the text, then try to add the loaf to your basket using only Tab, Enter and Space. On a phone there's no Tab key, so read the code instead. The checks press the keys for you.
 
@@ -93,11 +93,66 @@ An icon alone has no words. Add `aria-label="Save for later"`, and replace `*:fo
 A native `button` is focusable, answers Enter and Space, and tells a screen reader it's a button. `:focus-visible` shows the ring to keyboard users without showing it after every mouse click.
 @end
 
-Never remove the focus outline without putting something visible in its place. Someone using a keyboard has no pointer, so the outline is the only way to know where they are. The same goes for order: Tab follows the order of the HTML, so write the page in the order it should be read, and be wary of CSS that moves things around.
+Never remove the focus outline without putting something visible in its place. Someone using a keyboard has no pointer, so the outline is the only way to know where they are.
 
-## Names, roles and ARIA
+## The order of Tab
 
-Screen readers announce an element's **role** (button, link, heading) and its **name** (usually its text or label). HTML elements bring both. **ARIA** attributes change what's announced. They don't add any behaviour, as the `role="button"` div showed.
+**Focus** is the one element that the keyboard is talking to. Tab moves it forward and Shift with Tab moves it back.
+
+@rule What Tab visits, and in what order
+1. Links with an `href`, buttons and form fields are in the order already, unless disabled or hidden.
+2. They're visited in the order of the HTML, wherever CSS has drawn them.
+3. `tabindex="0"` adds another element to the order, at its place in the HTML.
+4. `tabindex="-1"` leaves it out of the Tab order, but a script (or a link to it) can still put focus on it. It suits a heading you want to move someone to.
+5. A positive number such as `tabindex="2"` jumps ahead of **everything** without one. Don't use it: fix the order of the HTML.
+@end
+
+@why Why the order comes from the HTML
+The browser can't guess what order a picture of a page "should" be read in, and speech has only one order anyway. The HTML order is the one thing that's the same on every screen, in a reader mode and aloud. So CSS that moves things around, with `order` or grid placement, changes what people see and leaves Tab where it was. Write the HTML in reading order and let the layout follow it.
+@end
+
+## Roles, names and states
+
+A screen reader doesn't look at pixels. The browser builds a second tree from your page, the **accessibility tree**, and gives each thing in it a **role** (button, link, heading), a **name** (what it's called) and sometimes a **state** (ticked, expanded). HTML elements bring all three. **ARIA** attributes change what's in that tree. They add no behaviour, so `role="button"` on a `div` announces a button that Enter doesn't press.
+
+@rule How the accessible name is chosen
+The browser takes the first of these that gives some text:
+
+1. `aria-labelledby="id id"`: the text of those elements, in the order listed.
+2. `aria-label="..."`.
+3. The element's own HTML: the `<label>` of a form field, the `alt` of a picture, the text inside a button, link or heading.
+4. `title`, and for a text field its `placeholder`, as a last resort.
+
+Plain `div` and `span` elements have no role that takes a name, so `aria-label` on them isn't allowed and may be ignored.
+@end
+
+@walk html Four buttons, four names
+== code
+<button aria-label="Close">✕</button>
+<h3 id="loaf">Rye loaf</h3> <button id="drop" aria-labelledby="drop loaf">Remove</button>
+<button title="Print"><img src="printer.svg" alt=""></button>
+<button aria-label="Submit">Book my slot</button>
+== step 1
+| name = Close
+No `aria-labelledby`. There is an `aria-label`, so rule 2 wins and the ✕ sign is never read.
+== step 2
+| name = Remove Rye loaf
+`aria-labelledby` points at two elements. The first is the button itself, giving "Remove", and the second is the heading. Now three "Remove" buttons on a page would each say what they remove.
+== step 3
+| name = Print
+The picture's `alt` is empty, which means "decoration", so the button has no text of its own. Only `title` is left. It works, but a sighted touch user never sees a title, so use words where you can.
+== step 4
+| ask: Which name does the last button get? :: Submit | Book my slot | Book my slot Submit
+| name = Submit
+`aria-label` beats the text inside. Someone using voice control says "click Book my slot" and nothing happens, because the button isn't called that. When there are visible words, keep them in the name.
+@end
+
+@quiz What is the field called? `<label for="q">Search recipes</label> <input id="q" aria-label="Search" placeholder="Try soup">`
+- "Search recipes", because a real label is best | A real label is the best thing to write, but when both are there `aria-label` wins. Delete the `aria-label`.
++ "Search" | Right. Rule 2 comes before rule 3, so the visible label and the spoken name no longer match.
+- "Try soup" | The placeholder is the last resort, used only when nothing else gives a name.
+- "Search recipes Search" | Names aren't added together. One source wins.
+@end
 
 @quiz Which of these uses ARIA well?
 - `<div role="button">Save</div>` | It claims to be a button and isn't focusable or pressable. A `<button>` does all of that.
@@ -117,6 +172,117 @@ Screen readers announce an element's **role** (button, link, heading) and its **
 `aria-hidden="true"` removes it from what screen readers see, but the keyboard can still reach it. Never hide something focusable. Give the button a name such as `aria-label="Close"` instead.
 @end
 
+Some facts HTML can't express, and these attributes carry them.
+
+| Attribute | What it says |
+|---|---|
+| `aria-expanded="true"` or `"false"` | on a button: the thing it controls is open or closed |
+| `aria-current="page"` | on a link: this is where you are |
+| `aria-describedby="id"` | extra text read after the name, such as a hint or an error |
+
+@web html A button that says whether it's open
+"Delivery times" shows and hides a list, but a screen reader user can't tell which state it's in. Keep `aria-expanded` on the button true when the list shows and false when it doesn't. Keep the button's name the same. In the script, `button.setAttribute('aria-expanded', ...)` changes the attribute.
+== file index.html
+<!doctype html>
+<html lang="en">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery</title>
+<style>body { font: 1rem/1.5 system-ui; padding: 1rem; } button { font: inherit; padding: 0.4rem 0.9rem; }</style>
+<button type="button" id="more">Delivery times</button>
+<ul id="times" hidden>
+  <li>Tuesday, 8 to 12</li>
+  <li>Friday, 14 to 18</li>
+</ul>
+<script src="app.js"></script>
+</html>
+== file app.js
+const button = document.querySelector('#more');
+const list = document.querySelector('#times');
+
+button.addEventListener('click', () => {
+  const wasHidden = list.hidden;
+  list.hidden = !wasHidden;
+});
+== solve index.html
+<!doctype html>
+<html lang="en">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery</title>
+<style>body { font: 1rem/1.5 system-ui; padding: 1rem; } button { font: inherit; padding: 0.4rem 0.9rem; }</style>
+<button type="button" id="more" aria-expanded="false">Delivery times</button>
+<ul id="times" hidden>
+  <li>Tuesday, 8 to 12</li>
+  <li>Friday, 14 to 18</li>
+</ul>
+<script src="app.js"></script>
+</html>
+== solve app.js
+const button = document.querySelector('#more');
+const list = document.querySelector('#times');
+
+button.addEventListener('click', () => {
+  const wasHidden = list.hidden;
+  list.hidden = !wasHidden;
+  button.setAttribute('aria-expanded', wasHidden);
+});
+== wrong app.js | the attribute is set the wrong way round
+const button = document.querySelector('#more');
+const list = document.querySelector('#times');
+
+button.addEventListener('click', () => {
+  const wasHidden = list.hidden;
+  list.hidden = !wasHidden;
+  button.setAttribute('aria-expanded', !wasHidden);
+});
+== wrong index.html | correct after a click, but nothing is said before the first one
+<!doctype html>
+<html lang="en">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery</title>
+<style>body { font: 1rem/1.5 system-ui; padding: 1rem; } button { font: inherit; padding: 0.4rem 0.9rem; }</style>
+<button type="button" id="more">Delivery times</button>
+<ul id="times" hidden>
+  <li>Tuesday, 8 to 12</li>
+  <li>Friday, 14 to 18</li>
+</ul>
+<script src="app.js"></script>
+</html>
+== tests
+const button = () => screen.getByRole('button', { name: 'Delivery times' });
+test('at the start it says closed, and the list is hidden', () => {
+  expect(button()).toHaveAttribute('aria-expanded', 'false');
+  expect($('#times')).not.toBeVisible();
+});
+test('opening says open', async () => {
+  await user.click(button());
+  expect($('#times')).toBeVisible();
+  expect(button()).toHaveAttribute('aria-expanded', 'true');
+});
+test('closing says closed again, from the keyboard too', async () => {
+  button().focus();
+  await user.keyboard('{Enter}');
+  await user.keyboard('{Enter}');
+  expect($('#times')).not.toBeVisible();
+  expect(button()).toHaveAttribute('aria-expanded', 'false');
+});
+== hint
+Two places need it: the starting value in the HTML and the new value in the click handler.
+== hint
+`wasHidden` is true exactly when the list is about to show, so it's the new value of `aria-expanded`.
+== why
+The attribute is only a report. The script still does the showing and hiding, and it has to keep the report true.
+@end
+
+### Messages that appear
+
+If text changes somewhere away from the focus, a screen reader says nothing, unless the text is in a **live region**. `role="status"` is read when the reader next has a pause. `role="alert"` interrupts, so keep it for things that can't wait.
+
+@quiz A script shows "Saved". Which way is announced reliably?
++ An empty `<p role="status"></p>` is in the page from the start, and the script puts "Saved" inside it | Right. The browser is already watching the region when the text changes.
+- The script creates a `<p role="status">Saved</p>` and adds it to the page | A region that arrives already full often goes unannounced, because nothing was watching it change.
+- A `<p>Saved</p>` with `aria-label="status"` | A paragraph takes no name, and nothing here makes it live.
+@end
+
 Sometimes the words on screen aren't enough. Three "Add" buttons in a row sound identical. You can add text that's hidden from view but still read aloud.
 
 ```css
@@ -132,13 +298,30 @@ One more helper costs a single line. A **skip link**, the first thing on the pag
 
 ## Seeing and pointing
 
-WCAG, the Web Content Accessibility Guidelines, is the standard most laws and contracts point to. At level AA, version 2.2 asks for, among other things:
+WCAG, the Web Content Accessibility Guidelines, is the standard most laws and contracts point to. It's arranged under four principles: content must be **perceivable** (you can see or hear it), **operable** (you can work it), **understandable**, and the last one asks that it keeps working with the browsers and assistive tools people use. Each requirement has a level: A is the bare minimum, AA is what's usually demanded, AAA is stricter still.
 
-- **Contrast** of at least 4.5:1 for normal text, and 3:1 for large text and for the parts you need to see to use a control, such as a text box's border.
+At AA, version 2.2 asks for, among other things:
+
+- **Contrast** of at least 4.5:1 for normal text, and 3:1 for large text (24px, or about 19px bold) and for the outlines and icons you need in order to use a control.
+- **Reflow**: at 320 CSS pixels wide, content fits without scrolling sideways. That's what a 1280px window becomes at 400% zoom. Things that need two directions, such as maps and data tables, are excused.
+- **Text size**: text can be made twice as large with nothing cut off or lost. `rem` units and boxes without fixed heights get you there.
 - **Targets** at least 24 by 24 CSS pixels, or with enough space around them. Around 44 is kinder to thumbs.
 - A focused element that isn't entirely hidden behind a sticky header or banner.
-- Meaning that doesn't rest on colour alone.
-- A way to do with plain taps or clicks anything that needs dragging.
+- Meaning that doesn't rest on colour alone, and a tap or click way to do anything that needs dragging.
+
+The contrast number compares how much light the two colours give off. Each has a **relative luminance** from 0 (black) to 1 (white). The browser's developer tools work it out for you, and the arithmetic is short:
+
+```math
+ratio = \frac{L_{lighter} + 0.05}{L_{darker} + 0.05}
+```
+
+So white on black is 1.05 divided by 0.05, which is 21, the highest there is. The 0.05 stands for the light a screen reflects even when it shows black.
+
+@quiz A grey has a relative luminance of 0.25. You use it for small body text on white. What's the verdict?
++ 3.5 to 1: fails for small text, but would pass for large text | Right. 1.05 divided by 0.30 is 3.5.
+- 4.2 to 1: close enough to pass | That's 1.05 divided by 0.25, leaving out the 0.05 on the darker side. And 4.2 would still fail: the limit isn't rounded.
+- 0.25 to 1: fails everything | A ratio is never below 1 to 1, which is two identical colours.
+@end
 
 @web html Read it and hit it
 The delivery note is too faint, and the quantity buttons are tiny. Fix both. Then add hidden words so the two buttons are announced as "Remove one rye loaf" and "Add one rye loaf".
@@ -217,6 +400,8 @@ An `aria-label` on each button would also pass these checks. Either way, the num
 
 ## What a tool can't tell you
 
+A checker can read your files and do sums on colours. It can't tell whether the words make sense, so a page can pass it and still be unusable.
+
 @sort Can an automated checker settle this?
 == buckets
 A tool can catch it
@@ -231,16 +416,170 @@ A person has to judge
 Run the automated check first, since it's cheap. Then use the page with a keyboard, at 200% zoom and with a screen reader (VoiceOver on Apple devices, NVDA on Windows).
 @end
 
+## Six faults at once
+
+@web html Audit the newsletter page
+This page passed a glance from its author. It has six faults that stop or slow real people. Find them by reading the code, by using only Tab and Enter, and by picturing it on a 320px screen. The goals below name the results, and the finding is yours.
+== file index.html
+<!doctype html>
+<html lang="en">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seed swap news</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <h1>Seed swap news</h1>
+  <img src="seeds.svg">
+  <p>One email a month about what to sow and who has spares.</p>
+  <form action="#done">
+    <input type="email" name="email" placeholder="Your email" required>
+    <div class="send">Sign me up</div>
+  </form>
+  <p><a href="#past" tabindex="1">Past letters</a></p>
+</main>
+</html>
+== file style.css
+body { font: 1rem/1.5 system-ui; margin: 0; padding: 1rem; color: #1f2933; }
+main { width: 560px; }
+img { max-width: 100%; }
+input, .send { font: inherit; padding: 0.6rem 1rem; border: 1px solid #52606d; border-radius: 0.5rem; }
+.send { display: inline-block; cursor: pointer; }
+input:focus { outline: none; }
+== lock seeds.svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" width="320" height="120"><rect width="320" height="120" fill="#e6ecd9"/><ellipse cx="90" cy="60" rx="24" ry="36" fill="#7a5c2e"/><ellipse cx="170" cy="60" rx="18" ry="28" fill="#4d6b2f"/><ellipse cx="240" cy="60" rx="14" ry="20" fill="#a0522d"/></svg>
+== solve index.html
+<!doctype html>
+<html lang="en">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seed swap news</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <h1>Seed swap news</h1>
+  <img src="seeds.svg" alt="">
+  <p>One email a month about what to sow and who has spares.</p>
+  <form action="#done">
+    <label for="email">Your email</label>
+    <input id="email" type="email" name="email" autocomplete="email" required>
+    <button class="send">Sign me up</button>
+  </form>
+  <p><a href="#past">Past letters</a></p>
+</main>
+</html>
+== solve style.css
+body { font: 1rem/1.5 system-ui; margin: 0; padding: 1rem; color: #1f2933; }
+main { max-width: 560px; }
+img { max-width: 100%; }
+input, .send { font: inherit; padding: 0.6rem 1rem; border: 1px solid #52606d; border-radius: 0.5rem; max-width: 100%; box-sizing: border-box; }
+.send { display: inline-block; cursor: pointer; background: white; }
+:focus-visible { outline: 3px solid #1f5fbf; outline-offset: 2px; }
+== wrong index.html | the div got a role and a tabindex, so it takes focus and still sends nothing
+<!doctype html>
+<html lang="en">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seed swap news</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <h1>Seed swap news</h1>
+  <img src="seeds.svg" alt="">
+  <p>One email a month about what to sow and who has spares.</p>
+  <form action="#done">
+    <label for="email">Your email</label>
+    <input id="email" type="email" name="email" autocomplete="email" required>
+    <div class="send" role="button" tabindex="0">Sign me up</div>
+  </form>
+  <p><a href="#past">Past letters</a></p>
+</main>
+</html>
+== wrong index.html | the field still has only a placeholder, which is gone once you type
+<!doctype html>
+<html lang="en">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seed swap news</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <h1>Seed swap news</h1>
+  <img src="seeds.svg" alt="">
+  <p>One email a month about what to sow and who has spares.</p>
+  <form action="#done">
+    <input type="email" name="email" placeholder="Your email" required>
+    <button class="send">Sign me up</button>
+  </form>
+  <p><a href="#past">Past letters</a></p>
+</main>
+</html>
+== wrong index.html | the link still jumps the queue
+<!doctype html>
+<html lang="en">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seed swap news</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <h1>Seed swap news</h1>
+  <img src="seeds.svg" alt="">
+  <p>One email a month about what to sow and who has spares.</p>
+  <form action="#done">
+    <label for="email">Your email</label>
+    <input id="email" type="email" name="email" autocomplete="email" required>
+    <button class="send">Sign me up</button>
+  </form>
+  <p><a href="#past" tabindex="1">Past letters</a></p>
+</main>
+</html>
+== tests
+const send = () => screen.getByRole('button', { name: /sign me up/i });
+const field = () => screen.getByRole('textbox');
+test('the picture is described or marked as decoration', () => {
+  expect($('img').hasAttribute('alt')).toBe(true);
+});
+test('the email field has a label that stays on screen', () => {
+  expect(field().labels.length, 'No label element belongs to the field').toBeGreaterThan(0);
+  expect(field().labels[0]).toBeVisible();
+});
+test('Tab goes field, then sign-up button, then the link', async () => {
+  await user.tab();
+  expect(field()).toHaveFocus();
+  await user.tab();
+  expect(send()).toHaveFocus();
+  await user.tab();
+  expect(screen.getByRole('link', { name: 'Past letters' })).toHaveFocus();
+});
+test('the keyboard can send the form', async () => {
+  await user.type(field(), 'kit@example.com');
+  send().focus();
+  await user.keyboard('{Enter}');
+  expect(submits.length).toBeGreaterThanOrEqual(1);
+});
+test('you can see the field has focus', async () => {
+  await user.tab();
+  field().focus();
+  const style = css(field(), 'outlineStyle');
+  const ring = style === 'auto' || (style !== 'none' && parseFloat(css(field(), 'outlineWidth')) >= 2);
+  expect(ring || css(field(), 'boxShadow') !== 'none', 'Nothing shows the field has focus').toBe(true);
+});
+test('nothing scrolls sideways at 320px', async () => {
+  await viewport(320);
+  await waitFor(() => expect(window.innerWidth).toBe(320));
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+});
+== hint
+Work through one tool at a time: read every element, then Tab, then think about the narrowest screen.
+== hint
+Look at the `img`, the `input`, the `.send` box and the link's attributes, then at two lines of CSS: a fixed `width` and a removed outline.
+== hint
+Use a `label`, a `button`, `alt=""`, no positive `tabindex`, `max-width` on `main` and a `:focus-visible` outline.
+== why
+Each fault has a different victim: no `alt` makes speech read a file name, a placeholder vanishes mid-typing, the `div` can't be pressed, the positive `tabindex` scrambles the order, the hidden outline loses keyboard users and the fixed width loses people who zoom. The seeds drawing adds nothing the text doesn't, so an empty `alt` is right.
+@end
+
 @ask
 ? Do I need to support screen readers if my users don't use them?
 You usually can't know who does. The same work helps keyboard users, voice control and people with a broken arm, and many places require it by law.
 ? Is it enough to add an accessibility widget to the site?
-No. An overlay can't fix wrong elements or missing names. Fix the page itself.
+No. A script laid over the page can't know what a nameless button was meant to do. Fix the page itself.
 ? What's the first thing to check on a site I inherit?
 Tab through it. In a minute you'll find unreachable controls, invisible focus and menus you can't leave.
 @end
 
 @card What's the first rule of ARIA? :: Use a native HTML element when one does the job. ARIA changes what's announced, not how it behaves.
+@card Which wins as the name: <code>aria-label</code> or the text inside a button? :: <code>aria-label</code>. Only <code>aria-labelledby</code> beats it.
 @card Minimum contrast for normal text at WCAG AA? :: 4.5 to 1. For large text, 3 to 1.
-@card Why not hide screen reader text with `display: none`? :: It hides it from screen readers too. Use a visually hidden class.
-@card Minimum target size at WCAG 2.2 AA? :: 24 by 24 CSS pixels, or enough spacing around a smaller target.
+@card Why must a live region be in the page before its message? :: Screen readers announce changes inside a region they're already watching.

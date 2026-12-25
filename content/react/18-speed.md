@@ -1,21 +1,38 @@
 ---
 title: Speed
 goal: Find out why a screen is slow, then fix the cause with the smallest change.
-min: 16
-needs: react/state, react/sharing-state
+min: 28
+needs: react/rendering, react/reducers-context
 ---
-A dashboard's search box stutters. Each key press changes one string, yet the letters lag behind the fingers. To fix that you need to know what React actually redraws. A **render** is React calling your component to find out what it should show.
+A dashboard's search box stutters. Each key press changes one short string, yet the letters lag behind the fingers. Nothing about the search is expensive, so something else must be running on every press.
 
 @quiz `App` holds the search text and contains `<Chart />`, which gets no search text at all. You type a letter. Is `Chart` rendered again?
 - No, because none of its props changed | A sensible guess, and the most common wrong belief about React.
 + Yes, because its parent rendered | Right. By default, when a component renders, so does everything it renders.
-- Only if it reads some state of its own | Its own state would be one more reason, not the only one.
-
+- Only if it reads some state of its own | Its own state would be one more reason to render, and it isn't the only one.
 @end
 
-Rendering isn't the same as changing the page. React compares the results and touches only what differs, so most extra renders cost almost nothing. **Measure first.** In a real project, record the slow action with the Profiler in React DevTools and look for what takes the time.
+You met this rule in the rendering lesson: React calls the component whose state changed, then everything that component renders, whether or not their props changed. Usually nobody notices, because calling a function and comparing what it returns takes well under a millisecond.
 
-## Move state down before reaching for tools
+A **render** is that call. It doesn't mean the page changed. After rendering, React compares the new elements with the last ones and touches the DOM only where they differ, which is the **commit**.
+
+@quiz A table has 200 rows. A clock in the same component ticks, so React renders all 200 rows again. Their text is the same as before. What happens to the 200 rows in the DOM?
++ Nothing, because React finds no difference and leaves them alone | Right. The cost was 200 function calls and a comparison. The browser has nothing to redraw in those rows.
+- They're removed and built again with the same text | That would lose focus and scroll position every second. React keeps the existing elements.
+- Each one has its text set again, to the same value | React compares its new description with its previous one, not with the page, and writes nothing where they match.
+@end
+
+So an extra render is only a problem when it's slow, or when there are thousands of them. **Measure before you change anything.** With the React DevTools extension on your own computer:
+
+1. Open your browser's developer tools and pick the **Profiler** tab that React added.
+2. Press the record button, do the slow thing once, and press it again to stop.
+3. Each bar in the chart is a commit. Click a tall one. The coloured components rendered, the grey ones didn't, and the wider a bar, the longer it took.
+
+In the Profiler's settings you can also tick the option to record why each component rendered. Development mode runs much slower than the built app, so confirm anything important on a production build.
+
+## Move the state before you reach for tools
+
+A state change only renders the component that owns the state, and what's below it. So the first fix is to own the state lower down.
 
 @web react Make typing fast again
 `Chart` is slow and has nothing to do with the search. Change `App.jsx` so that typing never renders it. The console shows each time it does.
@@ -106,28 +123,138 @@ Which component really needs `query`? Give that part its own component, with the
 State that lives lower down renders less. No caching, nothing to keep in step.
 @end
 
-When you can't move the state, `memo(Component)` tells React to skip it if every prop is **the same** as last time. "Same" is stricter than it sounds.
+Sometimes the state belongs to a box that has to *contain* the slow part, such as a panel that changes its own width. You can't move the slow part out of the box. You can still move **who creates it**.
 
-@predict js What does this print?
-const before = { currency: 'EUR' };
-const after = { currency: 'EUR' };
+@web react Widen the panel without redrawing the week
+`Panel` has a **Wide** button. `Timetable` is slow and doesn't care how wide the panel is, but every press renders it again. Keep the button working and keep the timetable inside the panel, without using `memo`.
+== file src/App.jsx
+import { useState } from 'react';
+import Timetable from './Timetable.jsx';
 
-console.log(Object.is(before, after));
-console.log(Object.is(before.currency, after.currency));
-console.log(Object.is(before, before));
-== options
-true\ntrue\ntrue
-false\ntrue\ntrue
-false\nfalse\ntrue
-== output
-false
-true
-true
+function Panel() {
+  const [wide, setWide] = useState(false);
+  return (
+    <section style={{ width: wide ? 600 : 300, border: '1px solid #bbb', padding: 8 }}>
+      <button aria-pressed={wide} onClick={() => setWide(!wide)}>Wide</button>
+      <Timetable />
+    </section>
+  );
+}
+
+export default function App() {
+  return <Panel />;
+}
+== lock src/Timetable.jsx
+export default function Timetable() {
+  console.log('draw timetable');
+  const start = performance.now();
+  while (performance.now() - start < 60) {} // stands in for heavy drawing
+  return <p>Monday to Friday, 40 classes</p>;
+}
+== lock src/main.jsx
+import { createRoot } from 'react-dom/client';
+import App from './App.jsx';
+
+createRoot(document.getElementById('root')).render(<App />);
+== solve src/App.jsx
+import { useState } from 'react';
+import Timetable from './Timetable.jsx';
+
+function Panel({ children }) {
+  const [wide, setWide] = useState(false);
+  return (
+    <section style={{ width: wide ? 600 : 300, border: '1px solid #bbb', padding: 8 }}>
+      <button aria-pressed={wide} onClick={() => setWide(!wide)}>Wide</button>
+      {children}
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <Panel>
+      <Timetable />
+    </Panel>
+  );
+}
+== wrong src/App.jsx | passing the component itself, so the panel still creates the element on every render
+import { useState } from 'react';
+import Timetable from './Timetable.jsx';
+
+function Panel({ content: Content }) {
+  const [wide, setWide] = useState(false);
+  return (
+    <section style={{ width: wide ? 600 : 300, border: '1px solid #bbb', padding: 8 }}>
+      <button aria-pressed={wide} onClick={() => setWide(!wide)}>Wide</button>
+      <Content />
+    </section>
+  );
+}
+
+export default function App() {
+  return <Panel content={Timetable} />;
+}
+== tests
+test('the button still widens the panel', async () => {
+  const button = screen.getByRole('button', { name: 'Wide' });
+  await user.click(button);
+  expect(button).toHaveAttribute('aria-pressed', 'true');
+  expect(rect('section').width).toBeGreaterThan(500);
+});
+test('the timetable stays inside the panel', () => {
+  expect(within($('section')).getByText(/40 classes/)).toBeVisible();
+});
+test('pressing Wide does not render the timetable again', async () => {
+  await user.click(screen.getByRole('button', { name: 'Wide' }));
+  await user.click(screen.getByRole('button', { name: 'Wide' }));
+  expect(logs().filter((l) => l === 'draw timetable')).toHaveLength(1);
+});
+== hint
+Which line creates the `<Timetable />` element? Could a component that doesn't re-render when you press the button write that line instead?
+== hint
+Let `Panel` take `children` and draw them. Write `<Timetable />` between `<Panel>` and `</Panel>` in `App`.
 == why
-Two objects with equal contents are still two objects. Objects, arrays and functions written inside a component are new on every render.
+`<Timetable />` is an element, an object made where the JSX is written. `App` made it, and `App` doesn't render when the panel's state changes. `Panel` renders, finds the very same object in `children` as last time, and React skips it.
 @end
 
-Two hooks keep a value the same between renders: `useMemo` for a calculated value, `useCallback` for a function. Each recalculates only when its dependencies change.
+## memo, and why it often seems to do nothing
+
+When you can't move state or elements, `memo(Component)` asks React to check the props first. When the parent renders, React compares each new prop with the previous one using `Object.is`. If all of them are the same, it skips the component.
+
+@rule When a memo component renders again
+1. Its own state changes.
+2. A context it reads changes.
+3. Its parent renders and at least one prop fails `Object.is`: a different number or string, or a **different** object, array or function, even with equal contents.
+
+If none of these happens, React may skip it. Treat that as a speed-up React is allowed to ignore, so your code must still be correct if the component renders anyway.
+@end
+
+Rule 3 is where it goes wrong. Watch one prop undo the whole thing.
+
+@walk js One new array, one wasted memo
+`Menu` is wrapped in `memo`. These are the props it gets on two renders of its parent.
+== code
+const items = ['Tea', 'Soup'];
+const before = { items, title: ['Drinks', 'today'] };
+const after = { items, title: ['Drinks', 'today'] };
+
+console.log(Object.is(before.items, after.items));
+console.log(Object.is(before.title, after.title));
+== step 2
+| row Menu's last props: items | title
+On the first render, `Menu` runs and React keeps the props it ran with.
+== step 3
+The parent renders again. The code writes `['Drinks', 'today']` a second time, and every time that line runs it builds a **new** array.
+== step 5
+| out: true
+| ask: The two titles hold the same words. Are they the same value? :: no, they are two arrays | yes, the words match
+React checks the first prop. `items` was created once, outside the render, so both sets of props hold the same array.
+== step 6
+| out: false
+The titles are two arrays with equal contents, and `Object.is` doesn't look inside. One prop differs, so `Menu` renders, and so does everything inside it.
+@end
+
+A value that never changes can live outside the component. For one that's built from props or state, two hooks keep the result between renders: `useMemo(() => value, deps)` for a calculated value and `useCallback(fn, deps)` for a function. Each gives back last time's result while every dependency passes `Object.is`. React may also throw a cached result away and calculate it again, so neither is a place to store something you can't rebuild.
 
 @spot jsx `Menu` is wrapped in `memo`, yet it renders on every key press. Which line undoes it?
 == code
@@ -303,9 +430,264 @@ If `pin` reads `tickets`, it has to change when they do. Use `setTickets((list) 
 Unchanged tickets are the same objects as before, and `pin` is the same function, so those rows are skipped.
 @end
 
-**React Compiler**, a build tool you opt into, adds this kind of caching for you, to components and hooks that follow the rules of React. It doesn't run on this site. In projects that use it, write plain code and keep `useMemo` and `useCallback` for the cases where measuring shows you need control.
+@why Why React doesn't skip for you
+Calling a component again is the simplest rule that can't show stale data: whatever the function reads, it reads fresh. Skipping is only safe when nothing the output depends on has changed, and JavaScript lets a component read things React can't watch. So React made skipping something you ask for, and accepted that some renders are wasted.
+
+The cost of asking by hand is code that's noisy and breaks quietly, as you've seen. **React Compiler** was built to take that work over.
+@end
+
+**React Compiler** is a tool you add to your build. It rewrites your components and hooks, before they reach the browser, so that values, functions and elements are reused when their inputs haven't changed. It works with React 17, 18 and 19, and it relies on your code following the Rules of React, such as not changing props or state in place.
+
+It only looks inside components and hooks. A slow helper function called from three components is still calculated in each of them, because their caches are separate. It can't fix state that sits too high either, or a list of 5,000 rows. It doesn't run on this site.
+
+## Three causes on one screen
+
+A real slow screen often has more than one fault, and each needs its own fix.
+
+@web react The slow front desk
+Three things lag here. Typing a note draws the floor plan and the guest list. Pressing **Dim** draws the floor plan. Picking a guest draws the guest list, although the list itself didn't change. Fix all three in `App.jsx` and keep the screen working.
+== file src/App.jsx
+import { useState } from 'react';
+import FloorPlan from './FloorPlan.jsx';
+import GuestList from './GuestList.jsx';
+
+const GUESTS = [
+  { id: 1, name: 'Ines', left: false },
+  { id: 2, name: 'Omar', left: false },
+  { id: 3, name: 'Kofi', left: true },
+];
+
+function Dimmer() {
+  const [dim, setDim] = useState(false);
+  return (
+    <section style={{ opacity: dim ? 0.4 : 1 }}>
+      <button aria-pressed={dim} onClick={() => setDim(!dim)}>Dim</button>
+      <FloorPlan />
+    </section>
+  );
+}
+
+export default function App() {
+  const [note, setNote] = useState('');
+  const [picked, setPicked] = useState('nobody');
+
+  return (
+    <main>
+      <label>
+        Note <input value={note} onChange={(e) => setNote(e.target.value)} />
+      </label>
+      <p>{note.length} characters</p>
+      <p>Picked: {picked}</p>
+      <GuestList guests={GUESTS.filter((g) => !g.left)} onPick={(name) => setPicked(name)} />
+      <Dimmer />
+    </main>
+  );
+}
+== lock src/FloorPlan.jsx
+export default function FloorPlan() {
+  console.log('draw plan');
+  const start = performance.now();
+  while (performance.now() - start < 40) {}
+  return <p>Floor plan, 30 tables</p>;
+}
+== lock src/GuestList.jsx
+import { memo } from 'react';
+
+export default memo(function GuestList({ guests, onPick }) {
+  console.log('draw guests');
+  const start = performance.now();
+  while (performance.now() - start < 40) {}
+  return (
+    <ul>
+      {guests.map((g) => (
+        <li key={g.id}><button onClick={() => onPick(g.name)}>{g.name}</button></li>
+      ))}
+    </ul>
+  );
+});
+== lock src/main.jsx
+import { createRoot } from 'react-dom/client';
+import App from './App.jsx';
+
+createRoot(document.getElementById('root')).render(<App />);
+== solve src/App.jsx
+import { useState } from 'react';
+import FloorPlan from './FloorPlan.jsx';
+import GuestList from './GuestList.jsx';
+
+const GUESTS = [
+  { id: 1, name: 'Ines', left: false },
+  { id: 2, name: 'Omar', left: false },
+  { id: 3, name: 'Kofi', left: true },
+];
+const HERE = GUESTS.filter((g) => !g.left);
+
+function Note() {
+  const [note, setNote] = useState('');
+  return (
+    <>
+      <label>
+        Note <input value={note} onChange={(e) => setNote(e.target.value)} />
+      </label>
+      <p>{note.length} characters</p>
+    </>
+  );
+}
+
+function Dimmer({ children }) {
+  const [dim, setDim] = useState(false);
+  return (
+    <section style={{ opacity: dim ? 0.4 : 1 }}>
+      <button aria-pressed={dim} onClick={() => setDim(!dim)}>Dim</button>
+      {children}
+    </section>
+  );
+}
+
+export default function App() {
+  const [picked, setPicked] = useState('nobody');
+
+  return (
+    <main>
+      <Note />
+      <p>Picked: {picked}</p>
+      <GuestList guests={HERE} onPick={setPicked} />
+      <Dimmer>
+        <FloorPlan />
+      </Dimmer>
+    </main>
+  );
+}
+== wrong src/App.jsx | keeping the function with useCallback while the filtered array is still new each time
+import { useCallback, useState } from 'react';
+import FloorPlan from './FloorPlan.jsx';
+import GuestList from './GuestList.jsx';
+
+const GUESTS = [
+  { id: 1, name: 'Ines', left: false },
+  { id: 2, name: 'Omar', left: false },
+  { id: 3, name: 'Kofi', left: true },
+];
+
+function Note() {
+  const [note, setNote] = useState('');
+  return (
+    <>
+      <label>
+        Note <input value={note} onChange={(e) => setNote(e.target.value)} />
+      </label>
+      <p>{note.length} characters</p>
+    </>
+  );
+}
+
+function Dimmer({ children }) {
+  const [dim, setDim] = useState(false);
+  return (
+    <section style={{ opacity: dim ? 0.4 : 1 }}>
+      <button aria-pressed={dim} onClick={() => setDim(!dim)}>Dim</button>
+      {children}
+    </section>
+  );
+}
+
+export default function App() {
+  const [picked, setPicked] = useState('nobody');
+  const pick = useCallback((name) => setPicked(name), []);
+
+  return (
+    <main>
+      <Note />
+      <p>Picked: {picked}</p>
+      <GuestList guests={GUESTS.filter((g) => !g.left)} onPick={pick} />
+      <Dimmer>
+        <FloorPlan />
+      </Dimmer>
+    </main>
+  );
+}
+== wrong src/App.jsx | fixing the props and the note, but leaving the dimmer to create the floor plan
+import { useState } from 'react';
+import FloorPlan from './FloorPlan.jsx';
+import GuestList from './GuestList.jsx';
+
+const HERE = [
+  { id: 1, name: 'Ines' },
+  { id: 2, name: 'Omar' },
+];
+
+function Note() {
+  const [note, setNote] = useState('');
+  return (
+    <>
+      <label>
+        Note <input value={note} onChange={(e) => setNote(e.target.value)} />
+      </label>
+      <p>{note.length} characters</p>
+    </>
+  );
+}
+
+function Dimmer() {
+  const [dim, setDim] = useState(false);
+  return (
+    <section style={{ opacity: dim ? 0.4 : 1 }}>
+      <button aria-pressed={dim} onClick={() => setDim(!dim)}>Dim</button>
+      <FloorPlan />
+    </section>
+  );
+}
+
+export default function App() {
+  const [picked, setPicked] = useState('nobody');
+
+  return (
+    <main>
+      <Note />
+      <p>Picked: {picked}</p>
+      <GuestList guests={HERE} onPick={setPicked} />
+      <Dimmer />
+    </main>
+  );
+}
+== tests
+const count = (what) => logs().filter((l) => l === what).length;
+test('the screen still works', async () => {
+  await user.type(screen.getByLabelText('Note'), 'vip');
+  expect(screen.getByText('3 characters')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Omar' }));
+  expect(screen.getByText('Picked: Omar')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Kofi' })).toBeNull();
+  expect(screen.getByText('Floor plan, 30 tables')).toBeVisible();
+});
+test('typing a note draws nothing slow', async () => {
+  const plan = count('draw plan'), guests = count('draw guests');
+  await user.type(screen.getByLabelText('Note'), 'vip');
+  expect(count('draw plan') - plan).toBe(0);
+  expect(count('draw guests') - guests).toBe(0);
+});
+test('dimming does not draw the floor plan', async () => {
+  const plan = count('draw plan');
+  await user.click(screen.getByRole('button', { name: 'Dim' }));
+  expect(count('draw plan') - plan).toBe(0);
+});
+test('picking a guest does not draw the guest list', async () => {
+  const guests = count('draw guests');
+  await user.click(screen.getByRole('button', { name: 'Ines' }));
+  await user.click(screen.getByRole('button', { name: 'Omar' }));
+  expect(count('draw guests') - guests).toBe(0);
+});
+== hint
+Take them one at a time. Who needs `note`? Where is `<FloorPlan />` written? `GuestList` is already a memo component, so which of its two props is new on every render?
+== hint
+Both are new. The filtered array can be built once, outside `App`. A state setter such as `setPicked` is already the same function on every render.
+== why
+Three causes, three small fixes: state moved down, an element created higher up, and two props that stopped changing. No new library and only the `memo` that was already there.
+@end
 
 ## Send less, and draw less
+
+The other two kinds of slowness aren't about re-rendering. A first visit can download code the reader never uses, and a long list can create thousands of elements at once. You met `lazy` and `Suspense` with boundaries. Use them here.
 
 @web react Load the report when asked
 The yearly report is rarely opened, but its code loads for everyone. Use `lazy` and `Suspense` so it loads on the first press.
@@ -521,13 +903,16 @@ Name the symptom first. A slow start, a slow interaction and a slow list have di
 
 @ask
 ? Why not wrap everything in `memo`?
-Comparing props costs a little, one unstable prop defeats it, and the code gets noisier. The compiler does this better than we do by hand.
+Comparing props costs a little, one unstable prop makes the comparison wasted work, and the code gets harder to read. Add it where the Profiler showed a slow component, or let the compiler do it.
 ? My component renders twice on load. Is that the problem?
-In development, `StrictMode` renders twice on purpose to catch side effects. Measure a production build.
+In development, `StrictMode` renders twice on purpose to catch side effects. The built app renders once.
+? Does `memo` help when the slow part is a context change?
+No. A component that reads a context renders whenever its value changes, memo or not. Split the context, or read it higher up and pass a smaller prop down.
 ? Is a slow page always React's fault?
 Often not. Large images, big downloads and slow requests are common causes. Check the browser's performance and network tools too.
 @end
 
 @card By default, when does a component render again? :: When its state or a context it reads changes, or when its parent renders.
-@card Why can `memo` seem to do nothing? :: One prop is new each time, such as an object, array or function written during render.
-@card What should you try before `memo`? :: Moving state down, or passing elements as children, so less depends on the change.
+@card Why can <code>memo</code> seem to do nothing? :: One prop is new each time, such as an object, array or function written during render.
+@card What should you try before <code>memo</code>? :: Moving state down, or passing elements as children, so less depends on the change.
+@card Why don't elements passed as <code>children</code> re-render with their wrapper? :: The element was made by the parent above. The wrapper gets the same object as last time, so React skips it.

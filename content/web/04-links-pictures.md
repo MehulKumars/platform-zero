@@ -1,8 +1,8 @@
 ---
 title: Links and pictures
 goal: Connect several pages with addresses that work, and add images everyone can use.
-min: 15
-needs: web/first-page, web/meaning
+min: 26
+needs: web/how-the-web, web/first-page, web/meaning
 ---
 A link is an `a` element whose `href` says where to go. The address can be **absolute**, with everything spelled out, such as `https://example.org/shop`. Or it can be **relative**, worked out from the page you're on.
 
@@ -26,7 +26,115 @@ console.log(new URL('/shop', page).pathname);
 A plain file name is looked for in the same folder as the current page. `../` goes up one folder first. A leading `/` starts from the top of the site, wherever you are.
 @end
 
-One more kind stays on the page. `href="#prices"` jumps to the element with `id="prices"`. Capital letters count, in ids and in file names on most servers.
+## How an address is worked out
+
+The browser never requests a relative address as it stands. It first combines it with the address of the current page, called the **base**, to make a full one. This is called **resolving**, and it follows a fixed order.
+
+@rule Resolving an address against the current page
+Take the first line that fits what you wrote.
+
+| You wrote | What is kept from the current address |
+|---|---|
+| `https://other.example/x` (has a scheme) | nothing, it's used as is |
+| `//other.example/x` | the scheme |
+| `/x` | scheme and host |
+| `?x` | scheme, host and path |
+| `#x` | scheme, host, path and query |
+| anything else, such as `x` or `../x` | the path up to and including its **last** `/` |
+
+In the last case, what you wrote replaces everything after that slash. Then `.` (this folder) is dropped, and each `..` removes the folder before it. You can't go above the top of the site.
+@end
+
+The last line has a consequence that catches people. A slash at the end of the current address changes the result.
+
+@walk text The same link on two addresses
+Two addresses that look like the same page. The first ends without a slash.
+== code
+https://citymuseum.org/city/visit
+https://citymuseum.org/city/visit/
+== step 1
+| link = hours.html
+| kept = /city/
+It's "anything else". The last slash of `/city/visit` is the one before `visit`, so only `/city/` is kept.
+== step 1
+| result = /city/hours.html
+`hours.html` goes where `visit` was. To the browser, `visit` without a slash is a file name.
+== step 2
+| ask: And on /city/visit/ with the slash? :: /city/visit/hours.html | /city/hours.html | /hours.html
+| kept = /city/visit/
+| result = /city/visit/hours.html
+Here the last slash is at the end, so the whole path is kept. `visit` is a folder.
+== step 1
+| link = ../hours.html
+| kept = /city/
+| result = /hours.html
+Now with `..` on the first address. Keep `/city/`, then `..` removes `city`.
+== step 2
+| kept = /city/visit/
+| result = /city/hours.html
+On the second, `..` removes `visit`. One slash in the base, and the link lands somewhere else.
+@end
+
+@code js Work out six addresses
+You can ask the browser to resolve an address: `new URL(link, base).href` gives the full result as text. Before you let it, predict. Type the six **paths** between the empty quotes in `answers`, one per line, in order, for a reader who is on `https://shop.example/tea/green/sencha.html?size=2`. A path here means everything after `shop.example`, including any query or fragment.
+
+1. `matcha.html`
+2. `../black.html`
+3. `/basket`
+4. `?size=5`
+5. `#reviews`
+6. `./../../about.html`
+== starter
+const answers = [
+  '',
+  '',
+  '',
+  '',
+  '',
+  '',
+];
+== solution
+const answers = [
+  '/tea/green/matcha.html',
+  '/tea/black.html',
+  '/basket',
+  '/tea/green/sencha.html?size=5',
+  '/tea/green/sencha.html?size=2#reviews',
+  '/about.html',
+];
+== tests
+const base = 'https://shop.example/tea/green/sencha.html?size=2';
+const right = (link) => new URL(link, base).href.slice('https://shop.example'.length);
+check('1: matcha.html', answers[0], right('matcha.html'));
+check('2: ../black.html', answers[1], right('../black.html'));
+check('3: /basket', answers[2], right('/basket'));
+check('4: ?size=5', answers[3], right('?size=5'));
+check('5: #reviews', answers[4], right('#reviews'));
+check('6: ./../../about.html', answers[5], right('./../../about.html'));
+== wrong
+const answers = [
+  '/matcha.html',
+  '/black.html',
+  '/basket',
+  '?size=5',
+  '#reviews',
+  '/about.html',
+];
+== hint
+The current folder is `/tea/green/`: everything up to the last slash of the path. The file name `sencha.html` is not a folder.
+== hint
+`?size=5` keeps the path, file name included, and replaces the query. `#reviews` keeps the path and the query.
+== why
+Each line is one row of the table. The last one drops the `.`, then goes up twice, from `/tea/green/` to `/`.
+@end
+
+Besides pages, `href` can hold other kinds of address. `mailto:hello@museum.example` opens an email and `tel:+441134960000` starts a call on a phone. The `download` attribute asks the browser to save the file instead of showing it. A `#prices` link jumps to the element with `id="prices"`, and capital letters count.
+
+Write link text that makes sense on its own. Screen reader users can list all the links on a page, and five that say "click here" tell them nothing. "Ticket prices" does.
+
+@why Why relative addresses exist
+A site is a folder of files that link to each other. If every link spelled out the host, moving the site to a new name, or trying it on your own computer, would mean editing all of them. A relative address describes where the target is **from here**, so the whole folder can move and the links still work.
+@end
 
 @web html Repair the night tour's links
 This page lives in the `tours` folder, and all four of its links are broken. Make them reach the home page, the visit page, the day tour next door, and the Prices heading on this page.
@@ -151,9 +259,15 @@ The day tour is in the same folder as this page, so its file name is enough.
 Relative links keep working when the site moves to another domain. That's why links inside your own site are written without one.
 @end
 
+The same applies to every address in a page, `src` of pictures and `href` of stylesheets included.
+
 ## Pictures need words and a size
 
-`img` has no closing tag. `src` is the address. `alt` is what the picture says, for people who can't see it and for when it fails to load. `width` and `height` are the image's own size in pixels, so the browser can keep a space of the right shape before the file arrives. Without them the text jumps down while someone is reading.
+`img` is a void element, and `src` is the picture's address. `alt` is text that stands in for the picture: a screen reader speaks it, and it's shown if the file fails to load.
+
+`width` and `height` are the image's own size in pixels. The browser reads them before the file has arrived and keeps a space of that shape free. Without them the text jumps down when the picture lands, while someone is reading.
+
+Decide `alt` by asking what someone misses if the picture is gone.
 
 @sort What should `alt` be for each picture?
 == buckets
@@ -167,8 +281,12 @@ Leave it empty: alt=""
 3 A small map pin beside the words "12 Mill Road" | The text already says it. Describing the pin adds noise.
 1 A chart of visitor numbers in a report | Say the point of the chart, and give the figures in the text or a table.
 == why
-Leaving out `alt` is not the same as `alt=""`. With no attribute at all, a screen reader may read the file name aloud.
+Leaving out `alt` is not the same as `alt=""`. An empty one says "nothing here to tell you". With no attribute at all, a screen reader can't know that, and may read the file name aloud.
 @end
+
+A `figure` element groups a picture with its caption, and the caption goes in a `figcaption` inside it.
+
+A 400 pixel picture is also wider than some phones. The fix is two CSS declarations in the braces after `figure img` in `style.css`: `max-width: 100%;` stops it being wider than its space, and `height: auto;` lets the height follow. CSS gets its own lessons soon.
 
 @web html Show the kayak
 A boat hire page needs its photo, `images/kayak.svg`, which is 400 by 300. Give it `alt` words that say what's in it, and put it in a `figure` with the caption "Two-seater on Lake Arden". Add the wave line, `images/wave.svg`, below as decoration. The photo must shrink on a narrow phone without stretching.
@@ -266,42 +384,32 @@ The `height` attribute still counts. Add `height: auto` so the height follows th
 The attributes give the shape, and the two CSS lines let it scale. You want both on almost every image.
 @end
 
-## Different files for different screens
+Which file format you use decides how big the download is:
 
-A wide banner can be unreadable on a phone. `picture` offers other files, each with a condition, and the `img` inside is the fallback. To send the same picture in several sizes, use `srcset` on the `img` and let the browser pick.
+| Format | Use it for |
+|---|---|
+| SVG | logos, icons, diagrams. It's made of shapes, so it stays sharp at any size |
+| JPEG | photos, and it works everywhere |
+| PNG | screenshots and flat art that needs exact pixels or see-through areas |
+| WebP, AVIF | photos and art, usually much smaller than JPEG or PNG |
 
-@demo html One picture element, two shapes
-The preview is narrower than 2000 pixels. Change `500px` to `2000px` and watch which shape you get.
-== file index.html
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Picture</title>
-    <style>body { margin: 1rem; } img { max-width: 100%; height: auto; }</style>
-  </head>
-  <body>
-    <picture>
-      <source media="(max-width: 500px)"
-        srcset="data:image/svg+xml,<svg%20xmlns='http://www.w3.org/2000/svg'%20width='200'%20height='200'><rect%20width='200'%20height='200'%20fill='teal'/></svg>">
-      <img alt="A coloured block" width="480" height="160"
-        src="data:image/svg+xml,<svg%20xmlns='http://www.w3.org/2000/svg'%20width='480'%20height='160'><rect%20width='480'%20height='160'%20fill='coral'/></svg>">
-    </picture>
-  </body>
-</html>
-== tests
-test('wide screens get the wide file, narrow screens the square one', async () => {
-  await waitFor(() => expect($('img').currentSrc).toContain('coral'));
-  await viewport(390);
-  await waitFor(() => expect(window.innerWidth).toBeLessThanOrEqual(390));
-  const img = $('img');
-  img.setAttribute('src', img.getAttribute('src'));
-  await waitFor(() => expect(img.currentSrc).toContain('teal'));
-});
-== why
-These tiny pictures are written into the address so the demo needs no files. In a real site, `srcset` holds names such as `banner-square.jpg`.
-@end
+One picture doesn't suit every screen. The `picture` element and the `srcset` attribute let you offer several files, and you'll use them in the lesson on responsive pages.
+
+## Waiting, and sound and video
+
+`loading="lazy"` on an image tells the browser not to request it until the reader scrolls near it. That saves data for pictures far down a page. It's the wrong choice for a picture that's on screen at the start, because it delays the thing people came to see.
+
+Sound and video have their own elements:
+
+```html
+<video controls width="640" height="360">
+  <source src="tour.webm" type="video/webm">
+  <source src="tour.mp4" type="video/mp4">
+  <track kind="captions" src="tour.en.vtt" srclang="en" label="English">
+</video>
+```
+
+`controls` shows the play button and the rest. The browser uses the first `source` whose type it can play. `track` adds captions, for people who can't hear the sound. `audio` works the same way, without a picture.
 
 @spot html This home page feels slow to show its big photo. Which line is to blame?
 == code
@@ -315,16 +423,21 @@ These tiny pictures are written into the address so the demo needs no files. In 
 `loading="lazy"` delays an image until it's near the screen. The first big picture is on screen at once, so delaying it only makes people wait. Lazy load what's below. For video, give `controls` and captions, and don't autoplay sound.
 @end
 
+@deep Making the slash go away
+When an address names a folder and the slash is missing, many servers answer with a **redirect**: a response that says "ask for the address with the slash instead". The browser does, and relative links then resolve from inside the folder. Not every server does this, so when you write a link to a folder, write the slash yourself.
+@end
+
 @ask
 ? Should my folders and file names follow a rule?
 Lowercase, with hyphens for spaces: `night-tour.html`. Many servers treat `Photo.jpg` and `photo.jpg` as different files, even if your laptop doesn't.
 ? Should links open in a new tab?
 Usually not. People expect the same tab and can open a new one themselves. If you must use `target="_blank"`, say so in the link text.
-? Which image format do I use?
-SVG for logos and icons. For photos, AVIF or WebP are much smaller than JPEG, and `picture` can offer one with a JPEG fallback.
+? Why can't my video start by itself?
+Browsers generally block video with sound from starting on its own. Let people press play.
 @end
 
-@card On `/shop/cups/blue.html`, where does `href="../sale.html"` go? :: `/shop/sale.html`. `../` goes up one folder from the current page's folder.
-@card When is `alt=""` right? :: When the picture is decoration or repeats the text beside it.
-@card Why put `width` and `height` on an image? :: The browser can keep the space free before the file arrives, so the page doesn't jump.
+@card On <code>/shop/cups/blue.html</code>, where does <code>href="../sale.html"</code> go? :: <code>/shop/sale.html</code>. <code>..</code> goes up one folder from the current page's folder.
+@card Why does a trailing slash on the current address matter? :: A relative link keeps the path up to the last slash, so without it the last name is replaced.
+@card When is <code>alt=""</code> right? :: When the picture is decoration or repeats the text beside it.
+@card Why put <code>width</code> and <code>height</code> on an image? :: The browser can keep the space free before the file arrives, so the page doesn't jump.
 @card Which image should not be lazy loaded? :: The big one that's on screen when the page opens.

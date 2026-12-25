@@ -1,19 +1,66 @@
 ---
-title: Actions and waiting
-goal: Handle submissions, slow updates and loading with React 19's actions, transitions and Suspense.
-min: 16
+title: Actions and transitions
+goal: Handle submissions and slow updates with actions and transitions.
+min: 28
 needs: react/forms, react/server-data
 ---
-You've given a form a function: `<form action={send}>`. React calls it with the **FormData**, waits if it's `async`, and then resets the fields.
+You've given a form a function: `<form action={send}>`. React calls it with the **FormData**, waits if it's `async`, and then resets the form's uncontrolled fields.
 
 @quiz A café's booking form has uncontrolled boxes. The action refuses the booking because the table is too big, and shows a message. What's in the boxes now?
 - What the guest typed, because it was refused | React can't tell a refusal from a success. Your function finished, so it resets.
-+ Their default values, so the typing is gone | Right. It's the surprise that catches most people, and you'll fix it below.
++ Their default values, so the typing is gone | Right. It surprises most people, and you'll fix it below.
 - Nothing, since React removes the form until you reset it | The form stays on screen. Only the field values change.
-
 @end
 
-A function that React runs this way is called an **Action**. `useActionState` keeps what your action returned last. Your function gets the previous result first, then the FormData. A third value, `isPending`, says whether it's running. `useFormStatus` lets a component **inside** the form ask whether it's still sending.
+A function that React runs this way is called an **Action**. Around every submission you need the same three things: a flag that says it's running, somewhere to keep what came back, and a guarantee that two submissions don't trample each other. `useActionState` gives you all three.
+
+```jsx
+const [state, formAction, isPending] = useActionState(book, initialState);
+```
+
+@rule How useActionState runs your action
+1. Your function receives **the previous state first**, then whatever was passed to `formAction`. For a form that's the FormData: `async function book(previous, formData)`.
+2. What it returns becomes the new `state`.
+3. Calls **queue**. The second one doesn't start until the first has finished, and it receives the first one's result as `previous`.
+4. `isPending` is true while anything in the queue is unfinished.
+5. If your function **throws**, the calls still waiting are cancelled and the nearest **error boundary** takes over. That's a component that catches crashes below it, and it's the next lesson.
+6. Call `formAction` from an action: pass it to `action`, or call it inside `startTransition`, which is further down this page.
+@end
+
+So return the problems you expect, such as "the table is full", as part of the state. Keep throwing for the ones you didn't expect.
+
+@walk js Two quick presses on "Add one"
+A basket's action adds one and returns the new quantity. The person presses twice before the server has answered once.
+== code
+async function addOne(quantity) {
+  await save(quantity + 1); // takes one second
+  return quantity + 1;
+}
+const [quantity, add, isPending] = useActionState(addOne, 1);
+== step 5
+| quantity = 1
+| row Queue:
+| isPending = false
+Nothing has been pressed. The state is the initial 1.
+== step 1
+| row Queue: press 1
+| isPending = true
+The first press calls `addOne(1)`. It's now waiting on the server.
+== step 1
+| row Queue: press 1 | press 2
+The second press doesn't call anything yet. It joins the queue.
+== step 3
+| ask: What will the second call receive as `quantity`? :: 2 | 1 | undefined
+| row Queue: press 2
+After one second the first call returns 2. Only now does React start the second, and hands it that 2.
+== step 3
+| row Queue:
+| quantity = 3
+| isPending = false
+A second later the queue is empty. Two presses gave 3. Had both calls read the quantity on screen, 1, both would have saved 2.
+@end
+
+A button inside a form often needs to know the form is busy. `useFormStatus`, from `react-dom`, lets a component **inside** a `<form>` ask: `const { pending } = useFormStatus();`.
 
 @web react A booking that answers back
 Show the server's message: success in a `role="status"`, a refusal in a `role="alert"`. While sending, the button is disabled and says so. After a refusal, the typed values must still be there.
@@ -159,11 +206,19 @@ function EditProfile({ save }) {
 `useFormStatus` reads the nearest form **above** the component. `EditProfile` renders the form, so it isn't inside it. Move the button into its own component.
 @end
 
+The reset happens because a form that sends a message should usually come back empty. If you call your action yourself, from `onSubmit` inside `startTransition`, nothing is reset. `requestFormReset(form)`, also from `react-dom`, asks for the same reset when you want it.
+
+@why Why actions exist
+Before them, every submit handler rebuilt the same things by hand: `setLoading(true)`, `try`, `setError`, `finally`, and a flag to stop double clicks. Each copy could forget one step, and two fast submits could finish in the wrong order, leaving the older answer on screen.
+
+Giving React the whole function, not only the click, lets it see when the work starts and ends. So it can provide the pending flag, run queued calls in order and send crashes to one place. The price is a new set of rules, such as the reset and the queue.
+@end
+
 ## Show it before it's saved
 
-When an action will almost surely work, waiting feels slow. `useOptimistic` gives you a copy of your state that you can change at once. It lasts only as long as the action. Then React shows the real state again, whatever it is by then.
+When an action will almost surely work, waiting feels slow. `useOptimistic` gives you a copy of a value that you can change at once, inside an action. The change lasts only as long as the action. Then React shows the real value again, whatever it is by then. A refusal needs no undo code, because you never changed the real value.
 
-One catch: after an `await`, wrap state updates in `startTransition`, so they count as part of the same action.
+One catch: after an `await`, React no longer knows that your `setState` belongs to the action. Wrap it in `startTransition`.
 
 @web react Send without the wait
 The message should appear at once, marked "Sending…". If it's refused, it should disappear and the alert should explain. Links are refused.
@@ -360,9 +415,28 @@ You never remove the optimistic item. On failure, leave `messages` alone and set
 The optimistic list is thrown away when the action ends. Success adds the saved message to real state. Failure adds nothing.
 @end
 
-## Keep typing smooth
+## Transitions: updates that can wait
 
-A **transition** marks an update as able to wait. React can pause it when something urgent, like a key press, arrives. You start one with `startTransition`, or with `useTransition`, which also gives you an `isPending` flag. `useDeferredValue` does the same from the receiving end: it gives you a version of a value that lags behind when drawing is slow.
+A **transition** is a state update that you've marked as not urgent. Typing and clicking are urgent, because people notice at once when they lag. Redrawing a chart of 5,000 points can wait a moment.
+
+@rule What a transition does
+1. `startTransition(fn)` calls `fn` **immediately**. It doesn't delay it.
+2. State updates made **while `fn` runs** are marked as transitions. Updates from a later `setTimeout`, or after an `await`, aren't, unless wrapped in `startTransition` again.
+3. React draws a transition in the background and can **interrupt** it: an urgent update goes first, then the background drawing starts over with the newest values.
+4. A transition can't drive a text box. The box's own value must update urgently.
+5. `const [isPending, startTransition] = useTransition();` gives the same thing with a flag that's true until the transition reaches the screen.
+6. Since React 19.3, separate transitions are drawn independently, so a slow one no longer holds up an unrelated one.
+@end
+
+@quiz Which of these updates are transitions? Choose all.
++ `startTransition(() => setTab('prices'))` | The update happens while the function runs, so it's marked.
+- `startTransition(() => { setTimeout(() => setTab('prices'), 500); })` | The function has already returned when the timer fires. That update is urgent.
++ A `useActionState` update from `<form action={formAction}>` | React runs a form's action inside a transition for you.
+- `startTransition(async () => { await save(); setSaved(true); })`, looking at `setSaved` | After `await`, the mark is lost. Wrap `setSaved` in another `startTransition`.
+- `onClick={() => setOpen(true)}` | A plain update in an event handler is urgent.
+@end
+
+`useDeferredValue` reaches the same goal from the receiving end. It's for when you can't wrap the `set` call, for instance because the value arrives as a prop. It hands you a version of the value that lags behind when drawing is slow.
 
 @demo react A slow list, a quick box
 Type quickly. The box keeps up, and the list catches up after. `memo` around `SlowList` tells React to skip it while its props are the same.
@@ -399,44 +473,44 @@ test('the list catches up with the box', async () => {
 `memo` matters here. Without it the list would redraw with the old value on every key press, and block typing anyway. Deferring doesn't make the work faster, and it doesn't cut the number of requests.
 @end
 
-## Let Suspense do the loading screen
+`useDeferredValue` has no fixed delay, and it doesn't reduce the number of requests if the slow part fetches data. To send fewer requests, wait for a pause in typing with a timer (a "debounce").
 
-`use(promise)` reads a promise while drawing. Until it resolves, the component **suspends**, and the closest `<Suspense>` above shows its `fallback`. The promise must be the same one on each drawing, so it comes from a cache, a framework or a library, never a new `fetch` during render.
+Now put the pieces together. Several presses, a server that's slow and sometimes refuses, and a number that must always end up truthful.
 
-@web react Stops on demand
-Read the stop with `use(getStop(id))`. Show its `name` as a heading, with the `next` departure underneath. Put a Suspense boundary around it, with a `role="status"` fallback. When you switch stops, keep the old one on screen until the new one is ready.
+@web react Claps that never lie
+Each press of **Clap** must raise the number at once. Send the claps to the server **one at a time**. The third request the server receives fails: take that clap off the number, say "One clap was not saved" in a `role="alert"`, and still send the ones behind it.
 == file src/App.jsx
 import { useState } from 'react';
-import { getStop } from './api.js';
-
-function Stop({ id }) {
-  return <p>Stop: {id}</p>;
-}
+import { sendClap } from './api.js';
 
 export default function App() {
-  const [id, setId] = useState(null);
-  const pick = (next) => setId(next);
+  const [claps, setClaps] = useState(0);
+
+  async function clap() {
+    const total = await sendClap();
+    setClaps(total);
+  }
 
   return (
     <main>
-      <button onClick={() => pick('harbour')}>Harbour</button>
-      <button onClick={() => pick('museum')}>Museum</button>
-      {id && <Stop id={id} />}
+      <p>Claps: <output>{claps}</output></p>
+      <button onClick={clap}>Clap</button>
     </main>
   );
 }
 == lock src/api.js
-const stops = {
-  harbour: { name: 'Harbour', next: 'Ferry at 10:15' },
-  museum: { name: 'Museum', next: 'Tram at 10:22' },
-};
-const cache = new Map();
+export const server = { claps: 0, calls: 0, busy: 0, most: 0 };
 
-export function getStop(id) {
-  if (!cache.has(id)) {
-    cache.set(id, new Promise((resolve) => setTimeout(() => resolve(stops[id]), 400)));
-  }
-  return cache.get(id);
+export function sendClap() {
+  const call = ++server.calls;
+  server.most = Math.max(server.most, ++server.busy);
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      server.busy--;
+      if (call === 3) reject(new Error('Busy'));
+      else resolve(++server.claps);
+    }, 300);
+  });
 }
 == lock src/main.jsx
 import { createRoot } from 'react-dom/client';
@@ -444,123 +518,132 @@ import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(<App />);
 == solve src/App.jsx
-import { Suspense, startTransition, use, useState } from 'react';
-import { getStop } from './api.js';
+import { startTransition, useActionState, useOptimistic } from 'react';
+import { sendClap } from './api.js';
 
-function Stop({ id }) {
-  const stop = use(getStop(id));
-  return (
-    <section>
-      <h2>{stop.name}</h2>
-      <p>{stop.next}</p>
-    </section>
-  );
+async function clap(previous) {
+  try {
+    return { ...previous, claps: await sendClap() };
+  } catch {
+    return { ...previous, failed: true };
+  }
 }
 
 export default function App() {
-  const [id, setId] = useState(null);
-  const pick = (next) => startTransition(() => setId(next));
+  const [state, send] = useActionState(clap, { claps: 0, failed: false });
+  const [shown, addOne] = useOptimistic(state.claps, (claps) => claps + 1);
+
+  function press() {
+    startTransition(() => {
+      addOne();
+      send();
+    });
+  }
 
   return (
     <main>
-      <button onClick={() => pick('harbour')}>Harbour</button>
-      <button onClick={() => pick('museum')}>Museum</button>
-      {id && (
-        <Suspense fallback={<p role="status">Loading stop…</p>}>
-          <Stop id={id} />
-        </Suspense>
-      )}
+      <p>Claps: <output>{shown}</output></p>
+      <button onClick={press}>Clap</button>
+      {state.failed && <p role="alert">One clap was not saved</p>}
     </main>
   );
 }
-== wrong src/App.jsx | switching without a transition, so the fallback hides what was already showing
-import { Suspense, startTransition, use, useState } from 'react';
-import { getStop } from './api.js';
+== wrong src/App.jsx | throwing from the action, which cancels the claps still waiting
+import { startTransition, useActionState, useOptimistic } from 'react';
+import { sendClap } from './api.js';
 
-function Stop({ id }) {
-  const stop = use(getStop(id));
-  return (
-    <section>
-      <h2>{stop.name}</h2>
-      <p>{stop.next}</p>
-    </section>
-  );
+async function clap(previous) {
+  try {
+    return { claps: await sendClap(), failed: false };
+  } catch {
+    throw new Error('not saved');
+  }
 }
 
 export default function App() {
-  const [id, setId] = useState(null);
-  const pick = (next) => setId(next);
+  const [state, send] = useActionState(clap, { claps: 0, failed: false });
+  const [shown, addOne] = useOptimistic(state.claps, (claps) => claps + 1);
 
   return (
     <main>
-      <button onClick={() => pick('harbour')}>Harbour</button>
-      <button onClick={() => pick('museum')}>Museum</button>
-      {id && (
-        <Suspense fallback={<p role="status">Loading stop…</p>}>
-          <Stop id={id} />
-        </Suspense>
-      )}
+      <p>Claps: <output>{shown}</output></p>
+      <button onClick={() => startTransition(() => { addOne(); send(); })}>Clap</button>
+      {state.failed && <p role="alert">One clap was not saved</p>}
     </main>
   );
 }
-== wrong src/App.jsx | using use() with no Suspense boundary above it
-import { Suspense, startTransition, use, useState } from 'react';
-import { getStop } from './api.js';
-
-function Stop({ id }) {
-  const stop = use(getStop(id));
-  return (
-    <section>
-      <h2>{stop.name}</h2>
-      <p>{stop.next}</p>
-    </section>
-  );
-}
+== wrong src/App.jsx | counting in ordinary state and sending every press at once
+import { useState } from 'react';
+import { sendClap } from './api.js';
 
 export default function App() {
-  const [id, setId] = useState(null);
-  const pick = (next) => startTransition(() => setId(next));
+  const [claps, setClaps] = useState(0);
+  const [failed, setFailed] = useState(false);
+
+  async function clap() {
+    setClaps((c) => c + 1);
+    try {
+      await sendClap();
+    } catch {
+      setClaps((c) => c - 1);
+      setFailed(true);
+    }
+  }
 
   return (
     <main>
-      <button onClick={() => pick('harbour')}>Harbour</button>
-      <button onClick={() => pick('museum')}>Museum</button>
-      {id && <Stop id={id} />}
+      <p>Claps: <output>{claps}</output></p>
+      <button onClick={clap}>Clap</button>
+      {failed && <p role="alert">One clap was not saved</p>}
     </main>
   );
 }
 == tests
-test('shows a loading message, then the stop', async () => {
-  await user.click(screen.getByRole('button', { name: 'Harbour' }));
-  expect(screen.getByRole('status')).toBeVisible();
-  expect(await screen.findByRole('heading', { name: 'Harbour' })).toBeVisible();
+test('the number rises at once, for every press', async () => {
+  const button = screen.getByRole('button', { name: 'Clap' });
+  await user.click(button);
+  await user.click(button);
+  expect($('output')).toHaveTextContent('2');
 });
-test('the old stop stays while the new one loads', async () => {
-  await user.click(screen.getByRole('button', { name: 'Harbour' }));
-  await screen.findByRole('heading', { name: 'Harbour' });
-  await user.click(screen.getByRole('button', { name: 'Museum' }));
-  expect(screen.getByRole('heading', { name: 'Harbour' })).toBeVisible();
-  expect(await screen.findByRole('heading', { name: 'Museum' })).toBeVisible();
+test('claps are sent one at a time', async () => {
+  const button = screen.getByRole('button', { name: 'Clap' });
+  await user.click(button);
+  await user.click(button);
+  await wait(800);
+  const { server } = await load('src/api.js');
+  expect(server.calls).toBe(2);
+  expect(server.most).toBe(1);
+});
+test('a failed clap is taken off, and the rest still arrive', async () => {
+  const button = screen.getByRole('button', { name: 'Clap' });
+  for (let i = 0; i < 4; i++) await user.click(button);
+  expect($('output')).toHaveTextContent('4');
+  expect(await screen.findByRole('alert', undefined, { timeout: 3000 })).toHaveTextContent('not saved');
+  await wait(400);
+  const { server } = await load('src/api.js');
+  expect(server.claps).toBe(3);
+  expect($('output')).toHaveTextContent('3');
 });
 == hint
-`const stop = use(getStop(id));` inside `Stop`. The boundary goes in `App`, around `<Stop />`.
+`useActionState` queues for you. `useOptimistic` over the action's state gives the number to draw.
 == hint
-`startTransition(() => setId(next))` tells React to keep the current screen while the next one gets ready.
+Both calls go in one `startTransition`: `addOne(); send();`. The optimistic update is `(claps) => claps + 1`.
 == hint
-If the first load shows nothing at all, your boundary was on screen, empty, before the click. Render it together with the stop: `{id && <Suspense ...>}`.
+If the action throws, the queue is cancelled. Catch inside it and return `{ claps: previous.claps, failed: true }`. The fourth clap succeeds after the third fails, so its result mustn't erase the message: copy the old state, `{ ...previous, claps }`.
 == why
-A transition doesn't swap something already shown for a fallback, even an empty boundary. A boundary that's new on screen does show its fallback.
+The real number changes only when the server says so, and the optimistic one is that number plus the presses still in flight. When the queue empties there are none left, so the two agree. Catching the error keeps the queue alive.
 @end
 
 @ask
-? What happens if the promise rejects?
-The nearest **error boundary** shows its fallback. React has no hook for this yet, so use a library such as `react-error-boundary`, or a small class component.
 ? Do actions replace `onSubmit`?
-No. `onSubmit` still works, and forms libraries use it. Actions save you the pending and reset bookkeeping.
+No. `onSubmit` still works, and form libraries use it. Actions save you the pending and reset bookkeeping.
 ? Is `useOptimistic` safe for payments?
 No. Show optimistic results only where being wrong for a moment is harmless, such as a like or a message.
+? Actions or TanStack Query?
+`useActionState` handles one submission and its result. It keeps no shared cache. If several screens read the data you change, you still want a cache to invalidate.
 @end
 
-@card What happens to a form's fields after its action finishes? :: React resets them to their defaults, even when your action returned an error.
-@card Where must `useFormStatus` be called? :: In a component rendered inside the `<form>`.
-@card How long does a `useOptimistic` value last? :: Until the action ends. Then React shows the real state.
+@card What arguments does a <code>useActionState</code> function get? :: The previous state first, then what was passed to the action, such as FormData.
+@card What happens to queued actions when one throws? :: They're cancelled, and the nearest error boundary takes over. Return expected errors as state.
+@card Does <code>startTransition</code> delay its function? :: No. It runs at once. It marks the updates made during it as interruptible.
+@card What happens to a form's fields after its action finishes? :: Uncontrolled ones reset to their defaults, even when the action returned an error.

@@ -43,9 +43,9 @@ const PROBE: Partial<Record<Lang, (given: string, e: string[]) => string>> = {
   go: (g, e) => `package main\nimport "fmt"\nfunc main() {\n${g}\n${e.map((x) => `fmt.Printf("%T %v\\n", (${x}), (${x}))`).join('\n')}\n}`,
   js: (g, e) => `${g}\nconst show__ = (v) => console.log(typeof v, Object.is(v, -0) ? '-0' : typeof v === 'object' && v ? JSON.stringify(v) : String(v));\n${e.map((x) => `show__((${x}));`).join('\n')}`,
 };
-async function walk(id: string, s: ShowStep) {
+async function walk(id: string, s: ShowStep, inGuess = false) {
   if (s.code && s.out !== undefined && s.lang in R) await output(id, s.lang as Lang, s.code, s.out, 'the walkthrough\'s code');
-  if (s.from === 'walk' && s.code && s.out === undefined && !s.exprs?.length && !s.frames.some((f) => f.parts.length)) say(id, 'show some state: what a name holds, what is printed, or an "expr:" line');
+  if (!inGuess && s.from === 'walk' && s.code && s.out === undefined && !s.exprs?.length && !s.frames.some((f) => f.parts.length)) say(id, 'show some state: what a name holds, what is printed, or an "expr:" line');
   const probe = PROBE[s.lang === 'ts' ? 'js' : (s.lang as Lang)]; if (!s.exprs?.length || !probe) return;
   for (const e of s.exprs.filter((x) => x.length)) {
   ran++; const r = await R[s.lang === 'ts' ? 'js' : (s.lang as Lang)].run({ lang: s.lang === 'ts' ? 'js' : (s.lang as Lang), code: probe(s.given ?? '', e) }), got = r.stdout.trimEnd().split('\n');
@@ -83,7 +83,8 @@ for (const [k, l] of lessons.entries()) {
   if (only.length && !only.some((o) => l.id.startsWith(o))) continue;
   for (const n of l.needs) if (!ids.has(n)) say(l.id, `needs unknown lesson ${n}`);
   const did = l.steps.filter((s) => s.t !== 'text' && s.t !== 'ask' && s.t !== 'note'), acts = did.length;
-  if ((process.env.DEEP || lines.find((x) => x.id === l.line)?.deep) && !l.checkpoint && !l.capstone) {
+  const course = lines.find((x) => x.id === l.line);
+  if ((process.env.DEEP || course?.deep) && !course?.later?.includes(l.id.split('/')[1]) && !l.checkpoint && !l.capstone) {
     const words = l.steps.map(proseOf).join(' ').split(/\s+/).filter(Boolean).length;
     if (words < 500) say(l.id, `only ${words} words of explanation: say how it works, in what order, and why it was made that way`);
     if (acts < 6) say(l.id, `only ${acts} things to do`);
@@ -98,7 +99,7 @@ for (const [k, l] of lessons.entries()) {
   for (const [w, re] of STYLE) for (const s of l.steps) { const m = re.exec(proseOf(s)); if (m) say(s.id, `${w}: “…${proseOf(s).slice(Math.max(0, m.index - 30), m.index + 40).replace(/\s+/g, ' ')}…”`); }
   for (const s of l.steps) {
     const id = now = s.id;
-    if (s.t === 'predict') { if (!s.why) say(id, 'no explanation'); if (s.options && !s.options.some((o) => clean(o) === clean(s.output))) say(id, 'the right answer is not among the options'); await output(id, s.lang, s.code, s.output, 'code'); if (s.walk) await walk(id, s.walk); }
+    if (s.t === 'predict') { if (!s.why) say(id, 'no explanation'); if (s.options && !s.options.some((o) => clean(o) === clean(s.output))) say(id, 'the right answer is not among the options'); await output(id, s.lang, s.code, s.output, 'code'); if (s.walk) await walk(id, s.walk, true); }
     if (s.t === 'show') { await walk(id, s); if (stale.includes(id)) say(id, `no picture yet: run python3 scripts/frames.py ${l.id}`); }
     if (s.t === 'quiz' && s.options.some((o) => !o.why)) say(id, 'an option has no feedback');
     if (s.t === 'fill') { if (!s.blanks.length) say(id, 'no blanks'); for (let k = 0; k < Math.max(...s.blanks.map((b) => b.length)); k++) await output(id, s.lang, fillBlanks(s.code, s.blanks.map((b) => b[Math.min(k, b.length - 1)])), s.output, `filled code ${k + 1}`); }

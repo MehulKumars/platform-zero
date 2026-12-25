@@ -1,13 +1,40 @@
 ---
 title: "Terminus: redesign a clinic"
-goal: Take a failing booking site from research findings to a redrawn page, a working form and a defence of both.
-min: 30
-needs: ux/testing, ux/forms, ux/for-everyone
+goal: Take a failing booking site from research findings to a redrawn page, a working time picker and form, and a plan to prove it.
+min: 45
+needs: ux/testing, ux/for-everyone, ux/design-systems, ux/handoff-critique
 capstone: yes
 ---
 Marigold Family Clinic's receptionists spend the first hour of every day on the phone to people who tried to book online and couldn't. You watched five patients try, and have a week of the site's numbers. There's time to fix only some of it properly.
 
-Before drawing anything, rate what you found. Think about who is stopped completely, how often it happens and what it costs them.
+@rule The order to work in
+1. **Problem**: who's failing, at what, and what it costs.
+2. **Rank**: blockers, then confusion, then polish.
+3. **Flow**: the steps, including what happens when one fails.
+4. **Layout**: what each screen is for, and what's seen first.
+5. **States**: empty, wrong, waiting, done.
+6. **Words**: the user's, with every control named.
+7. **Checks**: keyboard, 320 px, screen reader names.
+8. **Measure**: the number that would show it worked.
+@end
+
+@walk text One finding, all the way through
+== step
+| row Finding: 4 of 5 couldn't tell whether the booking went through
+It starts as something you saw, with a count.
+== step
+| row Change: a confirmation naming the date and time, in place of the form
+The design change answers that exact failure. A green tick alone wouldn't say what was booked.
+== step
+| row Check: the form is gone | the message has the time | a screen reader announces it
+Before testing with people, check that it does what you meant, including for someone who can't see it appear.
+== step
+| row Measure: phone calls asking "did it book?" | 5 new patients asked "what happens now?"
+| ask: Which would NOT show that this finding is fixed? :: More visits to the home page | Fewer calls asking whether a booking exists | All five testers can say when their appointment is
+Visits can rise for any reason, a flu season for one. Pick a number that moves only if the problem does.
+@end
+
+## Rank what you found
 
 @sort Sort the findings from your five sessions.
 == buckets
@@ -30,7 +57,7 @@ The first group is where a booking fails or can't be trusted. Start there, then 
 ## Redraw the first screen
 
 @studio Redraw step 1: choose a visit
-Today the page opens with a welcome, a photo and two codes. Draw the first step of booking: the clinic's name linking home, a heading that says what this page is for, "Step 1 of 3", a list of at least three visit types as links in plain words, and a phone number for urgent cases **above** that list.
+Today the page opens with a welcome, a photo and two codes. Draw the first step of booking: the clinic's name linking home, a heading that says what this page is for, "Step 1 of 3", a list of at least three visit types as links in plain words (give each its own address, such as `/doctor`), and a phone number for urgent cases **above** that list.
 == start
 header
   text "MFC" weight=bold
@@ -87,7 +114,179 @@ Above the list, add a **Text** with a phone number such as 020 7946 0123, and an
 Someone very unwell needs to know in two seconds that this is the wrong place for them. Everyone else needs three clear choices. A real clinic would also say when to call the emergency number instead.
 @end
 
-## Fix the form
+## Fix the time picker and the form
+
+@web html Build step 2: choose a time
+One patient couldn't choose a time by keyboard at all. In `#times`, replace the clickable `div`s with **radio buttons** inside a `fieldset` whose `legend` says the day. Keep all four times. The taken one (10:00) stays listed, is `disabled` and says "taken". Each label is at least 44 px tall. **Continue** with nothing chosen writes a message in `#error`. With a time chosen it writes `Tuesday 12 January at 10:20` (with that time) in `#chosen`. It must fit 320 px.
+== file index.html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <p>Step 2 of 3</p>
+    <h1>Choose a time</h1>
+    <form novalidate>
+      <div id="times">
+        <b>Tuesday 12 January</b>
+        <div class="slot">09:40</div>
+        <div class="slot off">10:00</div>
+        <div class="slot">10:20</div>
+        <div class="slot">11:00</div>
+      </div>
+      <p id="error" role="alert"></p>
+      <button>Continue</button>
+    </form>
+    <p id="chosen" role="status"></p>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
+== file style.css
+body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
+main { width: 420px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend { font-weight: 700; margin-bottom: 8px; }
+.slot { border: 1px solid #7b8794; border-radius: 8px; padding: 2px 8px; margin-bottom: 8px; cursor: pointer; }
+.off { color: #556070; background: #eef0f3; }
+.picked { border: 3px solid #1f5fbf; }
+#error { color: #ac312c; }
+button { font: inherit; padding: 12px 20px; border: 0; border-radius: 8px; background: #1f5fbf; color: white; }
+== file app.js
+document.getElementById('times').addEventListener('click', (event) => {
+  if (!event.target.classList.contains('slot')) return;
+  event.target.classList.add('picked');
+});
+
+document.querySelector('form').addEventListener('submit', (event) => {
+  event.preventDefault();
+});
+== solve index.html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <p>Step 2 of 3</p>
+    <h1>Choose a time</h1>
+    <form novalidate>
+      <fieldset id="times">
+        <legend>Tuesday 12 January</legend>
+        <label class="slot"><input type="radio" name="time" value="09:40"> 09:40</label>
+        <label class="slot off"><input type="radio" name="time" value="10:00" disabled> 10:00, taken</label>
+        <label class="slot"><input type="radio" name="time" value="10:20"> 10:20</label>
+        <label class="slot"><input type="radio" name="time" value="11:00"> 11:00</label>
+      </fieldset>
+      <p id="error" role="alert"></p>
+      <button>Continue</button>
+    </form>
+    <p id="chosen" role="status"></p>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
+== solve style.css
+body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
+main { max-width: 420px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend { font-weight: 700; margin-bottom: 8px; }
+.slot { display: flex; align-items: center; gap: 10px; min-height: 44px; border: 1px solid #7b8794; border-radius: 8px; padding: 2px 8px; margin-bottom: 8px; cursor: pointer; }
+.off { color: #556070; background: #eef0f3; cursor: default; }
+#error { color: #ac312c; }
+button { font: inherit; padding: 12px 20px; border: 0; border-radius: 8px; background: #1f5fbf; color: white; }
+== solve app.js
+document.querySelector('form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const picked = document.querySelector('input[name="time"]:checked');
+  document.getElementById('error').textContent = picked ? '' : 'Choose a time to continue';
+  document.getElementById('chosen').textContent = picked ? `Tuesday 12 January at ${picked.value}` : '';
+});
+== wrong index.html | giving each radio its own name, so several can be chosen at once
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <p>Step 2 of 3</p>
+    <h1>Choose a time</h1>
+    <form novalidate>
+      <fieldset id="times">
+        <legend>Tuesday 12 January</legend>
+        <label class="slot"><input type="radio" name="a" value="09:40"> 09:40</label>
+        <label class="slot off"><input type="radio" name="b" value="10:00" disabled> 10:00, taken</label>
+        <label class="slot"><input type="radio" name="c" value="10:20"> 10:20</label>
+        <label class="slot"><input type="radio" name="d" value="11:00"> 11:00</label>
+      </fieldset>
+      <p id="error" role="alert"></p>
+      <button>Continue</button>
+    </form>
+    <p id="chosen" role="status"></p>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
+== also app.js
+document.querySelector('form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const picked = document.querySelector('input[type="radio"]:checked');
+  document.getElementById('error').textContent = picked ? '' : 'Choose a time to continue';
+  document.getElementById('chosen').textContent = picked ? `Tuesday 12 January at ${picked.value}` : '';
+});
+== tests
+const radio = (time) => screen.getByRole('radio', { name: new RegExp(time) });
+const go = () => user.click(screen.getByRole('button', { name: /continue/i }));
+test('the four times are radio buttons in a group named after the day', () => {
+  expect(screen.getAllByRole('radio')).toHaveLength(4);
+  expect(screen.getByRole('group', { name: /12 January/ })).toBeInTheDocument();
+});
+test('the taken time cannot be chosen and says why', () => {
+  expect(radio('10:00')).toBeDisabled();
+  expect(radio('10:00')).toHaveAccessibleName(/taken/i);
+});
+test('only one time is chosen at once', async () => {
+  await user.click(radio('09:40'));
+  await user.click(radio('11:00'));
+  expect(radio('11:00')).toBeChecked();
+  expect(radio('09:40')).not.toBeChecked();
+});
+test('Continue with nothing chosen explains what to do', async () => {
+  await go();
+  expect($('#error')).toHaveTextContent(/time/i);
+});
+test('a time can be chosen and confirmed with the keyboard alone', async () => {
+  await user.tab();
+  await user.keyboard(' ');
+  expect(radio('09:40')).toBeChecked();
+  await user.tab();
+  await user.keyboard('{Enter}');
+  expect($('#chosen')).toHaveTextContent('Tuesday 12 January at 09:40');
+  expect($('#error').textContent.trim()).toBe('');
+});
+test('it fits 320px and each time is tall enough to tap', async () => {
+  await viewport(320);
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+  for (const input of $$('input[type="radio"]')) {
+    expect(input.labels[0].getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  }
+});
+== hint
+Each time becomes `<label class="slot"><input type="radio" name="time" value="09:40"> 09:40</label>`. The shared `name` is what makes them one group.
+== hint
+In the submit handler, `document.querySelector('input[name="time"]:checked')` gives the chosen radio, or `null`.
+== hint
+For the phone, use `max-width` for `main`. For the height, give `.slot` a `min-height` and `display: flex`.
+== why
+Radio buttons already give you one choice at a time, arrow keys between the options, one Tab stop for the group, and a state a screen reader reads out. The `div`s had none of it.
+@end
 
 @web html Make step 3 trustworthy
 The patient has chosen Tuesday 12 January at 10:20. Keep only **name** (`id="name"`), **date of birth** (`id="dob"`, hint "For example, 3 4 1990") and **phone** (`id="phone"`), all with visible labels. On a bad submit: show each message in the field's `-error` paragraph, keep what was typed, and fill `#summary` with a link to each problem and move focus there. A phone number needs at least 10 digits. On success, hide the form and write a clear confirmation with the date and time in `#done`.
@@ -281,7 +480,7 @@ Loop over the three fields, collect the messages, then either fill `#summary` an
 You've fixed two of the three worst findings here. The third, a time picker that works by keyboard, is mostly a matter of using real radio buttons or buttons for the times.
 @end
 
-## Defend it
+## Defend it, then prove it
 
 @chat Review with the practice manager
 Mr Adeyemi runs the clinic and likes the old site. Hold what matters and give way where it costs patients nothing.
@@ -317,12 +516,27 @@ END The page ships with a pop-up over the urgent number. Test it anyway and brin
 For each choice, say what you saw, what it costs patients and what you propose. Ask who uses a field before cutting it, and agree how you'll know the redesign worked: more bookings finished, fewer phone calls.
 @end
 
+@open Write the plan that will show whether the redesign worked: who you'll test, two tasks with their success rules, and the numbers you'll compare before and after.
+== model
+**Test:** five patients who book for themselves or a child, including one who uses only a keyboard or a screen reader and one on an older phone. Moderated, thinking aloud.
+**Task 1:** "You've had a cough for two weeks. Get seen next week." Success: a doctor's time is booked and they can say when it is, without help.
+**Task 2:** "Your child is due a vaccination." Success: the right visit type is chosen first time.
+**Before and after:** bookings finished out of bookings started, and calls about online booking per week, counted by reception over the same number of weeks.
+**Caveat:** flu season changes demand, so note it beside the numbers. Five people find problems and can't prove a percentage.
+== rubric
+- Tasks use the patient's words and state success in advance
+- Includes someone who relies on a keyboard or screen reader
+- Names a before and after number that's tied to the findings
+- Says what the numbers can't show
+@end
+
 @ask
-? How do we know it worked?
-Compare the same numbers before and after: bookings finished out of bookings started, calls about online booking, and a fresh test with five patients, including someone who uses a keyboard or screen reader.
-? What would you do next?
-The time picker, then a text message confirmation, then reading every message with the receptionists. They know what patients misunderstand.
+? Which fix would you ship first if you only had one day?
+The confirmation. It's the most common blocker in the five sessions and the smallest change. The keyboard time picker comes right after, since without it some people can't book at all.
+? What comes after these?
+A text message confirmation, then reading every error and label with the receptionists. They hear every day what patients misunderstand.
 @end
 
 @card What decides whether a form field stays? :: Who uses the answer and what breaks without it.
 @card How do you defend a design choice? :: Say what you observed, what it costs the user and what you propose.
+@card How do you know a fix worked? :: Compare a number that moves only if the problem does, and test the same task again.

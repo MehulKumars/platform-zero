@@ -1,8 +1,8 @@
 ---
 title: Tailwind
 goal: Style with Tailwind's utility classes, set up your own theme and judge when utilities fit.
-min: 15
-needs: web/tokens, web/responsive
+min: 24
+needs: web/cascade, web/tokens, web/responsive
 ---
 This card has no stylesheet of its own. Every style is a class in the HTML. Before reading on, guess what `p-4` and `text-slate-600` do, then change them and see.
 
@@ -29,7 +29,32 @@ In Tailwind 4 one line, `@import "tailwindcss";`, brings it in. Most names follo
 
 The numbers come from a scale, which is the space scale idea from your own tokens: `gap-2`, `gap-4` and `gap-6` are 8, 16 and 24px. Colours come with shades from 50, very light, to 950, very dark. Tailwind also resets the browser's default styles, so a heading looks like body text until you give it a size.
 
-A **variant** is a prefix that says when a class applies. `md:grid-cols-3` applies from the `md` breakpoint (48rem) up, so it's phone first, like your media queries. `focus-visible:`, `dark:` and `motion-reduce:` work the same way.
+A **variant** is a prefix that says when a class applies. `md:grid-cols-3` applies from the `md` breakpoint (48rem) up, so it's phone first, like your media queries. `focus-visible:`, `dark:` and `motion-reduce:` work the same way, and you can chain them.
+
+@walk css What md:hover:bg-moss turns into
+`moss` is a colour we'll add to the theme further down. Read the class from right to left, building the CSS from the inside out.
+== code
+@media (width >= 48rem) {
+  @media (hover: hover) {
+    .md\:hover\:bg-moss:hover {
+      background-color: var(--color-moss);
+    }
+  }
+}
+== step 4
+| class = bg-moss
+The last part is the utility itself, one declaration.
+== step 3
+| class = hover:bg-moss
+| ask: What does `hover:` add to the rule? :: `:hover` on the selector | a `transition` | a second class in the HTML
+`hover:` adds `:hover` to the selector.
+== step 2
+| class = hover:bg-moss
+Tailwind also wraps it in `(hover: hover)`, so it only applies where the main pointer can really hover. A tap on a phone doesn't leave the colour stuck on.
+== step 1
+| class = md:hover:bg-moss
+`md:` wraps the lot in the width query. The backslashes in the selector are needed because a bare `:` would start a pseudo-class.
+@end
 
 @web html Make the plans respond
 Stack the three plans on a phone and put them side by side from `md` up, with a gap. Give the buttons a focus ring people can see. Change only class names.
@@ -179,6 +204,121 @@ function badge(tone, label) {  ~~ The inputs are fine.
 Tailwind looks for whole class names in your source text. It never runs your code, so it can't know what `bg-${tone}-600` will become. List the full names: `const colours = { ok: 'bg-green-700', bad: 'bg-red-700' }`.
 @end
 
+## When two classes disagree
+
+What should `class="p-4 p-2"` give? In the HTML, `p-2` is written last. Guess before you look at the preview.
+
+@demo html The same two classes, in both orders
+Both boxes get the same padding. Add `px-8` to one of them and see which sides change.
+== file index.html
+<!doctype html>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<p class="m-2 border p-4 p-2">written p-4 p-2</p>
+<p class="m-2 border p-2 p-4">written p-2 p-4</p>
+== file style.css
+@import "tailwindcss";
+== tests
+test('both get 16px, whatever the order in the HTML', async () => {
+  await waitFor(() => expect($$('p').map((p) => css(p, 'paddingTop'))).toEqual(['16px', '16px']));
+});
+test('px wins the sides over p, and p keeps top and bottom', async () => {
+  $('p').classList.add('px-8');
+  await waitFor(() => expect(css('p', 'paddingLeft')).toBe('32px'));
+  expect(css('p', 'paddingTop')).toBe('16px');
+});
+== why
+The order of names in a `class` attribute means nothing to CSS. Both rules have the specificity of one class, so the one that comes later **in the stylesheet** wins, and Tailwind writes that stylesheet in its own fixed order.
+@end
+
+@rule Who wins between Tailwind and your CSS
+1. Tailwind puts its CSS in cascade layers, in this order: `theme`, `base` (its reset), `components`, `utilities`.
+2. Between two utilities in the same variant, specificity is equal, so the order Tailwind wrote them in decides. It writes `p-2` before `p-4`, and `p-*` before `px-*`.
+3. A rule you write **outside** any layer beats every utility, however weak its selector.
+4. To write a default that utilities can override, put it in `@layer base`.
+@end
+
+@quiz A component has `class="p-2"`, and whoever uses it adds `p-4` to the end to make it roomier. Another person adds `p-1` to make it tighter. What happens?
+- Both work, because the added class comes last | The place in the attribute is never looked at.
++ `p-4` works and `p-1` does nothing | Right. In the stylesheet `p-1` comes before `p-2`, so `p-2` still wins. Don't pass a competing class: change the one that's there.
+- Neither works, since the first class written wins | Neither end of the attribute has any priority.
+@end
+
+@web html The button that ignores its classes
+A button has `bg-moss px-4 py-2`, and it shows up pale grey with almost no padding. Fix `style.css`. Buttons without classes should keep the grey look.
+== file style.css
+@import "tailwindcss";
+
+@theme {
+  --color-moss: rgb(46, 93, 52);
+}
+
+button {
+  background-color: rgb(229, 231, 235);
+  padding: 2px;
+}
+== lock index.html
+<!doctype html>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<main class="p-4">
+  <button id="join" class="rounded-md bg-moss px-4 py-2 text-white">Join</button>
+  <button id="plain">Cancel</button>
+</main>
+== solve style.css
+@import "tailwindcss";
+
+@theme {
+  --color-moss: rgb(46, 93, 52);
+}
+
+@layer base {
+  button {
+    background-color: rgb(229, 231, 235);
+    padding: 2px;
+  }
+}
+== wrong style.css | !important makes the default even harder to override
+@import "tailwindcss";
+
+@theme {
+  --color-moss: rgb(46, 93, 52);
+}
+
+button {
+  background-color: rgb(229, 231, 235) !important;
+  padding: 2px !important;
+}
+== wrong style.css | deleting the rule also takes the look away from plain buttons
+@import "tailwindcss";
+
+@theme {
+  --color-moss: rgb(46, 93, 52);
+}
+== tests
+const ready = () => waitFor(() => expect(css('main', 'paddingTop')).toBe('16px'));
+test('the classes work on the first button', async () => {
+  await ready();
+  await waitFor(() => expect(css('#join', 'backgroundColor')).toBe('rgb(46, 93, 52)'));
+  expect(css('#join', 'paddingLeft')).toBe('16px');
+});
+test('the plain button keeps its grey', async () => {
+  await ready();
+  await waitFor(() => expect(css('#plain', 'backgroundColor')).toBe('rgb(229, 231, 235)'));
+  expect(css('#plain', 'paddingLeft')).toBe('2px');
+});
+== hint
+`button { }` has less specificity than `.bg-moss`, so specificity isn't why it wins. What did the cascade lesson say about rules outside every layer?
+== hint
+Wrap your `button` rule in `@layer base { ... }`.
+== why
+Layers are compared before specificity, and unlayered CSS beats all of them. In `base`, your default sits below `utilities`, so any class can replace it.
+@end
+
+@why Why layers instead of stronger selectors
+A utility has to beat the reset and your element defaults, and it can only be one class if the names are to stay short. Ranking whole layers does that without `!important` or longer selectors. The price is the surprise you fixed above: CSS written outside the layers outranks everything in them.
+@end
+
 ## When utilities help
 
 The other common ways are plain CSS files and **CSS modules**, where a build tool makes the class names in one file private to the component that imports it:
@@ -215,4 +355,5 @@ It's written for Tailwind 3. Version 4 uses `@import "tailwindcss";`, sets the t
 
 @card What does the `md:` prefix mean in Tailwind? :: The class applies from the `md` breakpoint (48rem) upwards. Without a prefix it applies at every width.
 @card How do you add a brand colour in Tailwind 4? :: In CSS: `@theme { --color-name: ...; }`, which creates `bg-name`, `text-name` and so on.
+@card What decides between <code>p-4 p-2</code> on one element? :: The order in Tailwind's stylesheet, not the order in the class attribute.
 @card Why must Tailwind class names be written whole? :: Tailwind scans your source as text. A name glued together at run time is never found.

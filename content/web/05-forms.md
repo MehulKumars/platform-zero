@@ -1,8 +1,8 @@
 ---
 title: Forms
 goal: Build a form that's clear to fill in, checks itself and sends the right data.
-min: 16
-needs: web/first-page, web/meaning
+min: 30
+needs: web/how-the-web, web/first-page, web/meaning
 ---
 Booking a table, signing in, reporting a broken streetlight: when a site needs something from you, it uses a form.
 
@@ -40,12 +40,14 @@ test('only the field with a name is sent', async () => {
   expect(submits[0].data).toEqual({ who: 'Ines' });
 });
 == why
-`id` connects a field to its `label`. `name` is what the data is called when it's sent. A field without a `name` is left out, with no warning.
+A `form` element holds the fields, and `input` is one field. When you press the button, the browser makes a request with the answers in it. `id` connects a field to its `label`. `name` is what the answer is called when it's sent. A field without a `name` is left out, with no warning.
 @end
 
 ## Labels and types
 
 Every field needs a visible **label**. Clicking it puts the cursor in the field, and screen readers read it out. Grey `placeholder` text isn't a label: it vanishes as soon as someone types.
+
+You connect a label in one of two ways. Give the label `for="phone"` and the field `id="phone"`, or put the field inside the label element.
 
 The `type` picks the phone keyboard and switches on checks. `email` demands something shaped like an address. `tel` shows number keys and checks nothing, because phone numbers vary so much. `required` blocks an empty field. `autocomplete` tells the browser what the field holds, so it can fill it in.
 
@@ -174,6 +176,18 @@ Each input needs a `name` and `required`. Email also needs `type="email"`.
 The browser shows its own message, moves to the first bad field and sends nothing until all pass. You wrote no script.
 @end
 
+## More kinds of field
+
+| You want | Write | Extra attributes |
+|---|---|---|
+| several lines of text | `<textarea name="note"></textarea>` | `minlength`, `maxlength`, `rows` |
+| a count or amount | `<input type="number">` | `min`, `max`, `step` |
+| a day | `<input type="date">` | `min`, `max`, written `2027-05-01` |
+| digits that aren't an amount, such as a card number | `<input inputmode="numeric">` | `pattern` |
+| free text with suggestions | `<input list="towns">` and a `<datalist id="towns">` of `option`s | |
+
+`step="1"` is the default for numbers, so `2.5` is refused until you allow it with `step="0.5"`. `inputmode` only picks the keyboard and checks nothing. The browser runs its checks when the person submits the form, and `novalidate` on the `form` switches them off.
+
 ## Choosing from a list
 
 @sort Which control fits each question?
@@ -190,6 +204,17 @@ select
 == why
 Radios that share a `name` form a group where only one can be on. Put the group in a `fieldset`, whose `legend` asks the question.
 @end
+
+A checkbox is `<input type="checkbox">` and a radio is `<input type="radio">`, each with its own `value`. A drop-down is a `select` element with one `option` element per choice:
+
+```html
+<select name="size">
+  <option value="s">Small</option>
+  <option value="m">Medium</option>
+</select>
+```
+
+The text between the `option` tags is what people read. The `value` is what's sent.
 
 @web html Add the choices
 Under the existing field, add a group asking **Bike type** with radios City and Electric, one of which must be chosen. Then a **Station** select whose first option is empty, "Choose a station", followed by Harbour and Old Town. It must be chosen too.
@@ -330,9 +355,56 @@ A required select is refused only while the chosen option has `value=""`.
 `required` on one radio covers its whole group. Without a `value`, a ticked radio would send the word `on`, which tells the server nothing.
 @end
 
-## Sending it
+## Exactly what gets sent
 
-`action` says where the data goes and `method` says how. **GET** puts it in the address. **POST** puts it in the body of the request.
+@rule What goes into a submission
+1. The browser takes the fields that belong to the form: those inside it, and any with `form="id-of-the-form"` elsewhere on the page.
+2. A field is skipped if it has no `name`, or if it's `disabled`.
+3. A checkbox or radio is skipped unless it's ticked. A ticked one sends its `value`, or the word `on` if it has none.
+4. A `readonly` field **is** sent. The person can't change it, and it still counts.
+5. Of the buttons, only the one that was used to submit is sent, and only if it has a `name`.
+6. Each remaining field becomes `name=value`, in the order they appear on the page, joined with `&`. A space becomes `+`.
+@end
+
+A form is submitted by a button in it. Pressing Enter in a text field clicks the form's **first** submit button for you, so with two buttons, Enter sends the first one's name. A `button` inside a form submits unless you write `type="button"`, which is what you want for a button that does something else, such as "Show password".
+
+`action` says where the request goes, and `method` says how. **GET**, the default, writes the answers into the query of the address, replacing any query that was there. **POST** puts them in the body of the request, which is the part that carries content. To send a file with `<input type="file">`, the form needs `method="post"` and `enctype="multipart/form-data"`, which packs the file's contents into that body.
+
+@walk html What does this form send?
+The person ticks nothing new, types nothing, and clicks **Reserve**.
+== code
+<form action="/book">
+  <input name="film" value="Night Train" readonly>
+  <input name="member" value="M-204" disabled>
+  <input type="checkbox" name="popcorn">
+  <input id="seats" value="2">
+  <button name="do" value="reserve">Reserve</button>
+  <button name="do" value="cancel">Cancel</button>
+</form>
+== step 2
+| query = film=Night+Train
+`readonly` fields are sent. The space becomes `+`.
+== step 3
+| query = film=Night+Train
+`member` is `disabled`, so rule 2 skips it.
+== step 4
+| query = film=Night+Train
+The box isn't ticked, so there's no `popcorn` at all. Not `popcorn=no`: nothing.
+== step 5
+| ask: What does the seats field add? :: nothing | seats=2 | 2
+| query = film=Night+Train
+It has an `id` and no `name`. The `id` is for the page. It's never sent.
+== step 6 7
+| query = film=Night+Train&do=reserve
+Only the button that was clicked is sent. The form has no `method`, so this is a GET, and the address becomes `/book?film=Night+Train&do=reserve`.
+@end
+
+@quiz A search form has `action="/find?lang=en"`, no `method`, a text field named `q` holding `tea`, an unticked checkbox named `new`, and a ticked one named `organic` with no `value`. Which address is requested?
+- `/find?lang=en&q=tea&organic=on` | With GET, the form's answers **replace** the query in `action`. `lang=en` is lost. To keep it, send it as a field.
++ `/find?q=tea&organic=on` | Right. The old query is replaced, the unticked box is missing, and a ticked box without a `value` sends `on`.
+- `/find?q=tea&new=off&organic=on` | An unticked box sends nothing at all.
+
+@end
 
 @quiz A form changes a password. Which statement is right?
 - Use GET, so the person can bookmark the result | The password would sit in the address, the history and the server's logs.
@@ -381,7 +453,15 @@ test('GET puts the data in the address and POST does not', async () => {
   expect(submits[1].data).toEqual({ name: 'Dee' });
 });
 == why
-GET suits searches and filters, which you might share as a link. POST suits anything that changes something. The browser's checks only help honest visitors: anyone can send a request without your page, so the server must check everything again.
+GET suits searches and filters, which you might share as a link. POST suits anything that changes something.
+@end
+
+## The server still has to check
+
+`required` and `pattern` run in the visitor's browser, and the visitor controls that browser. They can edit the page in the developer tools, or send a request with another program that never loaded your page. The checks help honest people catch mistakes early. The server must check everything again.
+
+@why Why HTML does so much by itself
+Forms were sending data long before scripts were common on web pages, so the whole job was designed to work from HTML alone: fields, names, a method and an address. That still pays off. A plain form works while scripts are loading or broken, and every browser and screen reader already knows how to use it.
 @end
 
 @studio Lay out a sign-up form
@@ -415,6 +495,131 @@ Put a **Form** in Main and drag each **Text field** into it. Change its words to
 Select the second field and set its kind to Email.
 == why
 One column, a label above each field and one clear button is the layout people finish most reliably. Add a field only when you'll use the answer.
+@end
+
+## Put the pieces together
+
+This last one uses the tags, the meaningful elements, the links, the pictures and the forms from the last four lessons. Nothing is filled in for you beyond the styles.
+
+@web html A booking page from a brief
+A pottery studio asks: "We need a page for our taster class. Our name is **Clay Room**, at the top, with a link home. A big heading, **Taster class**. A photo of the studio, `studio.svg`, 400 by 200. A form that asks for the person's name and email (we can't do without them), how many places (1 to 4), and whether they want an apron. The button says **Reserve**. It goes to `/reserve` and changes our bookings. We need the fields to arrive as `name`, `email`, `places` and `apron`."
+== file index.html
+== file style.css
+body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; max-width: 26rem; margin: 0 auto; padding: 1rem; }
+img { max-width: 100%; height: auto; border-radius: 10px; }
+form { display: grid; gap: 0.75rem; justify-items: start; }
+input, button { font: inherit; padding: 0.4rem 0.6rem; }
+== lock studio.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200" viewBox="0 0 400 200"><rect width="400" height="200" fill="#efe4d8"/><rect y="140" width="400" height="60" fill="#b08968"/><path d="M80 140 Q60 90 95 70 L125 70 Q160 90 140 140 Z" fill="#c8553d"/><path d="M220 140 L230 95 L290 95 L300 140 Z" fill="#6d8f8a"/></svg>
+== solve index.html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Taster class, Clay Room</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <header><a href="/">Clay Room</a></header>
+    <main>
+      <h1>Taster class</h1>
+      <img src="studio.svg" alt="Two pots drying on the studio's wooden bench" width="400" height="200">
+      <form action="/reserve" method="post">
+        <label>Name <input name="name" autocomplete="name" required></label>
+        <label>Email <input type="email" name="email" autocomplete="email" required></label>
+        <label>Places <input type="number" name="places" min="1" max="4" value="1" required></label>
+        <label><input type="checkbox" name="apron"> I need an apron</label>
+        <button>Reserve</button>
+      </form>
+    </main>
+  </body>
+</html>
+== wrong index.html | leaving out the method, so a booking goes into the address
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Taster class, Clay Room</title><link rel="stylesheet" href="style.css"></head>
+  <body>
+    <header><a href="/">Clay Room</a></header>
+    <main>
+      <h1>Taster class</h1>
+      <img src="studio.svg" alt="Pots on a bench" width="400" height="200">
+      <form action="/reserve">
+        <label>Name <input name="name" required></label>
+        <label>Email <input type="email" name="email" required></label>
+        <label>Places <input type="number" name="places" min="1" max="4" value="1" required></label>
+        <label><input type="checkbox" name="apron"> I need an apron</label>
+        <button>Reserve</button>
+      </form>
+    </main>
+  </body>
+</html>
+== wrong index.html | a number field with no limits
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Taster class, Clay Room</title><link rel="stylesheet" href="style.css"></head>
+  <body>
+    <header><a href="/">Clay Room</a></header>
+    <main>
+      <h1>Taster class</h1>
+      <img src="studio.svg" alt="Pots on a bench" width="400" height="200">
+      <form action="/reserve" method="post">
+        <label>Name <input name="name" required></label>
+        <label>Email <input type="email" name="email" required></label>
+        <label>Places <input type="number" name="places" value="1"></label>
+        <label><input type="checkbox" name="apron"> I need an apron</label>
+        <button>Reserve</button>
+      </form>
+    </main>
+  </body>
+</html>
+== tests
+const field = (re) => screen.getByLabelText(re);
+const reserve = () => user.click(screen.getByRole('button', { name: /reserve/i }));
+test('a complete page with a title, a header link home and one main heading', () => {
+  expect(document.compatMode).toBe('CSS1Compat');
+  expect(document.documentElement.lang).toMatch(/^en/i);
+  expect(document.title.trim().length).toBeGreaterThan(0);
+  expect(within($('header')).getByRole('link', { name: /clay room/i })).toBeVisible();
+  expect($$('main h1')).toHaveLength(1);
+  expect($('main h1')).toHaveTextContent('Taster class');
+});
+test('the photo has words and its size', () => {
+  const img = $('main img');
+  expect(img.alt.trim().split(/\s+/).length).toBeGreaterThanOrEqual(2);
+  expect(img).toHaveAttribute('width', '400');
+  expect(img).toHaveAttribute('height', '200');
+});
+test('nothing is sent without a name and an email', async () => {
+  await reserve();
+  expect(submits).toHaveLength(0);
+});
+test('five places are refused', async () => {
+  await user.type(field(/name/i), 'Sam Ode');
+  await user.type(field(/e-?mail/i), 'sam@example.org');
+  await user.clear(field(/places/i));
+  await user.type(field(/places/i), '5');
+  await reserve();
+  expect(submits).toHaveLength(0);
+});
+test('a good booking is posted to /reserve with the four names', async () => {
+  await user.type(field(/name/i), 'Sam Ode');
+  await user.type(field(/e-?mail/i), 'sam@example.org');
+  await user.clear(field(/places/i));
+  await user.type(field(/places/i), '2');
+  await user.click(screen.getByRole('checkbox'));
+  await reserve();
+  expect(submits).toHaveLength(1);
+  expect(submits[0].method).toBe('POST');
+  expect(submits[0].url).toBe('/reserve');
+  expect(Object.keys(submits[0].data)).toEqual(['name', 'email', 'places', 'apron']);
+});
+== hint
+Start with the skeleton from your first page. Then `header`, then `main` with the heading, the image and the form.
+== hint
+"It changes our bookings" decides the method. "1 to 4" is `min` and `max` on a number field.
+== why
+Every line of the brief became an element or an attribute, and you wrote no script. The server at the studio still has to check that `places` really is 1 to 4.
 @end
 
 @ask

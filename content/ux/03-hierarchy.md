@@ -1,10 +1,10 @@
 ---
 title: What people see first
-goal: Decide what a screen is for, and make that the thing people see first.
-min: 14
-needs: ux/parts-of-a-page
+goal: Rank a screen's content and make that order visible.
+min: 28
+needs: ux/parts-of-a-page, ux/how-people-see
 ---
-People don't read a screen from top to bottom. They glance, catch whatever stands out, and decide where to look next. That order is called **visual hierarchy**, and you control it whether you mean to or not.
+You know that eyes jump around a screen and land on strong differences first. That means a screen already has an order of reading before anyone reads a word. The order is called **visual hierarchy**, and you control it whether you mean to or not.
 
 Try it. Read the page below, then tick **Squint**, which blurs it the way half-closed eyes would.
 
@@ -47,23 +47,129 @@ test('ticking Squint blurs the page', async () => {
 The title and the filled button survive. The dates and the queue number fade into the background, which is right: they're there when you want them. This is the **squint test**, and it works on any design, including a sketch.
 @end
 
-## One main thing
+## Rank the content before you style it
 
-Before styling anything, finish this sentence: "Someone opens this screen to ___." Whatever fills the blank should win the squint test. You have five ways to make it win:
+Start by finishing this sentence: "Someone opens this screen to ___." Then sort everything on the screen into three ranks: **first** (the answer or the main action), **second** (what they need next), and **the rest**. The squint test should show your first rank, then your second.
+
+You have these **levers** to show the ranks:
 
 - **Size.** Bigger is seen sooner.
 - **Weight.** Heavy letters stand out among light ones.
-- **Colour and contrast.** A strong colour on a calm page pulls the eye.
+- **Colour and contrast.** A dark or strong colour on a calm page pulls the eye.
 - **Position.** In languages read left to right, the top left gets looked at early.
 - **Space.** Something with room around it looks like it matters.
+- **Depth.** A shadow lifts something above the page, as a menu or dialog does.
 
-Each one works by **difference**. A bold word stands out because its neighbours aren't bold.
+@rule How the levers work
+1. A lever works only as a **difference** from what's around it. One bold line among plain ones stands out. Ten bold lines don't.
+2. Give the first rank **two** levers, such as size and weight, so it wins without doubt.
+3. To push something down, soften its colour or weight **before** you shrink it. Tiny text becomes unreadable, while grey-blue text of the same size stays readable and steps back.
+4. A button's look shows its rank: **one filled** (primary) button per view, **outlined** for the second choice, a **link** look for the third.
+@end
+
+@why Why difference is the whole trick
+Attention is limited, and your peripheral vision can't read. What it can do is detect contrast: something darker, bigger or more colourful than its neighbours. A lever that's applied everywhere removes the contrast it depends on, so the eye has nowhere to start and goes through things one by one.
+
+The idea that the one different item is remembered has a name, the **Von Restorff effect**. It's also why you get to use it about once per screen.
+@end
 
 @quiz A clinic's appointment screen has a bold blue title, bold blue times, a bold blue address and two bold blue buttons. The team says people miss the time. What's the best first move?
 - Make the time even bigger than everything else | It might win for a while, but it's still competing with four other loud things, and the next complaint will start another size race.
 + Make everything except the time quieter | Right. Taking emphasis away is what gives the time something to stand out against.
 - Show the time in red | Red is read as a warning. It adds one more colour to a screen that already has too much going on.
 - Put a box around the time | A box is one more shape to notice. Try removing noise before adding any.
+@end
+
+## One parcel screen, one lever at a time
+
+@walk text Someone wants to know when a parcel will arrive
+== step
+| row Facts: arriving today 13:00 to 15:00 | out for delivery | address | tracking number | change delivery | rate us
+Write down everything the screen holds, all equally styled. Squinting at this shows six grey bars.
+== step
+| row First: arriving today 13:00 to 15:00
+| row Second: out for delivery | change delivery
+| row Rest: address | tracking number | rate us
+Rank them. The person opened the screen to ask **when**, so the time is first. What they might do about it is second.
+== step
+| row Levers on the time: size, weight
+| ask: After the time gets size and weight, what's the cheapest next step? :: quieten the tracking number and the rest | make the status just as big | turn the time red
+Make the time large and bold. Squint: it survives, but the tracking number still competes.
+== step
+| row Levers on the rest: quieter colour, smaller but readable
+The tracking number and address turn grey-blue at 14px. They're still there, and the time now stands alone.
+== step
+| row Buttons: Change delivery filled | Rate us as a link
+One button is filled. Squint again: the time first, then the button. That matches the ranks you wrote down.
+@end
+
+Try the same moves yourself, one at a time.
+
+@demo html Add one lever at a time
+Tick the boxes from the top, squinting after each one. Which one changes the most? Then untick all but **Size** and see what still competes.
+== file index.html
+<!doctype html>
+<html lang="en">
+<head><link rel="stylesheet" href="style.css"></head>
+<body>
+  <p class="tools">
+    <label><input type="checkbox" id="size"> Size</label>
+    <label><input type="checkbox" id="weight"> Weight</label>
+    <label><input type="checkbox" id="quiet"> Quieten the rest</label>
+    <label><input type="checkbox" id="space"> Space</label>
+    <label><input type="checkbox" id="fill"> One filled button</label>
+    <label><input type="checkbox" id="squint"> Squint</label>
+  </p>
+  <main>
+    <p>Out for delivery</p>
+    <p class="when">Arriving today, 13:00 to 15:00</p>
+    <p class="rest">14 Juniper Close</p>
+    <p class="rest">Tracking number PP-4471-9920</p>
+    <p><button class="change">Change delivery</button> <button>Rate us</button></p>
+  </main>
+</body>
+</html>
+== file style.css
+body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; padding: 16px; }
+.tools { display: flex; flex-wrap: wrap; gap: 12px; font-size: 14px; }
+main { max-width: 22rem; }
+main p { margin: 0 0 4px; }
+button { font: inherit; padding: 8px 14px; border: 1px solid #1f5fbf; border-radius: 8px; background: white; color: #1f5fbf; }
+body:has(#size:checked) .when { font-size: 28px; line-height: 1.2; }
+body:has(#weight:checked) .when { font-weight: 700; }
+body:has(#quiet:checked) .rest { font-size: 14px; color: #556070; }
+body:has(#space:checked) .when { margin: 8px 0 24px; }
+body:has(#fill:checked) .change { background: #1f5fbf; color: white; }
+body:has(#squint:checked) main { filter: blur(4px); }
+== tests
+test('each box applies one lever', async () => {
+  const size = () => parseFloat(css('.when', 'fontSize'));
+  expect(size()).toBe(16);
+  await user.click(screen.getByLabelText('Size'));
+  expect(size()).toBe(28);
+  await user.click(screen.getByLabelText('Weight'));
+  expect(css('.when', 'fontWeight')).toBe('700');
+  await user.click(screen.getByLabelText('Quieten the rest'));
+  expect(css('.rest', 'color')).toBe('rgb(85, 96, 112)');
+  await user.click(screen.getByLabelText('One filled button'));
+  expect(css('.change', 'backgroundColor')).toBe('rgb(31, 95, 191)');
+});
+== why
+No single box does the whole job. Size and weight raise the answer, and quieting the rest removes the competition.
+@end
+
+## Labels usually matter less than values
+
+A form or summary often shows a **label** and a **value**: "Date:" and "4 March". People want the value. Often the value says what it is, so "Due 4 March" needs no separate "Date:". Where a label must stay, make it the quieter of the two.
+
+@spot css In this order summary, people's eyes stick on the words "Order", "Total" and "Arrives". Which line causes it?
+== code
+dl { display: grid; gap: 4px 12px; grid-template-columns: auto 1fr; }  ~~ Two columns keep each label next to its value.
+dt { font-weight: 800; color: #1f2933; } /*!!*/
+dd { margin: 0; font-size: 16px; color: #1f2933; }  ~~ The values are readable. They stay as strong as the body text.
+.total { font-size: 20px; font-weight: 700; }  ~~ The total is the one value that ranks above the others, so it gets two levers.
+== why
+`dt` holds the labels, and this line makes them the heaviest words on the card. Give them a normal weight and a quieter colour, such as `#556070`, and the values come forward with no change to them.
 @end
 
 @inspect Where did your eye go first?
@@ -94,21 +200,6 @@ button { font: inherit; font-weight: 700; padding: 10px 14px; border: 0; border-
 .row :: Three buttons that look equally urgent | "Rate us" is dressed like "Change delivery". Give one button the filled style and the others a quieter one.
 == why
 Every problem here is about order. The words are all correct.
-@end
-
-@sort Which lever is doing the work?
-== buckets
-Size
-Weight
-Colour
-Space
-== items
-1 A price set at 31px among 16px text | Only the size differs.
-2 One name in bold in a list of names | Same size and colour, heavier letters.
-3 One green "Paid" among grey "Pending" labels | The hue is what catches you. The word still has to say "Paid", for people who can't tell the colours apart.
-4 A sign-up button alone, with wide margins around it | Nothing about the button changed. The emptiness points at it.
-== why
-You can combine two, such as size and weight for a title. Using all five at once rarely helps.
 @end
 
 ## Level and size are two decisions
@@ -174,7 +265,23 @@ Under **Importance**, leave one button as Main and set the other two to Plain or
 The content didn't change. The order of reading did: title, due date, renew. The other details are still on the page for anyone who looks.
 @end
 
-## Now do it in CSS
+@quiz A page has an `h1`, then a sidebar title the designer wants to look small. A developer writes it as `h5`, because `h5` is small by default. What should happen instead?
+- Keep `h5`, since it looks right | The outline now jumps from 1 to 5, and someone moving by headings thinks parts are missing.
++ Use `h2`, the next level in the outline, and set its size in CSS | Right. The level records structure and the CSS records how loud it is.
+- Use a bold `div` so no heading level is involved | It's a title, so screen reader users should be able to find it as one.
+- Use a second `h1` with a small size | It isn't the subject of the page. It's a part of it.
+@end
+
+## Red and filled are not the same as important
+
+Red reads as a warning or an error. Using it to say "look here" makes people worry. A **destructive** action, one that deletes something, also shouldn't be the filled button by default, because the filled button is the one people press with the least thought.
+
+@quiz An account page has **Save changes** and **Delete account**. Which styling fits?
+- Delete filled in red and large, because it's the most serious | Serious isn't the same as wanted. A big filled button invites a press.
++ Save filled. Delete set apart and quiet, with a confirming step before it acts | Right. The common action leads, and the dangerous one is findable but hard to hit by accident.
+- Both filled, one blue and one red, side by side | Two equal buttons make people stop and compare, and put the dangerous one next to the common one.
+- Both as plain links, so neither pushes anyone | Then nothing leads, and someone who came to save has to search for how.
+@end
 
 @web html Quieten a booking confirmation
 A theatre's confirmation page shouts everything at once. Change `style.css` so the **show and time** lead, the booking code is small, and only **Add to calendar** is a filled button.
@@ -284,15 +391,33 @@ Give `h1` around 31px, and `.secondary` a white background with blue text.
 Most of the fix was removing emphasis. Once the code and the note were quiet, the title didn't have to be huge to win.
 @end
 
+@open A boarding pass shows: passenger name, flight number, from and to, departure time, boarding time, gate, seat, booking code, airline logo, baggage rules and a barcode. Rank them for a traveller walking through the airport, and say how you'd show the ranks.
+== model
+The traveller's question while walking is "where do I go, and by when?". First: gate and boarding time, large and bold, with space around them. Second: seat (needed at the door of the plane), flight number and destination, to match against the departure screens. The rest: name, departure time, booking code and baggage rules, small and in a quieter colour but readable. The barcode needs room and contrast for the scanner, and no visual emphasis for the person. The logo is small.
+
+Departure time is quiet on purpose: shown as loudly as boarding time, people confuse the two and arrive late. Labels such as "Gate" stay small above large values. I'd test it by showing the pass for a few seconds and asking "where do you go, and when must you be there?".
+== rubric
+- Starts from what the traveller is doing and asking
+- Puts gate and boarding time first, or argues clearly for another choice
+- Names the levers used, including quietening the rest
+- Keeps labels quieter than values
+- Says how to check it, such as a squint or a few-seconds test
+@end
+
+@deep The first-glance test
+The squint test is one check. Another is to show someone the screen for about five seconds, hide it, and ask what it was for and what they remember. If they name your second rank and miss your first, the levers are pointing the wrong way. Ask a person who hasn't seen the design, because you already know where to look.
+@end
+
 @ask
 ? What if my boss says everything is important?
 Ask which one thing they'd keep if the screen could only show one. That's the top of the order. The rest can stay on the page, ranked below it.
 ? Can a screen have two main buttons?
-It's a convention more than a rule: one filled button per view. Two equal choices, such as "Accept" and "Decline", can share the same quiet style, which also avoids pushing people towards one.
-? Is the squint test scientific?
-No. It's a quick check designers use. To find out what people notice, watch someone use the page and ask what they saw.
+It's a convention, and one filled button per view is the usual habit. Two equal choices, such as "Accept" and "Decline", can share the same quiet style, which also avoids pushing people towards one.
+? Does position beat size?
+Neither always wins. A large item low on the page can be noticed before a small one top left. Use two levers for what must win, then check with a squint.
 @end
 
 @card What does the squint test show you? :: What stands out when the words can't be read, so you can check it's the thing that should.
 @card What's often the best way to make one thing stand out? :: Make the things around it quieter.
 @card What's the difference between a heading's level and its size? :: The level is its place in the outline. The size is how much attention it gets.
+@card To push text down a rank, what do you change first? :: Its colour or weight, before its size, so it stays readable.

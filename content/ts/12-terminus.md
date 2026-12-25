@@ -7,7 +7,58 @@ needs: ts/typing-real-code, ts/types-that-compute
 ---
 A restaurant's kitchen screen receives messages from the server: new orders and status changes. A wrong event name or a misread field should fail in the editor. A bad message from the network should be caught before any listener sees it.
 
-You'll build it in three parts. Each step starts from the finished one before.
+You'll build it in three parts. Each step starts from the finished one before. Nothing here is a new rule: it's generics, unions, mapped types and runtime checks working together.
+
+The whole client is described by one **event map**, a type that says which payload each event carries. Everything else is derived from it.
+
+```ts
+type Events = {
+  order: { id: string; total: number };
+  status: string;
+};
+```
+
+@walk ts How one name picks its payload
+The emitter's `emit` uses the same tool as `get` in the generics lesson.
+== code
+declare function emit<K extends keyof Events>(name: K, payload: Events[K]): void;
+type Events = { order: { id: string; total: number }; status: string };
+emit("status", "open");
+== step 1
+| expr~: K extends keyof Events
+| expr~: K extends «"order" | "status"»
+`keyof` turns the map into the list of allowed names.
+== step 3
+| K = "status"
+| expr~: emit(name: «"status"», payload: Events[«"status"»])
+The first argument fixes `K`.
+== step 3
+| ask: What must the payload be now? :: a string | an order object | either of the two
+| expr~: emit(name: "status", payload: «string»)
+Looking up `"status"` in the map gives `string`, so `"open"` fits and an order object wouldn't.
+@end
+
+Step 2 needs one new combination. `decode` has to return "a type and the matching data", for whichever event arrived. That's a discriminated union, and you can build it from the map instead of writing it out.
+
+@walk ts From event map to discriminated union
+== code
+type Events = { order: Order; status: string };
+type Message<E> = { [K in keyof E]: { type: K; data: E[K] } }[keyof E];
+type Incoming = Message<Events>;
+== step 3
+| expr~: Message<Events>
+| expr~: { [K in keyof Events]: { type: K; data: Events[K] } }[keyof Events]
+Put `Events` where `E` was.
+== step 3
+| expr~: { order: «{ type: "order"; data: Order }»; status: «{ type: "status"; data: string }» }[keyof Events]
+The mapped type runs once per name. Each property's value is a small object that knows its own name.
+== step 3
+| expr~: { order: ...; status: ... }[«"order" | "status"»]
+Then the object is indexed by all of its keys at once.
+== step 3
+| expr~: «{ type: "order"; data: Order } | { type: "status"; data: string }»
+Indexing by a union gives the union of the values. `type` is the tag, so checking it narrows `data`.
+@end
 
 @code ts Step 1: an emitter that knows its events
 `createEmitter<E>()` takes a map from event name to payload type. `on(name, fn)` subscribes and returns a function that stops. `emit(name, payload)` calls that event's listeners. `count(name)` says how many there are. Wrong names and wrong payloads must not compile.
@@ -492,6 +543,12 @@ The message decodes as `unknown-type`, is recorded and reaches no listener, so t
 - Separates adding something from changing something
 - Suggests how someone would find out
 - Notes that shared types don't protect an already deployed old client
+@end
+
+@why Why checks at one edge and types everywhere else
+The types inside the client are proofs only because one function, `decode`, refuses to pass anything it hasn't checked. Without it, `Message<E>` would be a wish about what the server sends. With it, the doubt is in a few lines that you can test, and every listener can rely on its payload.
+
+Types also describe one build of the program. A server and a screen that share `Events` agree when they're compiled, and an old screen that's still running agrees with nobody. That's why the runtime check stays, even when both sides are yours.
 @end
 
 @ask

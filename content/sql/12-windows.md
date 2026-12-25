@@ -1,33 +1,120 @@
 ---
-title: Window functions
-goal: Rank rows, compare with the row before, and keep running totals without losing detail.
-min: 12
+title: Window functions and ranking
+goal: Rank and compare rows without collapsing them.
+min: 27
+needs: sql/ctes, sql/aggregate
 ---
-`group by` squashes rows together. A **window function** looks across rows but leaves each one in place.
+You want every order listed, and next to each one its city's total. `group by city` gives the totals but throws the orders away.
 
-@predict sql
-with s(day, amt) as (values (1, 10), (2, 5), (3, 20))
-select day, amt, sum(amt) over (order by day) from s;
+@predict sql How many rows, and what's in them?
+create table orders(id integer primary key, city text, amount integer);
+insert into orders values (1,'Pune',50),(2,'Agra',20),(3,'Pune',80);
+
+select id, city, sum(amount) over (partition by city) as city_total
+from orders
+order by id;
+== options
+Agra | 20\nPune | 130
+1 | Pune | 130\n2 | Agra | 20\n3 | Pune | 130
+1 | Pune | 50\n2 | Agra | 20\n3 | Pune | 130
 == output
-1 | 10 | 10
-2 | 5 | 15
-3 | 20 | 35
+1 | Pune | 130
+2 | Agra | 20
+3 | Pune | 130
 == why
-Three rows in, three rows out. For each row, the window is "every row up to this day", so it's a running total.
+Three rows in, three rows out. For each row, `sum` looks at the rows with the same city, and writes its answer beside that row.
 @end
 
-```sql
-rank() over (partition by city order by amount desc)
---           restart per city    in this order
-```
+A function with `over (...)` after it is a **window function**. The **window** is the set of rows it may look at while working out the value for one row. Inside the brackets:
+
+- `partition by city` cuts the rows into groups, called **partitions**. A row only sees its own.
+- `order by amount desc` puts the rows of each partition in order, for functions where order matters.
+- Empty brackets, `over ()`, make one window of every row.
+
+@why Why this exists
+`group by` answers a question per group, and loses the rows. To show a row beside its group's figure you had to group in a subquery and join it back, or write a correlated subquery that looked up the group again for every row. Both repeat the grouping rule in two places.
+
+A window function says it in one line, next to the column it belongs to, and leaves the rows alone.
+@end
+
+## Numbering rows
+
+`row_number()` gives 1, 2, 3 within each partition, following the window's `order by`.
+
+@viz Number six orders in two cities
+`row_number() over (partition by city order by amount desc, id)`
+== draw
+orders = [(1, "Pune", 50), (2, "Agra", 20), (3, "Pune", 80), (4, "Agra", 90), (5, "Pune", 80), (6, "Agra", 40)]
+cols = ["id", "city", "amount", "n"]
+show(grid([[*o] for o in orders], col_names=cols[:3], name="orders"),
+     note="Six rows, stored in no useful order.")
+srt = sorted(orders, key=lambda o: (o[1], -o[2], o[0]))
+agra = [(r, k) for r in range(3) for k in range(3)]
+show(grid([[*o] for o in srt], col_names=cols[:3], hi=agra, name="partitioned, then ordered"),
+     note="`partition by city` separates Agra from Pune. `order by amount desc, id` sorts inside each one, biggest first.")
+rows, seen = [], {}
+for i, o in enumerate(srt):
+    seen[o[1]] = seen.get(o[1], 0) + 1
+    rows.append([*o, seen[o[1]]])
+    ask = ("The next row is the first one in Pune. What number does it get?", ["1", "4", "3"]) if i == 2 else None
+    pad = [r + [""] if len(r) == 3 else r for r in [list(x) for x in srt]]
+    for k, done in enumerate(rows): pad[k] = done
+    tie = " Both 80s tie on amount, so `id` decides: order 3 goes before order 5." if o[0] == 5 else ""
+    show(grid(pad, col_names=cols, hi=[(i, 3)], name="numbering"),
+         note=f"Order {o[0]} is number {seen[o[1]]} in {o[1]}.{tie}", ask=ask)
+@end
+
+Without `id` in that `order by`, the two Pune orders of 80 could be numbered either way round, and the answer might change between runs. **Give `row_number` an order with no ties**, usually by ending with the primary key.
+
+The order inside `over` is for the calculation only. It doesn't promise the order of the output, so write a final `order by` too.
+
+## Three ways to rank ties
+
+@rule Ranking functions, on the values 90, 90, 80, 70
+| Function | Gives | Ties |
+|---|---|---|
+| `row_number()` | 1, 2, 3, 4 | broken, in an arbitrary way unless you break them |
+| `rank()` | 1, 1, 3, 4 | share a number, then numbers are skipped |
+| `dense_rank()` | 1, 1, 2, 3 | share a number, nothing skipped |
+
+`rank` is 1 plus the number of rows ahead. `dense_rank` is 1 plus the number of different **values** ahead. `ntile(4)` instead deals the ordered rows into 4 buckets of sizes as equal as possible, the first buckets taking any extras.
+@end
+
+@predict sql Three ranks for five riders
+create table times(rider text, secs integer);
+insert into times values ('Ana',61),('Bo',58),('Cy',61),('Di',61),('Ed',70);
+
+select rider,
+  rank() over (order by secs) as r,
+  dense_rank() over (order by secs) as d,
+  ntile(2) over (order by secs, rider) as half
+from times
+order by secs, rider;
+== output
+Bo | 1 | 1 | 1
+Ana | 2 | 2 | 1
+Cy | 2 | 2 | 1
+Di | 2 | 2 | 2
+Ed | 5 | 3 | 2
+== why
+Three riders tie at 61, so they all have rank 2. Ed has four riders ahead, so `rank` says 5, and two different times ahead, so `dense_rank` says 3. `ntile(2)` cuts five rows into 3 and 2 by position, even through a tie.
+@end
+
+## When windows are worked out
+
+@rule Order of work
+`from` and joins, `where`, `group by`, `having`, then **window functions** together with `select`, then `distinct`, `order by`, `limit`.
+
+So a window sees only the rows that survived `where` and grouping. A window function may appear in `select` and in `order by`, and nowhere else. To filter on its result, work it out in a step and filter in the **next** one.
+@end
 
 @code sql Top two per city
 From `orders(id, city, amount)`, show the two largest orders in each city: `city`, `id`, `amount`. Break ties with the smaller `id`. Sort by city, then largest first.
 == seed
-create table orders(id integer, city text, amount integer);
+create table orders(id integer primary key, city text, amount integer);
 insert into orders values (1,'Pune',5),(2,'Pune',9),(3,'Pune',7),(4,'Delhi',3),(5,'Delhi',3),(6,'Delhi',3);
 == seed2
-create table orders(id integer, city text, amount integer);
+create table orders(id integer primary key, city text, amount integer);
 insert into orders values (1,'B',1),(2,'A',4),(3,'A',8),(4,'A',6);
 == starter
 select city, id, amount,
@@ -50,73 +137,118 @@ select city, id, amount from ranked where n <= 2 order by city, amount desc, id;
 == hint
 `partition by city` restarts the numbering in each city.
 == hint
-You can't use a window function in `where`, because windows are worked out later. Put it in a `with` step first.
+You can't test a window function in `where`. Number the rows in a `with` step, then filter.
 == why
-`row_number` never ties, `rank` ties and then skips (1, 1, 3), and `dense_rank` ties without skipping (1, 1, 2). Choosing the wrong one is a classic bug.
+The question asks for two **rows** per city, so it's `row_number`. In Delhi all three rows have rank 1, and `rank() <= 2` returns all of them.
 @end
 
+## Looking at the neighbouring row
+
+`lag(amount)` gives the `amount` of the row **before** this one in the window's order, and `lead(amount)` the row **after**. Where there's no such row you get NULL, or your own default: `lag(amount, 1, 0)` means "one row back, or 0".
+
 @code sql Growth since last month
-From `revenue(month, amount)`, show `month`, `amount`, and the change from the previous month. The first month's change is NULL.
+From `revenue(month, amount)`, show `month`, `amount`, and the `change` from the previous month. The first month's change is NULL. Sort by month.
 == seed
 create table revenue(month text, amount integer);
-insert into revenue values ('2026-01',100),('2026-02',130),('2026-03',90);
+insert into revenue values ('2026-03',90),('2026-01',100),('2026-02',130);
 == seed2
 create table revenue(month text, amount integer);
 insert into revenue values ('2025-12',1),('2026-01',5);
 == starter
 select month, amount from revenue;
 == solution
-select month, amount, amount - lag(amount) over (order by month) as change
+select month, amount,
+  amount - lag(amount) over (order by month) as change
 from revenue
 order by month;
 == ordered
 == wrong
 select month, amount, lead(amount) over (order by month) - amount from revenue order by month;
+== wrong
+select month, amount, amount - lag(amount, 1, 0) over (order by month) from revenue order by month;
 == hint
-`lag(amount) over (order by month)` gives the amount from the row before.
+`lag(amount) over (order by month)` gives the previous month's amount.
 == why
-`lag` looks back and `lead` looks ahead. Before windows, this took a table joined to itself.
+A default of 0 would claim the first month grew from nothing. There's no earlier month, so the honest answer is NULL.
 @end
 
-@code sql Finding streaks
-From `visits(user, day)`, where `day` is a whole number and there's one row per visit day, find each user's longest run of consecutive days. Show `user` and `streak`, sorted by user.
+## Windows over groups
+
+Windows run after grouping, so a window can work on **grouped** rows. In a query with `group by city`, `sum(amount)` is each city's total, and `sum(sum(amount)) over ()` adds those totals up. The inner `sum` is the ordinary aggregate, the outer one is the window function.
+
+If several columns use the same window, name it once: `select rank() over w, dense_rank() over w from t window w as (order by secs)`. The `window` clause goes after `having` and before `order by`.
+
+@fill sql Each city's share of all sales
+== code
+create table orders(city text, amount integer);
+insert into orders values ('Pune',60),('Agra',25),('Pune',15);
+
+select city,
+  sum(amount) as total,
+  sum(amount) * 100 / [[sum(sum(amount))]] [[over ()||over()]] as percent
+from orders
+group by city
+order by city;
+== output
+Agra | 25 | 25
+Pune | 75 | 75
+== why
+There are two rows after grouping. `over ()` lets each see both, so the divisor is 100 on both lines.
+@end
+
+@quiz Why does `select id, rank() over (order by amount desc) as r from orders where r <= 3` fail?
+- `rank` needs a `partition by` | Without one, all rows form a single partition, which is fine.
++ `where` runs before the window function, so `r` doesn't exist yet | Right. Put the ranking in a CTE and filter in the query after it.
+- `r` is a reserved word | It's an ordinary name. The problem is timing.
+@end
+
+@code sql Second highest pay in each team
+From `staff(team, name, pay)`, show each `team` and its second highest **different** pay as `second`. A team with only one pay level shows NULL. Sort by team.
 == seed
-create table visits(user text, day integer);
-insert into visits values ('A',1),('A',2),('A',3),('A',7),('A',8),('B',5);
+create table staff(team text, name text, pay integer);
+insert into staff values ('ops','A',90),('ops','B',90),('ops','C',70),('ops','D',60),('web','E',50),('app','F',80),('app','G',60),('app','H',60);
 == seed2
-create table visits(user text, day integer);
-insert into visits values ('Z',1),('Z',3),('Z',4),('Y',10),('Y',11),('Y',12),('Y',13);
+create table staff(team text, name text, pay integer);
+insert into staff values ('x','a',5),('x','b',5),('y','c',9),('y','d',8),('y','e',8),('y','f',7),('z','g',1),('z','h',1),('z','i',0);
 == starter
-select user, day, row_number() over (partition by user order by day) as n
-from visits;
+select team, max(pay) as second
+from staff
+group by team
+order by team;
 == solution
-with g as (
-  select user, day - row_number() over (partition by user order by day) as grp
-  from visits
-), runs as (
-  select user, count(*) as len from g group by user, grp
+with ranked as (
+  select team, pay,
+    dense_rank() over (partition by team order by pay desc) as r
+  from staff
 )
-select user, max(len) as streak
-from runs
-group by user
-order by user;
+select team, max(case when r = 2 then pay end) as second
+from ranked
+group by team
+order by team;
 == ordered
 == wrong
-select user, count(*) as streak from visits group by user order by user;
+with ranked as (select team, pay, rank() over (partition by team order by pay desc) as r from staff) select team, max(case when r = 2 then pay end) from ranked group by team order by team;
+== wrong
+with ranked as (select team, pay, row_number() over (partition by team order by pay desc) as r from staff) select team, max(case when r = 2 then pay end) from ranked group by team order by team;
+== wrong
+with ranked as (select team, pay, dense_rank() over (partition by team order by pay desc) as r from staff) select distinct team, pay from ranked where r = 2 order by team;
 == hint
-Look at `day` and `n` side by side. While days are consecutive, what happens to `day - n`?
+Which of the three ranking functions numbers **different values** 1, 2, 3?
 == hint
-It stays the same. So `day - n` is a label for each run. Group by it and count.
+Filtering with `where r = 2` loses teams that have no second level. Keep every row and pick out the value inside an aggregate.
 == why
-This trick is called **gaps and islands**. It's a favourite in interviews, and it's useful: sessions, uptime and streaks are all islands.
+`dense_rank` 2 is the second value however many people share the first. `max(case when r = 2 then pay end)` looks at all the team's rows and ignores the NULLs from the others, so a team with nothing at rank 2 gets NULL instead of vanishing.
 @end
 
 @ask
-? Can one query have several windows?
-Yes, each with its own `over (...)`. If you repeat one, name it: `window w as (partition by city)`.
-? What does "rows between 6 preceding and current row" do?
-It limits the window to 7 rows: a moving average over a week.
+? Is `partition by` the same as `group by`?
+Both sort rows into piles. `group by` returns one row per pile, `partition by` keeps every row and only limits what each can see.
+? Can I use `count` or `avg` as window functions?
+Yes, any aggregate. With an `order by` inside `over`, an aggregate covers only part of the partition, which the next lesson explains. For a whole-partition figure, leave the `order by` out.
+? How do windows treat NULLs in the ordering?
+As `order by` does: SQLite puts them first when ascending, PostgreSQL last. Say `nulls last` if it matters.
 @end
 
-@card <code>row_number</code>, <code>rank</code>, <code>dense_rank</code> on a tie for first? :: 1, 2, 3 · 1, 1, 3 · 1, 1, 2.
-@card What is the gaps-and-islands trick? :: Subtract a row number from the day. Consecutive days share the same difference, so group by it.
+@card <code>row_number</code>, <code>rank</code>, <code>dense_rank</code> on 90, 90, 80? :: 1, 2, 3 · 1, 1, 3 · 1, 1, 2.
+@card Why can't a window function go in <code>where</code>? :: Windows are worked out after <code>where</code> and grouping. Filter in an outer query or a later CTE.
+@card <code>partition by</code> versus <code>group by</code>? :: <code>group by</code> gives one row per group. <code>partition by</code> keeps all rows and restarts the calculation per group.

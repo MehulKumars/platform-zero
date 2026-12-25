@@ -1,10 +1,12 @@
 ---
 title: Elements that mean something
 goal: Mark up headings, areas, emphasis and data so that software can understand a page.
-min: 15
+min: 25
 needs: web/first-page
 ---
 A `div` with big bold text looks like a heading. To a screen reader, a search engine or a script, it's a box with some letters in it.
+
+An element does two things besides holding text. It has a **role**, the answer to "what is this?", which software can read. And it may bring **behaviour** for free: a link can be opened, a button can be pressed from the keyboard. A `div` has neither.
 
 The two halves of this demo look alike. The list under them shows what software can find in each.
 
@@ -49,6 +51,49 @@ test('only the real heading is found', () => {
 Many screen reader users move through a page by jumping from heading to heading. Fake headings aren't on that list. Search engines read headings too, and so will you when you return to this file in a year.
 @end
 
+@why Why the element, when the look is what you see
+The same file is used in ways you don't see. A screen reader speaks it, a search engine sorts it, a phone's reading mode strips it to the text, and someone's script pulls the prices out. None of them can tell from big bold letters what you meant. Only the element says it.
+@end
+
+@rule Choosing an element
+1. Ask **what this piece of content is**, never how it should look.
+2. If an element means that, use it. CSS can change its look completely.
+3. If none does, use `div` for a block or `span` for a few words inside a line. They mean nothing.
+@end
+
+@walk text Marking up a recipe, line by line
+== code
+Lentil soup
+Serves 4, ready in 40 minutes
+Ingredients
+250 g red lentils, 1 onion, 1 litre of stock
+Method
+Fry the onion. Add the rest. Simmer for 25 minutes.
+Do not add salt until the lentils are soft.
+== step 1
+| element = h1
+What is it? The name of the whole page. That's the top heading.
+== step 2
+| element = p
+A sentence about the dish. It's ordinary text, a paragraph. That it sits right under the title doesn't make it a heading.
+== step 3
+| element = h2
+It names the part that follows, inside the recipe. A level 2 heading.
+== step 4
+| element = ul with li
+Several things of one kind. Would shuffling them change anything? No, so an **unordered** list.
+== step 5
+| element = h2
+| ask: Which element for the steps under Method? :: ol | ul | a p for each
+It names another part, at the same level as Ingredients.
+== step 6
+| element = ol with li
+Three steps where the order matters, so an **ordered** list. The browser numbers it.
+== step 7
+| element = strong
+A warning that spoils the dish if missed. That's importance, so `strong`, inside a `p`.
+@end
+
 ## Headings make an outline
 
 `h1` to `h6` are levels in an outline, like the contents page of a book. Use one `h1` that names the page. Under it come `h2` sections, and `h3` inside those. Pick the level by where it sits, never by size. CSS sets the size.
@@ -62,7 +107,19 @@ Many screen reader users move through a page by jumping from heading to heading.
 
 ## Areas people can jump to
 
-Some elements mark out the regions of a page. `header`, `nav`, `main` and `footer` can become **landmarks**, which screen readers can jump between. A `header` or `footer` counts when it belongs to the whole page, not to one article. `article` is something that stands on its own, such as one news post. `section` is a part with its own heading. A `div` means nothing, and that's fine when you only need a box for styling.
+Some elements mark out the regions of a page. Screen readers can list these **landmarks** and jump between them.
+
+| Element | What goes in it |
+|---|---|
+| `header` | the site's name and what comes with it at the top |
+| `nav` | the main sets of links |
+| `main` | the content this page exists for, once per page |
+| `aside` | something related that the page could do without |
+| `footer` | the small print at the end |
+
+`header` and `footer` are only landmarks when they belong to the **whole page**. Put one inside `article`, `aside`, `main`, `nav` or `section`, and it's the top or bottom of that part, with no landmark of its own.
+
+`article` is something that would make sense on its own, such as one news post. `section` is a part of the page that has its own heading. If you only want a box to style, that's a `div`.
 
 @web html Turn boxes into landmarks
 This physiotherapy page is all `div`s. Change the tags so that software can find the header, the menu, the main content, the two headings and the footer. Make the two sentences paragraphs. The classes can stay, so it keeps its look.
@@ -167,7 +224,9 @@ The big line is the `h1`. "First visit" is a section under it, so it's an `h2`.
 The page looks the same. It can now be skimmed by ear, and your CSS and tests have real things to point at.
 @end
 
-## Emphasis, dates and lists
+## Words inside the text
+
+`strong` marks something important or urgent. `em` marks stress, the word your voice would lean on. They come out bold and italic, but that's a side effect. For bold with no meaning, use CSS.
 
 @sort Which element fits each piece of text?
 == buckets
@@ -181,12 +240,164 @@ time
 1 "Allergic to penicillin" on a patient's notes | Missing it would be harmful.
 2 "You should book, you don't *have* to" | The stress carries the meaning.
 == why
-Both `strong` and `em` change how it looks, but that's a side effect. For bold or italic with no extra meaning, use CSS. Also use `ul` for items in any order and `ol` when the order matters, such as steps before a scan.
+Ask what would be lost if the page were read aloud in a flat voice. A warning that must stand out is `strong`. A stress that changes the meaning is `em`.
+@end
+
+A few more that come up often:
+
+- `ul` and `ol` hold `li` items. On `ol`, `start="5"` begins counting at 5 and `reversed` counts down.
+- `dl` holds pairs of name and value: `dt` for the name, `dd` for the value. Opening hours and contact details fit it.
+- `code` is a bit of computer code. `pre` keeps spaces and line breaks exactly as typed.
+- `blockquote` is a passage quoted from somewhere else, and `cite` is the title of a work.
+- `abbr` is an abbreviation, with the long form in `title`: `<abbr title="general practitioner">GP</abbr>`.
+- `br` breaks a line where the break is part of the content, as in an address or a poem. To put space between things, use CSS.
+
+One element comes with behaviour you'd otherwise have to program. `details` hides its content until someone opens it, and the `summary` inside it is the line they click.
+
+@web html Answer two questions and list the facts
+Replace the plain lines. Each of the two questions becomes a `details` with the question in its `summary` and the answer in a `p`. The three facts become one `dl`.
+== file index.html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Flu jab questions</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main>
+      <h1>Flu jabs</h1>
+      <p>Do I need to book?</p>
+      <p>No, walk in on Fridays.</p>
+      <p>Does it cost anything?</p>
+      <p>It is free if you are over 65.</p>
+      <h2>Facts</h2>
+      <p>Day: Friday</p>
+      <p>Time: 9 to 12</p>
+      <p>Room: 4</p>
+    </main>
+  </body>
+</html>
+== file style.css
+body { font: 16px/1.6 system-ui, sans-serif; color: #1f2933; max-width: 32rem; margin: 0 auto; padding: 1rem; }
+summary { font-weight: 600; padding: 0.5rem 0; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 1rem; }
+dt { font-weight: 600; }
+dd { margin: 0; }
+== solve index.html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Flu jab questions</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main>
+      <h1>Flu jabs</h1>
+      <details>
+        <summary>Do I need to book?</summary>
+        <p>No, walk in on Fridays.</p>
+      </details>
+      <details>
+        <summary>Does it cost anything?</summary>
+        <p>It is free if you are over 65.</p>
+      </details>
+      <h2>Facts</h2>
+      <dl>
+        <dt>Day</dt><dd>Friday</dd>
+        <dt>Time</dt><dd>9 to 12</dd>
+        <dt>Room</dt><dd>4</dd>
+      </dl>
+    </main>
+  </body>
+</html>
+== wrong index.html | putting the answer outside details, so it is never hidden
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Flu jab questions</title><link rel="stylesheet" href="style.css"></head>
+  <body>
+    <main>
+      <h1>Flu jabs</h1>
+      <details><summary>Do I need to book?</summary></details>
+      <p>No, walk in on Fridays.</p>
+      <details><summary>Does it cost anything?</summary></details>
+      <p>It is free if you are over 65.</p>
+      <h2>Facts</h2>
+      <dl><dt>Day</dt><dd>Friday</dd><dt>Time</dt><dd>9 to 12</dd><dt>Room</dt><dd>4</dd></dl>
+    </main>
+  </body>
+</html>
+== wrong index.html | using an ordinary list for the facts, which loses the pairing of name and value
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Flu jab questions</title><link rel="stylesheet" href="style.css"></head>
+  <body>
+    <main>
+      <h1>Flu jabs</h1>
+      <details><summary>Do I need to book?</summary><p>No, walk in on Fridays.</p></details>
+      <details><summary>Does it cost anything?</summary><p>It is free if you are over 65.</p></details>
+      <h2>Facts</h2>
+      <ul><li>Day: Friday</li><li>Time: 9 to 12</li><li>Room: 4</li></ul>
+    </main>
+  </body>
+</html>
+== tests
+test('two questions that open when clicked', async () => {
+  const all = $$('details');
+  expect(all).toHaveLength(2);
+  expect(all[0].querySelector('summary')).toHaveTextContent('book');
+  expect(all[0].open).toBe(false);
+  await user.click(all[0].querySelector('summary'));
+  expect(all[0].open).toBe(true);
+});
+test('each answer is inside its own details', () => {
+  const all = $$('details');
+  expect(all[0]).toHaveTextContent('walk in on Fridays');
+  expect(all[1]).toHaveTextContent('over 65');
+});
+test('three names with three values in a description list', () => {
+  expect($$('dl dt').map((x) => x.textContent.trim().replace(':', ''))).toEqual(['Day', 'Time', 'Room']);
+  expect($$('dl dd').map((x) => x.textContent.trim())).toEqual(['Friday', '9 to 12', '4']);
+});
+== hint
+The shape is `<details>`, then `<summary>question</summary>`, then `<p>answer</p>`, then `</details>`.
+== hint
+In the list, the pairs alternate: `<dt>Day</dt><dd>Friday</dd>`, then the next pair, all inside one `<dl>`.
+== why
+You got opening and closing, keyboard support and an announced "collapsed" or "expanded" without writing a line of script.
+@end
+
+## What may go inside what
+
+Elements come in two broad sorts here. **Block** elements, such as `p`, `ul`, `h2` and `div`, start on their own line. **Phrasing** elements, such as `a`, `strong`, `em` and `code`, live inside a line of text.
+
+@rule Nesting that's allowed
+1. A `p` or a heading holds phrasing content only. No `div`, list or other paragraph.
+2. A link or a button never holds another link or button, at any depth.
+3. A `ul` or `ol` has only `li` directly inside. The `li` can hold anything, including another list.
+@end
+
+The reason for rule 2 is a plain one: if a button sits inside a link and you click it, which of the two did you ask for? The browser repairs some of these and lets others through, and either way people with keyboards or screen readers get something confusing.
+
+@spot html A keyboard user has to press Tab twice to get past "Book". Which line is to blame?
+== code
+<nav>  ~~ A set of main links belongs in nav.
+  <a href="hours.html">Opening <strong>hours</strong></a>  ~~ strong is phrasing content, fine inside a link.
+  <a href="book.html"><button>Book</button></a> <!--!! -->
+  <a href="map.html"><img src="pin.svg" alt="Map"></a>  ~~ A picture can be a link. Its alt text is the link's name.
+</nav>  ~~ Closes the navigation.
+== why
+That line has two things that can be focused, one inside the other. It goes to another page, so it's a link: remove the `button` and style the `a` to look like one.
 @end
 
 ## Tables are for data
 
-If information has rows **and** columns, it's a table. A `caption` names it, and `th` marks header cells. With `scope`, a screen reader can say "Tuesday, closes, 19:00" instead of a bare number.
+If information has rows **and** columns, it's a table. Each `tr` is a row. In it, `th` is a header cell and `td` an ordinary one. A `caption` names the table. `thead` groups the header rows and `tbody` the rest.
+
+`scope="col"` says a header is for the column below it, and `scope="row"` for the row beside it. With that, a screen reader can say "Tuesday, closes, 19:00" instead of a bare number. A cell can stretch across columns with `colspan="2"`, or down rows with `rowspan="2"`.
 
 @web html Make the clinic hours a table
 Replace the three lines with a table captioned "Clinic hours". It needs column headers Day, Opens and Closes, and each day should be a row header. Mark which way each header points with `scope`.
@@ -320,6 +531,10 @@ Each **Section** goes inside Main and gets its own Heading at level 2 and a Text
 Open the **Code** tab. The tags spell out the outline, and you didn't have to think about how anything looks.
 @end
 
+@deep Sections and the outline
+Putting an `h1` inside every `section` and expecting the browser to work out the levels was once described in the HTML standard. Browsers and screen readers never did it, and the idea was removed. Write the level you mean: `h2`, `h3` and so on.
+@end
+
 @ask
 ? Does using the right elements help me rank higher in search?
 It helps a search engine understand the page, starting with the title and headings. It doesn't make weak content rank.
@@ -329,6 +544,7 @@ If you'd give that part a heading in a table of contents, use `section`. If it e
 They patch meaning onto elements that lack it. A real `button` or `nav` brings the meaning and the keyboard behaviour with it, so reach for the element first.
 @end
 
+@card When is a <code>header</code> or <code>footer</code> a landmark? :: When it belongs to the whole page, not when it's inside article, aside, main, nav or section.
 @card How do you choose between `h2` and `h3`? :: By its place in the outline, never by how big it should look.
 @card Which element marks the one main content of a page? :: `main`. Screen reader and keyboard users can jump straight to it.
-@card What do `caption` and `th scope` add to a table? :: A name for the table, and headers that are read out with each cell.
+@card What do <code>caption</code> and <code>th scope</code> add to a table? :: A name for the table, and headers that are read out with each cell.

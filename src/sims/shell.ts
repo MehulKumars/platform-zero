@@ -221,7 +221,8 @@ export class Shell {
   /** Goal checks used by missions, for example: `file notes.txt has milk`, `log main has Fix`, `clean`. */
   check(expr: string): boolean {
     const not = expr.startsWith('not '); if (not) return !this.check(expr.slice(4));
-    const [k, ...r] = expr.split(' '), g = this.repo?.git; if (g) this.syncIn();
+    /* A name with spaces goes in quotes: file "my notes.txt" has milk */
+    const [k, ...r] = (expr.match(/"[^"]*"|\S+/g) ?? []).map((x, i, all) => (i === 1 && /^(file|dir)$/.test(all[0]) ? x.replace(/^"(.*)"$/, '$1') : x)), g = this.repo?.git; if (g) this.syncIn();
     const tail = (n: number) => r.slice(n).join(' ');
     const logOf = (s: Store | undefined, b: string) => (s?.refs[b] ? s.log(s.refs[b]) : []);
     switch (k) {

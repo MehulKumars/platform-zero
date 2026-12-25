@@ -1,10 +1,35 @@
 ---
 title: "Terminus: a site for a real place"
 goal: Build a small site that's clear, responsive and usable by everyone.
-min: 35
-needs: web/responsive, web/tokens, web/access, web/motion, web/modern-css
+min: 45
+needs: web/cascade, web/flow, web/positioning, web/responsive, web/tokens, web/motion, web/modern-css, web/access
 capstone: yes
 ---
+This is the last lesson, and nothing in it is new. The job is to make choices in the right order, which no single lesson asked of you.
+
+@walk text From a poster to an outline
+A different job first, to show the method: a poster for a village blood donation day. It has a big red drop, "GIVE BLOOD" in huge letters, a sponsor's logo, a date, a church hall, "ages 18 and over" and "book online".
+== step
+| row Questions: Is it for me? | When and where? | What do I do?
+Start with the reader, not the poster. Write what a visitor needs to find out, in the order they'd ask.
+== step
+| row Page: h1 Give blood | date and place | who can give | Book a slot
+Each question gets its answer, high to low. The huge slogan becomes the `h1`, and the date and place sit right under it as text a phone can read aloud and copy into a map.
+== step
+| row Page: h1 Give blood | date and place | who can give | Book a slot | sponsor
+| ask: Where does the sponsor's logo go? :: after what visitors came for | at the very top, as on the poster | nowhere, sponsors can't be on a website
+The sponsor matters to the organisers, so it stays. It answers none of the visitor's questions, so it goes last.
+== step
+| row Page: h1 Give blood | date and place | who can give | Book a slot | sponsor
+The red drop is decoration and gets `alt=""`. Only now is it time to choose elements, and only after that to write CSS.
+@end
+
+@why Why content comes before looks
+A phone shows one narrow column, so the order of your HTML **is** the design that most visitors get, and it's also what speech reads and Tab follows. Settle it first and the rest is adjustment. Style first and you end up moving boxes around with CSS, where reading order and screen order drift apart.
+@end
+
+## The job
+
 The Fern Street Repair Café fixes broken things on the second Saturday of the month. Their whole website is a photo of a poster. People ring the volunteers to ask when to come.
 
 @sort A visitor is on their phone, holding a broken lamp. What do they need first?
@@ -231,7 +256,7 @@ Nothing looks much different, and everything works better: search engines get an
 Now write the styles, phone first. The committee wants: an `--accent` token for links, light and dark themes with `light-dark()` that follow the reader's system, a headline that scales, readable line lengths, and the three `.fixes` cards stacked on a phone and side by side on a laptop.
 == file style.css
 body { font: 1rem/1.6 system-ui; }
-== lock index.html
+== file index.html
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
@@ -273,9 +298,19 @@ body { font: 1rem/1.6 system-ui; }
   <h2>Find us</h2>
   <address>Community hall, 14 Fern Street</address>
 </footer>
+<script src="preview.js"></script>
 </html>
+== lock preview.js
+// The practice window can't load a picture named in srcset. This does it for you.
+// A real website doesn't need this file.
+const wide = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300"><rect width="640" height="300" fill="#dfe8e2"/><circle cx="190" cy="150" r="70" fill="none" stroke="#2f6b4f" stroke-width="22"/><rect x="250" y="138" width="180" height="24" rx="12" fill="#2f6b4f"/><rect x="420" y="90" width="90" height="120" rx="14" fill="#8a5a2b"/></svg>';
+for (const source of document.querySelectorAll('source')) {
+  if (source.getAttribute('srcset') === 'tools.svg') source.srcset = 'data:image/svg+xml,' + encodeURIComponent(wide);
+}
 == lock tools.svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300"><rect width="640" height="300" fill="#dfe8e2"/><circle cx="190" cy="150" r="70" fill="none" stroke="#2f6b4f" stroke-width="22"/><rect x="250" y="138" width="180" height="24" rx="12" fill="#2f6b4f"/><rect x="420" y="90" width="90" height="120" rx="14" fill="#8a5a2b"/></svg>
+== lock tools-square.svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300"><rect width="300" height="300" fill="#dfe8e2"/><circle cx="105" cy="120" r="55" fill="none" stroke="#2f6b4f" stroke-width="20"/><rect x="150" y="110" width="110" height="22" rx="11" fill="#2f6b4f"/><rect x="100" y="185" width="100" height="80" rx="14" fill="#8a5a2b"/></svg>
 == solve style.css
 :root {
   color-scheme: light dark;
@@ -302,6 +337,59 @@ address { font-style: normal; }
 @media (min-width: 36rem) {
   .fixes { grid-template-columns: repeat(3, 1fr); }
 }
+
+@media print {
+  :root { color-scheme: light; --bg: white; --card: white; --text: black; --accent: black; }
+  nav, .skip { display: none; }
+  tr, .fixes li { break-inside: avoid; }
+}
+== solve index.html
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fern Street Repair Café</title>
+<link rel="stylesheet" href="style.css">
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <p><strong>Fern Street Repair Café</strong></p>
+  <nav>
+    <a href="#dates">When we're open</a>
+    <a href="#fixes">What we fix</a>
+    <a href="#find">Find us</a>
+  </nav>
+</header>
+<main id="main">
+  <h1>Don't bin it. Bring it.</h1>
+  <p>Volunteers help you repair what's broken, for free.</p>
+  <picture>
+    <source media="(width >= 36rem)" srcset="tools.svg" width="640" height="300">
+    <img src="tools-square.svg" alt="A spanner beside a wooden toolbox" width="300" height="300">
+  </picture>
+  <section id="dates">
+    <h2>When we're open</h2>
+    <table>
+      <tr><th scope="col">Saturday</th><th scope="col">Time</th></tr>
+      <tr><td>9 January 2027</td><td>10:00 to 13:00</td></tr>
+      <tr><td>13 February 2027</td><td>10:00 to 13:00</td></tr>
+      <tr><td>13 March 2027</td><td>10:00 to 13:00</td></tr>
+    </table>
+  </section>
+  <section id="fixes">
+    <h2>What we fix</h2>
+    <ul class="fixes">
+      <li>Lamps and kettles</li>
+      <li>Clothes and bags</li>
+      <li>Bikes</li>
+    </ul>
+  </section>
+</main>
+<footer id="find">
+  <h2>Find us</h2>
+  <address>Community hall, 14 Fern Street</address>
+</footer>
+<script src="preview.js"></script>
+</html>
 == wrong style.css | a fixed width, so phones scroll sideways
 :root {
   color-scheme: light dark;
@@ -327,6 +415,12 @@ address { font-style: normal; }
 
 @media (min-width: 36rem) {
   .fixes { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media print {
+  :root { color-scheme: light; --bg: white; --card: white; --text: black; --accent: black; }
+  nav, .skip { display: none; }
+  tr, .fixes li { break-inside: avoid; }
 }
 == wrong style.css | only the background changes in the dark theme
 :root {
@@ -354,6 +448,91 @@ address { font-style: normal; }
 @media (min-width: 36rem) {
   .fixes { grid-template-columns: repeat(3, 1fr); }
 }
+
+@media print {
+  :root { color-scheme: light; --bg: white; --card: white; --text: black; --accent: black; }
+  nav, .skip { display: none; }
+  tr, .fixes li { break-inside: avoid; }
+}
+== wrong style.css | print only hides the menu, so a dark theme prints pale text or dark cards
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fbfaf7, #17201b);
+  --card: light-dark(#eef2ee, #222d27);
+  --text: light-dark(#1f2a24, #e6ede8);
+  --accent: light-dark(#1f6042, #8fd3b0);
+}
+body { margin: 0; font: 1rem/1.6 system-ui; background: var(--bg); color: var(--text); }
+header, main, footer { max-width: 44rem; margin: 0 auto; padding: 1rem; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; }
+nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+a { color: var(--accent); }
+h1 { font-size: clamp(2rem, 1rem + 4vw, 3.5rem); line-height: 1.15; }
+img { max-width: 100%; height: auto; border-radius: 0.75rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--card); }
+.fixes { display: grid; gap: 1rem; padding: 0; list-style: none; }
+.fixes li { background: var(--card); padding: 1rem; border-radius: 0.75rem; }
+address { font-style: normal; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--bg); padding: 0.5rem; }
+
+@media (min-width: 36rem) {
+  .fixes { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media print {
+  body { background: white; color: black; }
+  nav, .skip { display: none; }
+  tr, .fixes li { break-inside: avoid; }
+}
+== wrong index.html | the two pictures are the wrong way round
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fern Street Repair Café</title>
+<link rel="stylesheet" href="style.css">
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <p><strong>Fern Street Repair Café</strong></p>
+  <nav>
+    <a href="#dates">When we're open</a>
+    <a href="#fixes">What we fix</a>
+    <a href="#find">Find us</a>
+  </nav>
+</header>
+<main id="main">
+  <h1>Don't bin it. Bring it.</h1>
+  <p>Volunteers help you repair what's broken, for free.</p>
+  <picture>
+    <source media="(width < 36rem)" srcset="tools.svg" width="640" height="300">
+    <img src="tools-square.svg" alt="A spanner beside a wooden toolbox" width="300" height="300">
+  </picture>
+  <section id="dates">
+    <h2>When we're open</h2>
+    <table>
+      <tr><th scope="col">Saturday</th><th scope="col">Time</th></tr>
+      <tr><td>9 January 2027</td><td>10:00 to 13:00</td></tr>
+      <tr><td>13 February 2027</td><td>10:00 to 13:00</td></tr>
+      <tr><td>13 March 2027</td><td>10:00 to 13:00</td></tr>
+    </table>
+  </section>
+  <section id="fixes">
+    <h2>What we fix</h2>
+    <ul class="fixes">
+      <li>Lamps and kettles</li>
+      <li>Clothes and bags</li>
+      <li>Bikes</li>
+    </ul>
+  </section>
+</main>
+<footer id="find">
+  <h2>Find us</h2>
+  <address>Community hall, 14 Fern Street</address>
+</footer>
+<script src="preview.js"></script>
+</html>
 == goal
 == tests
 const rgb = (colour) => {
@@ -371,9 +550,16 @@ const behind = (el) => {
 };
 const ratio = (el) => { const [hi, lo] = [lum(css(el, 'color')), lum(behind(el))].sort((a, b) => b - a); return (hi + 0.05) / (lo + 0.05); };
 // Turns the reader's system setting to light or dark, for this check.
-const theme = (name) => {
-  document.documentElement.style.colorScheme = name;
-  for (const s of document.styleSheets) for (const r of s.cssRules) if (r.media && r.media.mediaText.includes('prefers-color-scheme')) r.media.mediaText = r.media.mediaText.includes(name) ? 'all' : 'not all';
+const theme = (name, rules = [...document.styleSheets].flatMap((s) => [...s.cssRules])) => {
+  for (const r of rules) {
+    if (r.style && r.style.colorScheme === 'light dark') r.style.colorScheme = name;
+    if (r.media && r.media.mediaText.includes('prefers-color-scheme')) r.media.mediaText = r.media.mediaText.includes(name) ? 'all' : 'not all';
+    if (r.cssRules) theme(name, [...r.cssRules]);
+  }
+};
+// Shows the page as it would be printed.
+const print = () => {
+  for (const s of document.styleSheets) for (const r of s.cssRules) if (r.media && r.media.mediaText.includes('print')) r.media.mediaText = 'all';
 };
 // Waits until the resize has really happened.
 const size = async (w) => { await viewport(w); await waitFor(() => expect(window.innerWidth).toBe(w)); };
@@ -417,12 +603,35 @@ test('dark theme: dark page, readable text and links', () => {
   expect(ratio($('main p'))).toBeGreaterThanOrEqual(4.5);
   expect(ratio($('nav a'))).toBeGreaterThanOrEqual(4.5);
 });
+test('phones get the square drawing and wide screens the wide one', async () => {
+  await size(360);
+  await waitFor(() => expect($('img').naturalWidth).toBe(300));
+  await size(1024);
+  await waitFor(() => expect($('img').naturalWidth).toBe(640));
+});
+test('on paper there is no menu and no skip link', () => {
+  print();
+  expect(css('nav', 'display')).toBe('none');
+  expect(css('.skip', 'display')).toBe('none');
+});
+test('it prints dark on white, even from the dark theme', () => {
+  theme('dark');
+  print();
+  for (const el of [$('main p'), $('h1'), $('.fixes li')]) {
+    expect(lum(behind(el))).toBeGreaterThan(0.85);
+    expect(ratio(el)).toBeGreaterThanOrEqual(7);
+  }
+});
 == hint
 Start with tokens on `:root`: `color-scheme: light dark;` and pairs such as `--bg: light-dark(#fbfaf7, #17201b);`.
 == hint
 `header, main, footer { max-width: 44rem; margin: 0 auto; padding: 1rem; }` handles the line length. `img { max-width: 100%; height: auto; }` handles the picture.
 == hint
 For the cards, a grid with no columns, then three inside `@media (min-width: 36rem)`.
+== hint
+In `picture`, the `img` is the phone version and a `source` with `media="(width >= 36rem)"` comes before it. Printing goes in `@media print`.
+== hint
+Your colours are tokens, so inside `@media print` you only need to give the tokens new values.
 == why
 Your colours, sizes and breakpoint are all in one short file. A rebrand is now a change to a few tokens, and a redesign doesn't need the HTML touched.
 @end
@@ -448,7 +657,10 @@ Fill in the form with three required fields labelled "Your name", "Email" and "W
 <main id="main">
   <h1>Don't bin it. Bring it.</h1>
   <p>Volunteers help you repair what's broken, for free.</p>
-  <img src="tools.svg" alt="A spanner beside a wooden toolbox" width="640" height="300">
+  <picture>
+    <source media="(width >= 36rem)" srcset="tools.svg" width="640" height="300">
+    <img src="tools-square.svg" alt="A spanner beside a wooden toolbox" width="300" height="300">
+  </picture>
   <section id="dates">
     <h2>When we're open</h2>
     <table>
@@ -483,6 +695,7 @@ Fill in the form with three required fields labelled "Your name", "Email" and "W
   <form method="dialog"><button>Close</button></form>
 </dialog>
 <script src="app.js"></script>
+<script src="preview.js"></script>
 </html>
 == file style.css
 :root {
@@ -510,6 +723,12 @@ address { font-style: normal; }
 @media (min-width: 36rem) {
   .fixes { grid-template-columns: repeat(3, 1fr); }
 }
+
+@media print {
+  :root { color-scheme: light; --bg: white; --card: white; --text: black; --accent: black; }
+  nav, .skip { display: none; }
+  tr, .fixes li { break-inside: avoid; }
+}
 == lock app.js
 const form = document.querySelector('#booking');
 const thanks = document.querySelector('#thanks');
@@ -518,6 +737,15 @@ form.addEventListener('submit', (event) => {
   event.preventDefault();
   thanks.showModal();
 });
+== lock preview.js
+// The practice window can't load a picture named in srcset. This does it for you.
+// A real website doesn't need this file.
+const wide = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300"><rect width="640" height="300" fill="#dfe8e2"/><circle cx="190" cy="150" r="70" fill="none" stroke="#2f6b4f" stroke-width="22"/><rect x="250" y="138" width="180" height="24" rx="12" fill="#2f6b4f"/><rect x="420" y="90" width="90" height="120" rx="14" fill="#8a5a2b"/></svg>';
+for (const source of document.querySelectorAll('source')) {
+  if (source.getAttribute('srcset') === 'tools.svg') source.srcset = 'data:image/svg+xml,' + encodeURIComponent(wide);
+}
+== lock tools-square.svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300"><rect width="300" height="300" fill="#dfe8e2"/><circle cx="105" cy="120" r="55" fill="none" stroke="#2f6b4f" stroke-width="20"/><rect x="150" y="110" width="110" height="22" rx="11" fill="#2f6b4f"/><rect x="100" y="185" width="100" height="80" rx="14" fill="#8a5a2b"/></svg>
 == lock tools.svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300"><rect width="640" height="300" fill="#dfe8e2"/><circle cx="190" cy="150" r="70" fill="none" stroke="#2f6b4f" stroke-width="22"/><rect x="250" y="138" width="180" height="24" rx="12" fill="#2f6b4f"/><rect x="420" y="90" width="90" height="120" rx="14" fill="#8a5a2b"/></svg>
 == solve index.html
@@ -539,7 +767,10 @@ form.addEventListener('submit', (event) => {
 <main id="main">
   <h1>Don't bin it. Bring it.</h1>
   <p>Volunteers help you repair what's broken, for free.</p>
-  <img src="tools.svg" alt="A spanner beside a wooden toolbox" width="640" height="300">
+  <picture>
+    <source media="(width >= 36rem)" srcset="tools.svg" width="640" height="300">
+    <img src="tools-square.svg" alt="A spanner beside a wooden toolbox" width="300" height="300">
+  </picture>
   <section id="dates">
     <h2>When we're open</h2>
     <table>
@@ -579,6 +810,7 @@ form.addEventListener('submit', (event) => {
   <form method="dialog"><button>Close</button></form>
 </dialog>
 <script src="app.js"></script>
+<script src="preview.js"></script>
 </html>
 == solve style.css
 :root {
@@ -605,6 +837,12 @@ address { font-style: normal; }
 
 @media (min-width: 36rem) {
   .fixes { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media print {
+  :root { color-scheme: light; --bg: white; --card: white; --text: black; --accent: black; }
+  nav, .skip { display: none; }
+  tr, .fixes li { break-inside: avoid; }
 }
 
 form#booking { display: grid; gap: 0.75rem; max-width: 24rem; margin-bottom: 1rem; }
@@ -638,7 +876,10 @@ button { min-height: 2.75rem; cursor: pointer; }
 <main id="main">
   <h1>Don't bin it. Bring it.</h1>
   <p>Volunteers help you repair what's broken, for free.</p>
-  <img src="tools.svg" alt="A spanner beside a wooden toolbox" width="640" height="300">
+  <picture>
+    <source media="(width >= 36rem)" srcset="tools.svg" width="640" height="300">
+    <img src="tools-square.svg" alt="A spanner beside a wooden toolbox" width="300" height="300">
+  </picture>
   <section id="dates">
     <h2>When we're open</h2>
     <table>
@@ -678,6 +919,7 @@ button { min-height: 2.75rem; cursor: pointer; }
   <form method="dialog"><button>Close</button></form>
 </dialog>
 <script src="app.js"></script>
+<script src="preview.js"></script>
 </html>
 == wrong style.css | the movement carries on for people who asked for less
 :root {
@@ -704,6 +946,12 @@ address { font-style: normal; }
 
 @media (min-width: 36rem) {
   .fixes { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media print {
+  :root { color-scheme: light; --bg: white; --card: white; --text: black; --accent: black; }
+  nav, .skip { display: none; }
+  tr, .fixes li { break-inside: avoid; }
 }
 
 form#booking { display: grid; gap: 0.75rem; max-width: 24rem; margin-bottom: 1rem; }
@@ -810,6 +1058,16 @@ Read your page as a stranger in a hurry. Then use only the keyboard, zoom to 200
 - Names at least one concrete cost, such as speed, motion or hidden information
 - Offers another way to get what the member wants
 - Is polite and free of jargon
+@end
+
+@open The committee can't agree whether people should have to book before they come. Say what you'd advise and what it costs.
+== model
+"I'd offer booking without requiring it. Requiring it lets volunteers know what's coming and bring the right tools, but it turns away the person who only saw the poster this morning, and someone has to manage the slots and the no-shows. A short form for those who want a time, plus 'or just drop in' beside it, keeps both kinds of visitor. After two sessions we can see how long people waited and change it."
+== rubric
+- Names what is gained and what is lost, not only one side
+- Thinks about who would be shut out
+- Counts the work it makes for volunteers
+- Suggests how to find out whether the choice was right
 @end
 
 @ask

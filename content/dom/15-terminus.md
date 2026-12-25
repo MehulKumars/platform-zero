@@ -1,13 +1,40 @@
 ---
 title: "Terminus: a board without a framework"
 goal: Build a task board that draws from data, works by keyboard, saves itself and can undo.
-min: 40
-needs: dom/page-as-tree, dom/events, dom/storage
+min: 55
+needs: dom/page-as-tree, dom/events, dom/storage, dom/addresses
 capstone: yes
 ---
 A two-person guesthouse tracks room turnovers on paper, and the paper gets lost. They want a board: **To do**, **Doing**, **Done**. It has to work on an old tablet, with a keyboard at the desk, and survive the tablet restarting.
 
-You'll build it in four steps, each starting where the last one ended. One rule holds it together: **the data is the truth, and the screen is drawn from it.** You change the array, then draw. You never read the board back off the page.
+You'll build it in five steps, each starting where the last one ended. One rule holds it together: **the data is the truth, and the screen is drawn from it.** You change the array, then draw. You never read the board back off the page.
+
+@walk text One move, from key press to screen
+The card "Fix the shower head" is in Doing, and its right button has focus. You press the right arrow key.
+== step
+| row Data: c: doing
+| row Screen: c in Doing, focus on its button
+The `keydown` event bubbles to the board, which finds the card's `id` on the `li`.
+== step
+| row Data: c: done
+The array changes first. The screen still shows the old place.
+== step
+| row Saved: c: done
+The array is saved. A restart from here on shows the move.
+== step
+| ask: draw() replaces the cards' elements. Where is keyboard focus now? :: Nowhere useful, the focused button is gone | On the new button by itself | On the Add button
+| row Screen: c in Done, focus lost
+`draw` builds new elements from the array. The button you were on has been thrown away.
+== step
+| row Screen: c in Done, focus on its button
+Your code finds the new `li` by `id` and focuses a button in it. Then it announces the move.
+@end
+
+@why Why draw from data
+With one copy of the truth, every feature is a change to an array. Saving is writing the array out. Undo is keeping earlier arrays. If the truth were spread through the page, each of those would have to read titles and columns back out of elements, and any change to the markup, or a filter that hides cards, would break them.
+
+The price is redrawing, and putting focus back yourself.
+@end
 
 @web html Step 1: draw the board and add tasks
 Write `draw()` so each column lists its cards and shows how many. Each card is an `<li>` with its title in a `<span>`. Then let the form add a task to **To do**. Blank titles add nothing.
@@ -1294,6 +1321,822 @@ Never edit a card in place. Make a new array with `map` or `filter`, and a new o
 In a `keydown` listener on `document`, return early when `event.target.closest('input, textarea')` matches.
 == why
 Undo is cheap when changes make new data instead of editing old data. It's also kinder than an "Are you sure?" box, which people learn to click through.
+@end
+
+@web html Step 5: a filter in the address, and a second tab
+The desk wants to search, and there's now a second screen open. Make **Find a task** show only cards whose title contains the text, whatever the capitals, with counts for what's shown. Keep the text in the address as `?q=`, without adding history entries, and use it when the page opens. When **another tab** saves the board, show its version here, and don't let Undo reverse their work.
+== file app.js
+const COLUMNS = ['todo', 'doing', 'done'];
+const NAMES = { todo: 'To do', doing: 'Doing', done: 'Done' };
+const START = [
+  { id: 'a', title: 'Change the sheets', column: 'todo' },
+  { id: 'b', title: 'Restock the tea tray', column: 'todo' },
+  { id: 'c', title: 'Fix the shower head', column: 'doing' },
+  { id: 'd', title: 'Air the loft', column: 'done' },
+];
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('board'));
+    if (Array.isArray(saved)) {
+      return saved.filter((c) => c && typeof c.title === 'string' && COLUMNS.includes(c.column));
+    }
+  } catch {
+    // damaged text: start with the example board
+  }
+  return START;
+}
+
+let cards = load();
+
+function save() {
+  localStorage.setItem('board', JSON.stringify(cards));
+}
+
+function cardElement(card) {
+  const li = document.createElement('li');
+  li.dataset.id = card.id;
+  const name = document.createElement('span');
+  name.textContent = card.title;
+  li.append(name);
+  const at = COLUMNS.indexOf(card.column);
+  for (const [step, side, arrow] of [[-1, 'left', '←'], [1, 'right', '→']]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = arrow;
+    button.setAttribute('aria-label', `Move ${card.title} ${side}`);
+    button.dataset.step = step;
+    button.disabled = !COLUMNS[at + step];
+    li.append(button);
+  }
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.textContent = '✕';
+  remove.setAttribute('aria-label', `Delete ${card.title}`);
+  remove.dataset.remove = '';
+  li.append(remove);
+  return li;
+}
+
+function draw() {
+  for (const column of COLUMNS) {
+    const section = document.querySelector(`[data-column="${column}"]`);
+    const mine = cards.filter((card) => card.column === column);
+    section.querySelector('.count').textContent = mine.length;
+    section.querySelector('ul').replaceChildren(...mine.map(cardElement));
+  }
+}
+
+const past = [];
+const undoButton = document.querySelector('#undo');
+
+function commit(next, message) {
+  past.push(cards);
+  cards = next;
+  show(message);
+}
+
+function show(message) {
+  save();
+  draw();
+  undoButton.disabled = past.length === 0;
+  document.querySelector('#status').textContent = message;
+}
+
+function undo() {
+  if (!past.length) return;
+  cards = past.pop();
+  show('Undone.');
+}
+
+function move(id, step) {
+  const card = cards.find((c) => c.id === id);
+  const column = COLUMNS[COLUMNS.indexOf(card.column) + step];
+  if (!column) return;
+  commit(cards.map((c) => (c === card ? { ...c, column } : c)), `Moved ${card.title} to ${NAMES[column]}.`);
+  const li = document.querySelector(`li[data-id="${id}"]`);
+  (li.querySelector(`[data-step="${step}"]:enabled`) ?? li.querySelector('button:enabled')).focus();
+}
+
+const board = document.querySelector('#board');
+board.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const id = button.closest('li').dataset.id;
+  if (button.dataset.step) return move(id, Number(button.dataset.step));
+  const card = cards.find((c) => c.id === id);
+  commit(cards.filter((c) => c !== card), `Deleted ${card.title}. Undo brings it back.`);
+  document.querySelector('#title').focus();
+});
+board.addEventListener('keydown', (event) => {
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  const li = event.target.closest('li');
+  if (!step || !li) return;
+  event.preventDefault();
+  move(li.dataset.id, step);
+});
+
+undoButton.addEventListener('click', undo);
+document.addEventListener('keydown', (event) => {
+  if (event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey) || event.shiftKey) return;
+  if (event.target.closest('input, textarea')) return;
+  event.preventDefault();
+  undo();
+});
+
+document.querySelector('#add').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const input = document.querySelector('#title');
+  const title = input.value.trim();
+  if (!title) return;
+  commit([...cards, { id: crypto.randomUUID(), title, column: 'todo' }], `Added ${title}.`);
+  input.value = '';
+});
+
+draw();
+== file index.html
+<link rel="stylesheet" href="style.css">
+<h1>Turnover board</h1>
+<form id="add">
+  <label>New task <input id="title" autocomplete="off"></label>
+  <button>Add</button>
+</form>
+<div class="bar">
+  <button type="button" id="undo" disabled>Undo</button>
+  <label>Find a task <input id="find" type="search" autocomplete="off"></label>
+</div>
+<div id="board">
+  <section data-column="todo"><h2>To do <span class="count"></span></h2><ul></ul></section>
+  <section data-column="doing"><h2>Doing <span class="count"></span></h2><ul></ul></section>
+  <section data-column="done"><h2>Done <span class="count"></span></h2><ul></ul></section>
+</div>
+<p id="status" role="status"></p>
+<script src="seed.js"></script>
+<script src="app.js"></script>
+== lock seed.js
+// Pretends the board was used yesterday, with two entries an old version saved badly.
+if (localStorage.getItem('board') === null) {
+  localStorage.setItem('board', JSON.stringify([
+    { id: 's1', title: 'Order new towels', column: 'doing' },
+    { id: 's2', title: 'Old entry', column: 'archive' },
+    null,
+    { id: 's3', title: 'Water the plants', column: 'todo' },
+  ]));
+}
+== lock style.css
+body { margin: 0; padding: 16px; font: 15px/1.5 system-ui, sans-serif; color: #24292f; background: #f6f5f2; }
+form, .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+input { font: inherit; padding: 6px 10px; border: 1px solid #8a8f96; border-radius: 6px; }
+button { font: inherit; min-width: 32px; min-height: 32px; border: 1px solid #c4c2bc; border-radius: 6px; background: #fff; cursor: pointer; }
+button:disabled { opacity: 0.4; cursor: default; }
+:focus-visible { outline: 3px solid #95600a; outline-offset: 2px; }
+#board { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+section { background: #eceae4; border-radius: 10px; padding: 10px; }
+h2 { font-size: 15px; margin: 0 0 8px; }
+.count { color: #5c6168; font-weight: 400; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+li { background: #fff; border-radius: 8px; padding: 8px 10px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+li span { flex: 1 1 100%; overflow-wrap: anywhere; }
+== url /?q=TOW
+== solve app.js
+const COLUMNS = ['todo', 'doing', 'done'];
+const NAMES = { todo: 'To do', doing: 'Doing', done: 'Done' };
+const START = [
+  { id: 'a', title: 'Change the sheets', column: 'todo' },
+  { id: 'b', title: 'Restock the tea tray', column: 'todo' },
+  { id: 'c', title: 'Fix the shower head', column: 'doing' },
+  { id: 'd', title: 'Air the loft', column: 'done' },
+];
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('board'));
+    if (Array.isArray(saved)) {
+      return saved.filter((c) => c && typeof c.title === 'string' && COLUMNS.includes(c.column));
+    }
+  } catch {
+    // damaged text: start with the example board
+  }
+  return START;
+}
+
+let cards = load();
+
+function save() {
+  localStorage.setItem('board', JSON.stringify(cards));
+}
+
+function cardElement(card) {
+  const li = document.createElement('li');
+  li.dataset.id = card.id;
+  const name = document.createElement('span');
+  name.textContent = card.title;
+  li.append(name);
+  const at = COLUMNS.indexOf(card.column);
+  for (const [step, side, arrow] of [[-1, 'left', '←'], [1, 'right', '→']]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = arrow;
+    button.setAttribute('aria-label', `Move ${card.title} ${side}`);
+    button.dataset.step = step;
+    button.disabled = !COLUMNS[at + step];
+    li.append(button);
+  }
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.textContent = '✕';
+  remove.setAttribute('aria-label', `Delete ${card.title}`);
+  remove.dataset.remove = '';
+  li.append(remove);
+  return li;
+}
+
+const find = document.querySelector('#find');
+find.value = new URLSearchParams(location.search).get('q') ?? '';
+
+function draw() {
+  const wanted = find.value.trim().toLowerCase();
+  for (const column of COLUMNS) {
+    const section = document.querySelector(`[data-column="${column}"]`);
+    const mine = cards.filter((card) => card.column === column && card.title.toLowerCase().includes(wanted));
+    section.querySelector('.count').textContent = mine.length;
+    section.querySelector('ul').replaceChildren(...mine.map(cardElement));
+  }
+}
+
+const past = [];
+const undoButton = document.querySelector('#undo');
+
+function commit(next, message) {
+  past.push(cards);
+  cards = next;
+  show(message);
+}
+
+function show(message) {
+  save();
+  draw();
+  undoButton.disabled = past.length === 0;
+  document.querySelector('#status').textContent = message;
+}
+
+function undo() {
+  if (!past.length) return;
+  cards = past.pop();
+  show('Undone.');
+}
+
+function move(id, step) {
+  const card = cards.find((c) => c.id === id);
+  const column = COLUMNS[COLUMNS.indexOf(card.column) + step];
+  if (!column) return;
+  commit(cards.map((c) => (c === card ? { ...c, column } : c)), `Moved ${card.title} to ${NAMES[column]}.`);
+  const li = document.querySelector(`li[data-id="${id}"]`);
+  (li.querySelector(`[data-step="${step}"]:enabled`) ?? li.querySelector('button:enabled')).focus();
+}
+
+const board = document.querySelector('#board');
+board.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const id = button.closest('li').dataset.id;
+  if (button.dataset.step) return move(id, Number(button.dataset.step));
+  const card = cards.find((c) => c.id === id);
+  commit(cards.filter((c) => c !== card), `Deleted ${card.title}. Undo brings it back.`);
+  document.querySelector('#title').focus();
+});
+board.addEventListener('keydown', (event) => {
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  const li = event.target.closest('li');
+  if (!step || !li) return;
+  event.preventDefault();
+  move(li.dataset.id, step);
+});
+
+undoButton.addEventListener('click', undo);
+document.addEventListener('keydown', (event) => {
+  if (event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey) || event.shiftKey) return;
+  if (event.target.closest('input, textarea')) return;
+  event.preventDefault();
+  undo();
+});
+
+document.querySelector('#add').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const input = document.querySelector('#title');
+  const title = input.value.trim();
+  if (!title) return;
+  commit([...cards, { id: crypto.randomUUID(), title, column: 'todo' }], `Added ${title}.`);
+  input.value = '';
+});
+
+find.addEventListener('input', () => {
+  const address = new URL(location.href);
+  if (find.value) address.searchParams.set('q', find.value);
+  else address.searchParams.delete('q');
+  history.replaceState(null, '', address);
+  draw();
+});
+
+window.addEventListener('storage', (event) => {
+  if (event.key !== 'board') return;
+  cards = load();
+  past.length = 0;
+  undoButton.disabled = true;
+  draw();
+});
+
+draw();
+== wrong app.js | reading the board back from the page, which loses every card the filter hides
+const COLUMNS = ['todo', 'doing', 'done'];
+const NAMES = { todo: 'To do', doing: 'Doing', done: 'Done' };
+const START = [
+  { id: 'a', title: 'Change the sheets', column: 'todo' },
+  { id: 'b', title: 'Restock the tea tray', column: 'todo' },
+  { id: 'c', title: 'Fix the shower head', column: 'doing' },
+  { id: 'd', title: 'Air the loft', column: 'done' },
+];
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('board'));
+    if (Array.isArray(saved)) {
+      return saved.filter((c) => c && typeof c.title === 'string' && COLUMNS.includes(c.column));
+    }
+  } catch {
+    // damaged text: start with the example board
+  }
+  return START;
+}
+
+let cards = load();
+
+function save() {
+  localStorage.setItem('board', JSON.stringify(cards));
+}
+
+function cardElement(card) {
+  const li = document.createElement('li');
+  li.dataset.id = card.id;
+  const name = document.createElement('span');
+  name.textContent = card.title;
+  li.append(name);
+  const at = COLUMNS.indexOf(card.column);
+  for (const [step, side, arrow] of [[-1, 'left', '←'], [1, 'right', '→']]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = arrow;
+    button.setAttribute('aria-label', `Move ${card.title} ${side}`);
+    button.dataset.step = step;
+    button.disabled = !COLUMNS[at + step];
+    li.append(button);
+  }
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.textContent = '✕';
+  remove.setAttribute('aria-label', `Delete ${card.title}`);
+  remove.dataset.remove = '';
+  li.append(remove);
+  return li;
+}
+
+const find = document.querySelector('#find');
+find.value = new URLSearchParams(location.search).get('q') ?? '';
+
+function draw() {
+  const wanted = find.value.trim().toLowerCase();
+  for (const column of COLUMNS) {
+    const section = document.querySelector(`[data-column="${column}"]`);
+    const mine = cards.filter((card) => card.column === column && card.title.toLowerCase().includes(wanted));
+    section.querySelector('.count').textContent = mine.length;
+    section.querySelector('ul').replaceChildren(...mine.map(cardElement));
+  }
+}
+
+const past = [];
+const undoButton = document.querySelector('#undo');
+
+function commit(next, message) {
+  past.push(cards);
+  cards = next;
+  show(message);
+}
+
+function show(message) {
+  save();
+  draw();
+  undoButton.disabled = past.length === 0;
+  document.querySelector('#status').textContent = message;
+}
+
+function undo() {
+  if (!past.length) return;
+  cards = past.pop();
+  show('Undone.');
+}
+
+function move(id, step) {
+  const card = cards.find((c) => c.id === id);
+  const column = COLUMNS[COLUMNS.indexOf(card.column) + step];
+  if (!column) return;
+  commit(cards.map((c) => (c === card ? { ...c, column } : c)), `Moved ${card.title} to ${NAMES[column]}.`);
+  const li = document.querySelector(`li[data-id="${id}"]`);
+  (li.querySelector(`[data-step="${step}"]:enabled`) ?? li.querySelector('button:enabled')).focus();
+}
+
+const board = document.querySelector('#board');
+board.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const id = button.closest('li').dataset.id;
+  if (button.dataset.step) return move(id, Number(button.dataset.step));
+  const card = cards.find((c) => c.id === id);
+  commit(cards.filter((c) => c !== card), `Deleted ${card.title}. Undo brings it back.`);
+  document.querySelector('#title').focus();
+});
+board.addEventListener('keydown', (event) => {
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  const li = event.target.closest('li');
+  if (!step || !li) return;
+  event.preventDefault();
+  move(li.dataset.id, step);
+});
+
+undoButton.addEventListener('click', undo);
+document.addEventListener('keydown', (event) => {
+  if (event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey) || event.shiftKey) return;
+  if (event.target.closest('input, textarea')) return;
+  event.preventDefault();
+  undo();
+});
+
+document.querySelector('#add').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const input = document.querySelector('#title');
+  const title = input.value.trim();
+  if (!title) return;
+  commit([...cards, { id: crypto.randomUUID(), title, column: 'todo' }], `Added ${title}.`);
+  input.value = '';
+});
+
+find.addEventListener('input', () => {
+  const address = new URL(location.href);
+  if (find.value) address.searchParams.set('q', find.value);
+  else address.searchParams.delete('q');
+  history.replaceState(null, '', address);
+  draw();
+  const shown = [...document.querySelectorAll('#board li')].map((li) => li.dataset.id);
+  cards = cards.filter((card) => shown.includes(card.id));
+});
+
+window.addEventListener('storage', (event) => {
+  if (event.key !== 'board') return;
+  cards = load();
+  past.length = 0;
+  undoButton.disabled = true;
+  draw();
+});
+
+draw();
+== wrong app.js | keeping the old undo history, so Undo wipes out the other tab's change
+const COLUMNS = ['todo', 'doing', 'done'];
+const NAMES = { todo: 'To do', doing: 'Doing', done: 'Done' };
+const START = [
+  { id: 'a', title: 'Change the sheets', column: 'todo' },
+  { id: 'b', title: 'Restock the tea tray', column: 'todo' },
+  { id: 'c', title: 'Fix the shower head', column: 'doing' },
+  { id: 'd', title: 'Air the loft', column: 'done' },
+];
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('board'));
+    if (Array.isArray(saved)) {
+      return saved.filter((c) => c && typeof c.title === 'string' && COLUMNS.includes(c.column));
+    }
+  } catch {
+    // damaged text: start with the example board
+  }
+  return START;
+}
+
+let cards = load();
+
+function save() {
+  localStorage.setItem('board', JSON.stringify(cards));
+}
+
+function cardElement(card) {
+  const li = document.createElement('li');
+  li.dataset.id = card.id;
+  const name = document.createElement('span');
+  name.textContent = card.title;
+  li.append(name);
+  const at = COLUMNS.indexOf(card.column);
+  for (const [step, side, arrow] of [[-1, 'left', '←'], [1, 'right', '→']]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = arrow;
+    button.setAttribute('aria-label', `Move ${card.title} ${side}`);
+    button.dataset.step = step;
+    button.disabled = !COLUMNS[at + step];
+    li.append(button);
+  }
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.textContent = '✕';
+  remove.setAttribute('aria-label', `Delete ${card.title}`);
+  remove.dataset.remove = '';
+  li.append(remove);
+  return li;
+}
+
+const find = document.querySelector('#find');
+find.value = new URLSearchParams(location.search).get('q') ?? '';
+
+function draw() {
+  const wanted = find.value.trim().toLowerCase();
+  for (const column of COLUMNS) {
+    const section = document.querySelector(`[data-column="${column}"]`);
+    const mine = cards.filter((card) => card.column === column && card.title.toLowerCase().includes(wanted));
+    section.querySelector('.count').textContent = mine.length;
+    section.querySelector('ul').replaceChildren(...mine.map(cardElement));
+  }
+}
+
+const past = [];
+const undoButton = document.querySelector('#undo');
+
+function commit(next, message) {
+  past.push(cards);
+  cards = next;
+  show(message);
+}
+
+function show(message) {
+  save();
+  draw();
+  undoButton.disabled = past.length === 0;
+  document.querySelector('#status').textContent = message;
+}
+
+function undo() {
+  if (!past.length) return;
+  cards = past.pop();
+  show('Undone.');
+}
+
+function move(id, step) {
+  const card = cards.find((c) => c.id === id);
+  const column = COLUMNS[COLUMNS.indexOf(card.column) + step];
+  if (!column) return;
+  commit(cards.map((c) => (c === card ? { ...c, column } : c)), `Moved ${card.title} to ${NAMES[column]}.`);
+  const li = document.querySelector(`li[data-id="${id}"]`);
+  (li.querySelector(`[data-step="${step}"]:enabled`) ?? li.querySelector('button:enabled')).focus();
+}
+
+const board = document.querySelector('#board');
+board.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const id = button.closest('li').dataset.id;
+  if (button.dataset.step) return move(id, Number(button.dataset.step));
+  const card = cards.find((c) => c.id === id);
+  commit(cards.filter((c) => c !== card), `Deleted ${card.title}. Undo brings it back.`);
+  document.querySelector('#title').focus();
+});
+board.addEventListener('keydown', (event) => {
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  const li = event.target.closest('li');
+  if (!step || !li) return;
+  event.preventDefault();
+  move(li.dataset.id, step);
+});
+
+undoButton.addEventListener('click', undo);
+document.addEventListener('keydown', (event) => {
+  if (event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey) || event.shiftKey) return;
+  if (event.target.closest('input, textarea')) return;
+  event.preventDefault();
+  undo();
+});
+
+document.querySelector('#add').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const input = document.querySelector('#title');
+  const title = input.value.trim();
+  if (!title) return;
+  commit([...cards, { id: crypto.randomUUID(), title, column: 'todo' }], `Added ${title}.`);
+  input.value = '';
+});
+
+find.addEventListener('input', () => {
+  const address = new URL(location.href);
+  if (find.value) address.searchParams.set('q', find.value);
+  else address.searchParams.delete('q');
+  history.replaceState(null, '', address);
+  draw();
+});
+
+window.addEventListener('storage', (event) => {
+  if (event.key !== 'board') return;
+  cards = load();
+  draw();
+});
+
+draw();
+== wrong app.js | never listening for the other tab
+const COLUMNS = ['todo', 'doing', 'done'];
+const NAMES = { todo: 'To do', doing: 'Doing', done: 'Done' };
+const START = [
+  { id: 'a', title: 'Change the sheets', column: 'todo' },
+  { id: 'b', title: 'Restock the tea tray', column: 'todo' },
+  { id: 'c', title: 'Fix the shower head', column: 'doing' },
+  { id: 'd', title: 'Air the loft', column: 'done' },
+];
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('board'));
+    if (Array.isArray(saved)) {
+      return saved.filter((c) => c && typeof c.title === 'string' && COLUMNS.includes(c.column));
+    }
+  } catch {
+    // damaged text: start with the example board
+  }
+  return START;
+}
+
+let cards = load();
+
+function save() {
+  localStorage.setItem('board', JSON.stringify(cards));
+}
+
+function cardElement(card) {
+  const li = document.createElement('li');
+  li.dataset.id = card.id;
+  const name = document.createElement('span');
+  name.textContent = card.title;
+  li.append(name);
+  const at = COLUMNS.indexOf(card.column);
+  for (const [step, side, arrow] of [[-1, 'left', '←'], [1, 'right', '→']]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = arrow;
+    button.setAttribute('aria-label', `Move ${card.title} ${side}`);
+    button.dataset.step = step;
+    button.disabled = !COLUMNS[at + step];
+    li.append(button);
+  }
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.textContent = '✕';
+  remove.setAttribute('aria-label', `Delete ${card.title}`);
+  remove.dataset.remove = '';
+  li.append(remove);
+  return li;
+}
+
+const find = document.querySelector('#find');
+find.value = new URLSearchParams(location.search).get('q') ?? '';
+
+function draw() {
+  const wanted = find.value.trim().toLowerCase();
+  for (const column of COLUMNS) {
+    const section = document.querySelector(`[data-column="${column}"]`);
+    const mine = cards.filter((card) => card.column === column && card.title.toLowerCase().includes(wanted));
+    section.querySelector('.count').textContent = mine.length;
+    section.querySelector('ul').replaceChildren(...mine.map(cardElement));
+  }
+}
+
+const past = [];
+const undoButton = document.querySelector('#undo');
+
+function commit(next, message) {
+  past.push(cards);
+  cards = next;
+  show(message);
+}
+
+function show(message) {
+  save();
+  draw();
+  undoButton.disabled = past.length === 0;
+  document.querySelector('#status').textContent = message;
+}
+
+function undo() {
+  if (!past.length) return;
+  cards = past.pop();
+  show('Undone.');
+}
+
+function move(id, step) {
+  const card = cards.find((c) => c.id === id);
+  const column = COLUMNS[COLUMNS.indexOf(card.column) + step];
+  if (!column) return;
+  commit(cards.map((c) => (c === card ? { ...c, column } : c)), `Moved ${card.title} to ${NAMES[column]}.`);
+  const li = document.querySelector(`li[data-id="${id}"]`);
+  (li.querySelector(`[data-step="${step}"]:enabled`) ?? li.querySelector('button:enabled')).focus();
+}
+
+const board = document.querySelector('#board');
+board.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const id = button.closest('li').dataset.id;
+  if (button.dataset.step) return move(id, Number(button.dataset.step));
+  const card = cards.find((c) => c.id === id);
+  commit(cards.filter((c) => c !== card), `Deleted ${card.title}. Undo brings it back.`);
+  document.querySelector('#title').focus();
+});
+board.addEventListener('keydown', (event) => {
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  const li = event.target.closest('li');
+  if (!step || !li) return;
+  event.preventDefault();
+  move(li.dataset.id, step);
+});
+
+undoButton.addEventListener('click', undo);
+document.addEventListener('keydown', (event) => {
+  if (event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey) || event.shiftKey) return;
+  if (event.target.closest('input, textarea')) return;
+  event.preventDefault();
+  undo();
+});
+
+document.querySelector('#add').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const input = document.querySelector('#title');
+  const title = input.value.trim();
+  if (!title) return;
+  commit([...cards, { id: crypto.randomUUID(), title, column: 'todo' }], `Added ${title}.`);
+  input.value = '';
+});
+
+find.addEventListener('input', () => {
+  const address = new URL(location.href);
+  if (find.value) address.searchParams.set('q', find.value);
+  else address.searchParams.delete('q');
+  history.replaceState(null, '', address);
+  draw();
+});
+
+draw();
+== tests
+const titles = () => $$('#board li span').map((s) => s.textContent).sort();
+const box = () => screen.getByLabelText('Find a task');
+const otherTab = (cards) => {
+  localStorage.setItem('board', JSON.stringify(cards));
+  window.dispatchEvent(new StorageEvent('storage', { key: 'board', newValue: JSON.stringify(cards) }));
+};
+
+test('the address fills the box and filters the board', () => {
+  expect(box()).toHaveValue('TOW');
+  expect(titles()).toEqual(['Order new towels']);
+  expect($('[data-column="todo"] .count').textContent.trim()).toBe('0');
+});
+test('typing filters and updates the address, without new history entries', async () => {
+  const before = history.length;
+  await user.clear(box());
+  expect(titles()).toEqual(['Order new towels', 'Water the plants']);
+  await user.type(box(), 'water');
+  expect(titles()).toEqual(['Water the plants']);
+  expect(new URLSearchParams(location.search).get('q')).toBe('water');
+  expect(history.length).toBe(before);
+});
+test('hidden cards are still there after filtering', async () => {
+  await user.clear(box());
+  await user.type(box(), 'water');
+  await user.click(screen.getByRole('button', { name: 'Move Water the plants right' }));
+  await user.clear(box());
+  expect(titles()).toEqual(['Order new towels', 'Water the plants']);
+  expect(JSON.parse(localStorage.getItem('board')).filter((c) => c && c.title).length).toBeGreaterThanOrEqual(2);
+});
+test('a change from another tab appears, and Undo leaves it alone', async () => {
+  await user.clear(box());
+  await user.click(screen.getByRole('button', { name: 'Move Water the plants right' }));
+  otherTab([{ id: 'z', title: 'Collect the keys', column: 'done' }]);
+  await waitFor(() => expect(titles()).toEqual(['Collect the keys']));
+  expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+});
+== hint
+Keep `cards` complete. The filter belongs in `draw()`, which decides what to show.
+== hint
+`new URL(location.href)`, then `searchParams.set` or `delete`, then `history.replaceState(null, '', address)`.
+== hint
+Listen for `storage` on `window`. When `event.key` is `board`, load again, empty the undo history and draw.
+== why
+The filter is a second piece of state, and it belongs in the address: it's about this view, and a link or a reload should keep it. The cards are shared, so they live in storage. The old history described a board that no longer exists, so it goes.
+@end
+
+@quiz The board is filtered to "towel". A new feature counts all open tasks with `document.querySelectorAll('#board li').length`. What's wrong?
+- Nothing, the page always matches the data | It matches what `draw` chose to show, and the filter makes that a part of the data.
++ It counts only the cards on screen. Count in the `cards` array | Right. The page is one view of the data. Questions about the data go to the data.
+- `querySelectorAll` returns a live list, so the number changes | Its result is fixed at the moment of the call, and that isn't the problem here.
 @end
 
 @open A second tablet should show the same board. What would have to change, and what new problem appears?

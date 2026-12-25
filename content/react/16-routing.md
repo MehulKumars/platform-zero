@@ -1,12 +1,12 @@
 ---
 title: Routing
 goal: Give each screen its own address, with links, parameters and pages that behave like pages.
-min: 16
-needs: react/lists, react/refs
+min: 30
+needs: react/lists, react/refs, react/boundaries
 ---
 A bike rental site built as one component has one address. Nobody can bookmark the cargo bikes, the Back button leaves the site, and a shared link opens the front page.
 
-A **router** shows different components for different addresses. The examples here use React Router, and everything comes from the `react-router` package.
+A **router** shows different components for different addresses, and changes the address without loading a new page. The examples here use **React Router**, and everything comes from the `react-router` package.
 
 @quiz A visitor has two bikes in a basket kept in React state, and follows `<a href="/bikes">`. What happens to the basket?
 - It stays, because it's the same site | A normal link asks the server for a new page, and the JavaScript starts again.
@@ -14,6 +14,8 @@ A **router** shows different components for different addresses. The examples he
 - It stays, as long as `/bikes` uses the same component | The old page is thrown away whatever the new one renders.
 
 @end
+
+A **route** pairs a path with an element: `<Route path="/bikes" element={<Bikes />} />`. `<Routes>` looks at the current address and renders the route that matches it. `<BrowserRouter>` wraps the app and keeps track of the address.
 
 @web react Three pages and a basket
 Make `/` show `Home`, `/bikes` show `Bikes`, and any other address show `NotFound`. The basket must survive moving between them. The router is already wrapped around `App` in `main.jsx`.
@@ -131,12 +133,47 @@ Swap each `<a href>` for `<Link to>`. The route `path="*"` catches everything el
 `BrowserRouter` watches the address. `Routes` picks the best match and renders it.
 @end
 
+@why Why the address holds this state
+You could keep `const [page, setPage] = useState('home')` and switch on it. Then React knows where you are and the browser doesn't: reload forgets it, Back ignores it, and a link can't say it.
+
+The address is state the whole web already understands. Browsers keep a history of it, people copy it into messages, and search engines follow it. A router's job is to make that one string the source of truth for which screen you're on. The price is that everything in it is text that anybody can type.
+@end
+
 ## Addresses with parts in them
 
-`path="bikes/:id"` matches `/bikes/2`, and `useParams()` gives `{ id: '2' }`. Routes can nest: the outer one draws the shared layout and puts the matching inner one where it renders `<Outlet />`.
+In `path="bikes/:id"`, the part starting with a colon is a **dynamic segment**. It matches any text in that position, and `useParams()` hands it to you: at `/bikes/2` you get `{ id: '2' }`.
+
+Routes can also **nest**. The outer route draws what its pages share, and puts the matching inner route where it renders `<Outlet />`. An **index route**, written `<Route index element={...} />`, is what fills the outlet at the parent's own address.
+
+@walk jsx What happens at /bikes/2
+== code
+<Route path="/" element={<Layout />}>
+  <Route index element={<PickOne />} />
+  <Route path="bikes/:id" element={<BikeDetail />} />
+</Route>
+== step 1
+| address = /bikes/2
+The child paths are added to the parent's. This table offers two full paths: `/` and `/bikes/:id`.
+== step 3
+| row Matched: Layout | BikeDetail
+| params = { id: '2' }
+`/bikes/:id` fits: `bikes` is the same text and `:id` takes `2`. A match is a chain, the parent first and then the child.
+== step 1
+| row Rendered: Layout
+`Layout` renders first, with its heading and list.
+== step 3
+| row Rendered: Layout | BikeDetail, inside Outlet
+Where `Layout` says `<Outlet />`, React Router puts `BikeDetail`. It calls `useParams()` and finds bike 2.
+== step 2
+| ask: The visitor goes to "/". What fills the outlet? :: PickOne | BikeDetail with no id | Nothing at all
+| address = /
+| row Matched: Layout | PickOne
+| row Rendered: Layout | PickOne, inside Outlet
+The index route matches the parent's address exactly. `Layout` stays mounted, so whatever state it holds survives. Only the outlet's content changed.
+@end
 
 @web react A page for each bike
-Make each name in the list a link. Keep the list on screen and show the chosen bike below it, at `/bikes/1` and so on, with its name as a heading. For an unknown number, show **No such bike**.
+Make each name in the list a link. Keep the list on screen and show the chosen bike below it, at `/bikes/1` and so on, with its name as a heading. At `/`, show **Pick a bike** under the list. For an unknown number, show **No such bike**.
 == file src/App.jsx
 import { Link, Route, Routes } from 'react-router';
 import { BIKES } from './bikes.js';
@@ -211,6 +248,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Layout />}>
+        <Route index element={<p>Pick a bike.</p>} />
         <Route path="bikes/:id" element={<BikeDetail />} />
       </Route>
     </Routes>
@@ -250,6 +288,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Layout />}>
+        <Route index element={<p>Pick a bike.</p>} />
         <Route path="bikes/:id" element={<BikeDetail />} />
       </Route>
     </Routes>
@@ -267,6 +306,9 @@ test('choosing a bike shows it under the list', async () => {
   expect(screen.getByRole('link', { name: 'Hill Goat' })).toBeVisible();
   expect(location.pathname).toBe('/bikes/2');
 });
+test('the front page asks you to pick', async () => {
+  expect(await screen.findByText(/pick a bike/i)).toBeVisible();
+});
 test('a bike has its own address', async () => {
   await go('/bikes/3');
   expect(await screen.findByRole('heading', { name: 'Hill Goat' })).toBeVisible();
@@ -276,11 +318,25 @@ test('an unknown number is handled', async () => {
   expect(await screen.findByText(/no (such )?bike/i)).toBeVisible();
 });
 == hint
-Make the list a layout route at `/`, with `<Outlet />` where the detail goes, and a child route `bikes/:id`.
+Make the list a layout route at `/`, with `<Outlet />` where the detail goes, an index child for the message and a child route `bikes/:id`.
 == hint
 Everything from the address is text. Compare with `Number(id)`.
 == why
 The list is rendered once and stays. Only the part inside the outlet changes.
+@end
+
+@rule Which route wins when several match
+The order you write routes in doesn't decide. React Router gives each full path a score and picks the highest:
+
+1. A segment with fixed text, such as `new`, scores far more than a dynamic one such as `:id`.
+2. An index route beats its parent's bare path.
+3. A `*` catch-all scores lowest, so it only wins when nothing else fits.
+@end
+
+@quiz The routes are, in this order, `bikes/:id`, `bikes/new` and `*`. What shows at `/bikes/new`?
+- The `:id` route, since it's written first and `new` fits it | It does fit, but writing order doesn't count. Fixed text outranks a dynamic segment.
++ The `bikes/new` route | Right. Both fit, and the fixed segment scores higher.
+- The `*` route | A catch-all only wins when no other path matches.
 @end
 
 Anything after `?` is a **search param**: filters, sorting, a page number. If a colleague should be able to send it as a link, keep it in the address instead of in state.
@@ -302,6 +358,8 @@ null
 == why
 Everything in an address is text, and a missing param is `null`. Convert and give defaults at the point where you read it, and expect people to type nonsense there.
 @end
+
+`useSearchParams()` works much like `useState`, with the address as the storage. Setting it replaces the **whole** query string. Each change also adds a step to the browser's history, unless you pass `{ replace: true }`.
 
 @web react Filters you can share
 Move the search text and type into the address, as `?q=...&type=...`. Changing one must keep the other. Use `replace` so typing doesn't fill the history.
@@ -465,7 +523,26 @@ In component state
 Ask whether someone would want it back after a reload, or in a link.
 @end
 
-## Pages with a door
+## Moving from code
+
+People should move by clicking links, which can be opened in a new tab and are announced as links. Sometimes the app has to move them itself, such as after a form is saved. `useNavigate()` gives you a function for that. Call it in an event handler or an effect, never while rendering, because rendering must not change things. To redirect during a render, return `<Navigate to="..." />`.
+
+@spot jsx A finished booking should go to the thank-you page. Which line does it wrong?
+== code
+function Checkout() {
+  const navigate = useNavigate();  ~~ Getting the function during render is how hooks work.
+  const [paid, setPaid] = useState(false);
+  if (paid) navigate('/thanks'); //!!
+
+  async function pay() {
+    await charge();  ~~ Waiting for the payment first is right.
+    setPaid(true);  ~~ Updating state from a handler is fine.
+  }
+  return <button onClick={pay}>Pay</button>;  ~~ A button for an action is right.
+}
+== why
+Line 4 changes the address in the middle of rendering, and React Router warns about it. The handler already knows the moment the payment succeeded, so call `navigate('/thanks')` there, after the `await`, and drop the state.
+@end
 
 @web react Staff only
 Send visitors who aren't signed in from `/admin` to `/login`, then bring them back after they sign in. Pressing Back afterwards must not land on the sign-in page. `Login` reads `state.from` to know where to return.
@@ -766,6 +843,111 @@ Remember the previous pathname in a ref, and return early when it hasn't changed
 The heading has `tabIndex={-1}`, so code can focus it without adding it to the Tab order. Watching `pathname`, not the whole address, leaves focus in a filter box while its search params change. Give each page its own title too. React 19 lets you render `<title>` inside the page component.
 @end
 
+## Send each page's code when it's needed
+
+Every page you import at the top of a file is in the first download, even the ones this visitor never opens. `lazy` with a dynamic `import()` moves a page into its own file, fetched the first time it's drawn. It suspends while fetching, so give it a Suspense boundary around the part that changes. With no boundary at all, React 19 has nowhere to put a loading message: the old screen sits there as if the click had done nothing.
+
+@web react Reports on demand
+Most visitors never open Reports, but everyone downloads it. Load it only when the route is first shown. While it loads, keep the menu on screen and show a `role="status"` message in the page area.
+== file src/App.jsx
+import { Link, Route, Routes } from 'react-router';
+import Reports from './Reports.jsx';
+
+export default function App() {
+  return (
+    <>
+      <nav>
+        <Link to="/">Home</Link> <Link to="/reports">Reports</Link>
+      </nav>
+      <main>
+        <Routes>
+          <Route path="/" element={<h1>Home</h1>} />
+          <Route path="/reports" element={<Reports />} />
+        </Routes>
+      </main>
+    </>
+  );
+}
+== lock src/Reports.jsx
+console.log('reports code loaded');
+
+export default function Reports() {
+  return <h1>Rental reports</h1>;
+}
+== lock src/main.jsx
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router';
+import App from './App.jsx';
+
+createRoot(document.getElementById('root')).render(
+  <BrowserRouter useTransitions={false}>
+    <App />
+  </BrowserRouter>
+);
+== solve src/App.jsx
+import { Suspense, lazy } from 'react';
+import { Link, Route, Routes } from 'react-router';
+
+const Reports = lazy(() => import('./Reports.jsx'));
+
+export default function App() {
+  return (
+    <>
+      <nav>
+        <Link to="/">Home</Link> <Link to="/reports">Reports</Link>
+      </nav>
+      <main>
+        <Suspense fallback={<p role="status">Loading…</p>}>
+          <Routes>
+            <Route path="/" element={<h1>Home</h1>} />
+            <Route path="/reports" element={<Reports />} />
+          </Routes>
+        </Suspense>
+      </main>
+    </>
+  );
+}
+== wrong src/App.jsx | using lazy with no Suspense boundary to catch the wait
+import { lazy } from 'react';
+import { Link, Route, Routes } from 'react-router';
+
+const Reports = lazy(() => import('./Reports.jsx'));
+
+export default function App() {
+  return (
+    <>
+      <nav>
+        <Link to="/">Home</Link> <Link to="/reports">Reports</Link>
+      </nav>
+      <main>
+        <Routes>
+          <Route path="/" element={<h1>Home</h1>} />
+          <Route path="/reports" element={<Reports />} />
+        </Routes>
+      </main>
+    </>
+  );
+}
+== tests
+test('the reports code is not loaded at the start', async () => {
+  await screen.findByRole('heading', { name: 'Home' });
+  expect(logs()).not.toContain('reports code loaded');
+});
+test('opening Reports loads and shows it, with the menu still there', async () => {
+  await user.click(screen.getByRole('link', { name: 'Reports' }));
+  expect(screen.getByRole('link', { name: 'Home' })).toBeVisible();
+  expect(screen.getByRole('status')).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Rental reports' })).toBeVisible();
+  expect(logs()).toContain('reports code loaded');
+});
+== hint
+Replace the `import` line with `const Reports = lazy(() => import('./Reports.jsx'));`, outside the component.
+== hint
+Put a `<Suspense>` inside `<main>`, around `<Routes>`.
+== why
+`import()` with brackets asks for a file while the program runs, and build tools put it in a separate download. The boundary sits below the menu, so only the page area shows the fallback. If that download fails, an error boundary around the same area catches it.
+@end
+
 @ask
 ? Why does a refresh on `/bikes/2` give a 404 once deployed?
 The server looks for a file at that path. Configure it to answer every page address with `index.html`, and let the router take over.
@@ -774,9 +956,10 @@ By default a navigation is a transition. A text box whose value comes from the a
 ? Do I need this with Next.js?
 No. Next.js builds routes from your folders and has its own `Link`. The ideas of params, layouts and search params carry over.
 ? What else does React Router do?
-With `createBrowserRouter` it can load data before showing a page, and restore scroll positions for you with `ScrollRestoration`. This lesson used its smallest mode.
+With `createBrowserRouter` it can load data and code for a route before showing it, and restore scroll positions. This lesson used its smallest mode.
 @end
 
-@card Why use `<Link>` instead of `<a>` inside a React app? :: A plain link reloads the whole app and loses its state.
+@card Why use <code>&lt;Link&gt;</code> instead of <code>&lt;a&gt;</code> inside a React app? :: A plain link reloads the whole app and loses its state.
 @card Which kind of state belongs in search params? :: Whatever a person should be able to reload, go Back to or share, such as filters and page numbers.
+@card Two routes match one address. Which wins? :: The more specific one: fixed text beats a dynamic segment, and <code>*</code> comes last. Writing order doesn't decide.
 @card Does a protected route protect data? :: No. It hides screens. The server must check every request.

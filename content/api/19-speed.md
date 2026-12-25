@@ -1,7 +1,7 @@
 ---
-title: Speed
-goal: Measure a slow API, then fix queries, lists and caching without breaking them.
-min: 16
+title: Speed and caching
+goal: Find where a slow request spends its time, fix it, and cache without serving wrong data.
+min: 30
 needs: api/sql-from-code, api/testing
 ---
 A librarian says the loans page is slow. It was fine in January, when there were a handful of loans.
@@ -13,7 +13,9 @@ A librarian says the loans page is slow. It was fine in January, when there were
 
 @end
 
-A few lines of middleware tell you how long each request takes:
+## Find where the time goes
+
+The time a caller waits is a sum: the trip over the network, waiting for your server to get to the request, running your code, waiting for the database and other services, and sending the reply back. Only the parts you measure can be compared. A few lines of middleware time the part inside your server:
 
 ```js
 app.use((req, res, next) => {
@@ -23,7 +25,7 @@ app.use((req, res, next) => {
 });
 ```
 
-Look at the slow ones, not only the average. Then count the queries.
+Don't judge by the average. If 99 requests take 20 ms and one takes 5 seconds, the average is about 70 ms and describes nobody. The **p95**, the time that 95 of 100 requests beat, and the p99 show what your unluckier callers get. Then log each database query for one slow request, and count them.
 
 @web api One page, forty-one queries
 `GET /loans` looks up each book and member separately. This is the **N+1 problem**: one query for the list, then more for every row. Return the same data with at most 3 queries, however many loans there are.
@@ -133,10 +135,10 @@ One `select` can bring the book and the member along with each loan.
 == hint
 `join books on books.id = loans.book_id`, and the same for members. Name the columns you want, with `as member` for the name.
 == why
-Each query is a round trip. Against a database on another machine, 41 of them add up even when each is quick. Tools that build queries for you can create this without showing it, so watch the query log.
+Each query is a round trip: the question travels to the database and the answer travels back. At 2 ms a trip, 41 queries spend 82 ms mostly on travel, and 500 loans would spend a second. Tools that build queries for you can create this without showing it, so watch the query log.
 @end
 
-An **index** is a sorted copy of a column that lets the database jump to matching rows instead of reading all of them.
+Fewer queries help only if each one is quick. An **index** is a sorted copy of a column that lets the database jump to matching rows instead of reading all of them.
 
 @demo api Ask the database how it searches
 Send `GET /plan`. It asks SQLite for its plan before and after adding an index.
@@ -164,15 +166,26 @@ test('the plan changes from a scan to an index search', async () => {
   expect(data.after).toContain('USING INDEX loans_member');
 });
 == why
-`SCAN` reads every row. `SEARCH ... USING INDEX` goes to the ones that match. Index the columns you filter, join and sort by. Each index makes writes a little slower, so don't index everything.
+`SCAN` reads every row. `SEARCH ... USING INDEX` goes to the ones that match. Index the columns you filter, join and sort by. Every insert and update then has to change the index too, so don't index everything. The SQL course's indexes lesson shows how to choose.
 @end
 
 ## Long lists
 
-Nobody needs 40,000 rows at once. `offset` paging counts rows from the start, so it gets slower on deep pages, and it repeats rows when new ones arrive. A **cursor** says "continue after this one".
+Nobody needs 40,000 rows at once. **Offset** paging says "skip 2,000, give me 20". The database still walks past the 2,000, so deep pages get slower. And when a new row arrives at the top between two pages, every row moves down one, and the reader sees one twice.
+
+A **cursor** says "continue after this row", naming the row by the values the list is sorted on. Sorting by time alone isn't enough, because two rows can share a time. Add the id, which is unique, as a tie breaker.
+
+@rule A cursor for a list sorted newest first
+1. Sort by `added desc, id desc`. The last column must be unique.
+2. The cursor holds **both** values of the last row you sent.
+3. The next page is the rows where `(added, id) < (?, ?)`: an earlier time, or the same time and a smaller id.
+4. Ask for one row more than the page size. If it comes back, there's another page.
+@end
+
+SQL compares the pair in step 3 like words in a dictionary: the first values decide, and the second ones count only on a tie.
 
 @web api Pages that stay put
-`GET /books?limit=3` returns `{ "items": [...], "next": 58 }`, newest first. `?after=58` continues from there. `next` is `null` on the last page. The limit is 20 unless asked, and never more than 50. A limit that isn't a whole number above 0 counts as not asked.
+`GET /books?limit=3` returns `{ "items": [...], "next": "..." }`, newest first. Passing `?after=` with that `next` continues from there. `next` is `null` on the last page. Make the cursor text such as `2026-03-02_57`. The limit is 20 unless asked, and never more than 50. A limit that isn't a whole number above 0 counts as not asked.
 == file server.js
 import express from 'express';
 import { db } from './db.js';
@@ -180,7 +193,7 @@ import { db } from './db.js';
 const app = express();
 
 app.get('/books', (req, res) => {
-  const items = db.prepare('select id, title from books order by id desc').all();
+  const items = db.prepare('select id, title, added from books order by added desc, id desc').all();
   res.json({ items, next: null });
 });
 
@@ -189,10 +202,12 @@ app.listen(3000);
 import { DatabaseSync } from 'node:sqlite';
 
 export const db = new DatabaseSync(':memory:');
+// 60 books, added five a day, so many share a date.
 db.exec(`
-  create table books (id integer primary key, title text not null);
+  create table books (id integer primary key, title text not null, added text not null);
   with recursive n(i) as (select 1 union all select i + 1 from n where i < 60)
-    insert into books select i, 'Book ' || i from n;
+    insert into books select i, 'Book ' || i, date('2026-03-01', '+' || ((i - 1) / 5) || ' days') from n;
+  create index books_added on books (added, id);
 `);
 == solve server.js
 import express from 'express';
@@ -203,13 +218,29 @@ const app = express();
 app.get('/books', (req, res) => {
   const asked = Number(req.query.limit);
   const limit = Number.isInteger(asked) && asked > 0 ? Math.min(asked, 50) : 20;
-  const after = Number(req.query.after) || Number.MAX_SAFE_INTEGER;
+  const [added, id] = String(req.query.after ?? '9999-12-31_0').split('_');
 
-  // One extra row tells us whether there is another page.
-  const rows = db.prepare('select id, title from books where id < ? order by id desc limit ?')
-    .all(after, limit + 1);
+  const rows = db.prepare(
+    'select id, title, added from books where (added, id) < (?, ?) order by added desc, id desc limit ?',
+  ).all(added, Number(id), limit + 1);
   const items = rows.slice(0, limit);
-  res.json({ items, next: rows.length > limit ? items.at(-1).id : null });
+  const last = items.at(-1);
+  res.json({ items, next: rows.length > limit ? last.added + '_' + last.id : null });
+});
+
+app.listen(3000);
+== wrong server.js | using only the date as the cursor, which skips the other books from that day
+import express from 'express';
+import { db } from './db.js';
+
+const app = express();
+
+app.get('/books', (req, res) => {
+  const limit = Math.min(Number(req.query.limit) || 20, 50);
+  const rows = db.prepare('select id, title, added from books where added < ? order by added desc, id desc limit ?')
+    .all(req.query.after ?? '9999-12-31', limit + 1);
+  const items = rows.slice(0, limit);
+  res.json({ items, next: rows.length > limit ? items.at(-1).added : null });
 });
 
 app.listen(3000);
@@ -222,8 +253,8 @@ const app = express();
 app.get('/books', (req, res) => {
   const limit = Math.min(Number(req.query.limit) || 20, 50);
   const offset = Number(req.query.after) || 0;
-  const rows = db.prepare('select id, title from books order by id desc limit ? offset ?').all(limit + 1, offset);
-  res.json({ items: rows.slice(0, limit), next: rows.length > limit ? offset + limit : null });
+  const rows = db.prepare('select id, title, added from books order by added desc, id desc limit ? offset ?').all(limit + 1, offset);
+  res.json({ items: rows.slice(0, limit), next: rows.length > limit ? String(offset + limit) : null });
 });
 
 app.listen(3000);
@@ -235,28 +266,34 @@ const app = express();
 
 app.get('/books', (req, res) => {
   const limit = Number(req.query.limit) || 20;
-  const after = Number(req.query.after) || Number.MAX_SAFE_INTEGER;
-  const rows = db.prepare('select id, title from books where id < ? order by id desc limit ?').all(after, limit + 1);
+  const [added, id] = String(req.query.after ?? '9999-12-31_0').split('_');
+  const rows = db.prepare('select id, title, added from books where (added, id) < (?, ?) order by added desc, id desc limit ?')
+    .all(added, Number(id), limit + 1);
   const items = rows.slice(0, limit);
-  res.json({ items, next: rows.length > limit ? items.at(-1).id : null });
+  const last = items.at(-1);
+  res.json({ items, next: rows.length > limit ? last.added + '_' + last.id : null });
 });
 
 app.listen(3000);
 == tests
 const page = async (query) => (await api.get('/books?' + query)).data;
 const ids = (p) => p.items.map((b) => b.id);
+const after = (p, limit) => page('limit=' + limit + '&after=' + encodeURIComponent(p.next));
 
 test('the first page holds the newest books', async () => {
   expect(ids(await page('limit=3'))).toEqual([60, 59, 58]);
 });
+test('books that share a date are not skipped', async () => {
+  const first = await page('limit=3');
+  expect(ids(await after(first, 3))).toEqual([57, 56, 55]);
+});
 test('a book added between pages causes no repeats', async () => {
   const first = await page('limit=3');
-  db("insert into books (title) values ('Brand new')");
-  expect(ids(await page('limit=3&after=' + first.next))).toEqual([57, 56, 55]);
+  db("insert into books (title, added) values ('Brand new', '2026-04-01')");
+  expect(ids(await after(first, 3))).toEqual([57, 56, 55]);
 });
 test('the last page says there is no next one', async () => {
-  const first = await page('limit=50');
-  const last = await page('limit=50&after=' + first.next);
+  const last = await after(await page('limit=50'), 50);
   expect(ids(last)).toHaveLength(10);
   expect(last.next).toBeNull();
 });
@@ -266,25 +303,180 @@ test('the page size stays sensible whatever is asked', async () => {
   expect(ids(await page('limit=banana'))).toHaveLength(20);
 });
 == hint
-`where id < ? order by id desc limit ?` gives the books after the cursor, in order.
+Split the cursor at `_` to get the date and the id back.
 == hint
-Ask for `limit + 1` rows. If you get the extra one, there's another page, and `next` is the id of the last row you send.
+`where (added, id) < (?, ?) order by added desc, id desc limit ?`. With no cursor, pass a date later than any book.
+== hint
+Ask for `limit + 1` rows. `next` is built from the last row you send, not the extra one.
 == why
-With `after` and an index on the sort column, page 500 costs about the same as page 1. The price is that you can't jump straight to page 500.
+With an index on `(added, id)`, the database jumps straight to the cursor, so page 500 costs about the same as page 1. The price is that a caller can't jump to page 500 without walking there.
 @end
 
-## Not doing the work twice
+## Don't send it again
 
-Express adds an **ETag**, a fingerprint of the reply, to what you send. A browser that already has a copy sends the fingerprint back, and if nothing changed it gets an empty `304`. That saves the download, not the work of building the reply. `Cache-Control` says who may keep a copy and for how long.
+The fastest query is the one you don't run. A **cache** keeps a copy of an answer so it can be reused. HTTP has caches built in: the browser has one, and proxies and CDNs (servers that keep copies near users) are **shared** caches that serve many people. Your reply's `Cache-Control` header tells them what they may do.
 
-@quiz Which header suits a signed-in user's own order list?
-- `Cache-Control: public, max-age=3600` | A shared cache could hand one person's orders to another.
-+ `Cache-Control: private, no-cache` | Right. Only their browser may store it, and it must check with the server before reusing it.
-- `Cache-Control: max-age=31536000, immutable` | That suits files whose name changes when the content does. Orders change under the same address.
+@rule What the Cache-Control words mean
+| Directive | Meaning |
+|---|---|
+| `max-age=60` | **fresh** for 60 seconds: reuse it without asking the server |
+| `no-cache` | you may store it, but **ask the server before every reuse** |
+| `no-store` | don't store it at all |
+| `private` | only this user's own browser may store it, no shared cache |
+| `public` | shared caches may store it |
 
+A cache looks replies up by method and URL. `Vary: Accept-Language` adds that request header to the lookup, so each language gets its own copy.
+
+A reply with no `Cache-Control` isn't automatically left alone: a cache may guess how long it stays fresh. Say what you mean.
 @end
 
-@spot js This cache made the page fast. Then a customer saw a stranger's orders. Which line?
+`no-cache` is useful because asking can be cheap. The server labels each version of a reply with an **ETag**, a short string. The cache stores it, and next time sends `If-None-Match` with that string. If it still matches, the server answers `304 Not Modified` with no body, and the cache uses its copy.
+
+Express adds an ETag made from the finished body. That saves the download, but your code has already run the queries and built the reply. To save the work too, you need a tag you can know **before** building, such as a version number.
+
+@web api Answer 304 before doing the work
+`GET /menu` must send `Cache-Control: public, no-cache` and an `ETag` made from `menu.version`, such as `"v1"`, quotes included. When `If-None-Match` equals it, answer `304` **without** calling `buildMenu`.
+== file server.js
+import express from 'express';
+import { menu, buildMenu } from './menu.js';
+
+const app = express();
+app.use(express.json());
+
+app.get('/menu', (req, res) => {
+  res.json(buildMenu());
+});
+
+app.put('/menu/soup', (req, res) => {
+  menu.soup = req.body.soup;
+  menu.version += 1;
+  res.status(204).end();
+});
+
+app.listen(3000);
+== lock menu.js
+export const menu = { version: 1, soup: 'Tomato' };
+export const stats = { builds: 0 };
+
+// Pretend this takes many queries.
+export function buildMenu() {
+  stats.builds += 1;
+  return { soup: menu.soup };
+}
+== solve server.js
+import express from 'express';
+import { menu, buildMenu } from './menu.js';
+
+const app = express();
+app.use(express.json());
+
+app.get('/menu', (req, res) => {
+  const tag = `"v${menu.version}"`;
+  res.set({ 'cache-control': 'public, no-cache', etag: tag });
+  if (req.get('if-none-match') === tag) return res.status(304).end();
+  res.json(buildMenu());
+});
+
+app.put('/menu/soup', (req, res) => {
+  menu.soup = req.body.soup;
+  menu.version += 1;
+  res.status(204).end();
+});
+
+app.listen(3000);
+== wrong server.js | building the reply first, so the 304 saves bandwidth and no work
+import express from 'express';
+import { menu, buildMenu } from './menu.js';
+
+const app = express();
+app.use(express.json());
+
+app.get('/menu', (req, res) => {
+  const body = buildMenu();
+  res.set({ 'cache-control': 'public, no-cache', etag: `"v${menu.version}"` });
+  res.json(body);
+});
+
+app.put('/menu/soup', (req, res) => {
+  menu.soup = req.body.soup;
+  menu.version += 1;
+  res.status(204).end();
+});
+
+app.listen(3000);
+== wrong server.js | answering 304 to anyone who sends any tag, even an old one
+import express from 'express';
+import { menu, buildMenu } from './menu.js';
+
+const app = express();
+app.use(express.json());
+
+app.get('/menu', (req, res) => {
+  res.set({ 'cache-control': 'public, no-cache', etag: `"v${menu.version}"` });
+  if (req.get('if-none-match')) return res.status(304).end();
+  res.json(buildMenu());
+});
+
+app.put('/menu/soup', (req, res) => {
+  menu.soup = req.body.soup;
+  menu.version += 1;
+  res.status(204).end();
+});
+
+app.listen(3000);
+== tests
+const stats = () => load('menu.js').stats;
+test('the reply says how to cache it and which version it is', async () => {
+  const r = await api.get('/menu');
+  expect(r.headers['cache-control']).toBe('public, no-cache');
+  expect(r.headers.etag).toBe('"v1"');
+  expect(r.data).toEqual({ soup: 'Tomato' });
+});
+test('a matching tag gets 304 and nothing is built', async () => {
+  const before = stats().builds;
+  const r = await api.get('/menu', undefined, { 'if-none-match': '"v1"' });
+  expect(r.status).toBe(304);
+  expect(stats().builds).toBe(before);
+});
+test('after a change the old tag gets the new menu', async () => {
+  await api.put('/menu/soup', { soup: 'Leek' });
+  const r = await api.get('/menu', undefined, { 'if-none-match': '"v1"' });
+  expect(r.status).toBe(200);
+  expect(r.headers.etag).toBe('"v2"');
+  expect(r.data).toEqual({ soup: 'Leek' });
+});
+== hint
+Make the tag first: a string with double quotes inside it.
+== hint
+Set both headers, then compare `req.get('if-none-match')` with the tag, and `return res.status(304).end()`.
+== why
+The check costs one comparison, and the expensive part runs only when something changed. The `304` carries the same caching headers, so the stored copy stays usable.
+@end
+
+@sort Which header fits each reply?
+== buckets
+public, max-age=31536000
+private, no-cache
+no-store
+== items
+1 A script file named app.9f31c2.js, renamed whenever it changes | The content at that address never changes, so anyone may keep it for a year.
+2 A signed-in user's list of orders | Only their browser may keep it, and it checks before reusing it.
+3 A page showing a new API secret once | It shouldn't be written to any disk or cache.
+1 A logo whose file name includes its version | A new logo gets a new address.
+2 A user's unread message count | Personal, and it must be current. An ETag keeps the check cheap.
+== why
+Ask two questions. May other people see this copy? Can the content at this address change?
+@end
+
+## Caching inside your server
+
+You can also keep results in memory, or in a shared store such as Redis, a database that lives in memory. The usual pattern is called **cache-aside**:
+
+1. Look in the cache. On a **hit**, return it.
+2. On a **miss**, read the database, store the result with a **TTL** (time to live, after which it expires), and return it.
+3. On a write, update the database, then delete the cached entry.
+
+@spot js This cache in the server's memory made the page fast. Then a customer saw a stranger's orders. Which line?
 == code
 const cache = new Map();
 
@@ -297,70 +489,139 @@ app.get('/orders', requireUser, (req, res) => {
 Everyone requests `/orders`, so everyone shares one entry. The key must include everything the answer depends on, here the user id. A cache also needs a way to expire and a size limit, or it serves old data and grows until the process dies.
 @end
 
-Last, protect the server from a caller that asks too often. A **token bucket** holds up to `capacity` tokens and refills steadily. Each request takes one. Short bursts pass, a constant flood doesn't.
+Deleting on write seems to keep the cache right. With two requests running at once, it can fail.
 
-@code js Write a token bucket
-`createBucket(capacity, perSecond, now)` returns `take()`, which answers `true` if a token was available. The bucket starts full. `now()` gives milliseconds.
+@walk text The old price that came back
+== code
+reader: look in the cache        (miss)
+reader: read the database
+writer: update the database
+writer: delete the cached entry
+reader: store what it read
+== step
+| database = 10
+| cache = empty
+The price is 10 and nothing is cached yet.
+== step 1
+A request for the price looks in the cache and misses.
+== step 2
+| reader holds = 10
+It reads 10 from the database. Before it can store it, it has to wait its turn.
+== step 3
+| database = 12
+Meanwhile another request changes the price.
+== step 4
+| ask: What's in the cache after the reader's last step? :: the old price, 10 | the new price, 12 | nothing
+| cache = empty
+The writer deletes the entry. There's nothing to delete yet.
+== step 5
+| cache = 10
+The reader now stores what it read earlier. The database says 12, the cache says 10, and no later event will remove it. It stays wrong until the TTL runs out.
+@end
+
+So always set a TTL, even when you delete on writes: it limits how long a mistake lasts. A busy key has one more problem. When it expires, hundreds of requests can miss at the same moment and all run the same slow query. This is a **stampede**, and the cure is to let one of them load while the others wait for its result.
+
+@code js A cache that survives both problems
+`createCache({ load, ttl, now })` returns `get(key)` and `invalidate(key)`. `get` resolves to `load(key)`'s value and reuses it for `ttl` ms. Calls that arrive while a load is running share it. A failed load isn't kept. After `invalidate`, a load that started earlier must not fill the cache, and new calls must load again.
 == starter
-function createBucket(capacity, perSecond, now) {
-  let used = 0;
-  return function take() {
-    used += 1;
-    return used <= capacity;
+function createCache({ load, ttl, now }) {
+  const values = new Map();
+
+  return {
+    async get(key) {
+      const hit = values.get(key);
+      if (hit && now() < hit.until) return hit.value;
+      const value = await load(key);
+      values.set(key, { value, until: now() + ttl });
+      return value;
+    },
+    invalidate(key) {
+      values.delete(key);
+    },
   };
 }
 == solution
-function createBucket(capacity, perSecond, now) {
-  let tokens = capacity;
-  let last = now();
-  return function take() {
-    const time = now();
-    tokens = Math.min(capacity, tokens + ((time - last) / 1000) * perSecond);
-    last = time;
-    if (tokens < 1) return false;
-    tokens -= 1;
-    return true;
+function createCache({ load, ttl, now }) {
+  const values = new Map();
+  const loading = new Map();
+
+  return {
+    get(key) {
+      const hit = values.get(key);
+      if (hit && now() < hit.until) return Promise.resolve(hit.value);
+      if (loading.has(key)) return loading.get(key);
+
+      const promise = load(key)
+        .then((value) => {
+          if (loading.get(key) === promise) values.set(key, { value, until: now() + ttl });
+          return value;
+        })
+        .finally(() => {
+          if (loading.get(key) === promise) loading.delete(key);
+        });
+      loading.set(key, promise);
+      return promise;
+    },
+    invalidate(key) {
+      values.delete(key);
+      loading.delete(key);
+    },
   };
 }
 == tests
-let t = 0;
-const take = createBucket(3, 1, () => t);
-check("a burst of up to 3", [take(), take(), take(), take()], [true, true, true, false]);
-t = 500;
-check("half a second is not a whole token", take(), false);
-t = 1000;
-check("after a second, one more", [take(), take()], [true, false]);
-t = 60000;
-check("never more than 3 saved up", [take(), take(), take(), take()], [true, true, true, false]);
+let time = 0;
+let calls = 0;
+const waiting = [];
+const load = () => { calls++; return new Promise((resolve, reject) => waiting.push({ resolve, reject })); };
+const cache = createCache({ load, ttl: 100, now: () => time });
+
+const a = cache.get("x");
+const b = cache.get("x");
+check("two misses at once load once", calls, 1);
+waiting[0].resolve("first");
+check("both get the value", await Promise.all([a, b]), ["first", "first"]);
+check("a hit does not load", [await cache.get("x"), calls], ["first", 1]);
+
+time = 100;
+const c = cache.get("x");
+check("an expired value is loaded again", calls, 2);
+waiting[1].reject(new Error("database down"));
+check("the failure reaches the caller", await c.catch((e) => e.message), "database down");
+const d = cache.get("x");
+check("a failure is not kept", calls, 3);
+
+cache.invalidate("x");
+const e = cache.get("x");
+check("after invalidate, a new call loads again", calls, 4);
+waiting[3]?.resolve("new price");
+await e;
+waiting[2].resolve("old price");
+await d;
+check("an older load does not overwrite the newer value", await Promise.race([cache.get("x"), "loaded again"]), "new price");
 == hint
-Don't run a timer. When `take` is called, work out how many tokens arrived since last time.
+Keep a second map, from key to the promise of the load that's running.
 == hint
-Add `elapsed seconds * perSecond`, cap it at `capacity` with `Math.min`, and keep the fraction.
-== wrong
-function createBucket(capacity, perSecond, now) {
-  let tokens = capacity;
-  let last = now();
-  return function take() {
-    tokens = Math.min(capacity, tokens + Math.floor(((now() - last) / 1000) * perSecond));
-    last = now();
-    if (tokens < 1) return false;
-    tokens -= 1;
-    return true;
-  };
-}
+Store the promise in that map before anything is awaited, so the very next caller finds it.
+== hint
+`invalidate` removes the promise too. When a load finishes, store its value only if the map still holds **that same** promise.
 == why
-Rounding down and moving `last` throws away partial tokens, so a caller arriving every half second never gets one. In an API you'd keep one bucket per user or address, and answer `429` when `take` says no.
+Sharing one load is called **single flight**. The identity check closes the race you walked through, within one server. With several servers each has its own memory, so they can disagree until the TTL ends, or you put the cache in a shared store.
+@end
+
+@why Why a cache is a trade
+A cache answers from the past. You get less work and faster replies, and you pay with data that may be out of date and code that has to know when. So HTTP makes each reply say how old it may get, and `no-cache` offers a middle way: keep the copy, but check it. Fix the query first, because a fast query needs no invalidation.
 @end
 
 @ask
 ? When should I add a cache?
 After measuring, and after fixing queries and indexes. Cache things that are read often, change rarely and are fine to be a little old.
 ? My server has several copies. Does a `Map` still work?
-Each copy has its own, so they disagree, and a limit becomes several times looser. Shared state goes in something like Redis.
-? What does p95 mean?
-95 of 100 requests were at least this fast. It shows the slow experience that an average hides.
+Each copy has its own, so they disagree, and deleting an entry on one leaves it on the others. Use a shared store, or a short TTL if a little disagreement is fine.
+? How do I clear a browser's cache when I've sent the wrong `max-age`?
+You can't reach it. It asks again when the copy goes stale or the address changes. That's why long lifetimes belong only on addresses that change with their content.
 @end
 
 @card What is the N+1 problem? :: One query for a list, then more queries for every row. Fetch it together.
-@card Why cursor paging over offset? :: It stays fast on deep pages and doesn't repeat rows when new ones arrive.
-@card What must a cache key include? :: Everything the answer depends on, including who is asking.
+@card What goes in a cursor? :: The sort values of the last row, ending with a unique one such as the id.
+@card What does <code>no-cache</code> mean? :: The reply may be stored, but the server must be asked before it's reused.
+@card How can a cache keep old data although writes delete the entry? :: A read that started before the write stores its old value after the delete.

@@ -1,10 +1,12 @@
 ---
-title: Express
-goal: Build routes, middleware and one error handler in Express 5, in the right order.
-min: 16
-needs: api/first-server
+title: Routing and middleware
+goal: Predict which functions Express runs for a request, and in what order.
+min: 30
+needs: api/http
 ---
-A vet's booking server has two bugs, and both are about **order**. Find them before you read on.
+**Express** is a library on top of `node:http` that does the routine work for you. `app.post(path, fn)` and `app.get(path, fn)` run a function for one method and path, `app.use(fn)` runs one for every request, `express.json()` is a ready-made function that reads a JSON body onto `req.body`, and `res.status(201).json(data)` sends a reply.
+
+A vet's booking server built with it has two bugs, and both are about **order**. Find them before you read on.
 
 @web api Why is the booking empty?
 `POST /bookings` should echo the name back with status `201`, and `GET /hours` should work. Fix the server without rewriting the handlers.
@@ -90,9 +92,49 @@ Without a parser, `req.body` is `undefined`. And a catch-all answers everything 
 
 ## A line of functions
 
-**Express** is a library on top of `node:http`. You give it a list of functions, and each request walks down the list. A function placed there with `app.use` is **middleware**: it can answer, or do a bit of work and call `next()` to pass the request on.
+You give Express functions, and it keeps them in a list, in the order you added them. A function added with `app.use` is **middleware**: it can answer, or do a bit of work and call `next()` to pass the request on. A function added with `app.get`, `app.post` and so on is a **route**, picky about the method and path.
 
-`app.get('/hours', ...)` is the same thing, only picky about the method and path. `express.json()` is middleware that reads a body labelled as JSON, parses it and puts the result on `req.body`.
+@rule How Express finds what to run
+1. Start at the top of the list, in the order of registration.
+2. `app.use(path, fn)` matches when the request path **starts with** that path, whole segments only: `/api` matches `/api/x` and not `/apix`. With no path, it matches everything.
+3. `app.get(path, fn)` matches when the method is `GET` and the **whole** path matches. By default, capitals and a slash at the end make no difference.
+4. Run the first match. Nothing else happens until it calls `next()` or answers.
+5. `next()` carries on down the list to the next match. `next(err)` skips ahead to the next **error handler**. `next('route')` skips the rest of the functions given to this one route.
+6. If the list runs out, Express answers `404` by itself, or `500` when there is an error.
+@end
+
+An error handler is a function with **four** arguments, `(err, req, res, next)`. Express counts them to tell it apart, and passes over it while nothing is wrong. A `404` handler of your own is ordinary middleware placed after every route, and the error handler goes after that.
+
+@walk js One request through the whole list
+== code
+app.use(logger);
+app.use(express.json());
+const notes = express.Router();
+notes.post('/', saveNote);
+app.use('/notes', notes);
+app.use(notFound);
+app.use((err, req, res, next) => { res.status(500).json({ error: 'Failed' }); });
+== step 1
+| request = POST /notes
+| row Chain: logger
+Rule 2: no path, so the logger matches. It logs and calls `next()`.
+== step 2
+| row Chain: logger | json
+| req.body = { text: 'hi' }
+`express.json()` reads the body, because it is labelled as JSON, parses it onto `req.body` and calls `next()`. Without this step, `req.body` is `undefined`.
+== step 5
+| row Chain: logger | json | router
+| req.url = '/'
+A **router** is a smaller list of its own. Mounted at `/notes`, it matches by prefix, and inside it the prefix is cut off, so the path is now `/`.
+== step 4
+| row Chain: logger | json | router | saveNote
+| ask: saveNote throws an error. What runs next? :: the four-argument handler | notFound | nothing, the server stops
+The method is `POST` and the whole remaining path is `/`, so `saveNote` runs. It throws.
+== step 7
+| row Chain: logger | json | router | saveNote | error handler
+| res = 500
+Express catches the error and behaves as if `next(err)` had been called. `notFound` has three arguments, so it is passed over.
+@end
 
 @predict js A tiny model of the line. What does this print?
 const stack = [
@@ -129,19 +171,57 @@ app.get('/', (req, res) => res.send('hello'));  ~~ A correct route. It's never r
 The function returns without calling `next()` or sending a response. Middleware must do one of the two.
 @end
 
-## Routers, parameters and errors
+## After you answer, and after next()
 
-A **router** is a small app for one area. Mount it with a prefix, and its paths are relative to that:
+A request gets one reply. Once the status and headers are sent, any attempt to send another throws `Cannot set headers after they are sent`. Sending doesn't end your function, so you need `return` to do that.
 
+@quiz A request has no name. What happens?
 ```js
-const pets = express.Router();
-pets.get('/:id', (req, res) => res.json({ id: Number(req.params.id) }));
-app.use('/pets', pets); // answers GET /pets/7
+app.post('/pets', (req, res) => {
+  if (!req.body?.name) res.status(400).json({ error: 'name is required' });
+  savePet(req.body);
+  res.status(201).json(req.body);
+});
 ```
+- The caller gets 400 and the function stops there | `res.json` sends the reply, but it's an ordinary call. The next line still runs.
++ The caller gets 400, the pet is saved anyway, and then an error is thrown | Right. The worst part is the saving. Write `return res.status(400)...`.
+- The caller gets 201, because it is sent last | The first reply has already gone and can't be replaced.
 
-`:id` is a **route parameter**. It always arrives as a string, so convert it and check it.
+@end
 
-An **error handler** is middleware with **four** arguments, `(err, req, res, next)`. Express counts them. Put it last. When a handler throws, Express 5 skips to it, and that includes a rejected `async` handler. Express 4 didn't catch those, which is why older code wraps every route in a helper.
+`next()` is a plain function call. It runs the following functions and comes back. If one of them is `async`, the call comes back at its first `await`, before the work is finished.
+
+@predict js A model of a timing logger. What does this print?
+async function handler() {
+  console.log("handler starts");
+  await sleep(10);
+  console.log("handler replies");
+}
+function timer(next) {
+  console.log("timer starts");
+  next();
+  console.log("after next()");
+}
+timer(() => handler());
+await sleep(30);
+== options
+timer starts\nhandler starts\nhandler replies\nafter next()
+timer starts\nhandler starts\nafter next()\nhandler replies
+timer starts\nafter next()\nhandler starts\nhandler replies
+== output
+timer starts
+handler starts
+after next()
+handler replies
+== why
+The handler runs up to its `await` and hands control back, so the line after `next()` runs before the reply. In Express, a logger that wants the final status or the time taken listens for the reply being finished: `res.on('finish', () => ...)`.
+@end
+
+## Errors, and what the request carries
+
+When a handler throws, Express goes to the error handler. In Express 5 that includes an `async` handler whose promise rejects. Express 4 ignored those, which is why older code wraps every route in a helper.
+
+A route parameter such as `/pets/:id` puts `req.params.id` there, always as a string. The query string arrives as `req.query`, where a value is a string, or an **array** if the key appears twice (`?tag=a&tag=b`). Check the type before you use it.
 
 @web api Pets, with one place for errors
 Mount the router at `/pets`. `GET /pets/:id` answers with the pet, or `404`. Add an error handler that logs the error and answers `500` with `{"error": "Something went wrong"}`, without leaking the message.
@@ -252,15 +332,131 @@ The caller learns that it failed. The path on your disk stays in your log, where
 
 @end
 
+@order js Build a list in which a saved note names its author. Each function needs what an earlier one set up
+== lines
+const stack = [
+  (req, next) => { req.log = ["start"]; next(); },
+  (req, next) => { req.body = JSON.parse(req.text); req.log.push("parsed"); next(); },
+  (req, next) => { if (req.body.token) { req.user = req.body.token; req.log.push("checked"); next(); } },
+  (req) => { console.log(req.log.join(" "), "saved for", req.user); },
+];
+stack.reduceRight((next, fn) => (req) => fn(req, () => next(req)), () => {})({ text: '{"token":"mira"}' });
+== output
+start parsed checked saved for mira
+== why
+The parser adds to a list the logger made. The token check reads the parsed body, and the handler needs the user the check found. In an Express app the same order is logger, parser, sign-in, route.
+@end
+
+## Paths with wildcards
+
+Tutorials written for Express 4 use a bare `*`. Express 5 refuses that and wants a name: `/files/*splat` matches `/files/a/b`, and `/files/{*splat}` matches `/files/` as well. Optional parts go in braces: `/:file{.:ext}`.
+
+@quiz Which route, in Express 5, answers both `/docs` and `/docs/setup/linux`?
+- `app.get('/docs/*', ...)` | A star with no name is the Express 4 form. Express 5 throws when the app starts.
+- `app.get('/docs/*splat', ...)` | This needs something after `/docs/`, so plain `/docs` doesn't match.
++ `app.get('/docs{/*splat}', ...)` | Right. The braces make the slash and everything after it optional.
+
+@end
+
+@why Why one small shape
+Every step is a function of the request, the response and "carry on". Logging, parsing, sign-in checks and your own routes all fit that shape, so people can publish them as packages and you can stack them in any order. The price is that order becomes your job: nothing warns you that a check sits below the route it was meant to guard.
+@end
+
+Frameworks can feel like magic until you've written the walking part yourself.
+
+@code js Write the walker
+Write `run(stack, req, res, done)`. Call the functions in `stack` in order as `fn(req, res, next)`. `next(err)` with an error skips to the next function that takes **four** arguments, called as `fn(err, req, res, next)`, and those are skipped when there's no error. A function that throws counts as `next(thrownError)`. When the list runs out, call `done(err)`.
+== starter
+function run(stack, req, res, done) {
+}
+== solution
+function run(stack, req, res, done) {
+  let i = 0;
+  function next(err) {
+    const fn = stack[i++];
+    if (!fn) return done(err);
+    try {
+      if (err && fn.length === 4) fn(err, req, res, next);
+      else if (!err && fn.length < 4) fn(req, res, next);
+      else next(err);
+    } catch (thrown) {
+      next(thrown);
+    }
+  }
+  next();
+}
+== tests
+const go = (stack) => {
+  const res = [];
+  let end = "not called";
+  run(stack, {}, res, (err) => { end = err ? err.message : "clean"; });
+  return res.join(" ") + " | " + end;
+};
+const a = (req, res, next) => { res.push("a"); next(); res.push("a-after"); };
+const b = (req, res, next) => { res.push("b"); next(); };
+const stop = (req, res) => { res.push("stop"); };
+const fail = (req, res, next) => { next(new Error("bad")); };
+const boom = () => { throw new Error("boom"); };
+const catcher = (err, req, res, next) => { res.push("caught:" + err.message); };
+const passOn = (err, req, res, next) => { res.push("saw"); next(err); };
+const recover = (err, req, res, next) => { res.push("fixed"); next(); };
+check("runs in order, and next() returns", go([a, b, stop]), "a b stop a-after | not called");
+check("a function that does not call next ends it", go([stop, b]), "stop | not called");
+check("falling off the end calls done", go([b]), "b | clean");
+check("next(err) skips ordinary functions", go([fail, b, catcher]), "caught:bad | not called");
+check("error handlers are skipped without an error", go([catcher, stop]), "stop | not called");
+check("a throw becomes an error", go([boom, b, catcher]), "caught:boom | not called");
+check("an unhandled error reaches done", go([fail, b]), " | bad");
+check("an error handler can pass it on", go([boom, passOn, b, catcher]), "saw caught:boom | not called");
+check("next() from an error handler goes back to normal", go([fail, recover, catcher, stop]), "fixed stop | not called");
+== hint
+Keep an index outside `next`. Each call to `next` takes one function and moves the index on.
+== hint
+`fn.length` is the number of parameters a function declares.
+== hint
+There are three cases: an error and a 4-argument function (call it), no error and a shorter one (call it), anything else (call `next(err)` to skip). Wrap the calls in `try`.
+== wrong
+function run(stack, req, res, done) {
+  let i = 0;
+  function next(err) {
+    const fn = stack[i++];
+    if (!fn) return done(err);
+    if (err && fn.length === 4) fn(err, req, res, next);
+    else if (!err && fn.length < 4) fn(req, res, next);
+    else next(err);
+  }
+  next();
+}
+== wrong
+function run(stack, req, res, done) {
+  let i = 0;
+  function next(err) {
+    const fn = stack[i++];
+    if (!fn) return done(err);
+    try {
+      if (err) {
+        if (fn.length === 4) fn(err, req, res, next);
+        else next(err);
+      } else fn(req, res, next);
+    } catch (thrown) {
+      next(thrown);
+    }
+  }
+  next();
+}
+== why
+That is the core of Express's router. Path and method matching are a filter in front of the call. Express 5 also watches for a returned promise and passes its rejection to `next`.
+@end
+
 @ask
-? Why did my `/files/*` route stop working after an upgrade?
-Express 5 wants wildcards to have a name: `/files/*splat`. Optional parts use braces, as in `/:file{.:ext}`. Older tutorials use the old forms.
 ? Is Express still a sensible choice?
 It's what you're most likely to meet in existing Node code, and version 5 is maintained. For new projects people also pick Hono, Fastify or NestJS.
-? Where does the query string go?
-`req.query`. A value can be a string or, if the key repeats, an array. Check the type before you use it.
+? When do I use a router?
+When a group of routes shares a prefix or some middleware, such as everything under `/admin`. It usually gets its own file.
+? What if the error happens after part of the reply is sent?
+You can't change the status any more. Express's built-in handling closes the connection, so the caller sees a broken reply. In your own error handler, check `res.headersSent` and call `next(err)` if it is true.
 @end
 
 @card How does Express know a function is an error handler? :: It takes four arguments: `(err, req, res, next)`.
 @card What happens if middleware neither answers nor calls `next()`? :: The request hangs.
-@card What changed for async handlers in Express 5? :: A rejected promise goes to the error handler by itself.
+@card Does sending a reply stop the handler? :: No. Use `return`, or a second send will throw.
