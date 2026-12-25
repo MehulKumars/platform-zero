@@ -21,7 +21,7 @@ The six digits in an authenticator app are usually **TOTP**, time-based one-time
 
 @rule How a TOTP code is made
 1. Take the time in seconds since 1970 and divide by 30, dropping the remainder. This is the **step** number.
-2. Compute an HMAC of the step number, written as 8 bytes, keyed with the shared secret. An HMAC is a fingerprint that needs the key to make.
+2. Compute an HMAC of the step number, written as 8 bytes, keyed with the shared secret. An HMAC is a fingerprint that needs the key to make. Authenticator apps normally use the SHA-1 kind.
 3. Look at the last half byte of the result. It's a number from 0 to 15, the **offset**.
 4. Read 4 bytes starting at the offset, and clear the top bit.
 5. Keep the last 6 digits of that number, padding with zeros on the left.
@@ -619,7 +619,7 @@ No. Your device checks it and then uses the private key. The server gets a flag 
 ? Is a password plus a TOTP code still worth having if it can be phished?
 Yes. It stops reused and leaked passwords from being enough, which is very common. Offer passkeys as the stronger choice and require them for the riskiest accounts.
 ? Should recovery codes be hashed with a slow hash?
-They're random, so guessing is far harder than for passwords. Long ones (64 bits or more) can use a fast hash. Short ones need a slow hash and a limit on tries.
+They're random, so guessing is far harder than for passwords. NIST draws the line at 112 bits: codes that long can use a fast hash, and shorter ones need a salted, slow password hash. Either way, limit wrong tries.
 @end
 
 @card What makes sign-in multi-factor? :: Two different kinds of proof: know, have, are. Two passwords are one kind.

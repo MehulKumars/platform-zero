@@ -48,7 +48,7 @@ Nobody broke in. Each of them was allowed to borrow, and each request was well f
 
 ## Write the rules down as invariants
 
-A **business logic flaw** is a gap in your app's own rules: every single request is permitted, but some sequence or value gets an outcome you'd never agree to. Negative quantities that turn a charge into a refund, a voucher used twice, a payment step skipped, a price taken from the browser. A scanner can't find these, because it doesn't know your rules.
+A **business logic flaw** is a gap in your app's own rules: every single request is permitted, but some sequence or value gets an outcome you'd never agree to. Negative quantities that turn a charge into a refund, a voucher used twice, a payment step skipped, a price taken from the browser. Automated scanners mostly miss these, because they don't know your rules.
 
 Start by writing each rule as an **invariant**, a sentence that must be true at all times: stock is never below zero. A voucher is used at most once. Refunds on a deposit never add up to more than the deposit. Then enforce each one on the server, with the server's own prices and states. A greyed-out button in the page enforces nothing.
 
@@ -208,7 +208,7 @@ A test that sends requests one at a time would have passed the broken version. T
 @end
 
 @web api One voucher, one use
-Each member may use a voucher code once. Change `db.js` so the database refuses a second use, and `server.js` so that refusal becomes a `409`.
+Each member may use a voucher code once. Change `db.js` so the database refuses a second use, and `server.js` so that refusal becomes a `409`. To keep it short, `memberId` comes in the body; a real app takes it from the session.
 == file server.js
 import express from 'express';
 import { db } from './db.js';

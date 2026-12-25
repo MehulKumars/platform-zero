@@ -166,6 +166,19 @@ So something has to run the check. A **pre-commit hook** is a script git runs be
 
 TypeScript 7 is strict unless you turn that off. Leave it on, because tightening an old project is much harder than starting tight.
 
+@rule A project is ready for others when
+1. A clean clone, on a machine that has never seen it, runs after the commands in the README and nothing else.
+2. The versions are written down: Node in `.nvmrc` and `engines`, every package in the lock file, installed with `npm ci`.
+3. One command checks everything, and a server runs that same command on every change.
+4. The repo holds no secret, and `.env.example` names every setting it needs.
+
+Test number 1 by doing it: clone into a new folder and follow your own README.
+@end
+
+@why Why npm has two install commands
+`npm install` is for the person **changing** the packages. It reads `package.json`, works out versions that fit, keeps the locked ones where they still do, and writes every change into the lock file. `npm ci` is for everyone who only wants the project **as it is**. It installs exactly what the lock file says, and it stops with an error if the lock file and `package.json` disagree. One command that did both would leave you never knowing whether a teammate has the same packages as you.
+@end
+
 ## Settings and secrets
 
 Values that differ between machines go in a `.env` file, which stays out of git. Commit a `.env.example` with the names and harmless values. One test from the Twelve-Factor App, a well known guide to building web services: could you publish the code this minute without giving away a password?
