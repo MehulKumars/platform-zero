@@ -769,5 +769,5 @@ class Planner:
         found = self.cache[key].get(goal)
         return found and {**found, "legs": list(found["legs"])}
 == why
-Memory for speed. Each remembered start costs one answer per station, which is nothing here. The dangerous part of any cache is the key: leave the closures out and the site sends people to a shut station with great confidence. If closures changed every second, the cache would stop paying for itself.
+Memory for speed. Each remembered start costs one answer per station, which is nothing here. The dangerous part of any cache is the key: leave the closures out and the site sends people to a shut station. If closures changed every second, the cache would stop paying for itself.
 @end

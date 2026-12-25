@@ -1053,5 +1053,5 @@ export default function App() {
   );
 }
 == why
-Storage is input from outside your program, even though your program wrote it. An older release, a full disk or a curious user can all leave something odd there. Save the expenses and leave the balances out: they can always be worked out again, and two copies of one fact will one day disagree.
+Storage is input from outside your program, even though your program wrote it. An older release, another script or a curious user can all leave something odd there. Save the expenses and leave the balances out: they can always be worked out again, and two copies of one fact will one day disagree.
 @end

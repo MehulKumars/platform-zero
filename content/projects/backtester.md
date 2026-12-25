@@ -98,7 +98,7 @@ def load_prices(text):
         seen[day] = close
     return sorted(seen.items()), problems
 == why
-A single zero price looks like a 100% crash followed by an infinite gain, and a backtest will happily report it as your best day. Look at the data before the strategy. Notice `1023.50` among prices near 100: it parses fine and is surely wrong. Code can flag a jump, but only Arjun or a second source can say what the price was.
+A single zero price looks like a 100% crash followed by an infinite gain, and a backtest will report it as your best day. Look at the data before the strategy. Notice `1023.50` among prices near 100: it parses fine and is surely wrong. Code can flag a jump, but only Arjun or a second source can say what the price was.
 @end
 
 @milestone The rule, without peeking
@@ -392,7 +392,7 @@ Ask Arjun what fall he would sit through without selling. A rule with a fine tot
 @milestone Walk forward
 Which `fast` and `slow`? If you pick the best on all the data, you have fitted the answer to the exam.
 
-Write `walk_forward(closes, grid, train=250, test=60, cost_bps=0, slippage_bps=0)`. For each test window, starting at day `train` and moving by `test`: choose the pair with the best Sharpe over the previous `train` returns (first in `grid` on a tie), and hold its positions for the window. Return `{"picks", "positions", "returns"}`: `positions` has one entry per close, 0 before day `train`, and `returns` are those of these positions from return number `train` on, costs included.
+Write `walk_forward(closes, grid, train=250, test=60, cost_bps=0, slippage_bps=0)`. For each test window, starting at day `train` and moving by `test`: choose the pair with the best Sharpe over the previous `train` returns, costs included (first in `grid` on a tie), and hold its positions for the window. Return `{"picks", "positions", "returns"}`: `positions` has one entry per close, 0 before day `train`, and `returns` are those of these positions from return number `train` on, costs included.
 == tests
 import random
 def made(days, seed, drift=0.0003, swing=0.0, noise=0.012):

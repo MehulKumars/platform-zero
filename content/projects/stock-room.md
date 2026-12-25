@@ -14,7 +14,7 @@ Meera manages a bicycle repair workshop with four mechanics. Spares are counted 
 
 > Sunil promises a customer new brake pads, walks to the shelf, and Jo has already put the last set aside for another bike. And we find out we're out of chains on the day we need one. I want to see what we have, what's spoken for, and what to order.
 
-She has sent you the stock sheet as it was typed, in `src/parts.ts`. Look closely before you trust it. Somebody counted the same box twice under `BRK-014` and `brk-014`, both boxes real, and one shelf has a count below zero.
+She has sent you the stock sheet as it was typed, in `src/parts.ts`. Look closely before you trust it. One part is on two rows, as `BRK-014` and `brk-014`, each counting real stock, and one shelf has a count below zero.
 
 "Done" means a list she can search, reservations tied to a job number, new parts added without breaking the data, and a reorder list she can read at a glance.
 

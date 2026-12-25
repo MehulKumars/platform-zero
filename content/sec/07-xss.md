@@ -132,6 +132,20 @@ function render() {
   document.querySelector('#heading').textContent = `Results for ${q}`;
 
   const url = new URL(back, location.origin);
+  document.querySelector('#back').href = url.origin === location.origin ? url.href : '/tools';
+}
+
+addEventListener('hashchange', render);
+render();
+== wrong app.js | checking the whole address, then using only its path, which can name another site
+function render() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const q = params.get('q') ?? '';
+  const back = params.get('back') ?? '/tools';
+
+  document.querySelector('#heading').textContent = `Results for ${q}`;
+
+  const url = new URL(back, location.origin);
   document.querySelector('#back').href = url.origin === location.origin ? url.pathname + url.search : '/tools';
 }
 
@@ -175,7 +189,7 @@ test('back to a Toolshed page works', async () => {
   expect(target().href).toBe('http://localhost:3000/branches?open=1');
 });
 test('back never leaves Toolshed or runs code', async () => {
-  for (const back of ['javascript:void 0', 'JavaScript:void 0', 'https://toolshed.evil.test/', '//evil.test/']) {
+  for (const back of ['javascript:void 0', 'JavaScript:void 0', 'https://toolshed.evil.test/', '//evil.test/', 'http://localhost:3000//evil.test/']) {
     await open({ q: 'saw', back });
     expect(target().origin, back).toBe('http://localhost:3000');
   }
@@ -185,7 +199,7 @@ test('back never leaves Toolshed or runs code', async () => {
 == hint
 `new URL(back, location.origin)` turns any address into a full one. Its `origin` tells you where it really goes, whatever the spelling.
 == why
-Comparing the origin is an allowlist: one thing is accepted. Looking for `javascript:` is a blocklist, and it misses capital letters and every address that leaves your site.
+Comparing the origin is an allowlist: one thing is accepted. Looking for `javascript:` is a blocklist, and it misses capital letters and every address that leaves your site. Then use the address you checked, `url.href`, and not a piece of it. For `https://toolshed.example//evil.example` the origin is fine, but its path on its own, `//evil.example`, names another host.
 @end
 
 Now the two server-side routes. `html.js` below is a small auto-escaping template: values you put into `` html`...` `` are escaped. You'll write one like it in the next lesson.

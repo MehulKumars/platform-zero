@@ -372,5 +372,5 @@ export default function Setlist({ songs, onChange }) {
   );
 }
 == why
-An interviewer asks about the phone and the keyboard straight away, and HTML's `draggable` helps with neither on its own. Then they look for cleanup: listeners that go away when the drag ends or is cancelled. `touch-action: none` on the handle stops the browser treating the gesture as a scroll. Keys matter here: with the song as the key, the row and its focus travel together. React puts focus back after moving a row, and if you reorder the page by hand you have to do that yourself.
+An interviewer asks about the phone and the keyboard straight away, and HTML's `draggable` gives no keyboard support, and its touch support is uneven. Then they look for cleanup: listeners that go away when the drag ends or is cancelled. `touch-action: none` on the handle stops the browser treating the gesture as a scroll. Keys matter here: with the song as the key, the row and its focus travel together. React puts focus back after moving a row, and if you reorder the page by hand you have to do that yourself.
 @end

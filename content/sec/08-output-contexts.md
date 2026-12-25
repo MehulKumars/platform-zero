@@ -53,13 +53,13 @@ A page is read by several parsers. The **HTML parser** builds elements. The **UR
 |---|---|
 | Text between tags | Encode `&` `<` `>` `"` `'` as entities, `&` first |
 | Attribute value | The same, and always put quotes round the value |
-| One part of a URL, such as a query value | `encodeURIComponent` |
+| One part of a URL, such as a query value | `encodeURIComponent`, and in an attribute use double quotes (it leaves `'` alone) |
 | A whole URL from outside | Parse it, allow only `http:` and `https:`, then attribute encode |
 | Data for your script | Put it in a `data-` attribute or a JSON block. Don't build code with it |
 | JSON inside a `<script>` element | `JSON.stringify`, then write every `<` as `\u003c` |
 | A style | Set one property you named, with a value from your list |
 
-Never put outside data in a tag name, an attribute name, an event handler such as `onclick`, an HTML comment or inside `<style>`. No encoding makes those safe.
+Never put outside data in a tag name, an attribute name, an event handler such as `onclick`, an HTML comment or inside `<style>`. HTML escaping can't make those safe.
 @end
 
 An **entity** is HTML's way of writing a character as a code, such as `&lt;` for `<`.
@@ -128,7 +128,7 @@ console.log(JSON.stringify({ note }));
 == step
 | script holds = {"note":"Back soon
 | ask: What tells the HTML parser that a script element is over? :: the characters </script | the end of the JSON string | a closing brace
-The HTML parser doesn't know JSON. Inside `script` it looks for one thing, `</script`, and quote marks around it mean nothing.
+The HTML parser doesn't know JSON. Inside `script` it watches for `</script`, and quote marks around it mean nothing.
 == step
 | next element = img with onerror
 Everything after that point is ordinary HTML again, so the data becomes a real element.

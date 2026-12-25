@@ -307,5 +307,5 @@ export default function App() {
   );
 }
 == why
-The observer is the part candidates rehearse. The interview is about everything around it: two triggers that must not fetch the same page twice, a list that shifts under you while you read, and a failure that mustn't turn into a request loop. They'll ask why the busy flag is a ref, and what a cursor would fix that page numbers can't. The button is there for keyboard users, for anyone whose browser never fires the observer, and because an endless feed makes the footer unreachable.
+The observer is the part candidates rehearse. The interview is about everything around it: two triggers that must not fetch the same page twice, a list that shifts under you while you read, and a failure that mustn't turn into a request loop. They'll ask why the busy flag is a ref, and what a cursor would fix that page numbers can't. The button is there for keyboard users and for anyone whose browser never fires the observer.
 @end

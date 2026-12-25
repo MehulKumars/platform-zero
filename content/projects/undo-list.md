@@ -282,5 +282,5 @@ export default function App() {
   );
 }
 == why
-This is optimistic updating with the lid off. The interviewer wants the screen, the pending work and the server kept apart. Hiding an item is reversible for free. Deleting it from your state and re-inserting it later means remembering where it was, and goes wrong when two are in flight. They'll also ask what happens if the tab closes during those two seconds. Know your answer: the task survives, which is the safer way to fail, and `fetch` with `keepalive` on `pagehide` can change that. A message that disappears is hard to reach for some people, so say you'd offer longer, or pause it on focus.
+This is optimistic updating done by hand. The interviewer wants the screen, the pending work and the server kept apart. Hiding an item is reversible for free. Deleting it from your state and re-inserting it later means remembering where it was, and goes wrong when two are in flight. They'll also ask what happens if the tab closes during those two seconds. Know your answer: the task survives, which is the safer way to fail, and `fetch` with `keepalive` on `pagehide` can change that. A message that disappears is hard to reach for some people, so say you'd offer longer, or pause it on focus.
 @end

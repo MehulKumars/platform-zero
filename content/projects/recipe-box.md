@@ -759,7 +759,7 @@ test('it fits a small phone', async () => {
 });
 }
 == hint
-Save inside `plan`, `remove` and `toggle`, the only places the data changes. An `$effect` would need a component around it.
+Save inside `plan`, `remove` and `toggle`, the only places the data changes. An `$effect` would need a component or `$effect.root` around it.
 == hint
 Store ticked lines as an array of strings. Because the amount is part of the string, a changed amount no longer matches.
 == hint

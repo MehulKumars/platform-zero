@@ -188,7 +188,7 @@ function form<S extends Shape>(shape: S) {
   };
 }
 == why
-The shape is written once, and the value type, the error keys and every misspelling check come from it. The two `as` casts inside `parse` are where the compiler can't follow a loop. They sit in one place, next to the code that makes them true.
+The shape is written once, and the value type, the error keys and every misspelling check come from it. Inside `parse` you may need an `as` cast or two where the compiler can't follow a loop. Keep them there, next to the code that makes them true.
 @end
 
 @milestone Rules, optional fields and choices

@@ -84,7 +84,7 @@ Blocked
 2 `eval()` called by your own script | `eval` turns a string into code, and needs `'unsafe-eval'`.
 2 A comment holding `<script nonce="guess">` | A wrong nonce is no better than none.
 == why
-The browser asks one thing of each script tag: did the server vouch for it in this response?
+The browser asks one thing of each script tag in your HTML: did the server vouch for it in this response?
 @end
 
 @why Why a nonce and not a list of trusted sites
@@ -308,7 +308,7 @@ A CSP is a backstop. It limits what an injected script can do, and it doesn't re
 Time to put this unit together.
 
 @web api Fix the branch page, then add the wall
-`GET /branch?q=...` has three XSS holes: a reflected search, stored notes and a value in the wrong context. Fix all three, keeping the database as it is. Then send a strict policy with a fresh nonce, and give your own script that nonce. Replace the `onclick` with `data-name`, since the policy would block it.
+`GET /branch?q=...` has several XSS holes: a reflected search, stored notes, and values in the wrong context. Fix them all, keeping the database as it is. Then send a strict policy with a fresh nonce, and give your own script that nonce. Replace the `onclick` with `data-name`, since the policy would block it.
 
 A note may hold any characters. The owner's website may only be linked if it's `http:` or `https:`.
 == file server.js

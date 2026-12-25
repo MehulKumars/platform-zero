@@ -754,7 +754,7 @@ export async function createBooking(input) {
   }
 }
 == why
-There were two honest choices. Moving the clash check after the last `await`, right before the insert, works here because one process runs this code, one piece at a time. It breaks the day you run a second server. The hours table costs an extra table and a few rows per booking, and the rule holds no matter who writes to the database. On PostgreSQL, an exclusion constraint on a time range does the same job in one line.
+There were two sound choices. Moving the clash check after the last `await`, right before the insert, works here because one process runs this code, one piece at a time. It breaks the day you run a second server. The hours table costs an extra table and a few rows per booking, and the rule holds no matter who writes to the database. On PostgreSQL, an exclusion constraint on a time range does the same job in one line.
 @end
 
 @milestone A front desk only staff can use
@@ -1103,7 +1103,7 @@ export async function endSession() {
   jar.delete('desk');
 }
 == why
-The same check appears in four places, and that's right. Each is a separate door. A check in the page alone would leave the functions and the route handlers open to anyone who sends the request by hand.
+The same check appears in several places, and that's right. Each is a separate door. A check in the page alone would leave the functions and the route handlers open to anyone who sends the request by hand.
 @end
 
 @milestone Cache the room list

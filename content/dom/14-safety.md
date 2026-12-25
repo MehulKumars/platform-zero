@@ -291,7 +291,7 @@ const notes = ['Lovely stay <3', '<img src=x onerror="document.title=\'note\'">'
 
 function onThisSite(address, fallback) {
   const url = new URL(address, location.href);
-  return url.origin === location.origin ? url.pathname + url.search + url.hash : fallback;
+  return url.origin === location.origin ? url.href : fallback;
 }
 
 document.querySelector('#hello').textContent = `Welcome, ${name}`;
@@ -338,7 +338,7 @@ const notes = ['Lovely stay <3', '<img src=x onerror="document.title=\'note\'">'
 
 function onThisSite(address, fallback) {
   const url = new URL(address, location.href);
-  return url.origin === location.origin ? url.pathname + url.search + url.hash : fallback;
+  return url.origin === location.origin ? url.href : fallback;
 }
 
 const clean = (text) => text.replace(/<\/?script[^>]*>/gi, '');
@@ -384,7 +384,7 @@ Find every line that turns a string into HTML, code or an address. There are fou
 == hint
 For a link: `const url = new URL(address, location.href)`, and keep it only when `url.origin === location.origin`.
 == why
-Each fix keeps data in a place where it can only be data. The address check says what's allowed (this origin) and refuses everything else, so you don't have to imagine every trick.
+Each fix keeps data in a place where it can only be data. The address check says what's allowed (this origin) and refuses everything else, so you don't have to imagine every trick. Use the address you checked, `url.href`, and not a piece of it: a path such as `//evil.example`, used on its own, names another site.
 @end
 
 ## Other sites

@@ -336,7 +336,7 @@ class Cluster:
             return None
         return max(records, key=lambda rec: rec[0])[1]
 == why
-That marker is called a **tombstone**. It costs space for data that is gone, and it can't be thrown away until every copy has heard of the delete. Real stores keep them for days. Remove them too early and deleted items come back, which is a bug people really have shipped.
+That marker is called a **tombstone**. It costs space for data that is gone, and it can't be thrown away until every copy has heard of the delete. Real stores keep them for days. Remove them too early and deleted items come back, which is a bug people have shipped.
 @end
 
 @milestone Read repair
