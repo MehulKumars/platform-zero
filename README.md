@@ -15,7 +15,7 @@ Learn to build software by building it. Real compilers and real frameworks run i
 - **Practice**: coding problems for every pattern interviews use, each with hidden tests and a picture of the solution at work, screens to build as in front-end interviews, spaced review, and a mock interview with a clock.
 - **Benches**: a page studio where you drag elements and read the HTML and CSS they stand for, a web playground, a code playground, a terminal with git, and a system design simulator.
 
-That's 496 lessons, 172 problems and 48 projects.
+That's 508 lessons, 172 problems and 48 projects.
 
 Everything a lesson claims is run by a checker before it ships. A lesson can't be published if its own solution fails, its starting code already passes, or a known mistake gets through.
 

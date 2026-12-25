@@ -326,7 +326,7 @@ Never read the incoming cookie to decide the new id. Make a fresh one after the 
 == hint
 Logout has two halves: `sessions.delete(...)` on the server and `res.clearCookie` for the browser. Keep failures in a `Map` of `{ count, since }` per name.
 == why
-A token built from a name and a clock can be worked out. A random one can't. A cookie-based sign-in also means other sites can cause requests to be sent with it, which `SameSite=Lax` limits. A real app would add the CSRF layers from earlier in the course, and limit by address too, so that one person can't lock another out.
+A token built from a name and a clock can be worked out. A random one can't. A cookie-based sign-in also means other sites can cause requests to be sent with it, which `SameSite=Lax` limits. A real app would add the CSRF layers from earlier in the course, and rethink the lock: a limit on the name alone lets anyone lock a member out on purpose, so count by address too and slow attempts down rather than shutting the name completely.
 @end
 
 ## Repair 2: whose loan is it
@@ -949,7 +949,7 @@ The key had to be revoked before anything else, because the old one stays in the
 
 **Fixed, each with a test.** Sign-in now uses unguessable sessions and limits wrong passwords. Members see only their own loans, and staff only their branch's. Two people can no longer borrow the same last tool. Reviews, search and photos treat what people type as plain text. The exposed payment key was cancelled and replaced, and refunds are now recorded.
 
-**Please do.** Everyone will be signed out once. Anyone who reused their password elsewhere should change it. A named committee member should decide, with advice, whether this must be reported to the data protection authority, noting when we learned of it.
+**Please do.** Everyone will be signed out once. Please choose a new password that you use nowhere else, and if you used the old one on other sites, change it there too. A named committee member should decide, with advice, whether this must be reported to the data protection authority, noting when we learned of it.
 
 **Still open.** No second sign-in step for staff (planned next month, owner: Sam). No defence against someone flooding the site beyond the host's (accepted for now). Backups haven't been test restored (owner: Jo, this week).
 == rubric

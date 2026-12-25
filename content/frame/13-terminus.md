@@ -3,7 +3,7 @@ title: Terminus: one app, four ways
 goal: Port one app with loading and saving from React to Vue, Svelte and Angular, and keep its behaviour.
 min: 45
 capstone: yes
-needs: frame/vue-watch, frame/svelte-parts, frame/choosing
+needs: frame/vue-watch, frame/svelte-parts, frame/angular-data, frame/choosing
 ---
 A travel company's packing list is written in React. Three client teams want it in their own stack. The behaviour has to match exactly, so the same checks judge every version.
 

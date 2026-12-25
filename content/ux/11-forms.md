@@ -108,6 +108,20 @@ Click each remaining field: set **Label** to Visible and pick its **Kind**. Then
 Seven questions in a grid became five in one column. On a phone, the Kind setting also decides which keyboard appears.
 @end
 
+@rule Does this field stay?
+Keep a field only if all three are true:
+
+1. You use the answer to do what the person came for, or a law makes you ask.
+2. You can't find the answer yourself, from their account, the postcode or an earlier step.
+3. You need it now, not after they've booked.
+
+A field that fails one of these goes. If it's useful to some people and needed by none, it can stay as "(optional)".
+@end
+
+@why Why the label stays outside the box
+Placeholder text looks like it saves a line. It costs three things. The words are gone as soon as someone types, so a person who was interrupted can't see what the box was for. Pale grey text is hard to read, and dark text looks like an answer that's already filled in. And a label can be clicked to put the cursor in its box, which gives people with unsteady hands a bigger target. HTML has a separate `label` element for all of that. `placeholder` was only meant for a short example of the format.
+@end
+
 ## Tell the browser what a field is
 
 Three attributes do a lot of work. `type` says what sort of value it is and adds built-in checks. `inputmode` chooses the on-screen keyboard without changing the value. `autocomplete` names what's asked, such as `name`, `email` or `postal-code`, so the browser can fill it in.

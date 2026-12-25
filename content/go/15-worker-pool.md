@@ -3,7 +3,7 @@ title: Terminus: a worker pool
 goal: Build a bounded, cancellable pool that loses no error and leaks nothing.
 min: 45
 capstone: yes
-needs: go/concurrency, go/select-context, go/sync, go/errors
+needs: go/concurrency, go/select-context, go/sync, go/errors, go/generics
 ---
 You have 10,000 photos to upload. One at a time takes all night. Starting 10,000 goroutines opens 10,000 connections at once, and the server on the other end starts refusing them.
 

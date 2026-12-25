@@ -2,7 +2,7 @@
 title: Build, check and deploy
 goal: Release an app, and know which features your host has to support.
 min: 30
-needs: next/sign-in
+needs: next/static-shell, next/sign-in
 ---
 A booking app works on your laptop. You started it with `next dev`, which is made for writing code: it compiles each page when you first open it, shows errors on screen and updates as you save.
 

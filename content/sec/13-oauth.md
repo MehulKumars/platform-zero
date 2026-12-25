@@ -107,7 +107,7 @@ RFC 9700, published in January 2025, is the current list of security rules for O
 @rule What to insist on
 1. **Redirect addresses match exactly**, character for character (a port on `localhost` may vary for native apps). No prefixes, no wildcards.
 2. **PKCE with `S256`**, a new verifier every time.
-3. **CSRF protection tied to the user's browser**: a single-use `state`, or PKCE or a nonce doing the same job.
+3. **CSRF protection tied to the user's browser**: a single-use `state`, or PKCE doing the same job (OpenID Connect, below, has its `nonce` for this too).
 4. **No implicit grant**, and never the **password grant**, where the app collects the password itself.
 5. **No open redirectors**: no route that forwards to any address it's given.
 6. Refresh tokens for apps that can't keep a secret (phones, single page apps) are **rotated** or bound to the sender.

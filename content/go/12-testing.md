@@ -2,7 +2,7 @@
 title: Tests, benchmarks and packages
 goal: Write table-driven tests and split a program into packages.
 min: 30
-needs: go/errors
+needs: go/errors, go/generics
 ---
 A Go test is an ordinary function in a file whose name ends in `_test.go`. Its name starts with `Test`, and it receives a `*testing.T`, which it uses to report failure. There's no special language for checks: you write an `if`.
 

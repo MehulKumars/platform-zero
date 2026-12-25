@@ -94,7 +94,7 @@ No single sign proves anything. New packages are often honest, and so are single
 | Where | Command | What it does |
 |---|---|---|
 | On your machine, to add or update | `npm install` | May choose new versions and rewrite the lockfile |
-| In builds, tests and deployment | `npm ci` | Installs what the lockfile says, writes nothing, and fails if `package.json` and the lockfile disagree |
+| In builds, tests and deployment | `npm ci` | Installs what the lockfile says, leaves it and `package.json` unchanged, and fails if `package.json` and the lockfile disagree |
 
 Commit the lockfile. A change to it is a change to your program, so it gets reviewed like one.
 @end

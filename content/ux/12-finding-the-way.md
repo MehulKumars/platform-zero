@@ -172,6 +172,18 @@ console.log((decide(4) + decide(4)).toFixed(1));
 The single list needs less deciding than two rounds of four, before you even count the second page load. So a long list that's sorted or clearly grouped often beats a deep tree of small menus. The formula is a model of choosing, not a measure of your site, so test the real thing.
 @end
 
+@rule Long list or more levels?
+1. Do people know the word they're looking for? Then one long list is fine, as long as it's sorted: countries, names, cities.
+2. Don't they know the word? Then group the items under labels they'd recognise, and keep each group short enough to read in one look.
+3. Add another level only when a group stays too long **and** its parts have clear names. Every level is a guess, and a wrong guess at the top hides everything under it.
+
+The number of clicks isn't the measure. What counts is whether each click makes people surer that they're on the right way.
+@end
+
+@why Why the visitor's words win over yours
+A menu is read by someone who hasn't seen the pages behind it. All they can do is match your label against the words already in their head. A name from inside the company can't match, however correct it is, because the visitor has never heard it. That's why both tests above use real people: they're the only place those words can come from.
+@end
+
 ## Where you are and how to go on
 
 - **Global navigation** is the same on every page. **Local navigation** lists the pages of the current section.

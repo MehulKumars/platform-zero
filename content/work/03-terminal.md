@@ -175,6 +175,23 @@ A name with a space needs quotes: `"packing list.txt"`.
 `mv *.jpg photos` reached `mv` as `mv beach.jpg market.jpg sunset.jpg photos`. The last word is where to, and all the others are what to move. If `photos` hadn't existed, a real `mv` would refuse to move three files onto one name.
 @end
 
+@sort Who does this part of the work?
+You type `cp *.txt "old notes/"`.
+== buckets
+The shell
+The cp command
+== items
+1 Splits the line into words at the spaces | It happens before `cp` has started.
+1 Keeps "old notes/" together as one word | Quotes are instructions to the shell. `cp` never sees them.
+1 Turns `*.txt` into a list of file names | `cp` receives the names, as if you had typed each one.
+1 Finds the program called `cp` | The first word is the command to start.
+2 Decides that the last name is where the files go | The shell passes the words on without knowing what they mean.
+2 Reads the files and writes the copies | Now the real work starts.
+2 Complains that "old notes/" doesn't exist | Only `cp` knows it needed a folder.
+== why
+This split explains most surprises in a terminal. A wrong space, quote or `*` has done its damage before the command begins, so the command can't warn you.
+@end
+
 ## rm has no bin
 
 A file removed with `rm` doesn't go to a recycle bin, and nothing asks "are you sure". Treat it as gone for good.

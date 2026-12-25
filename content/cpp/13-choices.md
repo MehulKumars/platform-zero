@@ -2,6 +2,7 @@
 title: optional, variant, virtual and failure
 goal: Model "maybe", "one of these" and "anything with this behaviour".
 min: 30
+needs: cpp/templates
 ---
 A function looks up a user's age. What should it return for a user who isn't there? Returning `0` or `-1` compiles, and sooner or later someone averages those numbers into a report.
 

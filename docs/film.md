@@ -9,7 +9,7 @@
 | 0 | You don't learn to build software by watching. You learn by building it. | A number rolls, and a design changes |
 | 7 | This is Platform Zero. | The name, and the 20 courses |
 | 11 | Every lesson is something you can touch. | A search step by step, then a server under a crowd |
-| 23 | Pick a goal, and twenty courses line up into one clear path. | The network, rearranging itself |
+| 23 | Pick a goal, and the courses line up into one clear path. | The network, rearranging itself |
 | 31 | Real code, real compilers, right in your browser. Every answer is checked. | Python, Go and C++ running, then a React component repaired |
 | 44 | Drag a page together, and read the code behind it. | The page studio |
 | 52 | Practise git where nothing can break. What you learn comes back. | The terminal and spaced review |

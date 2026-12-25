@@ -312,8 +312,10 @@
      "name": "Types and behaviour",
      "about": "Data, methods, interfaces, errors, generics.",
      "lessons": [
+      "structs",
       "structs-interfaces",
-      "errors"
+      "errors",
+      "generics"
      ]
     },
     {
@@ -335,10 +337,6 @@
       "worker-pool"
      ]
     }
-   ],
-   "later": [
-    "errors",
-    "structs-interfaces"
    ],
    "deep": true
   },
@@ -380,6 +378,7 @@
      "lessons": [
       "stl",
       "algorithms",
+      "templates",
       "choices"
      ]
     },
@@ -614,7 +613,8 @@
      "about": "Writes, caching, and what is ready before the visitor.",
      "lessons": [
       "server-functions",
-      "caching"
+      "caching",
+      "static-shell"
      ]
     },
     {
@@ -634,9 +634,6 @@
       "terminus"
      ]
     }
-   ],
-   "later": [
-    "handlers-proxy"
    ],
    "deep": true
   },
@@ -681,7 +678,8 @@
      "about": "Classes, signals, services and data.",
      "lessons": [
       "angular-components",
-      "angular-services"
+      "angular-services",
+      "angular-data"
      ]
     },
     {
@@ -837,10 +835,6 @@
      ]
     }
    ],
-   "later": [
-    "finding-the-way",
-    "forms"
-   ],
    "deep": true
   },
   {
@@ -895,9 +889,6 @@
       "terminus"
      ]
     }
-   ],
-   "later": [
-    "starting-a-project"
    ],
    "deep": true
   },
@@ -1019,6 +1010,7 @@
       "git-basics",
       "git-undo",
       "git-branches",
+      "git-rebase",
       "git-teams"
      ]
     },
@@ -1052,10 +1044,6 @@
       "ship-a-fix"
      ]
     }
-   ],
-   "later": [
-    "git-teams",
-    "terminal"
    ],
    "deep": true
   },
@@ -1497,6 +1485,7 @@
      "name": "Inside their walls",
      "about": "Environments, security, trouble.",
      "lessons": [
+      "inside-the-walls",
       "security-review",
       "bad-news"
      ]
@@ -1517,9 +1506,6 @@
       "ninety-days"
      ]
     }
-   ],
-   "later": [
-    "integrations"
    ],
    "deep": true
   },
@@ -1543,6 +1529,7 @@
       "conditional",
       "bayes",
       "expectation",
+      "variance",
       "distributions",
       "limit-theorems"
      ]
@@ -1551,7 +1538,10 @@
      "name": "Evidence",
      "about": "What data can and can't show.",
      "lessons": [
-      "estimation"
+      "estimation",
+      "hypothesis-tests",
+      "regression",
+      "time-series"
      ]
     },
     {
@@ -1571,16 +1561,10 @@
       "orderbook",
       "market-making",
       "options",
+      "interview-problems",
       "matching-engine"
      ]
     }
-   ],
-   "later": [
-    "backtests",
-    "kelly",
-    "market-making",
-    "options",
-    "orderbook"
    ],
    "deep": true
   }
@@ -1852,8 +1836,10 @@
     "quant/conditional",
     "quant/bayes",
     "quant/expectation",
+    "quant/variance",
     "quant/orderbook",
     "quant/market-making",
+    "quant/interview-problems",
     "quant/matching-engine",
     "sys/estimation",
     "work/git-basics"
