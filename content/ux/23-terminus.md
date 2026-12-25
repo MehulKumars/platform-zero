@@ -477,7 +477,7 @@ Delete the fax and marital status inputs. Give each of the others a `label`, and
 == hint
 Loop over the three fields, collect the messages, then either fill `#summary` and call `summary.focus()`, or hide the form. Don't call `form.reset()`.
 == why
-You've fixed two of the three worst findings here. The third, a time picker that works by keyboard, is mostly a matter of using real radio buttons or buttons for the times.
+You've fixed two of the three worst findings here. The third, a time picker that works by keyboard, you fixed in step 2.
 @end
 
 ## Defend it, then prove it
@@ -509,7 +509,7 @@ Mr Adeyemi runs the clinic and likes the old site. Hold what matters and give wa
 [stuck] Adeyemi: I think we'll keep the old site a while longer.
 END The receptionists will be on the phone again tomorrow.
 [end_good] Adeyemi: All right. Test it, and show me how many finish.
-END He's agreed to judge the design by whether patients can book. That will outlast this meeting.
+END He's agreed to judge the design by whether patients can book.
 [end_flat] Adeyemi: Well, I like them. Put it in.
 END The page ships with a pop-up over the urgent number. Test it anyway and bring him what you see.
 == debrief

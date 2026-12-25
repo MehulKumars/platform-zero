@@ -40,7 +40,7 @@ Availability
 1 An error page shows a member's email address to whoever triggered it | A reader who shouldn't see it did.
 3 The only copy of the loan records is on a laptop that stops working | When you can't get at your own data, availability is gone.
 == why
-Two of these had no attacker at all. Harm is harm whoever causes it, and the same defences often cover mistakes and attacks.
+Several of these had no attacker at all. Harm is harm whoever causes it, and the same defences often cover mistakes and attacks.
 @end
 
 ## Weakness, threat and risk
@@ -212,7 +212,7 @@ Start from "no". Which two sentences in the task say "yes"? Write only those.
 == hint
 Handle `null` first, then your own address, then finish with one `return` that is true only for staff of that branch.
 == why
-The starter and the common near miss both list who is refused and let the rest through. The day someone adds a `delivery` role, it walks straight in. When you list who is allowed, a forgotten case fails safely.
+The starter lists who is refused and lets the rest through. The day someone adds a `delivery` role, it walks straight in. When you list who is allowed, a forgotten case fails safely.
 @end
 
 @spot js The staff list comes from another service, which is sometimes down. Which line lets anyone refund a deposit on a bad day?

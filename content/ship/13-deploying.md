@@ -61,7 +61,7 @@ console.log(startCopy()());
 1 2 1
 1
 == why
-Each copy counts alone, and a new copy starts from 0. Three visits happened and no variable anywhere says 3. Anything that must be remembered goes in a database or another shared store. That's true for containers too, as soon as you run two of them or replace one.
+Each copy counts alone, and a new copy starts from 0. The first line records three visits, and no variable anywhere says 3. Anything that must be remembered goes in a database or another shared store. That's true for containers too, as soon as you run two of them or replace one.
 @end
 
 ## A name that leads there

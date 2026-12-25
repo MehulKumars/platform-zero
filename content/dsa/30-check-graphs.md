@@ -63,7 +63,7 @@ Union-find
 3 A kitchen's recipes use other recipes as ingredients. What can be made first? | "Uses" gives before and after.
 4 Friendships are added all day. After each, how big is one person's circle? | Groups only merge, and questions arrive between merges.
 2 The fastest way through a warehouse where some aisles are slower to cross | Different non-negative costs.
-1 How many moves until a rumour placed in one seat reaches the whole hall, one neighbour per move? | All steps alike, and the answer is the last ring.
+1 How many moves until a rumour placed in one seat reaches the whole hall, if each move it passes from every seat that has it to all their neighbours? | All steps alike, and the answer is the last ring.
 3 Can a set of software upgrades be applied, if some must follow others? | It's possible exactly when there's no cycle.
 == why
 The deciding words are about costs (equal or not), direction ("must follow") and whether links arrive over time.

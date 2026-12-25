@@ -4,7 +4,7 @@ goal: Build a small type system and give a reason for each size, width, spacing 
 min: 27
 needs: ux/hierarchy, ux/space
 ---
-A library texts you a booking code, and at the desk you can't tell whether it starts with a capital I, a small l or the number 1. The words were spelled correctly. The letters let you down.
+A library texts you a booking code, and at the desk you can't tell whether it starts with a capital I, a small l or the number 1. The code was right, but two of its letters looked alike.
 
 A **typeface** is the design of a set of letters, such as Georgia or Arial. Try three kinds on the code below.
 
@@ -167,7 +167,7 @@ function scale(base, ratio, steps) {
   return sizes;
 }
 == why
-The first mistake adds the same amount each time, so the top steps crowd together. The second rounds and then multiplies the rounded number, so the errors add up: its fifth size is 34 where the scale says 33.
+Two mistakes are easy to make. Adding the same amount each time makes the top steps crowd together. Multiplying the rounded number lets the errors add up: with 16 and 1.2, the fifth size comes out as 34 where the scale says 33.
 @end
 
 ## Line length and line height

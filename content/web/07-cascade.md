@@ -470,7 +470,7 @@ Step 5 only concerns rules written inside `@scope (.card) { ... }`, which limits
 
 CSS can also nest one rule inside another, using `&` for the outer selector. `&` weighs like `:is()` of the whole outer selector list, so it takes the heaviest one. A later lesson covers nesting.
 
-There is one shorthand for nearly everything: `all`. `all: unset` resets every property of an element except the two that set text direction, which is handy for stripping a button's built-in look, including things you wanted, such as the focus outline.
+There is one shorthand for nearly everything: `all`. `all: unset` resets every property of an element except custom properties (a later lesson) and the two that set text direction, which is handy for stripping a button's built-in look, including things you wanted, such as the focus outline.
 @end
 
 @ask

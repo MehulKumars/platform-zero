@@ -49,7 +49,7 @@ An ordinary surname. It happens to hold a quote mark, which is also how SQL star
 == step 2
 | glued = select name from members where name = 'O'Brien'
 | ask: Where does the database think the string ends? :: after the O | after Brien | at the end of the line
-The string starts at the first quote and ends at the next one, so it is `'O'`. What follows, `Brien'`, isn't valid SQL, and the query fails. A friendlier input than the last one, and already broken.
+The string starts at the first quote and ends at the next one, so it is `'O'`. What follows, `Brien'`, isn't valid SQL, and the query fails. This input is innocent, and the query still breaks.
 == step 3
 | bound = select name from members where name = ?
 The database reads and plans this query first. It now knows there is one comparison with one value still to come. Nothing that arrives later can add a condition.
@@ -445,7 +445,7 @@ test('other widths are refused', async () => {
 == hint
 `/^\w[\w-]*\.(jpg|png)$/` starts with `\w`, so the first character can't be `-`.
 == why
-The array closes the shell's door, and the allowlist closes the program's: without it, a value could still be an option, or a path you never meant. `--` is a third layer, for programs that support it.
+The array keeps the shell out, and the allowlist limits what reaches the program: without it, a value could still be an option, or a path you never meant. `--` is a third layer, for programs that support it.
 @end
 
 @spot js Staff search the loan log. No shell is involved. Which line still hands the visitor some control of the program?

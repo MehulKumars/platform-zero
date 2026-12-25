@@ -21,7 +21,7 @@ A computer has many parts, and three of them matter here.
 - **Memory** (RAM) holds what's being used right now: the running programs and what they're working on. It's very fast, and it forgets everything when the power goes off.
 - **Storage** (a drive: SSD or hard disk) keeps **files**, which are named pieces of saved data, such as a photo or a document. It keeps them with the power off. It's much slower than memory.
 
-A **program** is a list of instructions. An app is a program with a face on it.
+A **program** is a list of instructions. An app is a program you use through a screen.
 
 @rule Where things are
 1. The processor can only run instructions that are in memory, and work on data that is in memory.

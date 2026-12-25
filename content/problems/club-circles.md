@@ -111,7 +111,7 @@ Union-find avoids the relabelling. Each member points to a parent, and the membe
 
 Merging changes one pointer. Hanging small under large keeps chains short, and `find` shortens them further by pointing members to their grandparent as it passes.
 
-Setting up costs O(n). After that each friendship costs α(n), which stays below 5 in practice, so the work is O(q · α(n)) with O(n) space.
+Setting up costs O(n). After that each friendship costs α(n), which stays below 5 in practice, so the friendships cost O(q · α(n)) in all, with O(n) space.
 == pitfalls
 Subtracting one for every friendship ignores repeats and circles: `3, [[0, 1], [1, 0]]` stays at 2.
 Deciding by whether the two were seen before fails on `4, [[0, 1], [2, 3], [1, 3]]`, where both members of the last pair are known but their circles are separate.

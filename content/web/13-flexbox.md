@@ -183,7 +183,7 @@ Here B ends up twice as wide as A, but only because its basis was also twice as 
 @quiz A 600px row, no gap. A has `width: 180px; flex: 1 1 auto`. B has `width: 60px; flex: 2 1 auto`. How wide are they?
 - A 200px, B 400px | That splits the whole row 1 to 2, which happens when both bases are 0.
 + A 300px, B 300px | Right. Free space is 600 - 240 = 360. A gets 120 and B gets 240, so both reach 300.
-- A 360px, B 240px | Those are the two amounts of free space handled, not the widths. Add each share to its base.
+- A 360px, B 240px | 360 is the free space and 240 is B's share of it, not the widths. Add each share to its base.
 
 @end
 
@@ -339,7 +339,7 @@ In each pass the shortfall is: the sizes of frozen items, plus the **bases** of 
 == hint
 Work out each unfrozen item from its basis again, not from the last trial. If it lands below `min`, set it to `min`, freeze it and go round again.
 == why
-The last test needs three passes. Freezing one item leaves more for the others to give up, and that can push a second item under its minimum.
+One pass can lead to another. Freezing one item leaves more for the others to give up, and that can push a second item under its minimum.
 @end
 
 ## When an item refuses to shrink
@@ -506,7 +506,7 @@ The title needed no `min-width: 0`: with `overflow: hidden` it has no automatic 
 
 With `flex-wrap: wrap`, step 3 decides who shares a line, and each line then does the sums alone. Take three items with `flex: 1 1 200px` and a 16px gap in a 500px row. Two need 416px and three would need 632px, so the lines are two and one. The first two get 242px each and the third grows to 500px.
 
-Once there are several lines, `align-content` spaces the lines themselves along the cross axis. On a single line it has nothing to do.
+Once there are several lines, `align-content` spaces the lines themselves along the cross axis. Without `flex-wrap` it has no effect.
 
 @web html Line up three meal plans
 Put the plans side by side with equal widths, and keep their buttons level at the bottom. On a phone they should stack, each using the full width.

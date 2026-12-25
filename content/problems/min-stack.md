@@ -71,7 +71,7 @@ The first version is a plain list, with `low` calling `min` over it. Every `low`
 
 The next idea is one variable holding the smallest weight. `push` keeps it up to date, but when that parcel is popped you don't know the second smallest without searching.
 
-Here's what saves you. Parcels leave only from the top, so whatever is under a parcel stays the same for as long as it's in the pile. The lightest weight from that parcel downwards is therefore decided when it's pushed and never changes.
+Parcels leave only from the top, so whatever is under a parcel stays the same for as long as it's in the pile. The lightest weight from that parcel downwards is therefore decided when it's pushed and never changes.
 
 So write it next to the parcel:
 

@@ -123,7 +123,7 @@ Fill the table of lengths first, size (len(a)+1) by (len(b)+1).
 == hint
 Start in the bottom right. Match: keep the letter, go diagonally. Otherwise go to the larger of up and left.
 == why
-The first wrong answer finds a shared **substring**, a stretch of neighbours. The second makes the table the same size as the strings, so it has no empty row and never compares the first letters.
+Don't confuse this with a shared **substring**, a stretch of neighbours. And the table needs its extra row and column for the empty prefixes: one only as big as the strings has nowhere to start from.
 @end
 
 ## Edit distance
@@ -289,7 +289,7 @@ State the stretch: `P[l][r]`. What can you say when `s[l] == s[r]`?
 == hint
 Loop `l` from the last index down to 0, and `r` upwards from `l`.
 == why
-There's a second route: the answer equals the LCS of `s` and `s` reversed. The wrong version looks for a substring.
+There's a second route: the answer equals the LCS of `s` and `s` reversed. A subsequence may skip letters, unlike the substring above.
 @end
 
 ## Counting and interleaving
@@ -384,7 +384,7 @@ Skip the pair, or use one letter of the text and keep the pair.
 == hint
 With nothing left of the pattern, only empty text matches. An empty text can still match a pattern such as `x*`.
 == why
-The second wrong answer lets each star eat as much as it can and never gives any back, so `a*a` fails on `aaa`. The table tries both choices.
+If each star eats as much as it can and never gives any back, `a*a` fails on `aaa`. The table tries both choices.
 @end
 
 @why Why a pair of prefixes is enough

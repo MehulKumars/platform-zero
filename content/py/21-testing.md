@@ -339,7 +339,7 @@ Take one promise at a time: blank lines, then numbers, then the missing file, th
 == hint
 `enumerate(f, start=1)` gives each line with its number. Skip blank ones inside the loop, so they're still counted.
 == why
-Skipping every line without a colon makes the blank-line test pass and quietly loses `bun 40`. Removing blank lines before numbering sends whoever reads the error to the wrong line.
+Skipping every line without a colon makes the blank-line test pass and loses a mistyped line such as `bun 40` without any error. Removing blank lines before numbering sends whoever reads the error to the wrong line.
 @end
 
 @code py Tests first: a password rule

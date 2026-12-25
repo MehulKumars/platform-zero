@@ -44,7 +44,7 @@ It copies the 500 old bytes, adds one, and drops the old string. Over 1000 round
 A `strings.Builder` keeps a byte slice. `append` puts the byte in the spare capacity.
 == step 2
 | row memory: old buffer, garbage | bigger buffer, in use
-When the buffer is full, `append` makes a much bigger one and copies once. That happens about a dozen times in 1000 writes.
+When the buffer is full, `append` makes a much bigger one and copies once. That happens only about ten times in 1000 writes.
 @end
 
 Work that grows with the **square** of the input is the kind that looks fine in a test with 10 items and stalls in production with 100,000.
@@ -353,7 +353,7 @@ runtime.ReadMemStats(&b)
 check("right on 3000 lines", got["pay"], 121*750)
 check("under 40 allocations", b.Mallocs-a.Mallocs < 40, true)
 == hint
-Three things allocate per line or more: the slice from `Split`, the slice from `Fields` and the map of fields.
+Look at what allocates: the slice of lines from `Split`, and then, for every line, the slice from `Fields` and the map of fields.
 == hint
 A piece cut from a string shares its bytes, so `strings.Cut` and `strings.CutPrefix` allocate nothing.
 == hint

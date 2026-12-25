@@ -169,7 +169,7 @@ Where is `x`? What can take its place without shifting anything?
 == hint
 Move `items[-1]` to that position and **write its new position into `where`**, then pop and delete.
 == why
-The second wrong answer updates the list and forgets the map, so the moved value still claims its old place. That breaks the invariant, and the failure shows up later, on a different call.
+If you update the list and forget the map, the moved value still claims its old place. That breaks the invariant, and the failure shows up later, on a different call.
 @end
 
 ## Looking up the past
@@ -616,7 +616,7 @@ Write one helper that moves a key from its group to the next. Both `get` and `pu
 == hint
 Evict from `groups[low]` with `popitem(last=False)`, and set `low = 1` after inserting a new key.
 == why
-The second wrong answer breaks ties by the order keys were first inserted, not by last use, and it searches every key on each eviction.
+Ties go by last use, not by the order keys were first inserted. Searching every key on each eviction would also break the O(1) rule.
 @end
 
 @ask

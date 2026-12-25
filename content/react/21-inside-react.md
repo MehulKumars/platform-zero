@@ -308,7 +308,7 @@ Deal with the four simple cases first and return early. What's left is two eleme
 == hint
 Loop up to the longer of the two child lists and call `diff` on each pair.
 == why
-Read the last check again. One new name at the front, and every row "changed", because rows were matched by position.
+Put one new name at the front of a list and this reports every row as changed, because rows are matched by position.
 @end
 
 Rules 3 and 4 decide which pairs get compared. Write them.
@@ -450,12 +450,12 @@ function mount(component) {
   return () => result;
 }
 == why
-Slot numbers come from call order. Put a `useState` inside an `if` and every later call shifts to the wrong slot, which is the whole reason for the rules of hooks.
+Slot numbers come from call order. Put a `useState` inside an `if`, and when the condition changes, every later call gets the wrong slot, which is the whole reason for the rules of hooks.
 @end
 
 Your setter renders at once, so three calls in one click draw three times, twice for nothing. React waits for your handler to finish. To copy that, a setter only **notes down** the update and asks for one render later.
 
-`queueMicrotask(fn)` runs `fn` as soon as the code now running has finished, in the same queue that promise callbacks use. That's "later, but before anything else happens".
+`queueMicrotask(fn)` runs `fn` as soon as the code now running has finished, in the same queue that promise callbacks use. That's "later, but before the browser handles another event or redraws the page".
 
 @code js Batch the updates
 Make each setter add to its slot's `queue` and schedule **one** render with `queueMicrotask`, however many setters were called. Apply the queued updates, in order, when `useState` is next called for that slot.
@@ -1519,7 +1519,7 @@ That's a working, small React: describe, compare, patch, then run effects. The i
 
 ## What the real one adds
 
-React follows the same outline, render and then commit, with much more care inside. It keeps a tree with one record per element, called a **fiber**, and each component's fiber holds its own list of hooks, so every component has state and not only the root as in yours. Because the work is split into these records, React can pause a render in the middle, let a key press through, and carry on or start over. That's what makes transitions possible.
+React follows the same outline, render and then commit, with much more care inside. It keeps a tree with one record per element, called a **fiber**, and each component's fiber holds its own list of hooks, so every component has its own state, where yours has one list for the whole app. Because the work is split into these records, React can pause a render in the middle, let a key press through, and carry on or start over. That's what makes transitions possible.
 
 The commit is never paused. React applies all the DOM changes in one go, so you don't see half an update.
 
@@ -1530,12 +1530,12 @@ The commit is never paused. React applies all the DOM changes in one go, so you 
 @end
 
 @ask
-? Why does my tiny React give only the root component state?
+? Why can't each component in my tiny React have its own state?
 There's one list of slots. Give each component instance its own list and counter, found by its place in the tree and its key, and you have what React does. It also explains why a new type or key loses state: it gets a new list.
 ? Does React really call my component again for every update?
 It calls the component whose state changed and, by default, everything below it. It can skip one when the element is the very same object as last time, or with `memo`.
 ? How do other libraries differ?
-Vue, Svelte and Angular's signals record which values each part of the screen reads, so a change goes to those parts. React calls components again and compares the results.
+Vue, Svelte and Angular's signals record which values are read while drawing, so a change updates only what read it. React calls the component and those below it again and compares the results.
 @end
 
 @card What is a React element? :: A plain object describing what should be on screen: a type, props and children.

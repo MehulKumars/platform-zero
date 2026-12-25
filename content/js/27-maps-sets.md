@@ -63,7 +63,7 @@ undefined
 nobody
 false 2
 == why
-`table` is the same object that went in, so it's found. `{ number: 4 }` builds a new object. It looks the same, but it isn't the same one, exactly as with `===` in the lesson on references. `NaN` is found by the special case in rule 3. The square-bracket line made a property on the Map object, so there's no entry called `"window"` and the size stays 2.
+`table` is the same object that went in, so it's found. `{ number: 4 }` builds a new object. It looks the same, but it isn't the same one, as with `===` in the lesson on references. `NaN` is found by the special case in rule 3. The square-bracket line made a property on the Map object, so there's no entry called `"window"` and the size stays 2.
 @end
 
 If you want to look things up by their contents, make the key out of the contents: `seats.set(table.number, "Iqbal")`, then `seats.get(4)`.
@@ -251,7 +251,7 @@ A Set of the contacts compares objects, and these are all different objects. Wha
 == hint
 Keep a Set of ids you've already met. Skip a contact whose id is in it.
 == why
-The Set holds numbers, which match by value. The wrong answer with a `Map` is close, but each later `set` replaces the value, so the **last** copy wins.
+The Set holds numbers, which match by value. Storing the positions in a `Map` with `set` every time is close, but each later `set` replaces the value, so the **last** copy wins.
 @end
 
 ## WeakMap: notes about an object

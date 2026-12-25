@@ -79,7 +79,7 @@ def readable(label, glossary):
         i += len(max(fit, key=len))
     return True
 == approach
-Most people first try words from the front: find a word that starts the label, then ask the same question about the rest, and back up if that fails. It works on short labels. The trouble is that different choices can lead to the same spot. After "a, a" and after "aa" you're at letter 2 both times, and everything from there gets searched again. The number of ways to reach a spot roughly doubles with each letter.
+Most people first try words from the front: find a word that starts the label, then ask the same question about the rest, and back up if that fails. It works on short labels. The trouble is that different choices can lead to the same spot. After "a, a" and after "aa" you're at letter 2 both times, and everything from there gets searched again. The number of ways to reach a spot can grow exponentially with the length.
 
 The repeated question is "can the rest be cut from position i?". Its answer depends only on the position, never on how you got there. So there are only as many different questions as there are letters.
 
@@ -91,9 +91,9 @@ Ask it from the front. Say a prefix is **reachable** if it can be cut into words
 
 There are n prefixes, L starting points each, and cutting and looking up a piece costs up to L. That's O(n · L²) time and O(n) space for the marks, plus the glossary itself.
 == pitfalls
-Taking the longest word that fits, and never going back, fails on "carpetrug" with car, carp, pet, rug: it takes "carp" and is stuck at "et".
+Taking the longest word that fits, and never going back, fails on "carpetrug" with car, carp, pet, rug: it takes "carp" and is stuck at "etrug".
 
-Removing each word from the label after using it fails on "tartar" with only "tar". Words can be reused.
+Removing each word from the glossary after using it fails on "tartar" with only "tar". Words can be reused.
 
 Forgetting the empty prefix leaves every mark false, so even "tar" with "tar" says no.
 

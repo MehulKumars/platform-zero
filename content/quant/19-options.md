@@ -153,7 +153,7 @@ There are three end prices: `s + 2*step`, `s` and `s - 2*step`.
 == hint
 Because the moves up and down are equal, `q` is 0.5 at every point.
 == why
-Delta differs from point to point (1 after an up move, 0 after a down move), so the copy has to be adjusted as the price moves.
+Delta differs from point to point (with the strike at `s`, it's 1 after an up move and 0 after a down move), so the copy has to be adjusted as the price moves.
 @end
 
 ## Calls and puts are tied together
@@ -254,7 +254,7 @@ They say how the option's value responds to one change at a time. **Delta**: the
 ? Is N(d2) the chance the option pays?
 Only the risk-neutral chance, inside the model. It isn't a forecast of what the share will do.
 ? Is selling options free money, since most lapse?
-No. Many small gains can be wiped out by one large loss. In India, SEBI found that 88.1% of sampled individual equity derivative traders lost money in FY26.
+No. Many small gains can be wiped out by one large loss. In India, SEBI found that 87.7% of individual traders in equity derivatives lost money in FY26.
 @end
 
 @card Why doesn't the chance of rising set an option's price? :: Shares and a loan copy its payoff, so it costs what the copy costs.

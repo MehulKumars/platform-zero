@@ -71,9 +71,9 @@ Walk both lists together with `zip`, and stop at the first difference.
 def shared_prefix(first, second):
     return sum(b[1] for a, b in zip(first, second) if a == b)
 == why
-The notes are identical in the second test, and they still can't be reused, because something in front of them changed. In the last test only the **order** of the tools changed. If your code builds the tool list from a set or a changing database query, sort it.
+Identical notes can't be reused if something in front of them changed. Even a change in the **order** of the tools counts. If your code builds the tool list from a set or a changing database query, sort it.
 
-Your function counts what's identical. The API reads it back only up to a point where something was saved. With one breakpoint after the notes, the second test would read nothing, although 300 tokens match, and a second breakpoint after the rules would save them.
+Your function counts what's identical. The API reads it back only up to a point where something was saved. With one breakpoint after the notes, a request whose notes have changed reads nothing, even if the tools and rules before them match. A second breakpoint after the rules would save those.
 @end
 
 @spot py Every request misses the cache, though the handbook never changes. Which line is to blame?
@@ -87,7 +87,7 @@ def build(question, handbook, now):
     messages = [{"role": "user", "content": question}]  ~~ the question comes after the breakpoint, so it can change freely
     return system, messages
 == why
-The time changes every second and it's the first thing in the system text, so no two requests share a prefix. Each one pays the higher write price and nothing ever reads it back. If the model needs the time, put it in the last message, after the breakpoint.
+The time changes every second and it's the first thing in the system text, so requests made a second or more apart share no prefix. Each one pays the higher write price and nothing ever reads it back. If the model needs the time, put it in the last message, after the breakpoint.
 @end
 
 ## When it pays
@@ -179,7 +179,7 @@ check("the 1-hour write price", input_cost([u(0, 1_000_000, 0)], 2, write=2), 4.
 == hint
 Each reply has three kinds of input, each with its own multiplier.
 == why
-`input_tokens` alone would tell you the second request had 60 tokens of input. It had 20,060, and you paid for all of them, most at a tenth of the price.
+A reply can report 60 `input_tokens` for a request that held 20,060. You pay for all of them, though cached ones cost less.
 @end
 
 ## Caching whole answers
@@ -219,7 +219,7 @@ Put all five parts into one list and turn it into text with `json.dumps`, which 
 == hint
 `" ".join(text.split())` removes extra spaces. `sorted` gives the groups a fixed order.
 == why
-Leave out `groups`, and the first staff member who asks about discounts fills the cache with the staff answer, which the next visitor receives. Joining the parts with nothing between them is a quieter bug: two different lists can produce the same text.
+Leave out `groups`, and the first staff member who asks about discounts fills the cache with the staff answer, which the next visitor receives. Joining the parts with nothing between them is a subtler bug: two different lists can produce the same text.
 @end
 
 A **semantic cache** goes further and returns a saved answer when a new question is *close* to an old one, judged by embeddings.

@@ -23,7 +23,7 @@ A book returned early costs nothing. 4 days cost 4 times 2. 40 days would be 80,
 
 A program takes an **input** and gives an **output**. Here the input is a number of days and the output is a fee. Somebody at the library decided how one turns into the other, and you typed that decision in as `if` and `min`.
 
-Now the same library has a second job. A returned book gets photographed, and the program should say whether it's damaged. The input is a photo, which to a program is a few million numbers, one for the colour of each dot. Try to write the `if` for that. A torn cover, a coffee ring and a bent corner share no number you can test.
+Now the same library has a second job. A returned book gets photographed, and the program should say whether it's damaged. The input is a photo, which to a program is a few million numbers, three for the colour of each dot. Try to write the `if` for that. A torn cover, a coffee ring and a bent corner share no number you can test.
 
 People can still **show** you damaged and undamaged books all day. **Machine learning** (ML) starts from those examples: you give a program many inputs with the right outputs, and a procedure works out how to get from one to the other.
 
@@ -244,7 +244,7 @@ A learned model has the same weakness, because it only knows the examples it was
 
 A model doesn't understand its job. It computes a function that matched the training examples. If every damaged book in your photos was shot on a red table, "red table means damaged" matches them perfectly, and nothing in training says that's silly.
 
-It also copies its labels. And a feature can quietly contain the answer, which is called a **leak**.
+It also copies its labels. And a feature can contain the answer, which is called a **leak**.
 
 @spot py This model should say, the moment a book comes back, whether it's damaged. It scores almost perfectly while training. Which line gives the answer away?
 == code

@@ -81,7 +81,7 @@ All runs have the same length, so the largest total is also the largest average.
 Every run is visited once, so none is missed. Each reading is added once and subtracted at most once, which is O(n) time. Only a total and a best are stored, which is O(1) space.
 == pitfalls
 Starting `best` at 0 is wrong when every run is below zero: `[-5, -2, -9]` with k 2 must give -3.5. Start it at the first run's total.
-The reading that leaves is `temps[right - k]`, not `temps[right - k + 1]`. Check it on `[30, 10, 10, 10]` with k 2.
+The reading that leaves is `temps[right - k]`, not `temps[right - k + 1]`. `[10, 10, 30, 30]` with k 2 must give 30.
 Fewer than `k` readings has to be handled before adding up the first run.
 == follow
 What if the run may be **at least** `k` days long instead of exactly `k`?

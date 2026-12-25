@@ -114,7 +114,7 @@ If you add `Cash` to the list and forget to add its `operator()`, the program **
 When the choices carry no data, you want an `enum class`: a type whose values are a few names, such as `enum class Status { open, paid, refunded };`, written `Status::paid`. It doesn't turn into an `int` by itself, so you can't compare it with a number by accident.
 
 @code cpp Add a shape to a variant
-`Triangle` has arrived. Add it to the `Shape` list and compile once in your head: what breaks? Then make `area` handle it. A triangle's area is half its base times its height.
+`Triangle` has arrived. Add it to the `Shape` list and think first: what breaks? Then make `area` handle it. A triangle's area is half its base times its height.
 == starter
 #include <variant>
 

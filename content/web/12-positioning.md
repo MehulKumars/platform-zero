@@ -62,7 +62,7 @@ You want a label in the corner of **this** photo, not the corner of the page. CS
 
 `sticky` is a mix. The box sits in the flow like any other until scrolling would carry it past the offset, for example `top: 0`. Then it holds there.
 
-It has three conditions. It needs at least one offset. It holds against the nearest ancestor that can scroll, and an ancestor with `overflow: hidden` counts as one even though nobody can scroll it. And it can't leave its own parent: when the parent scrolls away, the sticky box goes with it.
+It has three conditions. It needs at least one offset. It holds against the nearest ancestor that can scroll, and an ancestor with `overflow: hidden` counts as one even though the reader can't scroll it. And it can't leave its own parent: when the parent scrolls away, the sticky box goes with it.
 
 @web html Pin the badge and keep the header
 Put the "Sold out" badge in the top right corner of its photo, 8px in from each edge. Make the header stay at the top of the screen while the page scrolls.
@@ -483,14 +483,14 @@ The drawer sits inside the header, so it's compared with the backdrop as part of
 == hint
 Remove `opacity` from `main`, then give the backdrop, drawer and toast rising numbers.
 == why
-A short written list of layers beats a race to bigger numbers. Things that must cover the page, such as drawers, dialogs and toasts, are safest near the end of `body`, outside every component's context. The browser's own `<dialog>` and popovers solve this by using the top layer.
+A short written list of layers beats a race to bigger numbers. Things that must cover the page, such as drawers, dialogs and toasts, are safest near the end of `body`, outside every component's context. The browser's own modal dialogs and popovers solve this by using the top layer.
 @end
 
 @ask
 ? Should I lay out a whole page with `position: absolute`?
 No. Absolute boxes don't push each other, so text overlaps when it grows or the screen narrows. Use it for small things pinned to a corner, and flex or grid for layout.
 ? How do I find which element started a context?
-Start at the covered element and walk up through its ancestors in the developer tools, checking each against the list above. The first one you find is the thing really being compared.
+Start at the covered element and walk up through its ancestors in the developer tools, checking each against the list above. The one compared with the covering element is the outermost of these that doesn't also contain that element.
 ? Is there anything wrong with `z-index: -1`?
 It paints the box behind the ordinary content of its stacking context. If that context is far up the page, the box can vanish behind a background. `isolation: isolate` on the parent keeps it just behind that parent's content.
 @end

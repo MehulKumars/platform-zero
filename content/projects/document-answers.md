@@ -711,7 +711,7 @@ Copying a sentence can't invent a fact, and the source lets Meera check it. The 
 @end
 
 @milestone Know when to say nothing
-Search always finds **something**. Give `answer` a `need=0.6`: if none of the top chunks (heading and text) covers at least that share of the question, return `{"answer": None, "sources": []}`.
+Search will often find **something**, even when the folder doesn't answer the question. Give `answer` a `need=0.6`: if none of the top chunks (heading and text) covers at least that share of the question, return `{"answer": None, "sources": []}`.
 == tests
 ix = Index(chunks(DOCS))
 NONE = {"answer": None, "sources": []}

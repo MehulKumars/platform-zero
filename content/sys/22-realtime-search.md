@@ -28,7 +28,7 @@ Each user sends one request every `interval` seconds.
 == hint
 News arrives at `users × changes_per_hour / 3600` a second. Divide by the request rate.
 == why
-10,000 requests a second, and more than 98 in 100 say "nothing new". Asking less often saves load and makes the news later, by half the interval on average.
+With 50,000 people asking every 5 seconds, and 12 changes an hour each, that's 10,000 requests a second, and more than 98 in 100 say "nothing new". Asking less often saves load and makes the news later, by half the interval on average.
 @end
 
 ## Four ways, from simplest
@@ -175,7 +175,7 @@ class Router:
         for s in servers: self.inbox.setdefault(s, []).append((user, n, text))
     def since(self, user, number): return [m for m in self.log.get(user, []) if m[0] > number]
 == why
-The wrong version stores only when someone is listening, so exactly the messages sent while Ben is away are lost.
+If you store only when someone is listening, the messages sent while Ben is away are lost.
 @end
 
 ## Resuming an event stream

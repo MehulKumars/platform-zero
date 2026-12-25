@@ -85,7 +85,7 @@ The first idea is to act out the schedule: every minute, look for a chore that's
 
 The question only asks for a length, so look at what forces it. Say the most common name occurs `m` times. Its copies must start at least `rest + 1` minutes apart, so there are `m − 1` full blocks of `rest + 1` minutes before the last copy. After that, one minute is still needed for every name that also occurs `m` times. No schedule can beat `(m − 1) · (rest + 1) + ties`.
 
-It can be reached. Start each block with those most common names and deal the other chores into the holes, one block after another. Each of them occurs fewer than `m` times, so its copies land in different blocks, far enough apart. If there are more chores than holes, the blocks grow longer, nobody waits, and the length is the number of chores.
+It can be reached. Start each block with those most common names and deal the other chores into the holes, one name at a time, most copies first, giving each copy to the next block in turn. Each of them occurs fewer than `m` times, so its copies land in different blocks, far enough apart. If there are more chores than holes, the blocks grow longer, nobody waits, and the length is the number of chores.
 
 So the answer is the larger of the two numbers. Counting takes O(n), and there are at most 26 counts, so the extra space is O(1).
 == pitfalls

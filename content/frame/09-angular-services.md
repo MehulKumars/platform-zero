@@ -237,7 +237,7 @@ Since version 21, new Angular apps are **zoneless**. Nothing watches your timers
 Assigning a plain field is **not** on the list.
 @end
 
-Since Angular 22 components are also `OnPush` unless you say otherwise: a check skips a component that nothing above has marked, and whose inputs are the same objects as before.
+Since Angular 22 components are also `OnPush` unless you say otherwise: a check skips a component that nothing has marked, and whose inputs are the same objects as before.
 
 @demo angular A clock that looks stuck
 `plain` changes after half a second, and `live` a second later. Watch when each one reaches the screen.
@@ -301,7 +301,7 @@ form = new FormGroup({
 In the template, `[formGroup]="form"` goes on the `<form>`, `formControlName="name"` on the input and `(ngSubmit)="save()"` handles sending. Put `ReactiveFormsModule` in `imports`. A **validator** is a function that checks a value. `nonNullable` means a reset returns the field to its starting text instead of `null`.
 
 @web angular A sign-up desk
-Add an email field to the form. It's required and must look like an email. Keep **Join** disabled until the form is valid, and show **Welcome, the address** after joining.
+Add an email field to the form. It's required and must look like an email. Keep **Join** disabled until the form is valid, and show **Welcome,** followed by the address after joining.
 == file src/app.ts
 import { Component } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';

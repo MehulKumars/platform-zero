@@ -580,7 +580,7 @@ A very long list of `unique_ptr` nodes destroys itself by recursion: each node's
 
 @ask
 ? Is shared_ptr the safe choice when I'm not sure?
-It hides the question instead of answering it, and it can leak through cycles. Try to name one owner. If you truly can't, share.
+It hides the question instead of answering it, and it can leak through cycles. Try to name one owner. If you can't, share.
 ? Can I pass a shared_ptr by reference?
 Take `const T&` if you only use the object. Take `std::shared_ptr<T>` by value only if the function keeps a share.
 ? Do I ever need new now?

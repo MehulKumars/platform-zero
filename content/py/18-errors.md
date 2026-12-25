@@ -221,7 +221,7 @@ If the `try` surrounds the whole loop, what happens to the answers after the fir
 == hint
 Put the `try` **inside** the loop, around `int(a)` only. `continue` moves on to the next answer.
 == why
-With the `try` inside the loop, one bad answer costs you that answer alone. `if a.isdigit()` is another way to check first, but you still need the range test.
+With the `try` inside the loop, one bad answer costs you that answer alone. `if a.isdecimal()` is another way to check first, but you still need the range test.
 @end
 
 @why Why errors work this way

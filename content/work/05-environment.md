@@ -30,11 +30,11 @@ A variable that was never set is replaced with nothing. No error is shown.
 - `$CITY Pune`, then an error about `CTY` | A shell doesn't complain about unset variables unless you ask it to.
 @end
 
-That last part has teeth. In a script, `rm -r "$FOLDER/old"` with `FOLDER` unset becomes `rm -r "/old"`. Real scripts often start with `set -u`, which makes an unset variable an error.
+This can do damage. In a script, `rm -r "$FOLDER/old"` with `FOLDER` unset becomes `rm -r "/old"`. Real scripts often start with `set -u`, which makes an unset variable an error.
 
 ## Who gets a copy
 
-Writing `NAME=value`, with no spaces around `=`, sets a variable in **your shell only**. The programs you start from the shell are its **child processes**. They get a variable only if you **export** it.
+Writing `NAME=value`, with no spaces around `=`, sets a new variable in **your shell only**. The programs you start from the shell are its **child processes**. They get a variable only if you **export** it.
 
 ```sh
 COLOUR=green            # the shell has it. Programs it starts don't.
@@ -257,7 +257,7 @@ It's a habit, not a rule. It keeps environment variables apart from a script's o
 ? Are environment variables a safe place for secrets?
 They keep secrets out of your code, which is a real gain. Any process you start gets a copy though, and a program that prints its environment into a log will print the secret too.
 ? I changed PATH and now nothing works. What now?
-Close the window. If you changed a start-up file, open it with its full path, for example `/usr/bin/nano ~/.zshrc`, and fix the line.
+Close the window. If you changed a start-up file, run an editor by its full path, for example `/usr/bin/nano ~/.zshrc`, and fix the line.
 @end
 
 @card What does <code>export</code> change? :: Programs started from this shell afterwards get a copy of the variable.

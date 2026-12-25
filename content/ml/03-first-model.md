@@ -225,7 +225,7 @@ Three loops, or one list: `[(w1, w2, b) for w1 in range(5) for w2 in range(5) fo
 == hint
 Only `train` may be used to choose. `new` appears on one line, after `best` is fixed.
 == why
-Your line gets all 8 training parcels and misses some new ones. Several lines fit the training data perfectly, and they disagree about parcels in the gaps. The data can't say which is right, so the new score is below 1.
+Your line gets all 8 training parcels and misses one of the new ones. Several lines fit the training data perfectly, and they disagree about parcels in the gaps. The data can't say which is right, so the new score is below 1.
 @end
 
 @why Why this small example is the whole method

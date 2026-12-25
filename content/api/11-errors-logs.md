@@ -254,7 +254,7 @@ The rank counts from 1 and array positions count from 0, so subtract 1.
 == hint
 `p` of 0 gives rank 0. Use at least 1.
 == why
-`sort()` with no argument puts 100 before 20, because it compares text. The last check shows the other limit: a single bad request in a hundred is invisible at p95, so also watch p99 or the slowest.
+`sort()` with no argument puts 100 before 20, because it compares text. A percentile has a limit too: a single bad request in a hundred is invisible at p95, so also watch p99 or the slowest.
 @end
 
 An **alert** is a message that calls a person. Alert on **symptoms** that users feel, such as "over 2% of checkouts are failing" or "p95 is above 2 seconds for ten minutes". High CPU with happy users can wait until morning.

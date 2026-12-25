@@ -1063,11 +1063,11 @@ td { font-variant-numeric: tabular-nums; }
   :root { color-scheme: dark; --focus: #ff9c66; --link: #7fd3ee; --muted: #a3bfc9; }
 }
 == why
-A dark theme is a second set of values for the same jobs: background, surface, text, muted text, link. It is not an inversion. Links that read well on cream are too dim on navy, so they get a lighter shade. Naming colours by their job is what made this a ten line change.
+A dark theme is a second set of values for the same jobs: background, surface, text, muted text, link. It is not an inversion. Links that read well on a pale page are too dim on navy, so they get a lighter shade. Naming colours by their job is what made this a ten line change.
 @end
 
 @milestone Print the visit page
-Trevor prints `visit.html` for visitors. Browsers leave out background colours when printing unless you ask, so white text on a dark header comes out as a blank space.
+Trevor prints `visit.html` for visitors. Browsers leave out background colours when printing unless you ask, so white text on a dark header can come out as a blank space.
 
 Add print styles: no navigation and no skip link, dark text everywhere on white, the museum's name, the hours and the address kept, and no table row split across two sheets. The screen must look as before.
 

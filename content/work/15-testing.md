@@ -142,7 +142,7 @@ Test the edge and the value beside it: 499 and 500. What should an empty cart pa
 == hint
 For the error, use the `try`, `except`, `else` shape shown above.
 == why
-You broke the code on purpose, four ways, and asked whether the tests noticed. That's called **mutation testing**, and it's a sharper question than "do my tests pass?", since a test that checks nothing also passes.
+Your tests ran against code broken on purpose, in four ways, to see whether they noticed. That's called **mutation testing**, and it's a sharper question than "do my tests pass?", since a test that checks nothing also passes.
 @end
 
 @quiz A report says your tests have 100% **coverage**, meaning every line ran while they did. What does that show?

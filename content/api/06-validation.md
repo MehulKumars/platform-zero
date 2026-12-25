@@ -122,7 +122,7 @@ NaN\n2\ntrue
 NaN
 false
 == why
-Empty text becomes 0, and `NaN` fails every comparison, so a test like `if (guests > 8) reject()` lets it through. State what is allowed, not only what isn't.
+Empty text becomes 0, and `>`, `<` and `===` are all false for `NaN`, so a test like `if (guests > 8) reject()` lets it through. State what is allowed, not only what isn't.
 @end
 
 @predict js And these two, a date and a price?
@@ -456,7 +456,7 @@ function validate(schema, input) {
   return errors.length ? { ok: false, errors } : { ok: true, value };
 }
 == why
-You loop over what you expect, so anything else never gets through. The traps are the same ones real handlers fall into: a falsy value taken for a missing one, and `typeof` calling `null`, arrays and `NaN` something useful.
+You loop over what you expect, so anything else never gets through. The traps are the same ones real handlers fall into: a falsy value taken for a missing one, and `typeof` calling `null` and arrays objects, and `NaN` a number.
 @end
 
 @ask

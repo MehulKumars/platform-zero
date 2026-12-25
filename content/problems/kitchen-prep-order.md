@@ -128,7 +128,7 @@ Taking the lowest ready task is safe. Any other valid order puts a higher number
 Each task is pushed and popped once and each rule is read once: O((V + E) log V) time, O(V + E) space.
 == pitfalls
 A first in, first out queue gives a valid order but not the smallest. For `4, [[0, 3], [1, 2]]` it returns `[0, 1, 3, 2]`.
-Sorting the ready tasks only once at the start misses a low number that becomes free later, as task 0 does in `3, [[2, 0]]`.
+Sorting the ready tasks only once at the start misses a low number that becomes free later, as task 0 does in `3, [[1, 0]]`.
 Returning the partial order when there's a circle gives `[2]` for `3, [[0, 1], [1, 0]]`. It should be empty.
 == follow
 Is there only one valid order?

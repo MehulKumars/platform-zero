@@ -91,7 +91,7 @@ There are two ways to see the evidence: H is true and shows it, or H is false an
 == hint
 The posterior is the first way's share of both ways added together.
 == why
-A second positive takes you from 2% to about 29%. Look at the tests with priors 0 and 1: a belief held with total certainty can't be moved by any evidence, because one of the two ways is always 0. Leave a little room for being wrong.
+A second positive takes you from 2% to about 29%. Try priors of 0 and 1: a belief held with total certainty can't be moved by any evidence, because one of the two ways is always 0. Leave a little room for being wrong.
 @end
 
 ## Odds make it mental arithmetic

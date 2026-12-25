@@ -166,7 +166,7 @@ Everything below the doorway is client code. `price.js` is now on **both** sides
 **Sent**: the HTML, the payload, and the JavaScript for the three client files. `layout.jsx`, `page.jsx` and `menu.js` stay behind.
 == step 4
 | row Browser receives: HTML | payload | basket.jsx | stepper.jsx | price.js | hydrated
-**In the browser**, React hydrates the basket. On a later `<Link>` visit to `/order`, the server runs the page again and sends only a payload.
+**In the browser**, React hydrates the basket. On a later `<Link>` visit to `/order`, only a payload is sent.
 @end
 
 @sort Which of these files have their code sent to the browser? `page.jsx` imports `orders.js`, `order-list.jsx` and `filter.jsx`. `filter.jsx` starts with `'use client'` and imports `chip.jsx` and `format.js`. `order-list.jsx` imports `format.js`.
@@ -300,7 +300,7 @@ test('opening the panel shows them', async () => {
   await screen.findByText('Booked twice');
 });
 == hint
-A client component can't import a server one, but it can be handed one as `children`.
+A component that a client file imports becomes client code. One handed to it as `children` doesn't.
 == hint
 The page imports both, and writes `<Panel><Reviews /></Panel>`. The panel renders `{children}`.
 == why
@@ -322,7 +322,7 @@ A prop going from a server component to a client component is written into the p
 | server functions, marked `'use server'` | |
 @end
 
-A **plain object** is one written as `{ ... }`. An object with no prototype looks the same when you log it, but some database libraries return rows like that. Copying it with `{ ...row }` makes it plain.
+A **plain object** is one written as `{ ... }`. An object with no prototype looks almost the same as one, and some database libraries return rows like that. Copying it with `{ ...row }` makes it plain.
 
 @spot jsx One prop can't cross from this server component to the client `Chart`. Which?
 == code
@@ -503,7 +503,7 @@ A `NEXT_PUBLIC_` value is pasted into the JavaScript during the build. Anyone ca
 @quiz A client component reads `process.env.STRIPE_KEY`. What happens in a real Next.js build?
 - The key is sent to the browser | Next.js holds back variables that aren't marked public.
 + It's empty in the browser. Only variables starting with `NEXT_PUBLIC_` are included | Right. Keep secrets in server components and functions, and never add that prefix to a secret.
-- The build stops with an error | No error. The value is replaced with an empty string, which makes this a quiet bug.
+- The build stops with an error | No error. The value is replaced with an empty string, which makes this easy to miss.
 
 @end
 

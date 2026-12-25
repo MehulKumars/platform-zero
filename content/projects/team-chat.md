@@ -1068,7 +1068,7 @@ test('something typed while disconnected is delivered once', async () => {
 });
 }
 == hint
-Keep an outbox of messages the server hasn't confirmed, keyed by `clientId`. Remove one when a `message` with that id from you arrives. Resend the rest after joining.
+Keep an outbox of messages the server hasn't confirmed, keyed by `clientId`. Remove one when your own `message` with that `clientId` arrives. Resend the rest after joining.
 == hint
 Store the last id and the outbox in `useRef`, so a new socket inside the same effect can read them without restarting it.
 == hint

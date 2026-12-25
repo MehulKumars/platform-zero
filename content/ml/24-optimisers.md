@@ -224,7 +224,7 @@ Deal with `training == False` first.
 == hint
 One random number per value: `v / keep if rng.random() < keep else 0.0`.
 == why
-Without the division, the next layer would see values about 20% smaller in training than in use.
+Without the division, the next layer would see smaller values on average in training than in use.
 @end
 
 @spot py A model gives a different answer every time you ask about the same photo. Which line is wrong?
@@ -244,7 +244,7 @@ def predict(net, x):
 
 ## Check before you train
 
-A broken network rarely crashes. It trains badly and says nothing. So test it in this order, cheapest first.
+A broken network rarely crashes. It trains badly and shows no error. So test it in this order, cheapest first.
 
 @rule Checks before a long run
 1. **Look at the data.** Print a few examples with their labels, after all preparation.

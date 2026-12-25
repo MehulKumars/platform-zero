@@ -136,7 +136,7 @@ for (let i = 2; i [[<=]] 10; i [[+= 2||+=2]]) {
 `<=` lets 10 itself in. `i += 2` is short for `i = i + 2`. Being wrong by one round at an edge is so common that it has a name, an **off-by-one error**. Check the first and the last round by hand.
 @end
 
-A `for` loop's counter is an ordinary variable, so the block can change it. The step doesn't know or care.
+A `for` loop's counter is an ordinary variable, so the block can change it. The step still runs as usual.
 
 @predict js The block moves i too. What prints?
 for (let i = 0; i < 5; i++) {
@@ -422,7 +422,7 @@ Working out the counts on paper turns a drawing into arithmetic. `" ".repeat(hei
 @code js Prime, and how soon you can stop
 A **prime** is a whole number above 1 that nothing divides except 1 and itself. Test divisors 2, 3, 4 and so on.
 
-You can stop early. If `n` is `a * b`, the two can't both be bigger than the square root of `n`. So if no divisor `d` with `d * d <= n` works, none ever will.
+You can stop early. If `n` is `a * b`, the two can't both be bigger than the square root of `n`. So if no `d` from 2 upwards with `d * d <= n` divides `n`, then `n` (2 or more) is prime.
 
 Write `isPrime(n)`, and `tries(n)`, which gives **how many divisors your loop tested** before it knew. It stops at the first divisor that works. For 9 it tests 2 and 3, so `tries(9)` is 2.
 == starter
@@ -503,7 +503,7 @@ The loop's test can be the stopping rule itself: `d * d <= n`.
 == hint
 In `isPrime`, finding a divisor means `return false` straight away. Only after the whole loop do you know it's prime. In `tries`, count first, then `break` if it divides.
 == why
-For 97 the loop tries 8 numbers where going up to 96 would try 95. For a number near a billion it's about 31,000 tries against a billion. `<=` matters: for 9 or 25 the only divisor **is** the square root.
+For 97 the loop tries 8 numbers where going up to 96 would try 95. For a number near a billion it's about 31,600 tries against a billion. `<=` matters: for 9 or 25 the only divisor between 1 and the number **is** the square root.
 @end
 
 @deep Each round gets its own i

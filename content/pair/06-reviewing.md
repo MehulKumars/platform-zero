@@ -64,7 +64,7 @@ Step 3. The new test is true. No test has someone else trying to cancel.
 Step 4. One of the two "tidied" lines was the permission check.
 == step
 | verdict = send back: restore the check, add a test where another user is refused
-The test matters as much as the line. With it, the next tidy-up can't remove the check quietly.
+The test matters as much as the line. With it, the next tidy-up can't remove the check without a test failing.
 @end
 
 @quiz A generated change is consistently formatted, well named and fully commented. What does that tell you?

@@ -181,7 +181,7 @@ Once the box is narrower than the screen, `margin-inline: auto` shares what's le
 
 ## Block, inline and the rest
 
-A **block** box starts on a new line and fills the width. An **inline** box, such as `a`, `span` or `strong`, sits inside a line of text, and can be split over two lines like the words it wraps. That's why it can't have a size of its own.
+A **block** box starts on a new line and fills the width. An **inline** box, such as `a`, `span` or `strong`, sits inside a line of text, and can be split over two lines like the words it wraps. That's why it can't have a size of its own. A picture is the exception: it sits in the line and still takes a size.
 
 @sort What happens to each on an inline element, such as a `span`?
 == buckets
@@ -312,7 +312,7 @@ For `auto`, work out the space left after margins and edges. That's a content wi
 == hint
 Apply `maxWidth` first and `minWidth` second, so that the minimum has the last word.
 == why
-The order of the two limit lines is what makes `min-width` win. Note that the 480 for `auto` is the same in both box sizes: the box always fits between its margins.
+The order of the two limit lines is what makes `min-width` win. Without limits, `auto` gives the same visible width in both box sizes: the box fits between its margins.
 @end
 
 The last one is a drawing to match. Read the numbers carefully and decide, for each, which part of the box it belongs to.

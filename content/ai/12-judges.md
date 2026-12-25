@@ -235,7 +235,7 @@ def compare(judge, a, b):
 == hint
 In the second call `b` is shown first. So there, `1` means `"b"`.
 == why
-The wrong version compares the positions, `1` and `1`, when it should compare the answers. Notice what swapping can't find: the judge called `longer` passes this test every time, and all it does is count characters. Only comparing with people's labels exposes that.
+Don't compare the positions, such as `1` and `1`. Compare the answers. Notice what swapping can't find: a judge that only counts characters and prefers the longer answer passes this test whenever the lengths differ. Only comparing with people's labels exposes that.
 @end
 
 ## Pin the judge
@@ -247,7 +247,7 @@ Reading every reply yourself doesn't scale: an eval you run on each change may p
 @end
 
 @code py Compare two versions
-The last exercise of this kind of work is the report you'd send your team. `results` for each version is a dict from task id to a list of verdicts, one per trial: `"pass"`, `"fail"` or `"unsure"`. A task passes only if **every** trial is `"pass"`. Return a dict with `"old"` and `"new"` (number of tasks passed), `"fixed"` and `"broke"` (sorted task ids), and `"review"`: the sorted ids of tasks with any `"unsure"` trial in either version. Both versions have the same task ids.
+The last piece is the report you'd send your team. `results` for each version is a dict from task id to a list of verdicts, one per trial: `"pass"`, `"fail"` or `"unsure"`. A task passes only if **every** trial is `"pass"`. Return a dict with `"old"` and `"new"` (number of tasks passed), `"fixed"` and `"broke"` (sorted task ids), and `"review"`: the sorted ids of tasks with any `"unsure"` trial in either version. Both versions have the same task ids.
 == starter
 def report(old, new):
     return {"old": 0, "new": 0, "fixed": [], "broke": [], "review": []}
@@ -287,7 +287,7 @@ With two sets, `after - before` is what got fixed. What's `before - after`?
 == hint
 `"unsure"` isn't a pass. Test `all(x == "pass" for x in v)`, and collect unsure ids from both versions.
 == why
-Both versions score 2 of 4, so the totals say nothing changed. The report shows that one task was fixed and another stopped passing, and that someone should look at it before this ships.
+Two versions can pass the same number of tasks while one task was fixed and another stopped passing. The totals say nothing changed, and the report shows that someone should look before this ships.
 @end
 
 @ask

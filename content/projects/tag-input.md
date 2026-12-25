@@ -238,5 +238,5 @@ export default function TagInput({ tags, onChange }) {
   );
 }
 == why
-The interviewer tries the edges: a blank, a repeat, Backspace in the middle of a word, Enter on an empty box. They also listen for the change, because a tag appearing on screen says nothing to someone who can't see it. The `isComposing` check is a good thing to mention: people typing Japanese or Chinese press Enter to pick a word, and that shouldn't add a tag.
+The interviewer tries the edges: a blank, a repeat, Backspace in the middle of a word, Enter on an empty box. They also listen for the change, because a tag appearing on screen says nothing to someone who can't see it. Checking `e.nativeEvent.isComposing` is a good thing to mention: people typing Japanese or Chinese press Enter to pick a word, and that shouldn't add a tag.
 @end

@@ -80,7 +80,7 @@ Now slide the stretch one note to the right. One note enters and one leaves. Add
 
 Every possible stretch is checked, so a match can't be skipped. Each move changes two numbers and compares seven, a fixed cost, which makes O(n + m) in total, or O(n) since a longer call is rejected at once. The space is two lists of seven: O(1).
 == pitfalls
-Comparing **sets** of notes ignores how often each occurs: `CDCD` contains the set of `CC`.
+Comparing **sets** of notes ignores how often each occurs: `CDD` has the same set of notes as `CCD`, but not the same counts.
 Counting over the whole recording ignores "side by side": `CDCD` has two Cs, but not together.
 The last window is easy to miss when the check comes before the slide. In `DDAB` with call `BA`, the match is at the very end.
 == follow

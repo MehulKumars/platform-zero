@@ -4,7 +4,7 @@ goal: Choose a unit and work out what it becomes in pixels.
 min: 30
 needs: web/cascade
 ---
-A style sheet says `font-size: 1.5em`. How many pixels is that? The honest answer is "of what?", and every unit in CSS has its own answer to that question.
+A style sheet says `font-size: 1.5em`. How many pixels is that? First you have to ask "of what?", and different units answer differently.
 
 The browser works each one out into pixels, the computed value you met with inheritance. This lesson is about doing the same sum yourself.
 
@@ -376,7 +376,7 @@ Line height needs two memories: a factor, or a finished length. Only one of them
 == hint
 `String(Number(text)) === text` is true for `"1.5"` and false for `"150%"` and `"2em"`. For a length, the base is this level's **new** size.
 == why
-The wrong answer that keeps everything as a factor is what most people believe CSS does. It gives the right result until a child changes the font size.
+If you keep every line height as a factor, the result is right only until a child changes the font size.
 @end
 
 @deep Why `px` isn't a dot

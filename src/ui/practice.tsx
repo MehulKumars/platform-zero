@@ -11,7 +11,7 @@ import { askTutor, clean, CopyButton, Html, Inline, Output, Progress, Tracer } f
 import { QuizCard } from './blocks.tsx';
 import { Editor } from './editor.tsx';
 import { Icon } from './icons.tsx';
-import { Failed, Head, LEVEL, Loading, Mark, Missing, Seg, Tabs, useTitle, type X, Shot, LINE } from './shared.tsx';
+import { Failed, Head, LEVEL, Loading, Mark, Missing, Report, Seg, Tabs, useTitle, type X, Shot, LINE } from './shared.tsx';
 import {
   addCards,
   loadCards,
@@ -409,6 +409,7 @@ export function ProblemPage({ idx, id, interview, onSolved }: X & { id: string; 
             )}
           </div>
         )}
+        {!interview && <Report title={p.title} id={`problem/${id}`} />}
       </section>
       <section className="write">
         <div className="row bar">

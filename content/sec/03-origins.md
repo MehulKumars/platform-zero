@@ -388,7 +388,7 @@ function corsHeaders(origin) {
 @why Why reading is blocked and sending isn't
 Your browser holds sign-ins for many sites at once. If one page could read another with your cookies, visiting any site would expose all the others.
 
-Sending is different for a practical reason. HTML forms could post to any address before scripts were able to make cross-origin requests, and many sites relied on that. Blocking it would have broken them. So the simple requests are the ones a form could already make, and anything a form couldn't do has to ask first.
+Sending is different for a practical reason. HTML forms could post to any address before scripts were able to make cross-origin requests, and many sites relied on that. Blocking it would have broken them. So the simple requests are close to what a page could already send without a script, and most other things have to ask first.
 @end
 
 @deep A few edges
@@ -403,7 +403,7 @@ Pages on different origins can still talk on purpose, with `window.postMessage`.
 ? I see a CORS error while developing. Should I set `*`?
 Only for data that anyone at all may read and that needs no cookies. Otherwise name your development origin, such as `http://localhost:5173`, in the development settings.
 ? Does `mode: 'no-cors'` fix it?
-No. The request goes out, but the reply is sealed. You get no status and no body.
+No. Only simple requests can be sent that way, and the reply is sealed. You get no status and no body.
 ? Can I try these rules on other people's sites?
 Test only what you own or have written permission to test. Your own preview and your own projects are enough to see everything here.
 @end

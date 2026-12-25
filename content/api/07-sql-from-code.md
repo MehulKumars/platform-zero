@@ -108,7 +108,7 @@ Only now is the value bound. The database looks for a patient whose name is thos
 @end
 
 @why Why values travel separately
-The older answer to injection was **escaping**: changing each dangerous character in the input before pasting it in, such as writing `'` as `''`. It works only if you pick the right rule for that database and that position, and remember it every single time. A number pasted without quotes, such as `id = ${id}`, has no quote to escape and is still wide open.
+The older answer to injection was **escaping**: changing each dangerous character in the input before pasting it in, such as writing `'` as `''`. It works only if you pick the right rule for that database and that position, and remember it every time. A number pasted without quotes, such as `id = ${id}`, has no quote to escape and is still wide open.
 
 Parameters remove the question. The code and the data never share one string, so there's nothing to filter. The price is small: you keep a list of values next to the query.
 @end
@@ -278,7 +278,7 @@ const rows = db.prepare(`select id, name from products where id in (${marks})`).
 The template string is safe because `marks` contains only your question marks and commas. Handle the empty list yourself and return `[]`: SQLite accepts `in ()`, but PostgreSQL calls it a syntax error, and you save a query.
 
 @web api Fill the basket
-`POST /products/lookup` takes `{"ids": [3, 1]}` and replies with those products as `[{"id", "name", "cents"}]`, ordered by id. Ids that don't exist are left out, and an empty list replies `[]`. If `ids` isn't a list of whole numbers, or has more than 50, reply `400`.
+`POST /products/lookup` takes `{"ids": [3, 1]}` and replies with those products as `[{"id", "name", "cents"}]`, ordered by id. Ids that don't exist are left out, and an empty list replies `[]`. If `ids` isn't a list of whole numbers above 0, or has more than 50, reply `400`.
 == file server.js
 import express from 'express';
 import { z } from 'zod';
@@ -557,7 +557,7 @@ const sql = 'select name from bikes' + (where.length ? ' where ' + where.join(' 
 ```
 
 @web api Search the events
-`GET /events` lists events as `[{"name", "city", "price"}]`. Every filter is optional: `city` (exact), `q` (name contains these exact characters), `maxPrice` (that price or less, a whole number from 0, anything else is `400`), and `sort`, which is `name` (default) or `price`, cheapest first. Any other sort is `400`. An empty `q` or `city` means no filter.
+`GET /events` lists events as `[{"name", "city", "price"}]`. Every filter is optional: `city` (exact), `q` (name contains these characters, where `%` and `_` mean only themselves), `maxPrice` (that price or less, a whole number from 0, anything else is `400`), and `sort`, which is `name` (default) or `price`, cheapest first. Any other sort is `400`. An empty `q` or `city` means no filter.
 == file server.js
 import express from 'express';
 import { db } from './db.js';

@@ -5,7 +5,7 @@ min: 60
 capstone: yes
 needs: py/files, py/classes, py/errors, py/testing, py/complexity
 ---
-A **key-value store** is a dictionary that's still there after the program stops. You give it a key and a value, and later you ask for the key. You're going to build one, and then break it on purpose.
+A **key-value store** works like a dictionary: you give it a key and a value, and later you ask for the key. You're going to build one that's still there after the program stops, and then break it on purpose.
 
 The method is the one you'd use for any system with state. Keep the data in memory, where reading is fast. Write every **change** to the end of a file, called a **log**, before applying it. After a crash, read the log from the top and apply each change again, which is called **replaying** it.
 
@@ -41,7 +41,7 @@ The half line is cut off the file, so the next change starts on a clean line.
 
 @quiz During a restart, line 3 of a 500-line log can't be read. Lines 4 to 500 are fine. What should the database do?
 - Skip line 3 and carry on | Line 3 might have been a delete, or the only write of an important key. Carrying on would hand out wrong data with no sign that anything happened.
-+ Stop with an error that names the line | Right. A crash can only damage the end of a file that grows at the end. A broken line followed by good ones means something else went wrong, and a person should look.
++ Stop with an error that names the line | Right. A crash during an append damages the end of the file. A broken line followed by good ones means something else went wrong, and a person should look.
 - Drop line 3 and everything after it | That throws away 497 changes that were confirmed.
 - Start empty | Then the next changes are written into a log whose history the program is ignoring.
 @end
@@ -237,7 +237,7 @@ A dictionary keeps the order keys were first inserted, and deleting then setting
 
 A list in memory vanishes with the program, so the log now goes in a file. Three details decide whether it survives.
 
-**Forcing it out.** `f.write` puts text in a buffer inside your program. `f.flush()` hands the buffer to the operating system, which may still hold it in memory for a while. `os.fsync(f.fileno())` asks the system to put it on the disk now. Only then can a power cut not take it.
+**Forcing it out.** `f.write` puts text in a buffer inside your program. `f.flush()` hands the buffer to the operating system, which may still hold it in memory for a while. `os.fsync(f.fileno())` asks the system to put it on the disk now. Until then, a power cut can take it.
 
 **What counts as written.** Each record ends with `"\n"`. A tail with no newline was never finished, even if it happens to be valid JSON.
 

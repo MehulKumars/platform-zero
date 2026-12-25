@@ -169,7 +169,7 @@ void report(const Thermometer& t) {  ~~ taking const& is right for a function th
 
 ## `explicit`, `this` and `static`
 
-A constructor with one parameter would also work as a silent conversion: with plain `Wallet(int)`, a function expecting a `Wallet` would accept the number `7`. `explicit` forbids that. Put it on one-parameter constructors unless you want the conversion.
+A constructor with one parameter would also work as an automatic conversion: with plain `Wallet(int)`, a function expecting a `Wallet` would accept the number `7`. `explicit` forbids that. Put it on one-parameter constructors unless you want the conversion.
 
 Inside a member function, `this` is a pointer to the object the function was called on. `this->cents_` and `cents_` mean the same. You need the word when you want the object as a whole, as in `return *this;`.
 

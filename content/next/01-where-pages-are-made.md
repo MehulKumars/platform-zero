@@ -15,7 +15,7 @@ You're opening a café's menu on a phone with a weak signal. In the React apps y
 
 The menu appears only after the phone has downloaded `bundle.js`, run it, and usually asked for the menu data as well. That's **client rendering**: the browser builds the page. ("Rendering" means running your components to find out what's on the screen.)
 
-The HTML can be made earlier, somewhere else. Four words will carry this whole course:
+The HTML can be made earlier, somewhere else. Four words come up all through this course:
 
 - A **server** is a program on another computer that waits for questions and answers them.
 - A **request** is one question. `GET /menu` means "give me what's at `/menu`".
@@ -148,11 +148,11 @@ const script = payload.from;                    // the server components are dow
 == output
 add-button.js is clickable
 == why
-The server needs the route before it can run anything, and the payload before it can make HTML. The browser can show HTML before any JavaScript has arrived, and that's the whole gain. Only the client component's file is downloaded: `page.jsx` stays on the server. A real browser can start downloading scripts while it's still painting, so steps 5 and 6 overlap.
+The server needs the route before it can run anything, and the payload before it can make HTML. The browser can show HTML before any JavaScript has arrived, and that's the whole gain. Of your own two files, only the client component's is downloaded: `page.jsx` stays on the server. A real browser can start downloading scripts while it's still painting, so steps 5 and 6 overlap.
 @end
 
 @why Why it's made this way
-With client rendering, nothing shows until the code has arrived, and every visitor downloads the code that fetches and shapes the data. Sending HTML fixes the first view. HTML alone is dead, so hydration brings the clicks back. Sending a payload for later pages, and not fresh HTML, lets React change only what differs and keep the state of everything that stays.
+With client rendering, nothing shows until the code has arrived, and every visitor downloads the code that fetches and shapes the data. Sending HTML fixes the first view. HTML alone runs none of your event handlers, so hydration adds them. Sending a payload for later pages, and not fresh HTML, lets React change only what differs and keep the state of everything that stays.
 
 The price is that there's now a server to run, and two places where your code can execute. Much of this course is about knowing which is which.
 @end
@@ -281,7 +281,7 @@ The first render has to give what the server gave: `guest`. The name can arrive 
 == hint
 Keep the name in state that starts as `null`, and read `localStorage` inside `useEffect`. Effects don't run on the server.
 == why
-Both first renders now say "guest". The effect runs after hydration, sets the name, and React updates the page the normal way. `suppressHydrationWarning` only silences the warning: React leaves the server's text there, so Ravi stays a guest. The `window` check is true in the browser during hydration, so the two first renders still differ.
+Both first renders now say "guest". The effect runs after hydration, sets the name, and React updates the page the normal way. `suppressHydrationWarning` only silences the warning: React leaves the server's text there, so a returning customer stays a guest. Checking `typeof window` doesn't help either: the browser passes that check during hydration, so the two first renders still differ.
 @end
 
 Mismatches come from code that can give two answers. Here are three you'll meet. Each component below is a client component, so it runs once on the server and once in the browser.

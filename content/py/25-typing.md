@@ -433,7 +433,7 @@ def alert(sender: CanSend) -> None:
 
 @quiz Which of these can stop a wrong value **while the program is running**?
 + A check in `__post_init__` that raises | Right. It's ordinary code, so it runs every time an object is made.
-+ `frozen=True`, when someone assigns to a field | Right. The dataclass really does block the assignment. It says nothing about the value passed to the constructor.
++ `frozen=True`, when someone assigns to a field | Right. The dataclass does block the assignment. It says nothing about the value passed to the constructor.
 - A hint such as `qty: int` | Python stores the hint and never compares it with the value.
 - A `TypedDict` | It's a plain dictionary while running. Only a checker reads the key types.
 - A `Protocol` hint on a parameter | A checker uses it. The call itself goes ahead with anything, and fails only if a missing method is called.

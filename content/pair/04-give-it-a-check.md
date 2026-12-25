@@ -153,7 +153,7 @@ So the check has to be true. A wrong or weak one gets satisfied just as eagerly.
 @end
 
 @code js Tests that can say no
-A class booking is allowed when the number wanted is **at least 1, at most 6, and not more than the free places**. Write `runTests(canBook)` using `expect`. Your tests will run against a correct version and three wrong ones that you can't see.
+A class booking is allowed when the number wanted is **at least 1, at most 6, and not more than the free places**. Write `runTests(canBook)` using `expect`, calling it as `canBook(free, wanted)`. Your tests will run against a correct version and three wrong ones that you can't see.
 == starter
 function expect(got, want) {
   if (got !== want) throw new Error("test failed");
@@ -319,7 +319,7 @@ Both examples divide with nothing left over. Try 10.00 between three people and 
 == hint
 `Math.floor(total_cents / people)` is the share everyone gets, and `total_cents % people` is how many cents are left. Give one of those cents to each of the first few people. `Array.from({ length: n }, (_, i) => ...)` builds a list of `n` items, where `i` is the position.
 == why
-The examples were true and too comfortable: both divide exactly. With 1000 between 3 the server answered 333 three times, and a cent vanished. Writing the example down means the next change can't bring the bug back quietly.
+The examples were true and too comfortable: both divide exactly. With 1000 between 3 the server answered 333 three times, and a cent vanished. With the example written down, a change that brings the bug back will fail it.
 @end
 
 @ask

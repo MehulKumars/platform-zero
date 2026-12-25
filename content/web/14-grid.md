@@ -63,7 +63,7 @@ A first attempt: the middle gets 200px and the last gets 400px.
 Only the last track is left, with a factor of 2. It gets all 310px. It's no longer twice the middle one.
 @end
 
-So `1fr` columns are equal only while everything fits in its share. If you need them equal whatever happens, write `minmax(0, 1fr)`. The minimum is then 0, and the long word has to wrap, scroll or be cut off.
+So `1fr` columns are equal only while everything fits in its share. If you need them equal whatever happens, write `minmax(0, 1fr)`. The minimum is then 0, and a long word spills out unless you let it wrap, scroll or be cut off.
 
 @why Why a track respects its content
 The safe default is that nothing overlaps. A column narrower than its longest word would draw that word across its neighbour.
@@ -497,7 +497,7 @@ If items should line up both across and down, use grid. If the content's own siz
 ? What are the numbers in `grid-column: 2 / 4`?
 Grid lines, not columns. Line 1 is the left edge. So this starts at the second line and ends at the fourth, covering two columns.
 ? Why is my `repeat(auto-fit, minmax(20rem, 1fr))` wider than a phone?
-The minimum is a promise, even when the screen is narrower than 20rem. Write `minmax(min(20rem, 100%), 1fr)`, so the minimum is never more than the room there is.
+The minimum holds even when the screen is narrower than 20rem. Write `minmax(min(20rem, 100%), 1fr)`, so the minimum is never more than the room there is.
 ? Does `subgrid` work everywhere?
 All the current major browsers have it. Very old ones ignore it, and the cards then size their own rows, which still reads fine.
 @end

@@ -181,11 +181,11 @@ Write a function of `c` that returns the loss of guessing `c` for every wait.
 == hint
 `min(range(61), key=mae)` returns the `c` with the smallest `mae(c)`.
 == why
-12 is the **median**, the middle value when sorted. 20 is the **mean**. This always holds: MAE is lowest at the median and MSE at the mean. The one long wait drags the mean up by 8 and leaves the median alone.
+12 is the **median**, the middle value when sorted. 20 is the **mean**. This always holds: MAE is lowest at the median and MSE at the mean. The one long wait pulls the mean 8 above the median.
 @end
 
 @why Why there are two, and why not count mistakes
-MSE changes smoothly as \( w \) moves, and its steepness shrinks as you near the best value. The next lesson uses that to walk there. MAE ignores how far away a bad row is, so it's sturdier when some rows are garbage.
+MSE changes smoothly as \( w \) moves, and its steepness shrinks as you near the best value. The next lesson uses that to walk there. With MAE, a far-off row pulls no harder than a near one, so it's sturdier when some rows are garbage.
 
 Counting predictions that miss by over 5 minutes sounds natural, but nudging \( w \) a little usually changes no row from miss to hit. The count stays flat, then jumps, so it gives a search no hint which way to go.
 @end
@@ -222,7 +222,7 @@ Find out what happened before touching it. Check the source record: was it 60 ty
 
 @ask
 ? Why square and not use the fourth power?
-Higher powers would let one bad row control everything. Squares also give a slope that's simple to compute.
+Higher powers would give one bad row even more control. Squares also give a slope that's simple to compute.
 ? Which should I report to people?
 MAE or RMSE, because they're in the label's unit. Say which one.
 @end

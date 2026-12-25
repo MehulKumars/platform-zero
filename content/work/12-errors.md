@@ -19,7 +19,7 @@ Traceback (most recent call last):
 KeyError: 'cocoa'
 ```
 
-It looks like noise, and most beginners read the first two lines, give up and start changing code. Every line here has a job.
+It looks like noise, and many beginners read the first two lines, give up and start changing code. Every line here has a job.
 
 @quiz Which part tells you **what** went wrong?
 - The first line, `Traceback (most recent call last):` | That's a heading. It appears on top of every Python error like this one and says nothing about this one.
@@ -121,7 +121,7 @@ The first `at` line is the latest call. The two numbers at the end are the line 
 | row Call stack: lineTotal | orderTotal | top of cart.js
 Reading down goes back in time: `orderTotal` called `lineTotal`, and line 15 of the file called `orderTotal`. `Object.<anonymous>` means code outside any function.
 == step 9
-The `node:internal` lines are Node's own machinery that loaded your file. They're in every trace and you can skip them.
+The `node:internal` lines are Node's own machinery that loaded your file. They turn up in many traces and you can skip them.
 @end
 
 @why Why you get the whole path
@@ -141,6 +141,8 @@ Traceback (most recent call last):
     return json.loads(text)
   File "/usr/lib/python3.13/json/__init__.py", line 352, in loads
     return _default_decoder.decode(s)
+  File "/usr/lib/python3.13/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
   File "/usr/lib/python3.13/json/decoder.py", line 363, in raw_decode
     raise JSONDecodeError("Expecting value", s, err.value) from None
 json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
@@ -295,7 +297,7 @@ Logic: wrong answer, no message
 == items
 1 A `for` line in Python with its colon missing | The grammar is broken, so Python won't start the file.
 2 Asking for the tenth item of a list of three, in Python | The line is valid. It fails when it runs, with `IndexError`.
-3 A sale price worked out as `price - 10` when the sale is 10 percent | It runs happily and charges the wrong amount.
+3 A sale price worked out as `price - 10` when the sale is 10 percent | It runs and charges the wrong amount.
 2 Dividing by the number of guests when nobody has signed up | Valid code that fails only for that input.
 3 A countdown that stops at 1 when it should show 0 as well | No error. Only someone who knows what was wanted can tell.
 1 An opening quote with no closing quote | Python can't tell where the text ends, so it can't read the file.

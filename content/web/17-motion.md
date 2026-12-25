@@ -244,7 +244,7 @@ The dial's centre is the middle of the hand's bottom edge: `transform-origin: 50
 To show a new frame, the browser may have to work out sizes and positions again (**layout**), colour in the pixels (**paint**) and stack the painted layers into the final picture (**composite**). A change to `transform`, `translate`, `rotate`, `scale` or `opacity` can usually skip straight to the last step.
 
 @why Why transforms are the cheap ones
-A transform and an opacity change the way a finished drawing is shown. They can't push a neighbour or change where a line of text wraps, so there's nothing to measure again. The price is that the layout doesn't know: a box scaled to twice its size overlaps what's next to it, and the space it left behind after `translate` stays empty. Changing `width` or `margin` does move the neighbours, and that's exactly why the browser has to redo them, in every frame.
+A transform and an opacity change the way a finished drawing is shown. They can't push a neighbour or change where a line of text wraps, so there's nothing to measure again. The price is that the layout doesn't know: a box scaled to twice its size overlaps what's next to it, and the space it left behind after `translate` stays empty. Changing `width` or `margin` does move the neighbours, and that's why the browser has to redo them, in every frame.
 @end
 
 @sort What does animating this make the browser do?
@@ -449,7 +449,7 @@ A popover, which you'll meet properly in the next lesson, is a box that a button
 2. `display` in the transition list, with the word `allow-discrete`, keeps the box drawn until the other transitions end. It fixes the way out.
 3. `@starting-style` adds no weight to a selector, so write it **after** the rule whose element it starts, or that rule wins.
 
-An element in a popover or modal dialog also needs `overlay ... allow-discrete`, which keeps it above the page while it leaves. Both tools are newly Baseline: every main browser has them now, older devices may not. There the box appears and goes at once, and still works.
+An element in a popover or modal dialog also needs `overlay ... allow-discrete`, which keeps it above the page while it leaves. `@starting-style` and `allow-discrete` are newly Baseline, but the way out still doesn't animate in every browser, and `overlay` is missing from some. Where support is missing the box appears or goes at once, and still works.
 @end
 
 @web html Let the tip fade both ways
@@ -604,7 +604,7 @@ Closed: `display: none; opacity: 0; translate: 0 -0.5rem;`. Open: `display: bloc
 == hint
 The transition lists `opacity`, `translate` and `display 250ms allow-discrete`, and `@starting-style` comes after the open rule.
 == why
-The old version animated towards 999px for a panel about 50px tall, so opening was over in the first twentieth of the time, and closing spent most of it shrinking through height the panel didn't have. Now the space opens in one step and only the drawing moves. The closed panel is `display: none`, so its link is out of the Tab order too.
+The old version animated towards 999px for a panel about 50px tall, so opening was over almost at once, and closing spent most of it shrinking through height the panel didn't have. Now the space opens in one step and only the drawing moves. The closed panel is `display: none`, so its link is out of the Tab order too.
 @end
 
 @deep Animating between two whole states of a page

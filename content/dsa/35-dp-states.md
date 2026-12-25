@@ -63,7 +63,7 @@ Keep one number for each situation: free, holding, resting.
 == hint
 Update all three together from the old values. Python's `a, b, c = ...` does that.
 == why
-The wrong version collects every rise, as if you could sell and buy on the same day. Each rule of the problem is an arrow in the state machine, or a missing one.
+Don't just collect every rise: that sells and buys again with no rest day. Each rule of the problem is an arrow in the state machine, or a missing one.
 @end
 
 @quiz A game: collect coins along a corridor. You carry a torch that lasts 3 rooms, and each room may hold a new torch. Is `best[room]` a good state?
@@ -114,7 +114,7 @@ What should a call on a child tell you, so you can decide about its parent?
 == hint
 Return a pair: (best with this node, best without it). For no node, `(0, 0)`.
 == why
-Every node is visited once, so O(n). Taking every other level is one pattern. The last test needs a gap of two levels.
+Every node is visited once, so O(n). Taking every other level isn't enough, because the best choice may skip two levels in a row.
 @end
 
 ## Games: the other player plays to win

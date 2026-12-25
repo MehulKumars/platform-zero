@@ -58,7 +58,7 @@ Implementation defined and unspecified behaviour are ordinary parts of C++. You 
 2. Following a **null** or **dangling** pointer or reference, or an **invalidated iterator**.
 3. **Signed** integer overflow, and integer division by zero. (Unsigned numbers wrap round, which is defined.)
 4. Reading a local that was **never initialised**.
-5. A **data race**: two threads use the same object at once and one of them writes.
+5. A **data race**: two threads use the same object, one of them writes, and no lock or atomic keeps them apart.
 6. **Deleting twice**, or deleting a derived object through a base pointer without a virtual destructor.
 7. Reaching the end of a function that must return a value, **without returning**.
 8. `*` on an **empty optional**.
@@ -226,7 +226,7 @@ So the standard places the duty on the programmer, and you pay nothing for check
 + Only that nothing has visibly broken yet | Right. A new compiler, a new option or one more local variable can change that.
 @end
 
-@quiz What about `add(readNumber(), readNumber())`, where `add` subtracts nothing and only adds?
+@quiz What about `add(readNumber(), readNumber())`, where `add` returns the sum of its two arguments?
 + Fine: the order is unspecified, but the sum is the same either way | Right. Unspecified is a problem only if the order changes your result. With `subtract(readNumber(), readNumber())` it would, so read into two variables first.
 - Undefined, because the order isn't fixed | Not fixed is unspecified. Each call still happens completely, one after the other.
 - Fine, because C++ goes left to right | It doesn't promise that for function arguments.

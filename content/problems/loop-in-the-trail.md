@@ -93,7 +93,7 @@ Both phases take at most a few times n steps, with two positions stored: O(n) ti
 == pitfalls
 - Returning the post where the walkers first meet. On `[1, 2, 3, 4, 5, 6, 2]` they meet at 5, but the loop starts at 2.
 - Comparing before the first move. Both start on 0, so `[1, 2, -1]` reports a loop.
-- Checking only `fast == -1` and then reading `nxt[nxt[fast]]`. In Python `nxt[-1]` is silently the last entry, so a trail such as `[1, 2, -1]` is followed back into the middle.
+- Checking only `fast == -1` and then reading `nxt[nxt[fast]]`. In Python `nxt[-1]` is the last entry, not an error, so on `[1, 2, -1, 0]` a walker who has run off the end comes back and a loop is reported.
 - Forgetting `[]`, where there is no signpost 0 to read.
 == follow
 How long is the loop?

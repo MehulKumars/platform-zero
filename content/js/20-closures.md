@@ -22,7 +22,7 @@ console.log(a(), a(), b());
 == output
 1 2 1
 == why
-`makeCounter` had already returned when `a()` ran, yet `count` was still there and still counting. And `b` has a count of its own. Both facts come from one rule.
+`makeCounter` had already returned when `a()` ran, yet `count` was still there and still counting. And `b` has a count of its own.
 @end
 
 ## A function keeps the scope it was made in
@@ -451,7 +451,7 @@ No. Every function keeps the scope it was created in, including the callback you
 ? Can I look inside a closure from outside?
 Not from your code. The variables have no name out there. That's what makes them private. Your browser's debugger can show them, listed under the function's scope.
 ? Do two instances ever share state?
-Only if the variable is declared outside the function that makes them. Declared inside, each call gets a new one. When two counters count together, look for a `let` that sits one level too far out.
+Yes, if both reach something made outside the call that created them. A variable declared inside that function is new on each call. When two counters count together, look for a `let` that sits one level too far out.
 @end
 
 @card What is a closure? :: A function together with the scope it was created in. It can still read and change those variables after the outer function has returned.

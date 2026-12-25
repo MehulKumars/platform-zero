@@ -170,7 +170,7 @@ Write one function that returns `true` or `false`, and call it at the top of the
 == hint
 If `req.get('sec-fetch-site')` has a value, decide from it alone. Otherwise compare `req.get('origin')` with your origin using `===`.
 == why
-The check names what's allowed, so a missing or strange value fails closed. A program such as curl can send any header it likes, and that doesn't matter here: it has no access to Ada's cookie. CSRF is about what **her browser** can be made to send, and her browser labels honestly.
+The check names what's allowed, so a missing or strange value fails closed. A program such as curl can send any header it likes, and that doesn't matter here: it has no access to Ada's cookie. CSRF is about what **her browser** can be made to send, and page scripts can't change the label her browser puts on it.
 @end
 
 ## A value the other site can't know
@@ -326,7 +326,7 @@ The server recomputes instead of remembering. `timingSafeEqual` takes the same t
 
 ## Two more layers
 
-If a change only accepts `application/json`, or requires a custom header such as `x-csrf-token`, another origin needs a preflight, and your strict CORS settings refuse it. This works only while the server rejects the simple content types and CORS stays strict.
+If a change only accepts `application/json`, or requires a custom header such as `x-csrf-token`, another origin needs a preflight, and your strict CORS settings refuse it. This works only while the server refuses requests that lack them and CORS stays strict.
 
 `SameSite` is the last layer and an extra one. It trusts sibling subdomains, and a browser's default may not be what you assume.
 
@@ -359,7 +359,7 @@ Sign-in forms can be forged too. A stranger signs Ada's browser in to **their** 
 
 ## Clicks on a page you can't see
 
-Another site can also put your real page in a **frame**, a window inside its own page, make it transparent, and place its own button underneath. The visitor thinks they're pressing that button and presses yours. This is **clickjacking**, and the request comes from your own page, so the checks above pass.
+Another site can also put your real page in a **frame**, a window inside its own page, make it transparent, and place its own button underneath. The visitor thinks they're pressing that button and presses yours. This is **clickjacking**, and the request comes from your own page, so the header and token checks pass.
 
 The fix is to say who may frame you, with the header `Content-Security-Policy: frame-ancestors 'none'`, or a list of allowed origins. Add `X-Frame-Options: DENY` for old browsers. It has to be a header, because `frame-ancestors` is ignored in a `<meta>` tag.
 
@@ -627,12 +627,12 @@ Compare the `Origin` with the kiosk's exactly before setting any CORS header. Th
 == hint
 Who may read and who may change are two different lists.
 == why
-Each fix answers a different question, and none replaces another. Permission to read is worth granting to the kiosk, and it says nothing about permission to change.
+Each fix answers a different question, and none replaces another. Letting the kiosk read says nothing about letting it change things.
 @end
 
 @ask
 ? My API takes a token in an `Authorization` header, not a cookie. Do I need this?
-Usually not for CSRF. The browser doesn't add that header by itself, so ingredient 1 is missing. It returns as soon as you accept a cookie as well.
+Usually not for CSRF. The browser doesn't add a token from your script by itself (it does for Basic sign-in), so ingredient 1 is missing. It returns as soon as you accept a cookie as well.
 ? My framework has CSRF protection. Should I still write my own?
 No. Turn on the framework's and check which routes it covers. Knowing the layers tells you what it does and what to look for in a review.
 @end

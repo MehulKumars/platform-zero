@@ -325,7 +325,7 @@ test('scrolling to it wakes it', async () => {
 == hint
 In the callback, check `entry.isIntersecting`, then `unobserve` so the box is woken only once.
 == why
-Script that hasn't run costs the visitor nothing yet. In a real build each island's code is also downloaded only when it's needed.
+An island that hasn't woken does no work yet. In a real build each island's code is also downloaded only when it's needed.
 @end
 
 @quiz A server-rendered page shows its **Book** button, but presses in the first two seconds do nothing. What's most likely?

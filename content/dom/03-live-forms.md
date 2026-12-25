@@ -74,7 +74,7 @@ test('a short value set by script is not flagged', async () => {
 The same two letters are too short when you type them, and pass when a script sets them. If your code fills fields from saved data, check lengths yourself.
 @end
 
-Three methods ask about the whole form or one field. `checkValidity()` returns `true` or `false`, and fires an `invalid` event on each bad field. `reportValidity()` does the same and also shows the browser's pop-up bubble. `input.validationMessage` is the browser's sentence about what's wrong.
+Two methods ask about the whole form or one field. `checkValidity()` returns `true` or `false`, and fires an `invalid` event on each bad field. `reportValidity()` does the same and also shows the browser's pop-up bubble. `input.validationMessage` is the browser's sentence about what's wrong.
 
 Bubbles show one problem at a time and are hard to style. Add `novalidate` to the form to stop them appearing on submit. The rules and `validity` keep working, and you show your own words.
 
@@ -414,7 +414,7 @@ While the request is on its way the form is **pending**. Disable the button and 
 - After any error | They need it to try again.
 
 @end
-One more piece helps on long forms: an **error summary**, a list at the top that names every problem, with a link to each field. When someone presses send with mistakes in the form, focus the summary. `tabindex="-1"` lets a `div` take focus from code. `form.elements` lists a form's fields, `form.elements.address` is the one named `address`, and `field.willValidate` is `false` for things like buttons that are never checked.
+One more piece helps on long forms: an **error summary**, a list at the top that names every problem, with a link to each field. When someone presses send with mistakes in the form, focus the summary. `tabindex="-1"` lets a `div` take focus from code. `form.elements` lists a form's fields, `form.elements.address` is the one named `address`, and `field.willValidate` is `false` for things that are never checked, such as a `type="button"` button.
 
 @web html The bakery order
 Put the unit together. On **Send order**:

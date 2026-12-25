@@ -275,7 +275,7 @@ On those rows work out three windows: the product's running total, everyone's ru
 == hint
 Filter to rank 1 in the **next** step. If you filter first, the running totals only see the winners.
 == why
-`sum(total) over (order by month)` uses the default frame on purpose: every product in a month is a peer, so each row sees the whole of that month and all before it. The first wrong answer filters before adding up, so the losing products' sales disappear from both totals.
+`sum(total) over (order by month)` uses the default frame on purpose: every product in a month is a peer, so each row sees the whole of that month and all before it. If you filter before adding up, the losing products' sales disappear from both totals.
 @end
 
 @deep Leaving rows out of a frame

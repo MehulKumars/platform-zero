@@ -315,7 +315,7 @@ First count errors per minute. `time.replace(second=0, microsecond=0)` gives the
 == hint
 Walk through the bad minutes in order. Either stretch the current `[start, end]` or begin a new one.
 == hint
-Minutes 12 and 14 have one minute between them, so the difference is at most `timedelta(minutes=gap + 1)`.
+Minutes 12 and 14 differ by 2 and have one minute between them. So two bad minutes belong together when they differ by at most `timedelta(minutes=gap + 1)`.
 == solution
 from datetime import datetime, timedelta, timezone
 import re

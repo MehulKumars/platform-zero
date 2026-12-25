@@ -74,7 +74,7 @@ Every position is pushed once and popped at most once: O(n) time and O(n) space.
 == pitfalls
 Popping with `<` stops the run at an equal price: `[7, 7, 7]` would give `[1, 1, 1]`.
 Answering `today` when the stack is empty. On `[8]` that gives 0, but the run holds all `today + 1` mornings.
-Comparing with yesterday only and adding to yesterday's answer: `[50, 40, 45]` works, but once prices dip and recover that shortcut misses earlier mornings unless you keep jumping back.
+Comparing with yesterday only and adding to yesterday's answer: `[50, 40, 45]` works, but `[40, 30, 50]` gives 2 instead of 3, unless you keep jumping back.
 == follow
 Prices arrive one at a time and nobody tells you how many there'll be. Can you still answer each one at once?
 Yes. Keep the stack of `(price, span)` pairs. When a price arrives, start its span at 1 and, while the top price is not above it, pop and add that pair's span to yours, then push your pair. Each pair is popped at most once, so a call is O(1) on average, and you no longer store the old prices.

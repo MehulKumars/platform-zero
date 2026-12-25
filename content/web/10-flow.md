@@ -196,7 +196,7 @@ A box with a BFC:
 Boxes that have one: the root element `html`; floated boxes; boxes with `position: absolute` or `fixed`; `inline-block` boxes; table cells; flex and grid items; boxes with `overflow` other than `visible` or `clip`; `display: flow-root`; boxes with `contain` set to `layout`, `paint` or `content`; containers for container queries (a later lesson); multi-column containers.
 @end
 
-`display: flow-root` exists for exactly this and does nothing else. `overflow: hidden` also works, and people reach for it, but it cuts off anything that sticks out, such as a menu or a shadow.
+`display: flow-root` exists for this and does nothing else. `overflow: hidden` also works, and people reach for it, but it cuts off anything that sticks out, such as a menu or a shadow.
 
 @quiz A card holds a dropdown menu that hangs below the card's bottom edge. To stop a heading's margin escaping, someone adds `overflow: hidden` to the card. What happens?
 - The margin stays in, and nothing else changes | The margin does stay in, but `overflow: hidden` has a second job.

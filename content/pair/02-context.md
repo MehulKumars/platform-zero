@@ -131,7 +131,7 @@ A failing test says the code and the expectation disagree. This line tells the a
 @why Why you have to keep telling it
 Training a model takes a long time and happens before you ever use it. A conversation is handled by giving the finished model the text so far and asking for what comes next. That's why nothing carries over unless something puts it back in the text.
 
-It has a good side. What you told it for one project doesn't quietly bend answers in another, and you can see and edit what's being carried: a file in your repository that the whole team shares.
+It has a good side. What you told it for one project doesn't bend answers in another, and you can see and edit what's being carried: a file in your repository that the whole team shares.
 @end
 
 ## Feel the difference

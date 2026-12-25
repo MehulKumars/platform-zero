@@ -95,7 +95,7 @@ To repair a bad one, turn it towards a real day and take your own theory out of 
 
 People leave out what they do without thinking. Sit at the front desk for a morning and you may see a paper diary with ticks beside the names already phoned, which nobody mentioned because it's only the diary. That's **observation**: watching the work where it happens.
 
-Ask users about their day and their trouble. Don't ask them to design the fix. Sunil knows exactly when reminders fail. He isn't the right person to decide whether the answer is a text, an email or a screen.
+Ask users about their day and their trouble. Don't ask them to design the fix. Sunil knows when reminders fail. He isn't the right person to decide whether the answer is a text, an email or a screen.
 
 ## The person who pays and the person who uses it
 
@@ -184,9 +184,9 @@ span { display: inline-block; padding: 2px 0; }
 .users :: "Everyone" helps nobody design | Name them: pet owners, many over 60, and the receptionist who handles replies.
 .success :: Nothing to measure | Give the baseline, the target and the date.
 .limits :: There are always constraints | Budget, older clients, text messages rather than installs, rules about contacting people.
-.out :: Nothing is ruled out | Listing what you won't do, such as online payment, stops the project growing quietly.
+.out :: Nothing is ruled out | Listing what you won't do, such as online payment, stops the project growing without anyone noticing.
 == why
-An honest brief can say "unknown, will find out by Friday". That beats a confident blank.
+A good brief can say "unknown, will find out by Friday". That beats a confident blank.
 @end
 
 @open Write the brief for the clinic, in under 150 words. Cover the problem, users, success, constraints, what's out, and what you still don't know.

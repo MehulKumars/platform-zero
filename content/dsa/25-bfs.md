@@ -67,7 +67,7 @@ So nodes leave in order of distance. Suppose a node's true distance is k. Its ne
 
 @quiz A version of BFS marks a node when it takes it **out** of the queue, and skips it if it's already marked. What happens?
 - The distances come out wrong | The first copy of a node to leave the queue still has the smallest distance, so the answers stay right.
-+ One node can sit in the queue many times, and the queue can grow far bigger than the graph | Right. Every neighbour that's processed before the node leaves adds another copy. On a large grid that means a lot of wasted memory and time.
++ One node can sit in the queue many times, so the queue can grow to about one entry per edge | Right. Every neighbour that's processed before the node leaves adds another copy. On a graph with many edges that wastes a lot of memory and time.
 - It loops forever | Marked nodes are skipped when they leave, so their neighbours are expanded only once and the queue does empty.
 @end
 

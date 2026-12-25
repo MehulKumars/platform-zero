@@ -128,7 +128,7 @@ Look at the last row before you reach for them. `parseInt` gives no hint that it
 @end
 
 @why Why Number is strict and parseInt isn't
-They answer different questions. `Number` asks "is this text a number?", which is what you want for anything a person typed. `parseInt` asks "what number does this text start with?", which suits text where you expect something after the digits, such as a CSS size like `"12px"`. One loose function for both jobs would let typing mistakes through without a sound.
+They answer different questions. `Number` asks "is this text a number?", which is what you want for anything a person typed. `parseInt` asks "what number does this text start with?", which suits text where you expect something after the digits, such as a CSS size like `"12px"`. One loose function for both jobs would let typing mistakes through unnoticed.
 @end
 
 ## To a boolean
@@ -220,7 +220,7 @@ function toQty(text) {
 == hint
 Two things go wrong: `Number` turns a blank box into 0, and `parseInt` accepts `"2O"`.
 == hint
-`text.trim()` removes the spaces at both ends. After that, a blank box is exactly `""`.
+`text.trim()` removes the spaces at both ends. After that, a blank box is `""`.
 == hint
 `const blank = cleaned === "";` and then `return Number(cleaned);`
 == why
@@ -346,7 +346,7 @@ For `d` and `e`, think about how an array turns into a string. For `f`, look for
 @end
 
 @why Why there's so much converting
-Automatic conversion was meant to make JavaScript easier to start with. It was made in 1995 for short scripts in web pages, where text from the page and numbers from the script meet all the time. Its historians also record the price: the conversions turned out to be a significant source of confusion and bugs. They couldn't be removed later, because existing pages relied on them. Converting on purpose, with `Number` and a check, is how you stay out of trouble.
+Automatic conversion was meant to make JavaScript easier to start with. It was made in 1995 for short scripts in web pages, where text from the page and numbers from the script meet all the time. The price was that the conversions caused a lot of confusion and bugs. They couldn't be removed later, because existing pages relied on them. Converting on purpose, with `Number` and a check, is how you stay out of trouble.
 @end
 
 @deep The rare cases

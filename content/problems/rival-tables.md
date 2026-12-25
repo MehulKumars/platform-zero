@@ -115,7 +115,7 @@ So:
 
 Each guest enters the queue once and each feud is looked at twice, which gives O(V + E). The graph takes O(V + E) space.
 == pitfalls
-Handling the feuds in the order given and seating both guests of a new pair guesses too early. With `[[0, 1], [2, 3], [1, 2]]` guests 0 to 3 can sit alternately, but the guess puts 1 and 2 at the same table and says `false`.
+Handling the feuds in the order given and seating both guests of a new pair guesses too early. With `[[0, 1], [2, 3], [0, 2]]` the feuds form one line, 1, 0, 2, 3, so they can sit alternately, but the guess puts 0 and 2 at the same table and says `false`.
 Starting only from guest 0 misses other groups. In `6, [[0, 1], [2, 3], [3, 4], [4, 2]]` the impossible circle doesn't touch guest 0.
 A recursive walk can go 20,000 calls deep on one long chain of feuds, past the recursion limit.
 == follow

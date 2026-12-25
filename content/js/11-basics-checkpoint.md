@@ -64,7 +64,7 @@ Total: 10
 none
 0
 == why
-In the first line `*` goes before `+` and gives the number 10, which is then joined. In the second, `+` joins to make `"25"`, and `-` turns that back into a number: 24. `||` passes over both falsy values. `??` only passes over `null`, so it stops at 0.
+In the first line `*` goes before `+` and gives the number 10, which is then joined. In the second, `+` joins to make `"25"`, and `-` turns that back into a number: 24. `||` passes over both falsy values. `??` passes over only `null` and `undefined`, so it stops at 0.
 == step
 | expr: "2" + 5 - 1
 The second line. `+` and `-` have equal rank, so left to right.
@@ -76,7 +76,7 @@ A string is on one side of `+`, so it joins.
 `-` only works with numbers.
 @end
 
-@spot js Someone leaves the tip box empty, and the till says they forgot nothing. Which line is wrong?
+@spot js Someone leaves the tip box empty, and the till prints `Tip: 0` instead of asking for a tip. Which line is wrong?
 == code
 const typed = "";  ~~ an empty box is normal input
 const tip = Number(typed);
@@ -211,7 +211,7 @@ For each coin, take it away as many times as it fits, counting. That's a `while`
 == hint
 After the inner loop, add `count` and `coin` to the result only if `count > 0`, with a space first if the result isn't empty.
 == why
-`4.35 * 100` is `434.99999999999994`, so `Math.floor` loses a cent and `Math.round` doesn't. After that everything is whole numbers, and `left` reaches exactly 0.
+`4.35 * 100` is `434.99999999999994`, so `Math.floor` loses a cent and `Math.round` doesn't. After that everything is whole numbers, and `left` reaches 0.
 @end
 
 @code js Total a whole order
@@ -298,7 +298,7 @@ For each line, check the shape (`pieces.length === 2`), then each number. Return
 == hint
 `Number("")` is 0, which is a legal price. Check the price's text for blankness before you accept it.
 == why
-Every check answers one item on the list of bad inputs. Returning `null` for the whole order, and not skipping the bad line, means a customer is never charged a total that silently left something out.
+Every check answers one item on the list of bad inputs. Returning `null` for the whole order, and not skipping the bad line, means a customer is never charged a total with something left out.
 @end
 
 @ask

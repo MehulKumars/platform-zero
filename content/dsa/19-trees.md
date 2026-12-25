@@ -50,7 +50,7 @@ The **height of a tree** is the height of its root.
 
 ## Ask the children
 
-Take any node, and look at everything hanging under its left child. That's a tree too, smaller than the one you started with. This piece is called the left **subtree**. A tree is a node with two smaller trees, so recursion fits it exactly.
+Take any node, and look at everything hanging under its left child. That's a tree too, smaller than the one you started with. This piece is called the left **subtree**. A tree is a node with two smaller trees, so recursion fits it.
 
 @rule How to solve a tree from its subtrees
 1. **Empty tree.** What's the answer for `None`?
@@ -360,7 +360,7 @@ def inorder(root):
     return out
 ```
 
-Level order can't come from this kind of recursion, which runs to the bottom before it goes sideways. Use a queue (`collections.deque`): take a node from the front and put its children at the back. When a level starts, the queue holds **exactly that level**, so `len(queue)` says how many nodes to take before the next level begins.
+This kind of recursion doesn't visit in level order, because it runs to the bottom before it goes sideways. Use a queue (`collections.deque`): take a node from the front and put its children at the back. When a level starts, the queue holds **exactly that level**, so `len(queue)` says how many nodes to take before the next level begins.
 
 @code py Level by level
 Return the values as a list of levels, top first, each level left to right. `levels(None)` is `[]`.
@@ -466,7 +466,7 @@ A second way uses two lists without markers. With all values different, the firs
 
 ## Where two paths split
 
-The **lowest common ancestor** of two nodes is the deepest node that has both of them in its subtree (a node counts as part of its own subtree). Walking down from the root, it's the first node where the two targets stop being on the same side.
+The **lowest common ancestor** of two nodes is the deepest node that has both of them in its subtree (a node counts as part of its own subtree). Walking down from the root, it's the first node where the two targets stop being on the same side below it.
 
 @viz The meeting point of P and Q
 Each call reports upwards which target it found, if any.

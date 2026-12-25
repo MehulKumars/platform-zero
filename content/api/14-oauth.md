@@ -489,7 +489,7 @@ Then identify the person by **`iss` together with `sub`**.
 
 `sub` is the provider's permanent id for the person, unique only within that provider. An email address can change, and it can be given to somebody else later.
 
-(When the token comes straight from the token endpoint over HTTPS, the standard lets you rely on that connection instead of the signature. Checking it anyway is the habit that stays right when a token arrives some other way. Providers usually sign with a private key and publish the public half; this kit uses a shared-secret HMAC.)
+(When the token comes straight from the token endpoint over HTTPS, the standard lets you rely on that connection instead of the signature. Checking it anyway is the habit that stays right when a token arrives some other way. Providers usually sign with a private key and publish the public half; these exercises use a shared-secret HMAC.)
 
 @web api Who is this, really?
 `jwt.js` has already dealt with the signature. Write `signIn(token, expected)` where `expected` is `{ issuer, clientId, nonce, now }` (`now` in seconds). Apply rules 2 to 5, then return the local user's id: the account with this `iss` and `sub`, created if there's none. Keep its email up to date. Return `null` for a refused token. `aud` may be a string or a list.

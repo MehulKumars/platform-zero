@@ -147,7 +147,7 @@ print(flat)
 == output
 ['Bea', 'Cyrus']
 == why
-`team` has to exist before you can loop over it, so `for team in teams` comes first, exactly as the outer loop would.
+`team` has to exist before you can loop over it, so `for team in teams` comes first, as the outer loop would.
 @end
 
 To build a **grid**, a list of rows, put one comprehension inside another. `[[0 for c in range(3)] for r in range(2)]` runs the inner one afresh for every row, so you get two separate lists. Compare `[[0] * 3] * 2`, which repeats one inner list twice.

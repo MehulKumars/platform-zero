@@ -65,7 +65,7 @@ show(plot(points=moved, box=(-0.5, 2.5, -0.5, 1.5), x="h1", y="h2"), note="Each 
 show(plot(points=moved, lines=[[(0.5, 0), (2.5, 1)]], box=(-0.5, 2.5, -0.5, 1.5), x="h1", y="h2"), note="Yes. The line h1 - 2 × h2 = 0.5 has the answer 1 points on one side and the others on the other. The output neuron draws it.")
 @end
 
-That's the whole trick. Early neurons rearrange the data so that a later, straight boundary is enough.
+Early neurons rearrange the data so that a later, straight boundary is enough.
 
 @predict py What does this network answer for each pair?
 def relu(z):

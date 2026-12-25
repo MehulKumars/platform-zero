@@ -258,7 +258,7 @@ The whole request is refused. Saving the allowed fields and silently dropping th
 @end
 
 @code js A decision table
-`decide(user, action, invoice)` returns `'ok'`, `'hidden'` or `'forbidden'`. Another tenant's invoice is `'hidden'`, whatever the role, so the caller can answer `404`. Otherwise the role's list in `PERMISSIONS` decides, and anything not listed is `'forbidden'`. An assistant may also read only invoices assigned to them: one assigned to somebody else is `'hidden'`.
+`decide(user, action, invoice)` returns `'ok'`, `'hidden'` or `'forbidden'`. Another tenant's invoice is `'hidden'`, whatever the role, so the caller can answer `404`. Otherwise the role's list in `PERMISSIONS` decides, and anything not listed is `'forbidden'`. An assistant may also touch only invoices assigned to them: one assigned to somebody else is `'hidden'`.
 == starter
 const PERMISSIONS = {
   assistant: ['read'],
@@ -389,7 +389,7 @@ One check applies to every action. Put it first, so you can't forget it in a bra
 == hint
 End the function with `return false`, and write one `if` for each thing that is allowed.
 == why
-Rules in one function can be read in one sitting and tested without a server. Notice how many of the tests are refusals. A test that only checks that the right people get in would pass for `return true`.
+Rules in one function can be read in one sitting and tested without a server. Good tests for rules like these are mostly refusals. A test that only checks that the right people get in would pass for `return true`.
 @end
 
 ## Writes have their own way in

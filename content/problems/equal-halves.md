@@ -73,7 +73,7 @@ The set never holds more than half + 1 values, so n numbers cost O(n · S) time 
 == pitfalls
 Sorting and putting each number on the smaller pile (greedy) fails for [3, 3, 2, 2, 2]: it ends at 7 and 5, although 3 + 3 = 2 + 2 + 2.
 
-Adding to the set while looping over it, or updating a boolean array from low to high, uses one number several times. [1, 5] can't be split, but using the 1 three times makes half, 3.
+Updating a boolean array of sums from low to high uses one number several times. [1, 5] can't be split, but using the 1 three times makes half, 3.
 
 Forgetting the odd total check: with integer division, [1, 2] would look for 1 and say yes.
 == follow

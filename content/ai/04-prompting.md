@@ -236,7 +236,7 @@ def compare(run, old, new, cases, trials):
     broke = [c["input"] for c in cases if not passes(new, c) and passes(old, c)]
     return {"fixed": fixed, "broke": broke}
 == why
-A single total hides the important part: a change can fix one case and break two. The price question passes on the first try and fails one time in three, which you only find by repeating. The evals lessons build on this.
+A single total hides the important part: a change can fix one case and break two. A case can also pass on the first try and fail one time in three, which you only find by repeating. The evals lessons build on this.
 @end
 
 @open Write a system prompt for an assistant that answers refund questions for a small online plant shop. Policy: refunds within 14 days of delivery, with a photo if the plant arrived damaged. Only a staff member can approve one.

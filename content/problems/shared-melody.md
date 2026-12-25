@@ -95,7 +95,7 @@ Each of the `n × m` cells costs constant time, and only one row of the shorter 
 == pitfalls
 **Taking the first match greedily.** With `"gab"` and `"abg"`, grabbing the `g` first leaves nothing after it. The answer is 2 (`a b`).
 
-**Reading the diagonal too late.** `row[j - 1]` has already been updated for this note, so using it as the diagonal lets one note count twice: `"a"` against `"aa"` would give 2.
+**Reading the diagonal too late.** `row[j - 1]` has already been updated for this note, so using it as the diagonal lets one note count twice: `"ab"` against `"aa"` would give 2.
 
 **Confusing this with a shared unbroken run.** `"gab"` and `"ab"` share a run, but in `"cxa"` and `"ca"` the answer 2 skips the `x`.
 == follow

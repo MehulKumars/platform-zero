@@ -412,7 +412,7 @@ The squint test is one check. Another is to show someone the screen for about fi
 ? What if my boss says everything is important?
 Ask which one thing they'd keep if the screen could only show one. That's the top of the order. The rest can stay on the page, ranked below it.
 ? Can a screen have two main buttons?
-It's a convention, and one filled button per view is the usual habit. Two equal choices, such as "Accept" and "Decline", can share the same quiet style, which also avoids pushing people towards one.
+One filled button per view is a convention, not a law. Two equal choices, such as "Accept" and "Decline", can share the same quiet style, which also avoids pushing people towards one.
 ? Does position beat size?
 Neither always wins. A large item low on the page can be noticed before a small one top left. Use two levers for what must win, then check with a squint.
 @end

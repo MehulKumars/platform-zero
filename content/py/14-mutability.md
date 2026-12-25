@@ -54,7 +54,7 @@ Ask it of every line.
 - **Changes an object** (everyone who refers to it sees the change): `x.append(..)` and the other list methods that change things, `x[i] = ..`, `del x[i]`, and `x += [..]` when `x` is a list.
 - **Rebinds a name** (nobody else is affected): `x = ..`, whatever is on the right.
 
-An object that can be changed is **mutable**: lists, dictionaries, sets (collections without repeats), and most objects you'll define yourself. One that can't is **immutable**: `int`, `float`, `str`, `bool`, `tuple`, `None`. Sharing an immutable object is always safe.
+An object that can be changed is **mutable**: lists, dictionaries, sets (collections without repeats), and most objects you'll define yourself. One that can't is **immutable**: `int`, `float`, `str`, `bool`, `tuple`, `None`. Sharing an immutable object is safe, unless it holds a mutable one, as a tuple holding a list does.
 @end
 
 The rule mentions dictionaries. A **dictionary** stores values under keys: with `d = {"tea": 20}`, `d["tea"]` reads 20 and `d["tea"] = 25` changes the dictionary. They get a full lesson next but one.
@@ -294,7 +294,7 @@ A number or a string can't be changed, so returning it as it is does no harm.
 == hint
 For a list, build a new list of `deep_copy(item)`. For a dictionary, build a new one with `result[key] = deep_copy(item)`.
 == why
-The three branches follow the three kinds of data. This version would recurse for ever on a list that contains itself. The real `copy.deepcopy` remembers what it has already copied, so it copes with that and keeps shared parts shared.
+The three branches follow the three kinds of data. This version would end in `RecursionError` on a list that contains itself. The real `copy.deepcopy` remembers what it has already copied, so it copes with that and keeps shared parts shared.
 @end
 
 ## A tuple holding a list

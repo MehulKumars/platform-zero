@@ -72,7 +72,7 @@ Using a set, adding on the first sight and removing on the second. It gives the 
 == pitfalls
 Sorting and comparing neighbours in steps of two, then forgetting the case where the single one is last, as in `[1, 1, 9]`. It also costs O(n log n).
 == pitfalls
-Using subtraction to cancel. It depends on the order: with `[1, 2, 1, 2, 4]` there is no fixed sign to give each copy.
+Using subtraction to cancel. You would have to add the first copy of a number and subtract the second, which means remembering which numbers you've seen.
 == follow
 Two different socks have lost their partners.
 XOR everything, which leaves `a ^ b` for the two single numbers. It isn't zero, so pick any bit that is 1 in it: `a` and `b` differ there. XOR separately the numbers with that bit and those without it, and each group gives one answer. It's still O(n) time and O(1) space.

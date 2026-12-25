@@ -206,7 +206,7 @@ def value(rolls):
 == hint
 With one more roll before those, each face is worth `max(face, v)`. Average over the six faces.
 == why
-The wrong version averages the **highest** of the rolls, 4.47 for two. That assumes you can see the second roll before you decide about the first. Working backwards only uses what you know at the time.
+Averaging the **highest** of two rolls gives 4.47. That assumes you can see the second roll before you decide about the first. Working backwards only uses what you know at the time.
 @end
 
 ## When the average isn't enough

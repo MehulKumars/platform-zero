@@ -15,7 +15,7 @@ Can bend
 == items
 1 An alert still goes out when the thing it watches is down | That's the moment the system exists for.
 1 A server that stops reporting is noticed | Silence from a dead machine looks a lot like a quiet one, unless you check for it.
-1 A serious problem pages someone within about a minute or two | An alert an hour late is a history lesson.
+1 A serious problem pages someone within about a minute or two | An alert that comes an hour late is no use.
 2 Every single measurement is kept | One missing reading out of hundreds doesn't change what a graph or an alert says.
 2 Last year's data is available second by second | Nobody reads it at that detail, and storing it costs a lot.
 == why
@@ -232,7 +232,7 @@ def rate(points):
 == hint
 Look at each neighbouring pair: `zip(points, points[1:])`.
 == why
-Comparing only the ends can give a negative rate after a restart. Treating a drop as 0 loses the 30 requests the new process had served. Some requests just before the restart are still missed, because nobody read them.
+Comparing only the ends can give a negative rate after a restart. Treating a drop as 0 loses the requests the new process had served. Some requests just before the restart are still missed, because nobody read them.
 @end
 
 ## Turning numbers into a page

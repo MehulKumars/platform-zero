@@ -53,7 +53,7 @@ A type satisfies an interface when its method set has every method listed, with 
 @end
 
 @why Why a value can't borrow the pointer's methods
-When you put a `Buffer` into an interface, the interface holds a **copy**. A pointer method called on that hidden copy would change something you can never look at again, so your `Save` would seem to work and do nothing. The designers chose to reject the assignment instead. The cost is an error message that puzzles people the first time: "method Save has pointer receiver".
+When you put a `Buffer` into an interface, the interface holds a **copy**. A pointer method called on that hidden copy would change that copy and leave your `Buffer` as it was, so your `Save` would seem to work and do nothing. The designers chose to reject the assignment instead. The cost is an error message that puzzles people the first time: "method Save has pointer receiver".
 @end
 
 Satisfying interfaces without saying so was also a choice. You can describe what you need from a type that already exists, including one from someone else's package, without editing it. The price is that a type can miss a method and nothing complains where the type is declared. This line makes the compiler check it there:
@@ -288,7 +288,7 @@ Returning `p` as an `error` fills the pair. The type is recorded even though the
 `nil` means no type and no value. This pair has a type, so it isn't `nil`.
 @end
 
-The fix is to write `return nil` when there's no problem. Don't return a variable of a concrete pointer type as an interface.
+The fix is to write `return nil` when there's no problem. Don't return a pointer variable that may be nil as an interface.
 
 @code go The validator that always fails
 `validate` should return `nil` for a good name. It reports an error for every name. Fix it, keeping `*NameError` for empty names.

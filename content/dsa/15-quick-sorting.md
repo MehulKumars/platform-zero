@@ -6,7 +6,7 @@ needs: dsa/sorting, dsa/two-pointers, dsa/prefix-sums
 ---
 Merge sort splits first and does its work while putting the halves back. There's a second way round: do the work while splitting, so there's nothing to put back.
 
-Pick one value and call it the **pivot**. Rearrange the list into three stretches: smaller than the pivot, equal to it, bigger than it. That rearranging is **partitioning**. Afterwards the equal stretch is exactly where it would be in the sorted list, and nothing ever has to cross it again.
+Pick one value and call it the **pivot**. Rearrange the list into three stretches: smaller than the pivot, equal to it, bigger than it. That rearranging is **partitioning**. Afterwards the equal stretch is where it would be in the sorted list, and nothing ever has to cross it again.
 
 ## Partitioning in one pass
 
@@ -406,7 +406,7 @@ Box `c` holds the words seen `c` times. Read the boxes from `len(words)` down to
 @end
 
 @quiz Which of these are true?
-- After quickselect has found the 3rd smallest, the list is sorted up to there | The two smallest are before it, but in any order, and nothing after it is ordered.
+- After quickselect has found the 3rd smallest, the list is sorted up to there | The two smallest are before it, but in any order, and the rest need not be in order.
 + To keep equal items in their original order, merge sort is a safer choice than quicksort | Yes. Merging can prefer the left item on ties. Partitioning swaps items across long distances.
 - Counting sort is a good way to sort ten 12-digit account numbers | It would need a list with a trillion counters for ten items. The range k is part of the cost.
 + Counting sort fits a million values that are all between 0 and 50 | Yes. That's a million steps plus 51 counters.

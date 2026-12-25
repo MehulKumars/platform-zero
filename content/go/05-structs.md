@@ -132,7 +132,7 @@ red Cy
 `Name` was copied, so changing `b.Name` leaves `a` alone. `Members` was copied too, but what got copied is the pointer to the array, the length and the capacity. Writing to element 0 writes into the array both share. This is called a **shallow copy**. `slices.Clone(a.Members)` would give `b` its own.
 @end
 
-The same rule explains a mistake almost everyone makes with `range`.
+The same rule explains a common mistake with `range`.
 
 @spot go Nobody's balance goes up. Which line is at fault?
 == code
@@ -225,7 +225,7 @@ The logic isn't enough. Look at what each method receives.
 == hint
 Both receivers need to be `*Account`.
 == why
-With value receivers every check passes inside the method and the balance still never changes. The compiler can't warn you, because changing a copy is legal.
+With value receivers every check passes inside the method and the balance still never changes. The compiler doesn't warn you, because changing a copy is legal.
 @end
 
 ## Pointers that link structs

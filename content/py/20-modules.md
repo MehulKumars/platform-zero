@@ -146,7 +146,7 @@ import random  ~~ this is the right way to get the module
 roll = random.randint(1, 6)  ~~ randint exists in the real random module
 print(roll)  ~~ printing is fine
 == why
-`import random` finds your `random.py` first, and that file has no `randint`. Rename it, and delete the `__pycache__` entry if one stays behind. Recent Python versions suggest the rename in the error message itself.
+`import random` finds your `random.py` first, and that file has no `randint`. Rename it. Recent Python versions suggest the rename in the error message itself.
 @end
 
 A **package** is a folder of modules, usually with a file called `__init__.py` in it. `import shop.prices` loads `prices.py` from the folder `shop`.

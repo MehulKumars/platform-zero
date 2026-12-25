@@ -165,7 +165,7 @@ git config --global user.email "you@example.com"
 git config --global init.defaultBranch main
 ```
 
-The last line names the first branch of new repositories `main`. Without it, Git 2 uses `master` and says that Git 3.0 will change to `main`.
+The last line names the first branch of new repositories `main`. Without it, Git 2 uses `master`, and recent versions warn that Git 3.0 will change to `main`.
 
 @term Your first two commits
 Make this folder a repository. Commit `app.py` with the message `Add app`. Then add a line to `readme.md` and commit that file separately. Never commit `secret.env`, which holds a password.
@@ -287,7 +287,7 @@ Git and GitHub are different things. Git is the program on your computer, and ev
 @deep What the hash is calculated from
 Git takes the object's type, its size and its content, and runs SHA-1 on them. You can check a blob on your machine with `echo "bread" | git hash-object --stdin`, and the start matches the blob in the first picture. New repositories use SHA-1 today. Git can also use SHA-256, which the project plans as the default for Git 3.0.
 
-Because a commit's hash covers its tree and its parent's hash, changing any old file would change every later commit id. That's why history can't be altered quietly.
+Because a commit's hash covers its tree and its parent's hash, changing any old file would change every later commit id. That's why old history can't be altered without the ids showing it.
 @end
 
 @ask

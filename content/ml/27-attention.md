@@ -108,7 +108,7 @@ There's one score per key. Build that list first.
 == hint
 The output is as long as one value. For each place `n`, add up `weight * value[n]` over the tokens.
 == why
-Without the scaling the small examples look nearly right, and the long one gives 1.0 where it should give 0.98. With widths in the hundreds, that difference is between weights that can still learn and weights stuck at 0 and 1.
+Without the scaling, short vectors can look nearly right, while long ones push the weights towards 0 and 1. With widths in the hundreds, that difference is between weights that can still learn and weights stuck at 0 and 1.
 @end
 
 ## Every token at once, without peeking

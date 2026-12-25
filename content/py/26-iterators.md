@@ -38,7 +38,7 @@ A list can be looped over, and so can a string, a dictionary and your `Deck`. Ea
 2. `next(iterator)` asks for the next item. It calls `iterator.__next__()`.
 3. When there's nothing left, `next` raises the exception `StopIteration`, and goes on raising it every time after.
 4. An iterator is also iterable, and `iter(iterator)` gives back the iterator itself.
-5. A `for` loop calls `iter` once, then `next` before each round, and ends quietly when it catches `StopIteration`.
+5. A `for` loop calls `iter` once, then `next` before each round, and ends when it catches `StopIteration`.
 @end
 
 @walk py A for loop, written out by hand
@@ -303,7 +303,7 @@ After yielding, start a **new** list. After the loop, something may still be wai
 The function holds at most `size` items, however long the input is. Binding `batch` to a new list, instead of emptying the old one, means the caller's earlier batches stay as they were.
 @end
 
-One trap before the last exercise. Inside a generator, a `next()` that finds nothing raises `StopIteration`, and Python turns that into a `RuntimeError` so that it can't end your generator by accident. Give `next` a second argument, as in `next(it, None)`, and it returns that value instead of raising.
+One trap before the last exercise. Inside a generator, a `next()` that finds nothing raises `StopIteration`. If you don't catch it, Python turns it into a `RuntimeError` so that it can't end your generator by accident. Give `next` a second argument, as in `next(it, None)`, and it returns that value instead of raising.
 
 @code py Merge two sorted streams
 Write `merge(a, b)`. Both are iterables of numbers in rising order. Yield every number from both, in rising order, keeping repeats. Either one may be empty, finite or endless, so you can hold only one waiting number from each.

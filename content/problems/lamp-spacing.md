@@ -105,7 +105,7 @@ Rounding up matters: with `lo = 4` and `hi = 5`, rounding down tests 4 again and
 Sorting costs O(n log n). Each test is O(n) and there are about log R of them. Beyond the sort, only a few numbers are stored.
 == pitfalls
 Sort first. The greedy walk on `[50, 0, 100], 2` measures from 50 and gives 50 instead of 100.
-The even split `(last - first) // (k - 1)` ignores where the hooks are: `[0, 1, 2, 3, 100], 3` gives 3, not 50.
+The even split `(last - first) // (k - 1)` ignores where the hooks are: `[0, 1, 2, 3, 100], 3` gives 50, but the answer is 3.
 With `lo = mid`, use `mid = (lo + hi + 1) // 2`, or two neighbouring values loop forever.
 A gap that's exactly reached counts: test `h - last >= gap`.
 == follow

@@ -141,7 +141,7 @@ Two conditions, the second inside the "else" of the first.
 == hint
 `T extends Promise<infer V> ? V : ...`, then the same idea with `(infer E)[]`.
 == why
-The last type test passes a union, and distribution unwraps each member on its own. The bracketed version tests the union as a whole, matches neither shape and hands it back unchanged.
+Given a union such as `Promise<string> | number[]`, distribution unwraps each member on its own. With `[T]` in brackets, the union would be tested as a whole, match neither shape and come back unchanged.
 @end
 
 ## Building names

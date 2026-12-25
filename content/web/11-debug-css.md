@@ -7,9 +7,9 @@ checkpoint: yes
 ---
 A rule you wrote does nothing. No error appears anywhere. The temptation is to add `!important`, change three things and reload until it looks right.
 
-CSS is silent on purpose. A browser **skips** whatever it doesn't understand and carries on with the rest. That lets a new feature be used today without breaking older browsers, and it also means a typo is skipped in the same quiet way.
+CSS is silent on purpose. A browser **skips** whatever it doesn't understand and carries on with the rest. That lets a new feature be used today without breaking older browsers, and it also means a typo is skipped without a word.
 
-So you have to ask the browser. Every browser has **developer tools**: right-click something and choose Inspect. You get the element, a list of the rules that match it, the **computed** values, and a diagram of its box with each size on it.
+So you have to ask the browser. Desktop browsers have **developer tools**: right-click something and choose Inspect. (Safari asks you to turn them on in its settings first.) You get the element, a list of the rules that match it, the **computed** values, and a diagram of its box with each size on it.
 
 ## Ask these in order
 
@@ -43,7 +43,7 @@ A page with no `<!doctype html>` line has a different problem. The browser switc
   padding: 16px;  ~~ Complete, with its semicolon, and it works on the page.
   border: 1px solid #ccd4dd  /*!!*/
   background: white;  ~~ Written correctly. It's swallowed by the line above.
-  border-radius: 12px;  ~~ Fine. The corners do come out rounded.
+  border-radius: 12px;  ~~ Fine. This declaration still applies.
 }
 == why
 With no semicolon, `border` gets the value `1px solid #ccd4dd background: white`, which is nonsense, so the whole declaration is dropped and both lines are lost with it. The missing white background points at the `background` line, which is written correctly. In the tools you'd find one bad `border` declaration and no `background` at all.
@@ -357,7 +357,7 @@ Look at the first line, the button's two selectors, and the spaces inside values
 == hint
 `border-box`, `display: flow-root` on the panel (or padding at its top), a lighter button selector, and `12px`.
 == why
-Four causes, four different questions: box sizing, a margin collapsing through the parent, specificity and a typo. Guessing at all four at once rarely finishes; one at a time does.
+Four causes, four different questions: box sizing, a margin collapsing through the parent, specificity and a typo. Guessing at all four at once rarely works, so take them one at a time.
 @end
 
 @open Write up how you found the faults in the booking page. For one of them, say what you saw, what you checked, and how you knew it was the cause.

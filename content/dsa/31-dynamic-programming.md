@@ -228,7 +228,7 @@ while a:
     a -= last[a]
 @end
 
-The table gives the count. To get the tokens themselves, store each cell's winning choice and follow the choices back from the end. That works for any DP.
+The table gives the count. To get the tokens themselves, store each cell's winning choice and follow the choices back from the end. That works for any DP that picks a best choice.
 
 @code py Which tokens?
 Return a list of the fewest tokens that add up to `amount`, in any order, or `None` if it can't be done. There's no limit on how often a token is used.
@@ -446,7 +446,7 @@ Keep only the smallest ending for each length. That list stays sorted.
 == hint
 Find the first ending that is at least x. Replace it, or append x if there's none.
 == why
-n values times one binary search each gives O(n log n). The first wrong answer measures a stretch of neighbours, a subarray. The second lets equal values follow each other, because `bisect_right` steps past them.
+n values times one binary search each gives O(n log n). Don't measure a stretch of neighbours, which is a subarray. And don't use `bisect_right`: it steps past equal values, so they follow each other.
 @end
 
 @why Why a table and not only the recursion

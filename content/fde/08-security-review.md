@@ -216,7 +216,7 @@ Filtering after the cut is a common bug. Nothing leaks, but a staff member gets 
 
 You met **prompt injection** in the security lesson: text that your model reads can give it orders. There's no prompt that reliably prevents it. A reviewer who knows this will ask what a fooled model can do in your system.
 
-The dangerous mix is private data, untrusted content and a way to send data out. OWASP, a group that publishes widely used security advice, states a "Rule of Two" for this: an agent with all three of untrusted input, sensitive data and the power to change things or communicate outside needs a person to approve each action. Plan as if the injection will sometimes work.
+The dangerous mix is private data, untrusted content and a way to send data out. Meta's "Agents Rule of Two" covers this: an agent with all three of untrusted input, sensitive data and the power to change things or communicate outside needs a person, or another reliable check, on what it does. Plan as if the injection will sometimes work.
 
 @walk text An assistant that reads and sends email
 The clinic wants help answering patient email. Follow the first design, then the second.

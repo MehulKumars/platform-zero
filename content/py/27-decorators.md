@@ -117,7 +117,7 @@ The extra work after the call. The caller of `add` is still waiting.
 
 With the `@` line, you'd write `@log` above `def add` and delete `add = log(add)`. Nothing else changes.
 
-The most common mistake is in line 6 of that walk. A wrapper stands in for the real function, so whatever the real function returns, the wrapper has to return too.
+A common mistake is to leave out line 6 of that walk. A wrapper stands in for the real function, so whatever the real function returns, the wrapper has to return too.
 
 @spot py Every call to area now gives None. Which line is missing something?
 == code
@@ -178,7 +178,7 @@ You need the same shape as `log`: a `wrapper` inside, and `return wrapper` at th
 == hint
 Set `wrapper.calls = 0` outside the wrapper, before returning it. Inside, add 1 and return what `func` gives.
 == why
-The line that sets 0 runs once per decorated function. The line that adds 1 runs on every call. The second wrong idea, adding 1 in the decorator's own body, counts decorations, and there's only ever one.
+The line that sets 0 runs once per decorated function. The line that adds 1 runs on every call. Adding 1 in the decorator's own body would count decorations instead, and there's only ever one.
 @end
 
 ## Keep the function's name
@@ -234,7 +234,7 @@ def repeat(times):                       # runs at the @ line, gets the settings
     return decorate
 ```
 
-`times` and `func` are both kept by closures, so `wrapper` can still read them years of calls later.
+`times` and `func` are both kept by closures, so `wrapper` can still read them at any later call.
 
 @quiz `repeat` is defined as above. Someone writes `@repeat` with no brackets above `def hello():` and then calls `hello()`. What happens?
 - It repeats once, as a default | `times` has no default. Python never fills in a setting you didn't give.
@@ -322,7 +322,7 @@ Three levels, as in `repeat`. The loop and the `try` belong in the innermost one
 == hint
 `return` inside `try` leaves the loop on success. In `except`, a bare `raise` on the last attempt passes the error on.
 == why
-Without the `raise`, the loop ends quietly and the caller gets `None`, which looks like an answer. In real code you'd also wait a little between tries, and retry only errors that can go away, such as `ConnectionError`.
+Without the `raise`, the loop ends and the caller gets `None`, which looks like an answer. In real code you'd also wait a little between tries, and retry only errors that can go away, such as `ConnectionError`.
 @end
 
 ## More than one decorator

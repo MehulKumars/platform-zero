@@ -101,7 +101,7 @@ Work out both means first.
 == hint
 Slope is rule 2 and intercept is rule 3.
 == why
-The wrong version forces the line through (0, 0). That is a different model, and it gets the slope wrong whenever the true intercept isn't 0.
+Leaving out the intercept forces the line through (0, 0). That is a different model, and it gets the slope wrong whenever the true intercept isn't 0.
 @end
 
 @code py One bad point
@@ -222,7 +222,7 @@ def share_strong():
 == hint
 Make two walks, take `abs(correlation(a, b))`, and count how often it beats 0.5.
 == why
-Around a quarter or more of unrelated pairs show a strong correlation. Correlate the **steps** instead and it almost never happens. Wandering series need the care in the next lesson.
+More than a third of unrelated pairs show a strong correlation. Correlate the **steps** instead and it almost never happens. Wandering series need the care in the next lesson.
 @end
 
 @deep Alpha and beta

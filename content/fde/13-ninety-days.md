@@ -15,7 +15,7 @@ The customer is **Lakeside Clinics**, 12 clinics. The order: "use AI to shorten 
 | 31 to 60 | The first slice in real use | Real users, real data, a first measurement |
 | 61 to 90 | Harden, measure, hand over | An owner who can run it, and a decision: expand, keep or stop |
 
-The small early win is there because people judge you before they have much to judge from. Michael Watkins, writing for new leaders, warns that early impressions stick, right or wrong, and advises securing early wins to build credibility. We borrow the idea: you're also new, and trusted on approval.
+The small early win is there because people judge you before they have much to judge from. Michael Watkins, writing for new leaders, warns that early impressions stick, right or wrong, and advises securing early wins to build credibility. We borrow the idea: you're also new, and not yet trusted.
 
 @walk text A one-page plan, and what would change it
 == step
@@ -224,7 +224,7 @@ Name the number that didn't move before someone else does. It's why he believes 
 
 @quiz Anil will own the reminders. He has read your runbook and says it's clear. What's left? Choose all that fit.
 + He runs a deploy, a rollback and a failed-send drill while you watch | Right. Reading shows that the words make sense, not that the steps work.
-+ Decide who checks the no-show rate each month, and what value makes them act | Right. A reminder that stops working fails quietly.
++ Decide who checks the no-show rate each month, and what value makes them act | Right. A reminder that stops working may go unnoticed.
 - Keep your admin account so you can help quickly | Set it to expire with your support.
 + Tell him when your support ends and how to ask until then | Right. Both sides need the same date.
 @end
@@ -233,7 +233,7 @@ Name the number that didn't move before someone else does. It's why he believes 
 
 @open Write the final page for management: what was achieved, what wasn't, and what you recommend. By now the overbooking rule has been dropped in all 12 clinics. No-shows are 12% (were 21%), the average wait 34 minutes (was 50). The three clinics with missing files are still above 45. You tested a no-show model and it barely beat "booked more than 30 days ahead".
 == model
-"**Achieved:** no-shows down from 21% to 12% across 12 clinics, average wait down from 50 to 34 minutes, the larger part after the overbooking rule went. The four first clinics moved before the others, which suggests it was our change and not the season. **Not achieved:** three clinics with missing files are still above 45 minutes. That isn't an appointment problem. **What worked was simple:** reminders and a changed rule. We tested a prediction model; it barely beat 'booked more than 30 days ahead', so we left it out. **Running costs:** text messages and a few hours of Anil's time a month. **Recommendation:** keep the reminders, which Anil's team runs without us. Don't buy more AI for appointments. Spend two weeks finding out why files go missing before deciding on any solution."
+"**Achieved:** no-shows down from 21% to 12% across 12 clinics, average wait down from 50 to 34 minutes, the larger part after the overbooking rule went. The first four clinics moved before the others, which suggests it was our change and not the season. **Not achieved:** three clinics with missing files are still above 45 minutes. That isn't an appointment problem. **What worked was simple:** reminders and a changed rule. We tested a prediction model; it barely beat 'booked more than 30 days ahead', so we left it out. **Running costs:** text messages and a few hours of Anil's time a month. **Recommendation:** keep the reminders, which Anil's team runs without us. Don't buy more AI for appointments. Spend two weeks finding out why files go missing before deciding on any solution."
 == rubric
 - Gives before and after for the original goal
 - Says what didn't work

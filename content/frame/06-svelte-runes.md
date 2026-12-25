@@ -38,7 +38,7 @@ test('pushing updates the count and the list', async () => {
 `$state` makes a reactive value, and an array or plain object inside it is watched **deeply**, so `push` counts. `$derived` is a value worked out from others. You read and write them as ordinary variables, with no `.value`.
 @end
 
-There isn't one. You change the variable, or the array inside it, the way you would in plain JavaScript. The script runs once for each component on the page, and afterwards only the places that read a changed value are updated.
+There's no setter to call. You change the variable, or the array inside it, the way you would in plain JavaScript. The script runs once for each component on the page, and afterwards only the places that read a changed value are updated.
 
 @rule What $state watches
 1. `let x = $state(value)` makes `x` reactive. Read it and assign it as an ordinary variable, with no `.value`.
@@ -432,7 +432,7 @@ The most common misuse of `$effect` is working out one value from another.
   });
 </script>
 == why
-`total` is a value made from others. Write `let total = $derived(price * qty)`. The effect version keeps a second copy, which is 0 until the effect has run and lags one step behind after every change. An effect that writes state it also reads can loop until Svelte stops it with an error.
+`total` is a value made from others. Write `let total = $derived(price * qty)`. The effect version keeps a second copy, which is 0 until the effect has run and is out of date after every change until the effect runs again. An effect that writes state it also reads can loop until Svelte stops it with an error.
 @end
 
 ## Clean up what you start

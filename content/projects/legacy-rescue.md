@@ -799,7 +799,7 @@ export function ordersFor(phone) {
   return db.prepare('select id, items, total from orders where phone = ? order by id').all(phone).map(read);
 }
 == why
-The money rules now have a home that needs no server to test, and the SQL has another. The golden replies are the safety net for the move. Notice the one odd answer you kept, `{}` for a missing order. A `404` would be better and the old tills might not cope. Changing behaviour is a separate job, with Lata's agreement.
+The money rules now have a home that needs no server to test, and the SQL has another. The replies your tests recorded are the safety net for the move. Notice the one odd answer you kept, `{}` for a missing order. A `404` would be better and the old tills might not cope. Changing behaviour is a separate job, with Lata's agreement.
 @end
 
 @milestone Leave a trail

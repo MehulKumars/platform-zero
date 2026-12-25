@@ -74,7 +74,7 @@ Pushing readings instead of positions. You can't work out how many days passed, 
 Using `if` instead of `while`. On `[3, 1, 2, 5]` the 5 has to answer both day 0 and day 2.
 == follow
 The readings repeat every year, so after the last day you carry on from the first. How long until a higher one?
-Walk over the list twice, using position `i % n`, with the same stack. Push positions only during the first round, and use the second round to answer days still waiting, with the distance `i - day`. Only the highest reading of all keeps 0, and it's still O(n).
+Walk over the list twice, using position `i % n`, with the same stack. Push positions only during the first round, and use the second round to answer days still waiting, with the distance `i - day`. Only days with the highest reading of all keep 0, and it's still O(n).
 == draw
 levels = [4, 2, 3, 1, 1, 5, 2]
 days = [0] * len(levels); waiting = []

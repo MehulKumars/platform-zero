@@ -84,7 +84,7 @@ console.log(basket);
 == output
 [ "rice", "tea" ]
 == why
-`addItem` changes the one array that both `basket` and `cart` lead to (rule 4). `empty` points its own `cart` at a new array (rule 5), and `basket` never hears of it.
+`addItem` changes the one array that both `basket` and `cart` lead to (rule 4). `empty` points its own `cart` at a new array (rule 5), and `basket` doesn't see that.
 == step 8
 | basket = → ["rice"]
 One array is made, and `basket` holds a reference to it.

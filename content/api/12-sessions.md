@@ -120,7 +120,7 @@ The id still looks fine, but the server looks it up and finds nothing. Deleting 
 Logging in again makes a different id. The old one stays dead.
 @end
 
-The table stores a hash for the same reason you don't store passwords: if a copy leaks, its rows can't be used to log in. A fast hash such as SHA-256 is enough here, because nobody can guess a 256 bit input.
+The table stores a hash for the same reason you don't store passwords as they are: if a copy leaks, its rows can't be used to log in. A fast hash such as SHA-256 is enough here, because nobody can guess a 256 bit input.
 
 @web api Log in with a session
 On a successful login, make a random id with `randomBytes(32).toString('hex')`. Save its SHA-256 hash in `sessions`, set to expire in one day, and send the id itself as a cookie named `__Host-sid` with `HttpOnly`, `Secure`, `SameSite=Lax` and `Path=/`. `GET /me` answers `{"name": ...}` for a live session, and `401` otherwise.
@@ -836,7 +836,7 @@ Idle is `now - seen_at >= IDLE`. Absolute is `now - created_at >= ABSOLUTE`. Eit
 == hint
 For `rotate`, keep the row and change its `id_hash`. Then `created_at` stays what it was.
 == why
-The two limits use two different columns, and only one of them ever moves. Changing the hash in place, rather than making a new row, is what keeps `created_at` honest. Any path that creates a fresh `created_at` without a password check is a way to live for ever.
+The two limits use two different columns, and only one of them ever moves. Changing the hash in place, rather than making a new row, is what keeps the original `created_at`. Any path that creates a fresh `created_at` without a password check is a way to live for ever.
 @end
 
 @ask

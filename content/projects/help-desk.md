@@ -1159,7 +1159,7 @@ test('the page searches and turns pages', async () => {
 == hint
 One `where` clause used twice: once with `count(*)` for the total, once with `limit 10 offset ?` for the page.
 == hint
-`like` treats `%` as "anything" and `_` as "one character". Put a backslash before each in the search text and add `escape '\'` to the query. Keep using `?` for the value.
+`like` treats `%` as "anything" and `_` as "one character". Put a backslash before each of them, and before each backslash, in the search text, and add `escape '\'` to the query (written `escape '\\'` inside a JavaScript string). Keep using `?` for the value.
 == hint
 Typing fires a request per letter, and answers can arrive out of order. In the effect, set a `stale` flag in the cleanup and ignore stale answers.
 == solve server/tickets.js
@@ -1839,7 +1839,7 @@ export function eventRoutes(app) {
   });
 }
 == why
-Events go one way, server to browser, over plain HTTP, and the browser reconnects by itself. A WebSocket would be needed if the page sent a stream back, such as "Priya is typing". The set of listeners lives in one process: with two servers you'd need a shared channel between them.
+Events go one way, server to browser, over plain HTTP, and the browser reconnects by itself. A WebSocket would suit a page that sends a stream back, such as "Priya is typing". The set of listeners lives in one process: with two servers you'd need a shared channel between them.
 @end
 
 @milestone Tests that try to break in

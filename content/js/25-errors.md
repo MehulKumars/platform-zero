@@ -91,7 +91,7 @@ An `Error` object has a `name`, a `message` and a `stack`, a text listing the ca
 |---|---|
 | `TypeError` | a value is the wrong kind for what you did: calling a non-function, reading a property of `null` |
 | `ReferenceError` | a name doesn't exist, or isn't ready yet |
-| `RangeError` | a number is outside what's allowed, or recursion is too deep |
+| `RangeError` | a number is outside what's allowed, or (in most engines) recursion is too deep |
 | `SyntaxError` | text can't be read as code or as JSON |
 | `Error` | the general one, which your own errors build on |
 

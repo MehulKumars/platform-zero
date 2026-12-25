@@ -110,14 +110,14 @@ The queue hands out all day 0 squares, then all day 1, and so on. So the first t
 
 Each square enters the queue at most once and has four neighbours, which gives O(rows · cols) time. The queue can hold that many squares.
 == pitfalls
-Running one search from each rusty square in turn, or starting from only one of them, gives the wrong day or repeats work. `[[2, 1, 1, 1, 2]]` takes 2 days, not 4.
-Returning the last day without checking for clean squares gives 0 for `[[2, 1, 0, 1]]` or 1, when the answer is -1.
+Running one search from each rusty square in turn, or starting from only one of them, gives the wrong day or repeats work. `[[2, 1, 1, 1, 2]]` takes 2 days, not the 3 that the left end alone would need.
+Returning the last day without checking for clean squares gives 1 for `[[2, 1, 0, 1]]`, when the answer is -1.
 In a day by day scan, changing squares while still scanning lets rust cross several squares in one day: `[[2, 1, 1, 1, 1, 1]]` would take 1 day instead of 5.
 == follow
 For every square, how far is the nearest rust?
 Run the same search but write each square's day into a second grid when you queue it. Rusty squares hold 0, and squares never reached stay at -1.
 == follow
-Crossing a rusty-resistant coating takes rust 3 days instead of 1.
+Crossing a rust-resistant coating takes rust 3 days instead of 1.
 Steps now have different costs, so a plain queue no longer hands out squares in day order. Use a priority queue keyed by the day, which is Dijkstra's algorithm.
 == draw
 plate = [[2, 1, 1], [0, 0, 1], [1, 1, 1]]

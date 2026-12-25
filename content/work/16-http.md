@@ -195,7 +195,7 @@ The first digit is the class: **2** it worked, **3** look elsewhere, **4** somet
 | `401`, `403` | I don't know who you are / you're not allowed |
 | `404`, `409` | no such thing / it clashes with the current state |
 | `429` | too many requests, slow down |
-| `500`, `502`, `503` | the server crashed / a server in between got a bad reply / not available right now |
+| `500`, `502`, `503` | something failed inside the server / a server in between got a bad reply / not available right now |
 
 @sort Who has to act first?
 == buckets
@@ -221,7 +221,7 @@ The class tells a program what to do even with a number it has never seen: repea
 
 ## Write a server
 
-A server is a program that runs your function once for every request. In the exercises below, `req.method` and `req.url` hold the method and path, `res.writeHead(status, headers)` sets the first line and headers, and `res.end(text)` sends the body. `JSON.stringify` turns a value into JSON text, and `JSON.parse` does the reverse.
+The servers you write here run your function once for every request. In the exercises below, `req.method` and `req.url` hold the method and path, `res.writeHead(status, headers)` sets the first line and headers, and `res.end(text)` sends the body. `JSON.stringify` turns a value into JSON text, and `JSON.parse` does the reverse.
 
 @web api Answer for one book
 Make `GET /books/1` and `GET /books/2` reply `200` with that book as JSON, labelled `content-type: application/json`. Any other path gets `404`.
@@ -482,7 +482,7 @@ test('a wrong method gets 405 and says what is allowed', async () => {
 == hint
 Decide by address first, and by method second. Handle `/notes`, then a single note, then everything else.
 == hint
-`405` needs a third argument to your headers, such as `{ allow: 'GET, POST' }`.
+A `405` also needs an `allow` header, such as `{ allow: 'GET, POST' }`.
 == why
 Choosing by address first lets you tell "there's nothing here" apart from "there is, but you can't do that to it", and each answer points the caller at a different fix.
 @end

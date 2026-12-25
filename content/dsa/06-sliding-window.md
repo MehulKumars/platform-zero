@@ -84,7 +84,7 @@ Work out the first window's total before the loop. It's also your first `best`.
 == hint
 When the window's right end is at `right`, the day that falls off the left is at `right - k`.
 == why
-The cost drops from O(n × k) to O(n), with O(1) extra memory. Starting `best` at the first real total matters: starting at 0 gives the wrong answer when every number is negative, and it also counts windows shorter than `k`.
+The cost drops from O(n × k) to O(n), with O(1) extra memory. Starting `best` at the first real total matters: starting at 0 gives the wrong answer when every total is negative.
 @end
 
 ## When the size isn't fixed
@@ -310,7 +310,7 @@ Write `at_most(limit)` first: the longest-window loop, but add `right - left + 1
 == hint
 Then the answer is `at_most(k) - at_most(k - 1)`. When `limit` is 0 your loop should count nothing.
 == why
-The single window in the wrong version finds at most one stretch per `right`. With exactly `k` kinds there can be several good starts for the same end, and one `left` can't mark both where they begin and where they stop. Two "at most" runs can.
+One window that counts only when it holds exactly `k` kinds finds at most one stretch per `right`. With exactly `k` kinds there can be several good starts for the same end, and one `left` can't mark both where they begin and where they stop. Two "at most" runs can.
 @end
 
 ## The shortest window that covers something

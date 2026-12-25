@@ -258,7 +258,7 @@ For the old site: run `dig cafe.example` on both machines, or ask the customer's
 @end
 
 @deep The root servers, and private answers
-There are 13 root server names, `a` to `m`, but many more than 13 machines: the same address is served from well over a thousand places, and the network takes you to a near one. Your computer also has a `hosts` file that's checked for names such as `localhost`, the small descendant of `HOSTS.TXT`. Ordinary DNS questions travel unencrypted, so the network can see which names you ask for. DNS over HTTPS and DNS over TLS encrypt the trip to the resolver, which still sees them.
+There are 13 root server names, `a` to `m`, but many more than 13 machines: each address is served from many places, well over a thousand in all, and the network takes you to a near one. Your computer also has a `hosts` file that's checked for names such as `localhost`, the small descendant of `HOSTS.TXT`. Ordinary DNS questions travel unencrypted, so the network can see which names you ask for. DNS over HTTPS and DNS over TLS encrypt the trip to the resolver, which still sees them.
 @end
 
 @ask

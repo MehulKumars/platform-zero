@@ -137,7 +137,7 @@ The two letters missing from that sort are the other two properties from the las
 == step
 | threat = S: a fake payment callback arrives
 | answer = check the company's signature on it, test that an unsigned one is refused
-A signature here is a value only the real sender can compute from the message. You'll build one later in the course.
+A signature here is a value computed from the message that only someone holding the right key can make. You'll build one later in the course.
 == step
 | threat = T: the request carries a price of 1
 | answer = the server takes the price from its own catalogue, test sends a false price

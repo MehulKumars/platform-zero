@@ -21,7 +21,7 @@ undefined
 `double` shows 8 on the screen, but it never hands anything back. So `result` receives `undefined`, the value that means "nothing was put here". Showing a number and giving a number back are two different jobs, and this lesson is about the second one.
 @end
 
-A **function** is a block of code with a name, which you can run whenever you want. You've already used some: `console.log` and `Number` are functions that came with the language. Now you write your own.
+A **function** is a block of code with a name, which you can run whenever you want. You've already used some: `console.log` and `Number` are functions that were ready for you to use. Now you write your own.
 
 ```js
 function add(a, b) {

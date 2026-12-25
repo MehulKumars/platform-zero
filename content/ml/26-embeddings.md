@@ -122,7 +122,7 @@ For the word at position `i`, the neighbours are positions `i - window` to `i + 
 == hint
 Skip position `i` itself. Compare positions, not words.
 == why
-"tea" and "coffee" never appear together here, yet get identical vectors, because they keep the same company. That's the whole idea.
+In "drink hot tea" and "drink hot coffee", "tea" and "coffee" never appear together, yet get identical vectors, because they keep the same company.
 @end
 
 ## Learn short vectors instead

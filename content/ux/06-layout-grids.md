@@ -189,7 +189,7 @@ p { max-width: 65ch; }  ~~ Again a maximum, so a narrow screen gets shorter line
 @end
 
 @web html Cards that survive a small phone
-This class timetable scrolls sideways at 320px, and its boxes cut off text. Fix `style.css` so there is no sideways scrolling, no text spills out of a card, and wide screens still get at least two columns. Look for a fixed `height` and a minimum that's too big.
+This class timetable scrolls sideways at 320px, and text spills out of its boxes. Fix `style.css` so there is no sideways scrolling, no text spills out of a card, and wide screens still get at least two columns. Look for a fixed `height` and a minimum that's too big.
 == file style.css
 body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; }
 .cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); }

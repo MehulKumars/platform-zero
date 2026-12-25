@@ -19,7 +19,7 @@ console.log(price);
 40
 55
 == why
-`shown` got the value that `price` held at that moment, which was 40. Changing `price` afterwards doesn't reach back to `shown`. The rest of this lesson says exactly why.
+`shown` got the value that `price` held at that moment, which was 40. Changing `price` afterwards doesn't reach back to `shown`.
 @end
 
 ## Creating and changing
@@ -156,7 +156,7 @@ JavaScript programmers join words like this: `seatsLeft`, `firstName`. It's call
 | assign to a name you never declared | `ReferenceError` too, under **strict mode** |
 | `let x;` with no value | `x` holds `undefined`, the value meaning nothing was put here |
 
-Strict mode is a stricter set of rules that this site and most modern code run under. Without it, a misspelled assignment silently creates a new variable.
+Strict mode is a stricter set of rules that this site and most modern code run under. Without it, a misspelled assignment creates a new variable and reports nothing.
 @end
 
 @code js Swap two seats
@@ -211,7 +211,7 @@ After `leo = mia;` both hold 31 and the 12 exists nowhere, so `mia = leo;` has n
 @code js Change from a note
 A shopper buys 3 notebooks at 45 each and pays with 500. Build the answer in three named steps: `cost` for the notebooks, then `change` for what comes back, then `hundreds` for how many whole notes of 100 are in the change.
 
-To drop the part after the decimal point, write `Math.floor(...)` around a calculation: `Math.floor(2.8)` is `2`.
+To drop the part after the decimal point of a positive number, write `Math.floor(...)` around a calculation: `Math.floor(2.8)` is `2`.
 == starter
 const count = 3;
 const unitPrice = 45;
@@ -249,7 +249,7 @@ Each new variable is built from ones you already have. None of the three needs a
 == hint
 `change / 100` gives 3.65 here. `Math.floor` turns that into 3 whole notes.
 == why
-Three short lines with names read better than one long sum, and each can be checked alone. Since the names are calculated from `count` and `paid`, changing those two lines is enough to handle another purchase.
+Three short lines with names read better than one long sum, and each can be checked alone. Since the results are calculated from the first three names, changing those numbers is enough to handle another purchase.
 @end
 
 @why Why there are three words for this

@@ -104,13 +104,13 @@ A direction is a step east `dx` and a step north `dy`. Steps (4, 2) and (6, 3) p
 
 Looking only at later buoys is enough: the best line is found when you stand at its first buoy. That's O(n²) pairs, and the dictionary holds O(n) entries.
 == pitfalls
-Forgetting the opposite direction splits a line. In `[[2, 5], [2, -3], [2, 0]]`, seen from the first buoy both others are south, but from a middle one they are north and south.
+Forgetting the opposite direction splits a line. In `[[2, 0], [2, 5], [2, -3]]`, seen from the first buoy one of the others is north and the other south.
 
 A slope as `dy / dx` fails on `[[2, 5], [2, -3]]` with a division by zero. Decimals also stop being exact once coordinates grow very large, while the reduced pair of whole numbers never does.
 
 The dictionary must be new for each buoy. Two buoys that see the same direction from **different** places can be on two parallel lines.
 == follow
-Why does `gcd` keep the sign safe in languages where it can return a negative number?
+Is the sign still safe in a language where `gcd` can return a negative number?
 In Python `gcd` is never negative, so dividing keeps the signs and one flip rule finishes the job. Where the library can return a negative divisor, take its absolute value first, or apply the flip rule after dividing, which also works because the rule fixes whatever sign is left.
 == draw
 from math import gcd

@@ -97,7 +97,7 @@ Now the right side is a tuple. `self` has nothing sensible to say about a tuple.
 It returns the special value `NotImplemented`, which means "I don't know, ask the other one". The tuple doesn't know about points either.
 == step 11
 | out: False
-Both sides have passed, so `==` falls back to asking "same object?". They aren't.
+Both sides have declined, so `==` falls back to asking "same object?". They aren't.
 @end
 
 @why Why NotImplemented, when False would give the same answer here
@@ -137,7 +137,7 @@ unhashable
 == output
 unhashable
 == why
-Rule 3. Once equality means "same name", the old hash based on identity would break rule 1, so Python removes it. The error at once is better than a set that quietly holds duplicates.
+Rule 3. Once equality means "same name", the old hash based on identity would break rule 1, so Python removes it. The error at once is better than a set that holds duplicates.
 @end
 
 @code py Points you can put in a set
@@ -205,7 +205,7 @@ The last test is the difference between `NotImplemented` and `False`. With `Fals
 2. If `a` has no `__add__`, or it returns `NotImplemented`, Python calls the reflected method on the right side, `b.__radd__(a)`.
 3. If that's missing or returns `NotImplemented` too, you get `TypeError`.
 
-(One exception: if `b`'s class is built on top of `a`'s class, `b` is asked first.)
+(One exception: if `b`'s class is built on top of `a`'s class and has its own `__radd__`, `b` is asked first.)
 @end
 
 This matters for `sum`, which starts from `0` and adds each item to the running total.
@@ -409,12 +409,12 @@ Special methods are a fixed list in the language reference, under "Data model". 
 ? Should every class have all of these?
 No. `__repr__` pays for itself almost at once, because it's what you see while debugging. Add the others when your code needs that syntax.
 ? Is there a shortcut for `__init__`, `__repr__` and `__eq__`?
-Yes, for classes that mainly hold values: dataclasses, two lessons from now. They write exactly the methods you've just learned.
+Yes, for classes that mainly hold values: dataclasses, two lessons from now. They write those three for you.
 ? Do I need `__ne__` for `!=`?
 No. By default `!=` asks `__eq__` and flips the answer.
 @end
 
 @card What does <code>==</code> do on your class if you don't define <code>__eq__</code>? :: It's true only for the same object.
-@card What happens to hashing when you define <code>__eq__</code>? :: <code>__hash__</code> becomes <code>None</code> unless you define it, from the same unchanging fields.
+@card What happens to hashing when you define <code>__eq__</code>? :: <code>__hash__</code> becomes <code>None</code> unless you define it. Build it from the same fields, and don't change them.
 @card What should a special method return for a type it can't handle? :: <code>NotImplemented</code>, so Python can ask the other side.
 @card What are <code>__repr__</code> and <code>__str__</code> for? :: repr is for programmers, str for users. Without a str, repr is used.

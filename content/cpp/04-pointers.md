@@ -81,7 +81,7 @@ For a pointer to an object with members, `p->name` is short for `(*p).name`: fol
 @rule Pointer or reference
 1. Use a **reference** when there's always an object and it stays the same one.
 2. Use a **pointer** when "nothing" is a possible answer, or when you need to re-aim it.
-3. A raw pointer (a plain `T*`) only **looks**. Whoever holds one isn't responsible for destroying the object.
+3. In modern C++, a raw pointer (a plain `T*`) should only **look**. Whoever holds one isn't responsible for destroying the object.
 @end
 
 ## Arrays

@@ -750,7 +750,7 @@ The client says the last number it applied.
 == step
 | ask: What should the server send? :: events 5, 6 and 7 | everything it keeps, 3 to 7 | only event 7
 | client = has up to 7
-Numbers 5 to 7 are all still kept, so it replays exactly those.
+Numbers 5 to 7 are all still kept, so it replays those.
 == step
 | server = seq 20, keeps 16 to 20
 | client = reconnects, lastSeen=7
@@ -966,7 +966,7 @@ It makes a gap visible, so the client can ask again. You still have to keep the 
 ? Can I send a header with a browser WebSocket?
 No. The browser's `WebSocket` doesn't let you set headers, so use the session cookie, or send a token as the first message.
 ? Is there a limit on SSE?
-Over HTTP/1.1 a browser opens only about six connections per site, shared between tabs. HTTP/2 carries many streams on one connection, which removes that in practice.
+Over HTTP/1.1 a browser opens only about six connections per origin, shared between tabs. HTTP/2 carries many streams on one connection, which removes that in practice.
 @end
 
 @card SSE or WebSocket? :: SSE when only the server sends. WebSocket when both sides send often.

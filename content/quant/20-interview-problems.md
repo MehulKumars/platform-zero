@@ -76,7 +76,7 @@ Keep a list of free seats. The first passenger removes a random one.
 == hint
 Passengers 1 to n − 2 remove their own seat if it's in the list, else a random one. Then check what's left.
 == why
-The share is a half for every n. The wrong version makes everyone sit at random, which gives 1/n.
+The share is a half for every n. If everyone sat at random, it would be 1/n.
 @end
 
 A constant answer means there's a reason to find.
@@ -131,7 +131,7 @@ Imagine the ants passing through each other.
 == hint
 An ant going left needs `pos` seconds. Going right needs `length - pos`. Take the largest.
 == why
-The wrong version ignores which way each ant faces and uses the nearer end.
+Taking each ant's nearer end is wrong, because it ignores which way the ant faces.
 @end
 
 ## Waiting for a pattern

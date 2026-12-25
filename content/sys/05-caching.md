@@ -357,7 +357,7 @@ A bigger cache helps only while it lets more of the **popular** items fit. Once 
 Keeping every key in exact order of use costs memory on each key and work on each read. Redis takes a small random sample of keys instead and evicts the best candidate among them. A setting, `maxmemory-samples`, trades accuracy for CPU time. There are also LFU and random policies, and `volatile-` versions that only consider keys with a TTL.
 @end
 
-One rule has no exceptions. If an answer is private, the **owner goes into the key**: `orders:user:7`, never `orders`. A shared cache returns whatever is under the key to whoever asks.
+If an answer is private, the **owner goes into the key**: `orders:user:7`, never `orders`. A shared cache returns whatever is under the key to whoever asks.
 
 @ask
 ? How long should a TTL be?

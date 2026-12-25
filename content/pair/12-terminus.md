@@ -73,7 +73,7 @@ END The tests pass, and nothing checks that a second join or a stranger's delete
 [good] Assistant: Plan updated: three routes, staff-only viewing, a test for each rule. I'll show each test failing before the code.
 END A plan you can hold the result against.
 == debrief
-Correcting a plan took four sentences. Finding the same four problems in finished code would have taken an afternoon.
+Correcting the plan took three short messages. Finding the same problems in finished code would have taken an afternoon.
 @end
 
 ## The delivery
@@ -85,7 +85,7 @@ Repair `waitlist.js` so that it follows the rules Kabir gave. The numbers are HT
 
 - `POST /waitlist` with `{ "bikeType": ... }`: `401` if not signed in, `400` for a type the shop doesn't have, `409` if a bike of that type is free or you're already on that list, else `201` with the entry, including its `id`.
 - `GET /waitlist/:type`: staff get the list (`200`), signed-in customers get `403`, others `401`.
-- `DELETE /waitlist/:id`: the entry's owner or staff get `204`. Anyone else gets `404`.
+- `DELETE /waitlist/:id`: the entry's owner or staff get `204`. Other signed-in customers get `404`, and others `401`.
 - Nothing else was asked for.
 
 Requests are signed in with an `authorization` header, which `auth.js` reads.

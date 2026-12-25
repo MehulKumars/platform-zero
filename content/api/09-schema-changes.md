@@ -165,7 +165,7 @@ Then deploy 1 rolls out. A row inserted by a server not yet replaced has only `n
 | columns = name, full_name (filled)
 | old code reads gone
 | old code writes gone
-Once no old server is left, a **backfill** copies `name` into `full_name` for the rows that lack it. Doing this earlier would miss rows that old servers were still writing.
+Once no old server is left, a **backfill** copies `name` into `full_name` for the rows where `full_name` is empty or differs. Doing this earlier would miss rows that old servers were still writing.
 == step
 | deploy 2 reads = full_name
 | deploy 2 writes = both
@@ -321,7 +321,7 @@ drop price
 Writing both comes before the backfill. A backfill done first would be out of date as soon as old code changed a price. Reading the new column waits until every row has a value. A rename would break the old code and leave the numbers as decimals.
 @end
 
-A **down migration** is a script meant to reverse a migration. It can drop a column you added. It can't bring back a column you dropped, because the values are no longer anywhere. In production you mostly roll back the **code**, which expand and contract keeps possible, and fix the schema **forward** with a new migration. Keep backups, and test that you can restore one.
+A **down migration** is a script meant to reverse a migration. It can drop a column you added. It can't bring back the data in a column you dropped, because the values are no longer anywhere. In production you mostly roll back the **code**, which expand and contract keeps possible, and fix the schema **forward** with a new migration. Keep backups, and test that you can restore one.
 
 ## Backfill in batches
 

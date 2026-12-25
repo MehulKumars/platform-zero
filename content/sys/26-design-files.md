@@ -4,7 +4,7 @@ goal: Design upload, sync and sharing so that files stay the same across devices
 min: 30
 ---
 @quiz "A folder that's the same on all my devices." Someone saves a 2 GB video project after changing one title. Which promise do you settle **first**, because breaking it can't be undone?
-+ No saved work is ever lost, even when two devices change one file | Yes. Slow sync annoys people. A silently overwritten file is gone.
++ No saved work is ever lost, even when two devices change one file | Yes. Slow sync annoys people. An overwritten file is gone.
 - Changes reach other devices within a second | Nice to have, and a minute's delay does no lasting harm.
 - The app uses little battery | It matters on phones, and you can tune it later.
 - Identical files are only stored once | That saves you money. The user can't tell.

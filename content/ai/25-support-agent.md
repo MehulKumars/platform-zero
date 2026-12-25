@@ -334,7 +334,7 @@ print(round(per_ticket * 10_000))
 You pay for 7,500 input tokens although the last call only held 3,000, because earlier content is sent again each time. Ten thousand such tickets cost 210. A loop with no limit has no such number.
 @end
 
-The **kill switch** is the `on` flag you built. In production it's a setting read on every request, so that flipping it takes effect at once, and it can cover the refund tool alone while answers stay on. Release as in the production lesson: evals, shadow with refunds disabled, then a small share.
+The **kill switch** is the `on` flag you built. In production it's a setting read on every request, so that flipping it takes effect at once, and a second one for the refund tool alone would let answers stay on. Release as in the production lesson: evals, shadow with refunds disabled, then a small share.
 
 @open Write the note that goes to the team with the release: what it can do, what it can't, how you know, what it costs and how to switch it off.
 == model

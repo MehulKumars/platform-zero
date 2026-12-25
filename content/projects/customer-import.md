@@ -783,7 +783,7 @@ def report(records, rejected, people, review):
         "lines": lines,
     }
 == why
-Checking that the rows add up is called **reconciliation**. It costs a few lines and catches the worst kind of bug in an import: the record that silently vanished. Run it every time, not only while testing.
+Checking that the rows add up is called **reconciliation**. It costs a few lines and catches the worst kind of bug in an import: the record that vanished without anyone noticing. Run it every time, not only while testing.
 @end
 
 @milestone Safe to run twice
@@ -794,7 +794,7 @@ Find an existing member with the same rule as `dedupe`, against `data` or `impor
 - changed there, and ours still equals the old import: take theirs
 - changed on both sides, to different values: keep ours, and add `(id, field, ours, theirs)` to `kept`
 
-Return `{"added", "updated", "unchanged", "kept"}`. With `dry_run`, change nothing.
+Return `{"added", "updated", "unchanged", "kept"}`, where the first three are counts of members and `kept` is a list. With `dry_run`, change nothing.
 == tests
 def people_from(files):
     return dedupe(prepare(read_all(files))[0])[0]

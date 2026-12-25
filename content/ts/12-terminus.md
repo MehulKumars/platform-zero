@@ -214,7 +214,7 @@ Parse inside `try`, and keep the result as `unknown`. Then narrow: an object, no
 == hint
 `"toString" in decoders` is true. `Object.hasOwn(decoders, type)` isn't.
 == why
-`Message<E>` is a discriminated union built from your event map, so checking `message.type` narrows `message.data`. The one `as` comes straight after the guard that proves it.
+`Message<E>` is a discriminated union built from your event map, so checking `message.type` narrows `message.data`. The `as` on the result comes straight after the guard that proves it.
 @end
 
 @code ts Step 3: the client

@@ -232,7 +232,7 @@ The first item is always kept. After that, what must a new item differ from?
 == hint
 Compare `a[read]` with `a[write - 1]`, and handle an empty list first.
 == why
-Both wrong versions break at an edge. One never writes the last value, and the other claims that an empty list has one item.
+Check the edges: the last value has to be written, and an empty list has 0 values, not 1.
 @end
 
 ## Two lists at once

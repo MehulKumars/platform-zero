@@ -104,7 +104,7 @@ The log line is the only one a stranger could act on. Read your own runbook as s
 An alert that says "error rate high" leaves the reader to work out the rest. Tie each alert to a runbook entry, and make sure a failure you didn't foresee still reaches someone.
 
 @code py Point each failure at its runbook step
-`status` holds `minutes_since_sync`, `queue` (messages waiting), `failed` (messages refused today) and `auth_ok`. Return the runbook entries that apply, in this order: `"R1 password"` if `auth_ok` is false; `"R2 sync late"` if more than 30 minutes; `"R3 queue"` if more than 500 waiting; `"R4 refused"` if more than 5% of `failed + sent` were refused. When the password is wrong, leave R2 out, because R1 fixes it. A value missing from `status` must produce `"R0 call owner"` at the end, once.
+`status` holds `minutes_since_sync`, `queue` (messages waiting), `failed` (messages refused today), `sent` (messages sent today) and `auth_ok`. Return the runbook entries that apply, in this order: `"R1 password"` if `auth_ok` is false; `"R2 sync late"` if more than 30 minutes; `"R3 queue"` if more than 500 waiting; `"R4 refused"` if more than 5% of `failed + sent` were refused. When the password is wrong, leave R2 out, because R1 fixes it. A value missing from `status` must produce `"R0 call owner"` at the end, once.
 == starter
 def alerts(status):
     out = []

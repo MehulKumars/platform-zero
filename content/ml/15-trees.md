@@ -142,7 +142,7 @@ Loop over the feature positions. For each, sort the set of its values, and pair 
 == hint
 For each threshold build two lists of labels, and compute `(len(left) * gini(left) + len(right) * gini(right)) / len(rows)`.
 == why
-Midpoints of distinct values guarantee both children have at least one row, so you never divide by zero. In the test with eight rows, a plain average of the two children would rather peel off a single row. Weighting by size cuts just before the lone `b`.
+Midpoints of distinct values guarantee both children have at least one row, so you never divide by zero. A plain average of the two children can prefer to peel off a single row. Weighting by size stops that.
 @end
 
 ## Growing the whole tree
@@ -330,7 +330,7 @@ The search picks the best question **for this node, now**, and never goes back. 
 - 0, because two questions can separate all four rows | Two can, but the score of the **first** split only sees its own two children.
 @end
 
-A tree that stops whenever a split doesn't improve the score would give up here. One that splits anyway finds the answer at the next level, by luck of the tie.
+A tree that stops whenever a split doesn't improve the score would give up here. One that splits anyway finds the answer at the next level.
 
 The same greed explains a warning about reading trees. The feature at the top won one contest on this sample. It needn't be the cause of anything, and two correlated features can swap places after a few rows change. Every split below then changes too, so small changes in the data can give a very different tree.
 
@@ -423,7 +423,7 @@ Write a small helper that grows a tree on `train` at one depth and returns the s
 == hint
 `max(sorted(depths), key=accuracy)` keeps the first of equal scores, which after sorting is the smallest depth.
 == why
-The deep tree carves out little leaves for the odd labels in the training rows, such as the lone `b` at 4. Validation rows don't share those oddities. Ties go to the smaller tree because it's cheaper to read and has less room to have been lucky.
+The deep tree carves out little leaves for the odd labels in the training rows. Validation rows don't share those oddities. Ties go to the smaller tree because it's cheaper to read and has less room to have been lucky.
 @end
 
 ## Predicting numbers

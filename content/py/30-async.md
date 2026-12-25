@@ -53,7 +53,7 @@ The something else is chosen by the **event loop**, a part of the `asyncio` modu
 2. A coroutine runs when it's awaited, or when the event loop runs it as a task.
 3. `await x` runs `x` and gives its result. It's only allowed inside `async def`.
 4. A switch to another task happens **only** when the running one pauses at an `await` that isn't ready. Nothing interrupts it between pauses.
-5. `asyncio.run(main())` starts an event loop, runs `main()` to the end and closes the loop. You call it once, from ordinary code.
+5. `asyncio.run(main())` starts an event loop, runs `main()` to the end and closes the loop. You normally call it once, from ordinary code.
 @end
 
 On your own machine a whole program looks like this:
@@ -150,7 +150,7 @@ The block ends only when every task has finished. If one task fails, the group c
 - 4 seconds | That would need `quick` to run alongside the others. It's awaited on its own first.
 + 5 seconds | Right. 1 second alone, then the two together take as long as the slower one, 4.
 - 7 seconds | That's everything in a row. `gather` overlaps the last two.
-- 6 seconds | That adds `slow` to `middle`, as if they ran in turn after nothing.
+- 6 seconds | That adds `slow` and `middle` as if they ran in turn, and leaves out `quick`.
 @end
 
 Here's a real program to work out on paper:
@@ -199,7 +199,7 @@ async def greeting(user_id):
     user = load_user(user_id)  #!!
     return "Hello, " + user["name"]  ~~ this is where the error shows, but it expects a dictionary, which is reasonable
 == why
-Without `await`, `user` is the coroutine object, and its body never runs. Write `user = await load_user(user_id)`. When a forgotten coroutine is never used at all, you get only a warning, `coroutine ... was never awaited`, and the work silently doesn't happen.
+Without `await`, `user` is the coroutine object, and its body never runs. Write `user = await load_user(user_id)`. When a forgotten coroutine is never used at all, you get only a warning, `coroutine ... was never awaited`, and the work doesn't happen.
 @end
 
 @spot py Ten of these gathered together take 20 seconds instead of 2. Why?

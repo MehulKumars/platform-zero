@@ -219,7 +219,7 @@ Two rows side by side: one takes a `min`, the other adds.
 == hint
 Items outside, amounts inside and upwards.
 == why
-With amounts outside, `1 + 2` and `2 + 1` are counted separately. The minimum doesn't care about loop order, which is why the wrong version gets `fewest` right and `count` wrong.
+With amounts outside, `1 + 2` and `2 + 1` are counted separately. The minimum doesn't care about loop order, so swapping the loops leaves `fewest` right and makes `count` wrong.
 @end
 
 ## Two problems in disguise
@@ -266,10 +266,10 @@ Is `total // 2` a reachable subset sum? A list of booleans or the bit trick both
 `x >> k` shifts k places down and `& 1` keeps the last bit. Dealing each player to the weaker team is greedy, and `5, 5, 4, 3, 3` breaks it: the split is 5+5 against 4+3+3.
 @end
 
-@quiz Put `+` or `-` before every number in `[2, 3, 5]` so that the result is 4. Which subset sum question is the same? (Call the plus group's sum P.)
+@quiz Put `+` or `-` before every number in `[2, 3, 5]` so that the result is 4. Which question about the plus group is the same? (Call the plus group's sum P.)
 + Is there a subset with sum 7? | Yes. P minus the rest equals 4, and P plus the rest equals 10. Adding the two lines gives 2P = 14. Here 2 + 5 - 3 = 4.
 - Is there a subset with sum 4? | That would give the plus group the whole target and ignore what gets subtracted.
-- Is there a subset with sum 3? | That's the minus group, (10 - 4) / 2. It also works as a question, but P was asked for.
+- Is there a subset with sum 3? | That's the minus group, (10 - 4) / 2. It also works as a question, but it isn't about the plus group.
 @end
 
 In general P = (total + target) / 2. If that isn't a whole number of 0 or more, there's no way.

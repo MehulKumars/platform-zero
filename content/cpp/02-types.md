@@ -52,7 +52,7 @@ int limit{100};   // good, brace form
 
 A local variable without an initialiser does **not** start at zero. Its value is indeterminate, and in C++20, the version used here, reading it is undefined behaviour: the language makes no promise at all about what your program does.
 
-The two forms differ in one way. `int x = 7.5;` compiles and stores 7, silently losing the fraction. `int x{7.5};` is a compile error, because braces refuse a conversion that could lose information (a **narrowing** conversion).
+The two forms differ in one way. `int x = 7.5;` compiles and stores 7, losing the fraction. `int x{7.5};` is a compile error, because braces refuse a conversion that could lose information (a **narrowing** conversion).
 
 `auto` asks the compiler to take the type from the initialiser. `const` marks a variable that may not change after it's set, and `constexpr` marks a constant whose value is worked out while compiling.
 
@@ -202,7 +202,7 @@ A `bool` prints as 1 or 0. Making something unsigned doesn't stop it going below
 == step 7
 | expr~: 2 - 3
 | stock = 4294967295
-The literal `3` is signed, `stock` is unsigned and just as big, so the sum is done in unsigned and wraps.
+The literal `3` is signed, `stock` is unsigned and just as big, so the subtraction is done in unsigned and wraps.
 == step 9
 | queue.size() = 0
 `0 - 1` in unsigned is the largest value, which is more than 5.
@@ -245,7 +245,7 @@ int shipping(char zone) {
   return cost;
 }
 == why
-After `cost = 5;` there's no `break`, so execution runs on into the code for B and overwrites the 5. `-Wextra` can warn about this.
+After `cost = 5;` there's no `break`, so execution runs on into the code for B and overwrites the 5. GCC's `-Wextra` warns about this. Clang needs `-Wimplicit-fallthrough`.
 @end
 
 @code cpp Two traps at once

@@ -21,7 +21,7 @@ warm\nhot\ndone
 warm
 done
 == why
-35 is over 20 and also over 30, yet only `warm` appears. Python stops at the first condition that holds, so the order of the conditions matters.
+35 is over 20 and also over 30, yet only `warm` appears. Python takes the first condition that holds and skips the rest of the chain, so the order of the conditions matters.
 @end
 
 A program that does the same thing every time is of limited use. `if` lets it choose. You give it a condition, and the indented lines under it run only when that condition is truthy, in the sense of the last lesson.
@@ -313,7 +313,7 @@ if colour = "green":  #!!
 else:  ~~ lines up with its if and ends with a colon
     print("stop")  ~~ a normal block
 == why
-A condition needs a question, `==`. A single `=` is an assignment, and Python rejects it here with a `SyntaxError` before running any line. That's a mercy: in some languages this runs and is always true.
+A condition needs a question, `==`. A single `=` is an assignment, and Python rejects it here with a `SyntaxError` before running any line. That's a mercy: in some languages this runs, and changes `colour` instead of testing it.
 @end
 
 @code py Rock, paper, scissors

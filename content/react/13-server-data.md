@@ -482,9 +482,9 @@ A minute later you click Tuesday. It's a different key, so it starts its own ent
 | row Screen: Monday's old list
 Monday's entry is still there. It's shown immediately, with `isPending` false. Because it's stale, a new request goes out, so `isFetching` is true.
 == step
-| row Cache: monday (fresh)
+| row Cache: monday (fresh) | tuesday (stale, unused)
 | row Screen: Monday's new list
-The new answer replaces the old one and the screen updates. Tuesday, unused for 5 minutes by now, has been deleted.
+The new answer replaces the old one and the screen updates. Tuesday stays in the cache until it has gone unused for 5 minutes, and then it's deleted.
 @end
 
 @web react Let the cache remember

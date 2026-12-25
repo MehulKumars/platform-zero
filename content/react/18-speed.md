@@ -7,7 +7,7 @@ needs: react/rendering, react/reducers-context
 A dashboard's search box stutters. Each key press changes one short string, yet the letters lag behind the fingers. Nothing about the search is expensive, so something else must be running on every press.
 
 @quiz `App` holds the search text and contains `<Chart />`, which gets no search text at all. You type a letter. Is `Chart` rendered again?
-- No, because none of its props changed | A sensible guess, and the most common wrong belief about React.
+- No, because none of its props changed | A sensible guess, and a common wrong belief about React.
 + Yes, because its parent rendered | Right. By default, when a component renders, so does everything it renders.
 - Only if it reads some state of its own | Its own state would be one more reason to render, and it isn't the only one.
 @end
@@ -26,7 +26,7 @@ So an extra render is only a problem when it's slow, or when there are thousands
 
 1. Open your browser's developer tools and pick the **Profiler** tab that React added.
 2. Press the record button, do the slow thing once, and press it again to stop.
-3. Each bar in the chart is a commit. Click a tall one. The coloured components rendered, the grey ones didn't, and the wider a bar, the longer it took.
+3. Each bar in the chart is a commit. Click a tall one. In the chart below, the coloured components rendered and the grey ones didn't. The wider a coloured bar, the longer it took.
 
 In the Profiler's settings you can also tick the option to record why each component rendered. Development mode runs much slower than the built app, so confirm anything important on a production build.
 

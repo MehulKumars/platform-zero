@@ -1,4 +1,5 @@
 /** Runs every answer in the course. A lesson can't ship if its own solution fails, its starter already passes, or a known-wrong answer gets through. */
+import { readFileSync } from 'node:fs';
 import { broken, loadContent, stale } from './load-content.ts';
 import { makeRunners } from '../src/run/runners.ts';
 import { nodeAssets } from './node-assets.ts';
@@ -93,6 +94,7 @@ if (process.argv.includes('--map')) {
   for (const p of projects) for (const n of p.needs) if (!ids.has(n)) say(p.id, `needs unknown lesson ${n}`);
   for (const p of problems) { if (p.lesson && !ids.has(p.lesson)) say(p.id, `unknown lesson ${p.lesson}`); if (!p.cases.length) say(p.id, 'no cases'); }
   for (const x of stale) say(x, 'no picture');
+  for (const [k, v] of Object.entries(JSON.parse(readFileSync('content/sources.json', 'utf8')) as Record<string, string[][]>)) { if (!ids.has(k)) say(k, 'sources for a lesson that does not exist'); for (const [who, page, url] of v) if (!who || !page || !/^https:\/\/[^\s]+$/.test(url ?? '')) say(k, `a source is incomplete: ${page}`); if (new Set(v.map((x) => x[2])).size < v.length) say(k, 'the same source twice'); }
   console.log(bad.length ? `${bad.length} problems` : 'The map holds together.'); process.exit(bad.length ? 1 : 0);
 }
 for (const [k, l] of lessons.entries()) {

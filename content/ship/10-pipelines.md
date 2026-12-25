@@ -230,7 +230,7 @@ When main goes red, fix it or revert the change before doing anything else. Ever
 A pipeline can deploy, so it holds credentials that can deploy. Anyone who can make it run their code can use them. GitHub's guide warns that anyone with write access to a repository can read all its secrets through a workflow, so a secret is only as safe as that list of people and every piece of code the jobs run.
 
 @rule Keep a pipeline's power small
-1. Each run gets its own **token**, a temporary password for the repository. Set `permissions:` to read-only at the top, and give a job more only when it needs it.
+1. Each job gets its own **token**, a temporary password for the repository. Set `permissions:` to read-only at the top, and give a job more only when it needs it.
 2. Pin third-party actions to a **full commit SHA**, such as `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1`.
 3. Never put text a stranger wrote, such as a title or branch name, inside `${{ }}` in a `run:` line. Pass it through `env:`.
 4. Prefer **OIDC** (OpenID Connect) to stored cloud keys: the job proves who it is and gets a credential that expires after the job.
@@ -267,10 +267,10 @@ jobs:
     runs-on: ubuntu-latest  ~~ An ordinary runner.
     steps:
       - uses: actions/checkout@v7  ~~ Reading the code needs only read access.
-      - run: npm ci  ~~ Runs dependencies' code, which is exactly why the token should be weak.
+      - run: npm ci  ~~ Fetches other people's code, which the next line runs, so the token should be weak.
       - run: npm test
 == why
-`npm ci` and `npm test` run code from hundreds of packages. With `write-all`, one bad package could push to the repository. `permissions: { contents: read }` is all this needs.
+`npm ci` and `npm test` fetch and run code from what can be hundreds of packages. With `write-all`, one bad package could push to the repository. `permissions: { contents: read }` is all this needs.
 @end
 
 ## Is the pipeline helping?

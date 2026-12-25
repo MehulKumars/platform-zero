@@ -136,7 +136,7 @@ A `get` counts as use. With size 2, `put 1`, `put 2`, `get 1`, `put 3` must thro
 `put` on a key that's already there must not evict anything. With size 2, `put 1`, `put 2`, `put 1` still holds both.
 == follow
 Throw out the item used least **often** instead.
-Keep one such list per use count, and a dictionary from key to node and count. Remember the smallest count in use: a use moves a node up one list, and a new key resets the smallest to 1.
+Keep one such list per use count, and a dictionary from key to node and count. Remember the smallest count in use: a use moves a node up one list (if that empties the smallest list, the smallest goes up by one), and a new key resets the smallest to 1.
 == follow
 Many threads use it.
 Even `get` changes the order, so a lock around every call is the simplest correct answer. Busy caches split the keys over several independent parts, each with its own lock and its own order, which gives up exact global ordering.

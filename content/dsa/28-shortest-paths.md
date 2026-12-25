@@ -329,7 +329,7 @@ The pair (0, 1) is visited once, before (0, 3) has been worked out. It never get
 
 ## Changing what "length" or "node" means
 
-Dijkstra only needs a route's cost never to go **down** as the route gets longer. So the cost of a route can be its largest step in place of its sum: replace `d + w` with `max(d, w)`. And, as in BFS, the node can carry extra state, such as `(town, coupon used)`.
+Dijkstra needs a route's cost never to go **down** as the route gets longer, and a cheaper route to stay no dearer after the same next step. So the cost of a route can be its largest step in place of its sum: replace `d + w` with `max(d, w)`. And, as in BFS, the node can carry extra state, such as `(town, coupon used)`.
 
 @code py The gentlest hike
 `height` is a grid. A route goes from the top left to the bottom right between side neighbours, and its **effort** is the largest height difference of any single step. Return the smallest possible effort.
@@ -440,7 +440,7 @@ The same town with the voucher and without it are different situations.
 == hint
 Make the node `(town, used)`. From an unused node, each road offers two moves: full price, or half price and now used.
 == why
-The state graph has twice as many nodes and three times as many edges, so the cost is still O((V + E) log V). Finding the cheapest route first and discounting it afterwards picks the wrong route.
+The state graph has twice as many nodes and three times as many edges, so the cost is still O((V + E) log V). Finding the cheapest route first and discounting it afterwards can pick the wrong route.
 @end
 
 @sort Which tool fits each question?

@@ -116,7 +116,7 @@ In `insert`, the call on an empty child creates a node. Something has to store t
 == hint
 `root.left = insert(root.left, x)`. For a child that already exists, the call returns it unchanged, so the assignment does no harm.
 == why
-The wrong version builds a new node and throws it away, so only the root ever exists. Returning the subtree's root and assigning it is the pattern for every change to a tree, including deletion.
+If you don't assign what the call returns, the new node is thrown away and the tree never grows past its root. Returning the subtree's root and assigning it is the pattern for every change to a tree, including deletion.
 @end
 
 ## Inorder comes out sorted
@@ -193,7 +193,7 @@ The work is O(h + k): h to slide down to the smallest, then about one step per v
 
 Here's a function that claims to test whether a tree is a search tree. It looks reasonable, and it's the most common wrong answer to this question.
 
-@spot py It accepts the tree 5, with left child 3, whose right child is 9. Which line lets the 9 through?
+@spot py It accepts the tree 5, with left child 3, whose right child is 9. Which line should have caught the 9?
 == code
 def is_bst(node):
     if node is None:
@@ -413,7 +413,7 @@ So O(h) means O(log n) only when the tree is **balanced**, and plain insertion p
 If you already have all the values sorted, build a balanced tree directly: make the middle one the root, and do the same with each half. That's binary search's order of questions again.
 
 @why What the order buys you
-A hash table finds an exact key faster than any tree. It scatters keys on purpose, so it can't tell you the next larger one, the smallest, or everything between two values. A search tree keeps order, so it answers those, and it still changes in place.
+On average, a hash table finds an exact key faster than a tree. It scatters keys on purpose, so it can't tell you the next larger one, the smallest, or everything between two values. A search tree keeps order, so it answers those, and it still changes in place.
 
 Python's standard library has no balanced search tree. For small data, a sorted list with `bisect` is often the right choice, since shifting is fast in practice even though it's O(n). If you only ever need the smallest, a heap (next lesson) is simpler.
 @end
@@ -460,7 +460,7 @@ This is lower bound from binary search. When a node is big enough, it might be t
 == hint
 Remember it in `best` and go left. When a node is too small, go right and leave `best` alone.
 == why
-`best` holds the smallest big-enough value seen so far, and every value that could beat it is still below the current node. The wrong version forgets the candidate once it walks past it.
+`best` holds the smallest big-enough value seen so far, and every value that could beat it is still below the current node. Without `best`, the candidate is lost once you walk past it.
 @end
 
 @code py Two values were swapped

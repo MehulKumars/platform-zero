@@ -82,7 +82,7 @@ Columns can't repeat, so row 0 has n choices, row 1 at most n - 1, and so on: O(
 - Using `r - c` for both diagonal sets. Squares on the rising diagonal have different `r - c`, so `n = 4` counts boards with queens attacking each other.
 == follow
 How would you make it faster for n around 14?
-Replace the three sets with three integers used as bit masks, shifting the diagonal masks by one at each new row. The free squares of a row are then one expression, and you loop over its set bits only. A board and its mirror image also give equal counts, so you can search half of the first row and double it.
+Replace the three sets with three integers used as bit masks, shifting the diagonal masks by one at each new row. The free squares of a row are then one expression, and you loop over its set bits only. A board and its mirror image also give equal counts, so you can search half of the first row and double it, counting the middle column once when `n` is odd.
 == draw
 n = 4
 cols, down, up, at = set(), set(), set(), []

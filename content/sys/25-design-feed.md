@@ -179,7 +179,7 @@ def read_page(pushed, big_accounts, hidden, n):
             page.append(i)
     return page
 == why
-A merge of already sorted lists gives the newest items first without sorting anything else. Filtering inside the loop keeps the page full, which the "cut first, filter later" version doesn't.
+A merge of already sorted lists gives the newest items first without sorting anything else. Filtering inside the loop keeps the page full. Cutting first and filtering later would leave it short.
 @end
 
 ## One feed opening

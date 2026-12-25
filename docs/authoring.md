@@ -243,10 +243,13 @@ Every story, name and number is ours. Never copy or paraphrase a statement from 
 ## Check your work
 
 ```
-/home/claude/check js/operators js/equality     # everything for these lessons: pictures, structure, programs, web exercises
+python3 scripts/frames.py js/operators js/equality    # draws the pictures
+npm run build
+node scripts/verify-content.ts --map                  # structure, depth and links of every lesson, in seconds
+node scripts/verify-content.ts js/operators js/equality   # runs every program in these lessons
+node scripts/verify-web.ts js/operators                   # runs the web exercises in Chrome
 ```
 
-It waits its turn, because other writers use it too, so give it several lessons at once and don't run the scripts under it directly. Arguments are id prefixes. Ignore "needs unknown lesson" for lessons someone else is writing now. Everything about your own files must be clean. Never loosen a test to get past the checker. Fix the lesson.
-Then read each lesson once more as a beginner who's tired, and as an expert who's picky.
+Arguments are the beginnings of lesson ids. Never loosen a test to get past the checker. Fix the lesson.
 
-Only touch your own files. If the checker or a kit has a bug, don't change `src/` or `scripts/`: work around it and report it.
+The checker can't read. So read each lesson twice more yourself: once as a beginner who's tired, once as an expert who's picky. For every sentence ask: is it true, always? Is a word used before it's explained? Does the explanation match the code above it? Under an exercise, is every other option really wrong? If you're not sure of a fact, run it or look it up in an official source, and add that source to `content/sources.json`.

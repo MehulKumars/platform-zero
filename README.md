@@ -17,7 +17,7 @@ Learn to build software by building it. Real compilers and real frameworks run i
 
 That's 508 lessons, 172 problems and 48 projects.
 
-Everything a lesson claims is run by a checker before it ships. A lesson can't be published if its own solution fails, its starting code already passes, or a known mistake gets through.
+Every program in a lesson is run by a checker before it ships. A lesson can't be published if its own solution fails, its starting code already passes, or a known mistake gets through. The explanations are proofread by reading them, so mistakes are possible: lessons link to their sources, and every lesson and problem has a link for reporting something that's wrong.
 
 ## How code runs
 

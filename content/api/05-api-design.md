@@ -162,7 +162,7 @@ Callers write one piece of code for dates and reuse it, if every date looks alik
 
 - **Field names** in one style, such as `dueAt` everywhere.
 - **Dates and times** as ISO 8601 text in UTC, the world's reference clock: `"2027-03-04T09:30:00Z"`.
-- **Money** as a whole number of the smallest unit, with its currency: `{"amount": 1250, "currency": "EUR"}` is 12.50 euros. Decimals in JavaScript aren't exact.
+- **Money** as a whole number of the smallest unit, with its currency: `{"amount": 1250, "currency": "EUR"}` is 12.50 euros. Most decimals in JavaScript aren't exact.
 - **Filtering and sorting** in the query: `GET /books?author=Okri&sort=-year`, where a leading `-` commonly means newest first.
 
 @predict js IDs are the odd one. What does this print?
@@ -177,7 +177,7 @@ console.log(JSON.parse('{"id": "9007199254740993"}').id);
 9007199254740992
 9007199254740993
 == why
-JavaScript numbers are exact only up to 9007199254740991. A database can count past that, and the caller would silently get a different ID. Send IDs as strings, since nobody does sums with them.
+JavaScript's whole numbers are exact only up to 9007199254740991. A database can count past that, and the caller would silently get a different ID. Send IDs as strings, since nobody does sums with them.
 @end
 
 ## Lists come in pages

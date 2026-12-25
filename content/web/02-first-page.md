@@ -63,7 +63,7 @@ A **comment**, written `<!-- like this -->`, is a note for people reading the fi
 Two characters have a special job. `<` starts a tag and `&` starts a **character reference**, a code that stands for one character. To show them as ordinary text, write `&lt;` for `<` and `&amp;` for `&`.
 
 @web html Show the code itself
-This page should teach someone about bold text, so the paragraph has to show the characters `<b> & </b>` on screen, exactly like that. Right now the browser reads them as tags.
+This page should teach someone about bold text, so the paragraph has to show the characters `<b> & </b>` on screen. Right now the browser reads them as tags.
 == file index.html
 <!doctype html>
 <html lang="en">

@@ -211,7 +211,7 @@ Find one direction first: in old, except those in new. Then the other direction.
 == hint
 Add the label outside the subquery, so it doesn't take part in the comparison.
 == why
-If the label is inside the `except`, `('b@x','only old')` and `('b@x','only new')` are different rows, so nothing is removed. The `not in` version repeats `c@x`, because it keeps duplicates, and `except` doesn't.
+If the label is inside the `except`, `('b@x','only old')` and `('b@x','only new')` are different rows, so nothing is removed. Writing it with `not in` instead lists `c@x` twice, because `not in` keeps duplicates and `except` doesn't.
 @end
 
 @code sql Customers who bought every tea
@@ -274,4 +274,4 @@ Not in SQLite. PostgreSQL can, if you write the word `lateral` before it. Correl
 
 @card Why prefer <code>not exists</code> to <code>not in</code> with a subquery? :: One NULL in the list makes <code>not in</code> never true. <code>not exists</code> only asks whether a row is found.
 @card How do you say "for all" in SQL? :: <code>not exists</code> a counterexample.
-@card <code>union</code> or <code>union all</code> when adding up two lists of amounts? :: <code>union all</code>. <code>union</code> drops equal rows, so honest repeats are lost.
+@card <code>union</code> or <code>union all</code> when adding up two lists of amounts? :: <code>union all</code>. <code>union</code> drops equal rows, so real repeats are lost.

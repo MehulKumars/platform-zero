@@ -111,7 +111,7 @@ Removing a block from your file is a request to **destroy** that thing. That sur
 @end
 
 @code js Apply twice and nothing happens
-`apply(desired, actual)` returns the new state after carrying out the changes, without altering the objects passed in. `addCopy(desired, actual)` is the script way: it creates everything in `desired` again under a new name. Fix `apply` so that applying a second time changes nothing.
+`apply(desired, actual)` returns the new state after carrying out the changes, without altering the objects passed in. The starter works the script way: it creates everything in `desired` again, under a new name if the old one is taken. Fix `apply` so that applying a second time changes nothing.
 == starter
 function apply(desired, actual) {
   const next = { ...actual };
@@ -147,7 +147,7 @@ What should the world contain after `apply`? Does the old state add anything to 
 == hint
 The result has exactly the names in `desired`, each with a copy of its settings.
 == why
-An operation you can repeat safely is called **idempotent**. It's why a pipeline can run apply on every merge. Real tools are more careful than this model: they change only what differs, and only destroy things they created and are tracking.
+An operation you can repeat safely is called **idempotent**. It's why a pipeline can run apply on every merge. Real tools are more careful than this model: they change only what differs, and only destroy things they are tracking.
 @end
 
 ## State: the tool's memory
@@ -216,7 +216,7 @@ resource "aws_security_group" "database" {
   }
 }
 == why
-`0.0.0.0/0` means every IPv4 address. Anyone can now try passwords against the database. Allow only the app's own security group or private network. This is **least privilege**: each person and part gets the access its job needs and no more.
+`0.0.0.0/0` means every IPv4 address. If the database has a public address, anyone can now try passwords against it. Allow only the app's own security group or private network. This is **least privilege**: each person and part gets the access its job needs and no more.
 @end
 
 ## Drift and modules

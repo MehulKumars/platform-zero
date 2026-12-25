@@ -55,7 +55,7 @@ A `Date` is written as a string and stays one: wrap it in `new Date(...)` yourse
 
 ## What you read back can't be trusted
 
-The string under your key was written earlier, perhaps by last month's version of your code. Someone may have edited it in the developer tools. `JSON.parse` throws on damaged text, and one throw while the page starts leaves it blank.
+The string under your key was written earlier, perhaps by last month's version of your code. Someone may have edited it in the developer tools. `JSON.parse` throws on damaged text, and one throw while the page starts can leave it blank.
 
 The other problem is shape. Say your first release saved a packing list as an array of names, and the next one needs a quantity too. Every returning visitor still has the old array. So save a **version number** with the data, and when you read an older version, convert it. This conversion is called a **migration**.
 

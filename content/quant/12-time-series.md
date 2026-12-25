@@ -57,7 +57,7 @@ def log_returns(prices):
 == hint
 Each entry is `math.log(later / earlier)`.
 == why
-The wrong version gives simple returns. They're close for small moves, and they don't add.
+`b / a - 1` gives simple returns instead. They're close for small moves, and they don't add.
 @end
 
 ## Do neighbours resemble each other?
@@ -152,7 +152,7 @@ Each new value uses the **last** one, `xs[-1]`.
 == hint
 Loop `n - 1` times, appending `c + phi * xs[-1]` plus the noise.
 == why
-The wrong version always looks back at the start, so it is noise around one number with no memory.
+If you use `start` in place of `xs[-1]`, you get noise around one number with no memory.
 @end
 
 Two more tools. A **moving average** averages the last few values to smooth noise, and an **exponential average** gives recent values more weight. Returns also show **volatility clustering** in many markets: large moves tend to come near other large moves, even when their direction is hard to predict.

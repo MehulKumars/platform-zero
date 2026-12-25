@@ -118,7 +118,7 @@ For one span, find the spans whose `parent` is its `id`, and add up their length
 == hint
 Write a small function `own(s)`, and give it to `max` as the key.
 == why
-In the third test, 70 units pass between the search and the model call with no span for them. A large own time on a parent means something there isn't traced yet, often a queue or a slow database.
+Time that passes between two child spans, with no span of its own, counts as the parent's own time. A large own time on a parent means something there isn't traced yet, often a queue or a slow database.
 @end
 
 ## Changing it without breaking it

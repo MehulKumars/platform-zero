@@ -32,7 +32,7 @@ Send it for every path on this site.
 The browser drops it after that. Without `Max-Age` or `Expires` it's a **session cookie**, kept until the browser is closed, and a browser that restores tabs may restore it too.
 == step 2
 | Secure = yes
-Sent over `https` only. Browsers make an exception for `localhost`, so you can develop.
+Sent over `https` only. Chrome and Firefox make an exception for `localhost`, so you can develop.
 == step 2
 | HttpOnly = yes
 | ask: The page calls fetch('/loans'). Is this cookie sent? :: yes | no, scripts can't touch it | only if the script reads it first
@@ -95,7 +95,7 @@ A request is **cross-site** when the page that caused it is on another site from
 |---|---|
 | `Strict` | never |
 | `Lax` | only when the whole tab navigates there with a safe method, such as following a link (`GET`) |
-| `None` | always. The cookie must also be `Secure` |
+| `None` | always, unless the browser blocks third-party cookies. The cookie must also be `Secure` |
 
 Same-site requests carry it in all three cases. Browsers don't agree on what a missing `SameSite` means, so always write it.
 @end
@@ -132,7 +132,7 @@ The prefix requires `Secure` and `Path=/`, and forbids `Domain`. `HttpOnly` isn'
 @end
 
 @web api Fix a cookie set three wrong ways
-Sign-in works, but the cookie is shared with every subdomain, readable by scripts and sent on every cross-site request. Name it `__Host-sid` and give it `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/` and a lifetime of 8 hours. `POST /logout` must remove it from the browser too. The preview doesn't enforce these attributes, so the checks read your headers.
+Sign-in works, but the cookie is shared with every subdomain, readable by scripts and marked to go with cross-site requests. Name it `__Host-sid` and give it `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/` and a lifetime of 8 hours. `POST /logout` must remove it from the browser too. The preview doesn't enforce these attributes, so the checks read your headers.
 == file server.js
 import express from 'express';
 import { randomBytes } from 'node:crypto';
@@ -355,7 +355,7 @@ With `domain`, the host is that domain or ends with `'.' + domain`. Without it, 
 == hint
 Work out `crossSite` once, with `site`, and remember that `from: null` isn't cross-site. `Lax` on a cross-site request needs both `navigation` and a safe method.
 == why
-Look at the sibling subdomain test. A page on `blog.toolshed.example` can post to the main site and every cookie goes along, `Strict` included. `SameSite` trusts your whole site, so it can't protect you from a neighbouring subdomain.
+Think about a sibling subdomain. A page on `blog.toolshed.example` can post to the main site and every cookie goes along, `Strict` included. `SameSite` trusts your whole site, so it can't protect you from a neighbouring subdomain.
 @end
 
 @why Why cookies have their own rules
@@ -366,7 +366,7 @@ Sites came to depend on that, so it couldn't be tightened for everyone. Instead 
 
 @ask
 ? Should the session go in `localStorage` instead?
-Any script on the page can read `localStorage`, so an injected script can copy the value and use it elsewhere. An `HttpOnly` cookie can't be copied that way. A later lesson compares them fully.
+Any script on the page can read `localStorage`, so an injected script can copy the value and use it elsewhere. An `HttpOnly` cookie can't be copied that way. A later lesson comes back to this.
 ? Does `Secure` encrypt the cookie?
 No. It keeps the cookie off unencrypted connections. HTTPS does the encrypting, and the value is still readable on the member's computer.
 ? I have `app.` and `api.` subdomains. Must I set `Domain`?

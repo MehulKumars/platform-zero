@@ -57,7 +57,7 @@ A **method** is a function that belongs to a value, called with a dot. Arrays ha
 | `unshift(x)` | adds `x` at the front | the new length |
 | `shift()` | removes the first element | that element |
 
-All four **change the array itself**. At the front, every other element has to move to a new index, so `shift` and `unshift` take longer the longer the list is. The end has no such cost.
+All four **change the array itself**. At the front, every other element has to move to a new index, so `shift` and `unshift` can take longer the longer the list is. The end has no such cost.
 
 @predict js
 const line = ["Asha", "Ben"];
@@ -100,7 +100,7 @@ From index 1, stopping before index 3. `list` hasn't changed.
 == step 3
 | row list: a | d | e
 | row removed: b | c
-First `splice` takes out 2 elements starting at index 1.
+First, `splice` takes out 2 elements starting at index 1.
 == step 3
 | row list: a | X | Y | Z | d | e
 Then it puts the three new ones in at that same place. `d` and `e` move up.
@@ -109,7 +109,7 @@ Then it puts the three new ones in at that same place. `d` and `e` move up.
 `part` and `removed` happen to hold the same letters. One was copied, the other was taken out.
 == step 5
 | out: aXYZde
-The list is now one longer: two left, three arrived.
+The list is now one longer: two went out, three came in.
 @end
 
 ## Going through an array
@@ -118,7 +118,7 @@ The list is now one longer: two left, three arrived.
 
 You may see `for...in`. It gives the indexes as **strings**, `"0"`, `"1"`, and also any other names that have been attached to the array, so `i + 1` turns into `"01"`. Don't use it on arrays.
 
-Removing elements while counting forwards goes wrong, and no error tells you.
+Removing elements while counting forwards can go wrong, and no error tells you.
 
 @predict js
 const queue = ["ok", "spam", "spam", "ok"];
@@ -178,7 +178,7 @@ Start with an empty array, and decide for each element whether it goes in.
 == hint
 `for (const item of list)` and `push` the items that are `!==` the value.
 == why
-Nothing moves under your feet, because you never remove anything. You only add to `kept`.
+Nothing moves, because you never remove anything. You only add to `kept`.
 @end
 
 @code js Find the largest
@@ -288,7 +288,7 @@ One pass over the grid fills both lists. The column list has to exist, full of z
 @end
 
 @why Why arrays look and behave like this
-The first JavaScript had arrays but no `[ ]` way of writing one. That arrived in version 1.2, and `slice` and `concat` were modelled on Python. Underneath, an array is an object whose names happen to be numbers, plus a `length` that keeps up. That's why `typeof` says `"object"`, and why holes are possible at all.
+The first JavaScript had no working array type, which arrived in version 1.1. Version 1.2 added the `[ ]` way of writing one, along with `slice` and `concat`, which were inspired by Python. Underneath, an array is an object whose names happen to be numbers, plus a `length` that keeps up. That's why `typeof` says `"object"`, and why holes are possible at all.
 @end
 
 @ask

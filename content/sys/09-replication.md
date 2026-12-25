@@ -171,12 +171,12 @@ Throw out the `None` entries, then keep the first `r`.
 == hint
 Count what you have before you pick. `max(..., key=lambda x: x[0])` compares versions.
 == why
-Refusing is the point. A reader that answers from one copy when it promised two has quietly given up the overlap.
+Refusing is the point. A reader that answers from one copy when it promised two has given up the overlap.
 @end
 
 ## Newer, older, or neither
 
-"Keep the newest" needs a way to tell which is newest. Clocks on different machines disagree, so a timestamp can call the wrong write newer. **Last write wins** does exactly that comparison, and it silently drops one of two writes made at about the same time.
+"Keep the newest" needs a way to tell which is newest. Clocks on different machines disagree, so a timestamp can call the wrong write newer. **Last write wins** does exactly that comparison, and it drops one of two writes made at about the same time.
 
 A **version vector** keeps one counter per replica that has changed the value, such as `{"A": 2, "B": 1}`. The replica taking a write adds 1 to its own counter.
 
@@ -267,7 +267,7 @@ First filter the list, then combine what's left.
 == hint
 Version v is before w when no counter of v is larger and at least one is smaller.
 == why
-A union never loses an added item. The cost: if one side removed tea while the other, concurrently, added bread, tea comes back. The Dynamo paper accepts exactly this for carts, where a returning item is better than a lost one.
+A union never loses an added item. The cost: if one side removed tea while the other, concurrently, added bread, tea comes back. The Dynamo paper accepts this for carts, where a returning item is better than a lost one.
 @end
 
 @why Why Dynamo stays writable and leaves the mess to the application

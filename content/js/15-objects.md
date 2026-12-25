@@ -16,7 +16,7 @@ Ravi, then an error
 Ravi
 undefined
 == why
-Asking an object for a name it doesn't have gives `undefined`. That's convenient, and it also means a spelling mistake such as `rider.nmae` is silent.
+Asking an object for a name it doesn't have gives `undefined`. That's convenient, and it also means a spelling mistake such as `rider.nmae` raises no error.
 @end
 
 In an array you find things by position. In an **object** you find them by name. `{ name: "Ravi", age: 30 }` has two **properties**, each made of a **key** (`name`, `age`) and a **value**.
@@ -82,7 +82,7 @@ unknown
 
 Keys are always **strings**, apart from the special `symbol` values. A number used as a key is turned into a string, so `scores[1]` and `scores["1"]` are the same property.
 
-To ask whether a key is there, `Object.hasOwn(obj, key)` checks the object's **own** properties. `key in obj` also says yes to **inherited** ones, which every object gets from a shared parent (the lesson on prototypes explains this). `"toString" in {}` is `true`.
+To ask whether a key is there, `Object.hasOwn(obj, key)` checks the object's **own** properties. `key in obj` also says yes to **inherited** ones, which objects usually get from a shared parent (the lesson on prototypes explains this). `"toString" in {}` is `true`.
 
 ## Walking through an object
 
@@ -203,7 +203,7 @@ Loop over `Object.keys(obj)`. For each key, what is the value?
 == hint
 The value `obj[key]` is the new key: `result[...] = key`.
 == why
-Both sides of the assignment use brackets or a variable, because both names come from the data.
+The new key and its value both come from the data, so the key goes in brackets and the value is a variable.
 @end
 
 ## JSON is text

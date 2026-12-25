@@ -541,7 +541,7 @@ His app says "in conversation 7 I have up to 41". The server sends what comes af
 The new mark is pushed to Asha, through the registry and server 3.
 @end
 
-Nothing was queued per person inside the chat system. The stored messages and Ben's own "I have up to 41" were enough.
+The chat system kept no queue of messages for Ben. The stored messages and Ben's own "I have up to 41" were enough.
 
 In a group of 500, server work grows with the number of members online: one stored copy, then one push each. For far bigger channels you'd stop pushing every message and let apps fetch when they're opened, which is called **fan-out on read**. Photos and files go to object storage by upload, and the message carries only their address.
 

@@ -93,7 +93,7 @@ def monthly(requests, fresh, cached, answer, thinking, p_in, p_cached, p_out):
     per_request = fresh * p_in + cached * p_cached + answer * p_out
     return requests * per_request / 1_000_000
 == why
-In the last test the thinking is three times as long as the answer, and it's the largest part of the bill. An estimate made from the text you can see would be far too low.
+Thinking can be several times as long as the answer, and then it's the largest part of the bill. An estimate made from the text you can see would be far too low.
 @end
 
 ## Where the time goes

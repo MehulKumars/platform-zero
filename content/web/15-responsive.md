@@ -129,7 +129,7 @@ The phone layout is the rule with no condition, and wider screens add to it. Gri
 @end
 
 @why Why breakpoints in rem or em
-A breakpoint is about whether the content fits, and content grows with the reader's text. A breakpoint in `px` stays put while the words get bigger, so columns get crowded for exactly the people who asked for larger text.
+A breakpoint is about whether the content fits, and content grows with the reader's text. A breakpoint in `px` stays put while the words get bigger, so columns get crowded for the people who asked for larger text.
 @end
 
 ## Sizes that slide
@@ -589,7 +589,7 @@ Start with what's missing from the `head`, then remove both fixed widths.
 == hint
 Make `.week` a grid with no columns, add five inside `@media (width >= 48rem)`, then write a `print` block.
 == why
-The phone layout needed almost no CSS. Most of the work was taking away the widths that assumed a screen.
+The phone layout needed almost no CSS. Most of the work was taking away the widths that assumed a wide screen.
 @end
 
 @ask

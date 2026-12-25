@@ -199,7 +199,7 @@ For a big change, teams write a longer **design document** before deciding: goal
 == rubric
 - Context gives facts and limits, with numbers, without arguing
 - The decision is a clear "We will" sentence
-- Names at least one downside honestly
+- Names at least one downside
 - Says what would make you reconsider
 @end
 

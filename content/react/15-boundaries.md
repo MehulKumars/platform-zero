@@ -242,7 +242,7 @@ Each render makes a brand new request and a brand new promise, which React has n
 5. A different `key` on the boundary makes React treat it as new, so the fallback shows again.
 6. A component that suspends before it has ever appeared keeps no state. React starts it from scratch.
 7. React reveals waiting content at most once every 300 ms, so things that finish close together appear together.
-8. `use`, `lazy` and framework data wake a boundary. A `fetch` inside an effect or event handler doesn't.
+8. `use`, `lazy` and framework data can make a boundary show its fallback. A `fetch` inside an effect or event handler doesn't.
 @end
 
 @walk jsx A page that arrives in two parts
@@ -807,7 +807,7 @@ The boundary needs to know which panel it guards, so give it a `name` prop as we
 == hint
 The failed promise is still in the cache. Call `forget(name)` before you reset the boundary, or `use` reads the same failure again.
 == why
-Two pairs of boundaries never affect each other, so each panel has its own waiting, failing and recovering. Retrying has two halves: throw away the bad answer, then render again.
+The pairs of boundaries never affect each other, so each panel has its own waiting, failing and recovering. Retrying has two halves: throw away the bad answer, then render again.
 @end
 
 @deep What happens to content that's hidden again

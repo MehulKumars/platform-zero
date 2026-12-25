@@ -20,7 +20,7 @@ print(times, result)
 
 `sorted` accepts anything you can loop over, such as a list, a tuple or a string, and always gives back a list. `sort` belongs to lists only. Use `sorted` unless you're sure nobody needs the old order.
 
-Both put the smallest first. Numbers go by size and strings by the code of each character, so every capital letter comes before every small one.
+Both put the smallest first. Numbers go by size and strings by the code of each character, so every capital from A to Z comes before every small letter from a to z.
 
 ## Tuples sort by their parts
 
@@ -287,5 +287,5 @@ No. `min` reads the list once, which is less work than putting everything in ord
 @end
 
 @card What does <code>key=</code> do in <code>sorted</code>? :: It's a function called once per item. The items are ordered by what it returns, and the items themselves are what you get back.
-@card How do you sort by score descending, then name ascending? :: <code>sorted(ps, key=lambda p: (-p.score, p.name))</code>, or sort by name first and then by score, since the sort is stable.
+@card How do you sort by score descending, then name ascending? :: <code>sorted(ps, key=lambda p: (-p.score, p.name))</code>, or sort by name first and then by score with <code>reverse=True</code>, since the sort is stable.
 @card What does <code>reverse=True</code> do to items with equal keys? :: Nothing. They stay in their original order.

@@ -22,7 +22,7 @@ console.log(/\d+/.test("room 12b"));
 true
 true
 == why
-`.` stands for **any one character**, so `1.5` matches both `1.5` and `125`. The `g` asks for every match, and `.match` hands them back in a list. `b*` means "no b, or any number of them", so `ac` fits. `\d+` means "one or more digits", and `.test` is happy to find them in the middle of other text.
+`.` stands for **any one character**, so `1.5` matches both `1.5` and `125`. The `g` asks for every match, and `.match` hands them back in a list. `b*` means "no b, or any number of them", so `ac` fits. `\d+` means "one or more digits", and `.test` finds them in the middle of other text.
 @end
 
 ## The pieces
@@ -48,7 +48,7 @@ Most characters mean themselves: `cat` matches a `c`, an `a` and a `t` in a row.
 
 A **quantifier**, such as `*` or `{4}`, repeats only the one piece directly before it. In `ha+` that's the `a`, so it matches `haaa`. In `(ha)+` it's the group, so it matches `hahaha`.
 
-`^`, `$` and `\b` match a position and use up no characters. So do the last two rows, called **lookahead**: `\d+(?=px)` matches the `12` in `12px`, and the `px` isn't part of the match.
+`^`, `$` and `\b` match a position and use up no characters. So does the last row, called **lookahead**: `\d+(?=px)` matches the `12` in `12px`, and the `px` isn't part of the match.
 
 One warning about `\w`: it covers only the 26 English letters in both cases, the digits and `_`. It doesn't match `é` or `ह`, so it's a poor check for people's names.
 
@@ -132,7 +132,7 @@ Lazy: take the minimum, 2. Nothing after it needs more, so it stops.
 
 ## Getting the parts out
 
-Testing says yes or no. Often you want the pieces. Each pair of brackets is numbered from the left, and `(?<name>...)` gives a group a name instead, which is much easier to read.
+Testing says yes or no. Often you want the pieces. Each group that remembers is numbered from the left, and `(?<name>...)` also gives a group a name, which is much easier to read.
 
 ```js
 const m = "Order ZX-4410 is late".match(/(?<prefix>[A-Z]{2})-(?<number>\d{4})/);
@@ -140,7 +140,7 @@ m[0];              // "ZX-4410", the whole match
 m.groups.number;   // "4410"
 ```
 
-If nothing matches, `.match` gives `null`, so check before you read from it. Captured parts are always strings. With the `g` flag you get a list of whole matches and no groups, so use `text.matchAll(pattern)` when you want both.
+If nothing matches, `.match` gives `null`, so check before you read from it. Captured parts are strings, or `undefined` for a group that took no part. With the `g` flag you get a list of whole matches and no groups, so use `text.matchAll(pattern)`, which needs the `g`, when you want both.
 
 @code js Take a request line apart
 A web server writes lines such as `GET /cart 200 35ms`: the method in capitals, the path (starts with `/`, no spaces), a three digit status and the time taken. Return `{ method, path, status, ms }` with `status` and `ms` as numbers. Return `null` for any line that isn't exactly that shape.
@@ -290,7 +290,7 @@ The message and the optional code compete for the end of the line. Which quantif
 == hint
 `(?<message>.*?)(?: \(code=(?<code>\d+)\))?$`: a lazy message, then an optional group, then the end.
 == why
-With a greedy `.*`, the message swallows the code. The optional group is then happy to match nothing, `$` fits, and there's never a reason to backtrack. A lazy `.*?` grows one character at a time and tries "code, then end" at every step. The `$` is what stops it from staying empty.
+With a greedy `.*`, the message swallows the code. The optional group can then match nothing, `$` fits, and there's never a reason to backtrack. A lazy `.*?` grows one character at a time and tries "code, then end" at every step. The `$` is what stops it from staying empty.
 @end
 
 @deep Where grep got its name
@@ -304,7 +304,7 @@ Not every engine backtracks. Some, such as the one in the Go language, follow al
 The common pieces, yes: classes, quantifiers, groups and anchors. For the rest they look it up, and they test the pattern on lines that should match and lines that shouldn't.
 ? My pattern is one long unreadable line. Is that normal?
 It's a sign to split the work. Match a simpler shape, then check the details in ordinary code, which you can read and test.
-? Why does `/\d+/g.test(...)` sometimes give `false` the second time?
+? Why does a saved pattern with `g` sometimes give `false` the second time I call `.test`?
 A pattern with `g` remembers where its last match ended, in `lastIndex`, and continues from there. Leave `g` off when you only want yes or no.
 @end
 

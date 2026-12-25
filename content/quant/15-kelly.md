@@ -67,7 +67,7 @@ The wins are bigger, but the losses cut deeper than the wins repair.
 == step 3 4
 | f = 0.5
 | out: 0.5 -0.034
-The player here shrinks by about 3.4% per bet on the typical path.
+The player here shrinks by about 3.3% per bet on the typical path.
 @end
 
 ## Where the formula comes from

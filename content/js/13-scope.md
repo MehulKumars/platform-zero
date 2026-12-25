@@ -26,7 +26,7 @@ There are two separate variables that happen to share a spelling. Inside `visit`
 
 The **scope** of a variable is the part of the program where its name can be used. In the guess above, each `city` has its own scope.
 
-JavaScript makes a new scope in three places:
+These are the three places you'll meet where JavaScript makes a new scope:
 
 - **A file.** Names declared at its top level can be used in the whole file. (When files share code with each other they're called **modules**, which come later.)
 - **A function.** Its parameters and the variables declared inside belong to it.
@@ -72,7 +72,7 @@ The `unit = "inch"` in `run` was never on the path.
 @end
 
 @why Why the writing decides
-You can find out what a name means by reading upward and outward from it, without running anything. If the caller decided, `describe` could mean something different in each place that uses it, and renaming a variable in `run` could silently change what `describe` does. This rule is called **lexical scope**, from the text of the program.
+You can find out what a name means by reading upward and outward from it, without running anything. If the caller decided, `describe` could mean something different in each place that uses it, and renaming a variable in `run` could change what `describe` does. This rule is called **lexical scope**, from the text of the program.
 @end
 
 ## Names exist before their line
@@ -159,7 +159,7 @@ Both `var result` lines name **one** variable belonging to `grade`, so the secon
 @end
 
 @why Why there are two sets of rules
-The first JavaScript, unlike C which it looks like, gave blocks no scope of their own, and `var` still works that way. Changing it would have broken pages already on the web. So in 2015 `let` and `const` were added next to it, with block scope and the dead zone, which turns "used too early" from a quiet `undefined` into a loud error.
+The first JavaScript, unlike C which it looks like, gave blocks no scope of their own, and `var` still works that way. Changing it would have broken pages already on the web. So in 2015 `let` and `const` were added next to it, with block scope and the dead zone, which turns "used too early" from an `undefined` into an error.
 @end
 
 @spot js This throws a ReferenceError. Which line is the cause?

@@ -28,7 +28,7 @@ An unknown number plus 5 is unknown. Is one unknown value equal to another? Unkn
 @end
 
 @why Why unknown isn't equal to unknown
-Suppose Ira's age and Tom's age are both missing. "Are they the same age?" The honest answer is that nobody knows. If `NULL = NULL` were true, a query for people of equal age would pair up every person whose age was never typed in.
+Suppose Ira's age and Tom's age are both missing. "Are they the same age?" Nobody knows. If `NULL = NULL` were true, a query for people of equal age would pair up every person whose age was never typed in.
 
 The price is a logic with three answers instead of two, which many people find confusing, and it has critics. It is what SQL does, in SQLite and PostgreSQL alike, so it's worth learning exactly.
 @end

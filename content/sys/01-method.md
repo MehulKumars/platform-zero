@@ -40,7 +40,7 @@ Quality: how well
 2 A saved edit is never lost, even if a server crashes | A durability promise.
 2 The service works 99.9% of each month | An availability target.
 == why
-The pairs show the difference: "can stop sharing" is a feature, and "within 5 seconds" is a promise about that feature. The second sentence changes the design. With 5 seconds you may keep permissions in memory for a short while. With "immediately" you have to check them on every single read.
+The pairs show the difference: "can stop sharing" is a feature, and "within 5 seconds" is a promise about that feature. The second sentence changes the design. With 5 seconds you may keep permissions in memory for a short while. With "immediately", the simple way is to check them on every read.
 @end
 
 ## The order
@@ -149,7 +149,7 @@ You're presenting your design to an interviewer. Midway, the requirements change
 > I'll switch to a database that's better for collaboration. -> product (-2) A product name, and no requirement it answers to.
 [servers] Interviewer: And when Omar and Lena both press save?
 > Good point. Is it acceptable for one of them to lose their words? -> ask (1) Late, but you got to the question.
-> The last save wins. -> assume (-2) You made a product decision silently, and it throws away someone's work.
+> The last save wins. -> assume (-2) You made a product decision without asking, and it throws away someone's work.
 [product] Interviewer: Why that one? What problem does it solve here?
 > Let me step back. May one person's edit overwrite the other's? -> ask (1) Recovered.
 > It's what large companies use. -> end2 (-1) Their requirements aren't yours.

@@ -68,7 +68,7 @@ Each call halves `h`, so there are about log₂ h calls, around 30 for a billion
 - Calling `grow(b, h // 2, m)` twice instead of saving it. The calls double at every level and you're back to about `h` of them.
 - Returning 1 for `h = 0` without `% m`. For `2, 0, 1` the answer is 0.
 - Forgetting the extra `b` when `h` is odd. `3, 5, 7` then gives the wrong power.
-- Computing the whole power first and reducing at the end. The number for a billion hours has about 300 million digits.
+- Computing the whole power first and reducing at the end. With `b = 2`, the number for a billion hours has about 300 million digits.
 - In languages with fixed-size integers, `half * half` can overflow if the type holds only 32 bits.
 == follow
 Write it without recursion, using O(1) space.

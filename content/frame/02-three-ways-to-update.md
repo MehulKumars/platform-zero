@@ -359,10 +359,10 @@ Loop up to the longer of the two lengths.
 == hint
 `before[i] !== after[i]` is true for changed, added and removed positions.
 == why
-The last check is why lists need **keys**. Comparing by position thinks every row changed. A key lets the framework see that one row arrived and the others moved down.
+Comparing by position is why lists need **keys**: add one row at the top, and every position looks changed. A key lets the framework see that one row arrived and the others moved down.
 @end
 
-Claims about speed are easy to make. You can count for yourself with a `MutationObserver`, which records changes to the page.
+You can count the writes for yourself with a `MutationObserver`, which records changes to the page.
 
 @web html Measure two ways of painting
 `paint.js` can raise one price by rebuilding all 100 rows, or by editing one. Finish `countWrites` so it returns how many nodes an action added, removed or rewrote inside `root`.

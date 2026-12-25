@@ -344,7 +344,7 @@ React keeps the same DOM node and changes its text, which is what a screen reade
 
 ## Don't lose the keyboard's place
 
-**Focus** is the element that receives key presses. A keyboard user's place on the page *is* the focused element. When React removes that element, focus falls back to the whole page, and the next Tab starts again from the top. Nothing in React moves it for you.
+**Focus** is the element that receives key presses. A keyboard user's place on the page *is* the focused element. When React removes that element, focus falls back to the whole page, and the next Tab may start again from the top. Nothing in React moves it for you.
 
 @walk jsx Deleting the middle row
 A reading list with a Remove button on each row. The reader presses Enter on the second one.
@@ -936,7 +936,7 @@ In `onKeyDown`, work out the index to go to and call `.focus()` on that button, 
 == hint
 Each panel gets `role="tabpanel"`, `aria-labelledby` with its tab's id, `tabIndex={0}`, and `hidden` when it isn't selected.
 == why
-Two separate things now exist: which tab has focus, which the browser remembers, and which tab is selected, which is your state. The wrong versions come from treating them as one.
+Two separate things now exist: which tab has focus, which the browser remembers, and which tab is selected, which is your state. Mistakes here come from treating them as one.
 @end
 
 ## Movement

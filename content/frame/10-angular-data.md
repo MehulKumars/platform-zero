@@ -465,7 +465,7 @@ Ask two things of every subscription: when does it end, and what happens if a ne
 
 ## Requests and routes in a real app
 
-This preview has no `HttpClient` or router, so read these and try them on your machine. `inject(HttpClient).get<Tour[]>('/api/tours')` returns a cold Observable: no request is sent until you subscribe, and two subscribers send two. An **interceptor** is a function every request passes through, registered with `provideHttpClient(withInterceptors([...]))`, for jobs such as adding a header.
+This preview has no `HttpClient` or router, so read these and try them on your machine. `inject(HttpClient).get<Tour[]>('/api/tours')` returns a cold Observable: no request is sent until you subscribe, and two subscribers send two. An **interceptor** is a function every `HttpClient` request passes through, registered with `provideHttpClient(withInterceptors([...]))`, for jobs such as adding a header.
 
 ```ts
 export const routes: Routes = [

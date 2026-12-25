@@ -14,7 +14,7 @@ Visitors get something else. `next build` prepares the whole app for production,
 | `next build` | Compiles everything, checks TypeScript, prerenders what it can, prints a route table | Before every release |
 | `next start` | Serves the output of the last build | In production |
 
-The build also checks every route at once. It tries to prerender each page, and one that reads a cookie outside `<Suspense>` stops the build. `next dev` shows that error too, but only for pages you happen to open.
+The build also checks every route at once. It tries to prerender each page, and with caching turned on (`cacheComponents`), one that reads a cookie outside `<Suspense>` stops the build. `next dev` shows that error too, but only for pages you happen to open.
 
 ## Read the route table
 
@@ -57,7 +57,7 @@ Locally you put them in `.env.local`, which stays out of version control. On a h
 | Any other, in code that runs per request | At **run** time, on the server | Restart with the new value |
 | Any other, in code that was prerendered | At build time, because that's when the code ran | Build again |
 
-Only `NEXT_PUBLIC_` values reach the browser, so never put a secret behind that prefix.
+Only `NEXT_PUBLIC_` values are written into the browser's JavaScript, so never put a secret behind that prefix.
 @end
 
 @predict js A model of one build that is tested, then started unchanged on the live server. What prints?
@@ -141,7 +141,7 @@ Next.js keeps some things per instance as well, so tell it to share them.
 
 A **migration** is a script that changes the database's tables, for example adding a column. During a release, old and new code run side by side for a while, and you may need to go back.
 
-So run migrations that only add things **before** the new code. The old code ignores a column it has never heard of, while new code that asks for a missing column fails. Remove or rename things in a later release, once nothing running uses them.
+So run migrations that only add things **before** the new code. The old code can ignore a new column, as long as the column is optional or has a default, while new code that asks for a missing column fails. Remove or rename things in a later release, once nothing running uses them.
 
 ## Check before you release
 
@@ -288,7 +288,7 @@ The same build that passed the tests is started. Keep the previous one, so that 
 Look at real traffic for a while. If something is wrong, **roll back** (run version 41 again) first and investigate after. The added column can stay.
 @end
 
-Releases also happen when you haven't changed anything. The Next.js blog announced security fixes every month from July to December 2026. Keep the version current, and have this whole path working before the day you need it in a hurry.
+Releases also happen when you haven't changed anything. The Next.js blog announced security fixes again and again from July to December 2026. Keep the version current, and have this whole path working before the day you need it in a hurry.
 
 @chat A Friday deploy goes wrong
 Ravi has just released the booking app, on two servers for the first time. Help him.

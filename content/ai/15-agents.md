@@ -201,7 +201,7 @@ def agent(model, run_tool, question, limit=5):
 == hint
 Handle `end_turn` first, then any reason that isn't `tool_use`, and only then run tools.
 == why
-The `while True` version runs for as long as the model keeps asking, and each pass costs money. It also hands a truncated reply to the user as if it were complete.
+A `while True` loop runs for as long as the model keeps asking, and each pass costs money. It also hands a truncated reply to the user as if it were complete.
 @end
 
 ## More than a turn limit

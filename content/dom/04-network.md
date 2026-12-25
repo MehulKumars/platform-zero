@@ -1,6 +1,6 @@
 ---
 title: Talking to a server
-goal: Fetch and send data, and report every outcome honestly.
+goal: Fetch and send data, and report every outcome.
 min: 30
 needs: dom/live-forms, js/async, js/errors
 ---
@@ -409,7 +409,7 @@ Disable the button first. Turn it back on in `finally`, which runs however thing
 == hint
 `response.json()` works for the 400 too: the server sends `{ "error": "..." }`.
 == why
-People forgive a failed send. They don't forgive retyping it.
+If a send fails and the text is still there, trying again takes one click.
 @end
 @spot js The server says it can't find any fields in this upload. Which line is to blame?
 == code
@@ -426,7 +426,7 @@ A multipart body separates its parts with a random marker, called the boundary, 
 
 ## Trying again
 
-A lost connection, a 5xx or a 429 ("too many requests") may pass, so trying later can work. Other 4xx answers will be the same next time. Wait longer after each failure, up to a limit, so a struggling server gets room. A `Retry-After` header tells you how long it wants, as a number of seconds or a date.
+A lost connection, a 5xx or a 429 ("too many requests") may pass, so trying later can work. Other 4xx answers will usually be the same next time. Wait longer after each failure, up to a limit, so a struggling server gets room. A `Retry-After` header tells you how long it wants, as a number of seconds or a date.
 
 @code js Retry, politely
 `send()` makes one request and `sleep(ms)` waits. Write `getWithRetry(send, sleep, tries)`.

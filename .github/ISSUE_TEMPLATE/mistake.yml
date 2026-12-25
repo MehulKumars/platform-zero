@@ -1,0 +1,24 @@
+name: Something is wrong in a lesson or problem
+description: A wrong fact, a confusing step, or a correct answer that was refused.
+title: "Mistake in "
+labels: [content]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where is it?
+      description: The link on the site fills this in for you.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What's wrong?
+      description: Copy the sentence, or say what you did and what happened.
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: What should it say, and how do you know?
+      description: A link or a few lines of code helps. Leave it empty if you're not sure.

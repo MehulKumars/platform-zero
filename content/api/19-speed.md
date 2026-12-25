@@ -135,7 +135,7 @@ One `select` can bring the book and the member along with each loan.
 == hint
 `join books on books.id = loans.book_id`, and the same for members. Name the columns you want, with `as member` for the name.
 == why
-Each query is a round trip: the question travels to the database and the answer travels back. At 2 ms a trip, 41 queries spend 82 ms mostly on travel, and 500 loans would spend a second. Tools that build queries for you can create this without showing it, so watch the query log.
+Each query is a round trip: the question travels to the database and the answer travels back. At 2 ms a trip, 41 queries spend 82 ms mostly on travel, and 500 loans would spend two seconds. Tools that build queries for you can create this without showing it, so watch the query log.
 @end
 
 Fewer queries help only if each one is quick. An **index** is a sorted copy of a column that lets the database jump to matching rows instead of reading all of them.
@@ -516,7 +516,7 @@ Meanwhile another request changes the price.
 The writer deletes the entry. There's nothing to delete yet.
 == step 5
 | cache = 10
-The reader now stores what it read earlier. The database says 12, the cache says 10, and no later event will remove it. It stays wrong until the TTL runs out.
+The reader now stores what it read earlier. The database says 12, the cache says 10, and nothing is due to remove it. It stays wrong until the TTL runs out or the price changes again.
 @end
 
 So always set a TTL, even when you delete on writes: it limits how long a mistake lasts. A busy key has one more problem. When it expires, hundreds of requests can miss at the same moment and all run the same slow query. This is a **stampede**, and the cure is to let one of them load while the others wait for its result.

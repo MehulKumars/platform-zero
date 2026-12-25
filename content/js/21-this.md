@@ -235,7 +235,7 @@ const team = {
 + `team`, the same as in `list` | The arrow has no `this` of its own, so it uses the one `list` was called with.
 - `undefined`, because `map` calls it plainly | That's what a `function` callback would get, and `this.name` would throw. Arrows ignore how they're called.
 - The array `team.people` | `map` is called on the array, but that sets `this` for `map` itself, not for your arrow.
-- The arrow function | A function call never makes `this` the function being called by itself.
+- The arrow function | Calling a function doesn't set `this` to that function.
 @end
 
 @why Why does the call decide this?
@@ -405,7 +405,7 @@ function calculator(start) {
 == hint
 End each method with `return this;`. Keep the starting number in the parameter `start`, which the methods can still see.
 == why
-`this` is the object before the dot, so returning it hands the same object to the next dot. The `self` version fails the last check: a copy's methods would still change the original, because they name it instead of using `this`.
+`this` is the object before the dot, so returning it hands the same object to the next dot. If the methods named the object through a variable instead, a copy's methods would still change the original. The last check looks for that.
 @end
 
 @ask

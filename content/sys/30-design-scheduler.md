@@ -103,7 +103,7 @@ select id, next_run_at from jobs where next_run_at <= now() and owner is null li
 update jobs set owner = 'sched-2' where id in (41, 57);  ~~ It writes what the line above found. By then another scheduler may have found the same rows.
 commit;  ~~ Ends the transaction as it should.
 == why
-A plain `select` locks nothing. Under PostgreSQL's default level, two schedulers can both read the rows as unowned and both go on to start them.
+A plain `select` locks no rows. Under PostgreSQL's default level, two schedulers can both read the rows as unowned and both go on to start them.
 @end
 
 PostgreSQL has a locking clause made for tables used as queues. `for update` locks the rows you read, and `skip locked` passes over rows that someone else holds instead of waiting for them. Claim and mark in one statement:
@@ -119,7 +119,7 @@ where id in (
 returning id, next_run_at;
 ```
 
-The other common design elects **one** leader with a consensus system, as you saw two units ago, and only the leader launches. Google's cron service works this way. It's one path to reason about, while the claiming design lets every instance share the work.
+The other common design elects **one** leader with a consensus system, as you saw in the consensus lesson, and only the leader launches. Google's cron service works this way. It's one path to reason about, while the claiming design lets every instance share the work.
 
 @why Why a claim expires
 If `sched-2` claims a job and dies, a plain `owner` column keeps the job stuck for ever. A **lease** is a claim with an end time. The owner extends it with a **heartbeat**, a regular "still working". When the heartbeats stop, the lease runs out and someone else may take the job.
@@ -454,7 +454,7 @@ The lease expires. `sched-2` claims the row and launches it, under the **same na
 A worker takes the first message, inserts the name and sends. The second message meets the existing name and does nothing.
 == step
 | job = next_run_at 1st of next month, unowned
-`sched-2` moves the schedule on. The invoices went out once, a minute of confusion and all.
+`sched-2` moves the schedule on. The invoices went out once, after a minute of confusion.
 @end
 
 @open Write the design for Marisol: the parts, what's stored, how a run travels, and what you do about outages, midnight and jobs that keep failing.

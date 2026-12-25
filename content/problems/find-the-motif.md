@@ -99,11 +99,11 @@ That depends only on the motif, so compute it once for every `k`, in a table cal
 
 No longer prefix is skipped, so no start is missed. The song is never reread. `k` rises at most once per note and each fallback lowers it, so all fallbacks together are at most n. The total is O(n + m) time and O(m) space.
 == pitfalls
-Going back to `k = 0` on a mismatch loses starts. In `"aabaaabaaab", "aaab"`, after matching `aa` and reading `b` it is right to drop to 0, but at the third `a` of `aaa` you must keep two.
+Going back to `k = 0` on a mismatch loses starts. In `"aaaab", "aaab"`, the fourth `a` breaks the match, but the last two `a`s before it still count. Resetting to 0 finds nothing.
 
 After a full match, don't reset to 0 either: `"aaaa", "aa"` would give `[0, 2]`. Set `k = back[k - 1]`.
 
-Fall back with `while`, not `if`. One step may still not fit the new note, as with `"aabaabaaa"` searched in itself.
+Fall back with `while`, not `if`. One step may still not fit the new note: with `if`, searching `"aabaa"` for `"aaa"` reports a match that isn't there.
 == follow
 Is the motif made of one shorter block repeated, like `abcabc`?
 Let m be its length and p = m − back[m − 1]. The motif is a repeated block exactly when p is smaller than m and divides m, and the block is the first p notes.

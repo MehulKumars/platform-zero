@@ -53,7 +53,7 @@ w = "pine"
 i, path = probe(w)
 show(3, view(hi=path + [i]), vars(key=w, hash=h(w), start=h(w) % 8), note=f"Looking up `pine`, which was never added. Start at {h(w) % 8} and probe while the slot holds a different key: `ash`, `yew`, `bay`. Slot {i} is empty, so `pine` isn't in the table. Had it been added, it would have stopped there or earlier.")
 old = [s for s in slots if s]
-show(None, view(ok=[k for k, s in enumerate(slots) if s]), vars(keys=len(old)), note="5 of 8 slots are used. CPython keeps a table at most two thirds full, so a sixth key makes it build a bigger one first.", ask=("Can the keys keep their old slot numbers in a table of 16?", ["no, each slot must be worked out again with % 16", "yes, copy them straight across"]))
+show(None, view(ok=[k for k, s in enumerate(slots) if s]), vars(keys=len(old)), note="5 of 8 slots are used. CPython keeps a `dict`'s table at most two thirds full, so a sixth key makes it build a bigger one first.", ask=("Can the keys keep their old slot numbers in a table of 16?", ["no, each slot must be worked out again with % 16", "yes, copy them straight across"]))
 slots = [""] * 16
 for w in old + ["ivy"]:
     i, _ = probe(w); slots[i] = w
@@ -144,7 +144,7 @@ For each `x`, which number would complete the pair? Have you already passed it?
 == hint
 Look **before** you store `x`.
 == why
-The wrong version stores first, so with a target of 10 a lone 5 finds itself and "pairs" with it. Looking first means `seen` holds only earlier items.
+If you store first, then with a target of 10 a lone 5 finds itself and "pairs" with it. Looking first means `seen` holds only earlier items.
 @end
 
 @viz What seen holds at each step
@@ -207,7 +207,7 @@ What's the same about "tea" and "eat" after you throw the order away?
 == hint
 `sorted("tea")` is `['a', 'e', 't']`. A list can't be a key, so turn it into a tuple or join it into a string.
 == why
-The wrong key is a set of the letters, which forgets how many of each there are, so `aab` and `abb` collide on purpose. A good key keeps everything that decides "same group" and drops everything else.
+A set of the letters is the wrong key: it forgets how many of each there are, so `aab` and `abb` land in one group. A good key keeps everything that decides "same group" and drops everything else.
 @end
 
 For **counting**, the key is the item and the value is how often you've met it. `collections.Counter(xs)` builds that dictionary for you, and gives 0 for a missing key.
@@ -313,7 +313,7 @@ Put everything in a set first. From which numbers is it worth counting upwards?
 == hint
 Only from `x` where `x - 1` isn't in the set. And which should you loop over, `nums` or the set?
 == why
-Both wrong versions give right answers and are quadratic on some input. The first walks from every number. The second walks the whole run again for each copy of its first number, so loop over the set.
+Walking from every number gives right answers but is quadratic on a long run. Looping over `nums` can be too: the whole run is walked again for each copy of its first number, so loop over the set.
 @end
 
 ## When not to reach for it

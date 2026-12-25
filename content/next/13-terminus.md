@@ -20,7 +20,7 @@ Each step starts from a working version of the one before, so you can't get stuc
 @end
 
 @web next Step 1: browse the classes
-A pottery studio takes bookings by text message and keeps double-booking. Start with what people see. Write the two queries in `lib/classes.js`. On the front page, give each class a list item, in `id` order, with its title as a link and the number of places left. Show one class at `/classes/1`, with its title as the heading and in the tab title. An unknown id needs a not-found page with a link **See all classes**.
+Start with what people see. Write the two queries in `lib/classes.js`. On the front page, give each class a list item, in `id` order, with its title as a link and the number of places left. Show one class at `/classes/1`, with its title as the heading and in the tab title. An unknown id needs a not-found page with a link **See all classes**.
 == file lib/classes.js
 import { connection } from 'next/server';
 import { db } from './db';
@@ -1297,7 +1297,7 @@ Replace the check and the update in `book` with one `update` whose `where` inclu
 == hint
 In `cancel`, use `delete ... returning class_id, places` with `.get(...)`. If it gives nothing, stop. Otherwise add `places` back to that class.
 == why
-The class list can wait in the static shell while the numbers stream in behind their fallbacks. The number on screen is only a hint to the visitor, since it can be out of date a moment later. The guarded write is what decides, and it decides inside the database.
+The class list can sit in the static shell while the numbers stream in behind their fallbacks. The number on screen is only a hint to the visitor, since it can be out of date a moment later. The guarded write is what decides, and it decides inside the database.
 @end
 
 @why Why the last step was the hard one
@@ -1310,7 +1310,7 @@ Yes. The servers may all ask at once, but they share one database, and it applie
 ? What's left before this goes live?
 Real sign-in from a library, sessions that expire, the booking's two writes in a transaction, payment with a verified webhook, error pages, a database that outlives the server, and `next build` plus end-to-end tests on every change.
 ? Should I cache the number of places for a few seconds?
-You can show a slightly old number on a busy listing if you say so to yourself on purpose. The decision to sell a place must still come from the guarded write.
+You can show a slightly old number on a busy listing if you choose to on purpose. The decision to sell a place must still come from the guarded write.
 @end
 
 @card Why can "check, then insert" overbook? :: Two requests can both pass the check before either writes. Make the database check and change in one statement.

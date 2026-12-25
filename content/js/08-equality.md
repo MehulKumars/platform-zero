@@ -35,7 +35,7 @@ false
 4. If both are objects (arrays included), they're equal only when they are **the very same object**.
 @end
 
-The last rule catches everyone once. Each time you write `[...]` or `{...}`, you make a new object.
+The last rule catches most people once. Each time you write `[...]` or `{...}`, you make a new object.
 
 @predict js
 const first = [1, 2];
@@ -71,7 +71,7 @@ Comparing contents has no single right answer. Should two objects match if one h
 8. Anything else: `false`.
 @end
 
-Step 2 is the only place `null` and `undefined` appear. They equal each other and nothing else: `null == 0` and `undefined == ""` fall through to step 8.
+Step 2 is the only place `null` and `undefined` appear. They equal themselves and each other, and nothing else: `null == 0` and `undefined == ""` fall through to step 8.
 
 Step 5 is the odd one. It's the **boolean** that gets converted, never the other value into a boolean.
 
@@ -176,7 +176,7 @@ false
 true
 false false
 == why
-Two strings are compared as text, and `"1"` comes before `"9"`, so `"10"` is "less". With one number in the pair, `"10"` becomes 10. `null == 0` uses the `==` list, where `null` matches only `undefined`, but `>=` uses this list, where `null` becomes 0. And `undefined` becomes `NaN`, so both questions are `false`.
+Two strings are compared as text, and `"1"` comes before `"9"`, so `"10"` is "less". With one number in the pair, `"10"` becomes 10. `null == 0` uses the `==` list, where `null` matches only `null` and `undefined`, but `>=` uses this list, where `null` becomes 0. And `undefined` becomes `NaN`, so both questions are `false`.
 == step
 | expr: "10" < "9"
 Both sides are strings, so rule 2: compare the first characters, `"1"` and `"9"`. `"1"` has the lower code.
@@ -336,7 +336,7 @@ When both sides have the same type they do the same work, because step 1 of `==`
 ? How do I compare two arrays by their contents?
 Compare the lengths, then each item. You'll write that once you have loops and functions. There's no operator for it.
 ? How do I compare decimals such as `0.1 + 0.2`?
-Neither operator helps, because the two numbers really are slightly different. Check that the gap is tiny, or keep money in whole cents.
+Neither operator helps, because the two numbers are slightly different. Check that the gap is tiny, or keep money in whole cents.
 @end
 
 @card When is <code>a === b</code> true for two objects? :: Only when both names hold the very same object. Equal contents don't count.

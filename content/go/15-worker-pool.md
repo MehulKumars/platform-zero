@@ -19,6 +19,7 @@ The part that hands out jobs is called the **feeder**. It has to stop when the c
 
 @walk go The feeder, with two workers and four jobs
 == code
+loop:
 for _, j := range jobs {
 	select {
 	case queue <- j:
@@ -27,27 +28,27 @@ for _, j := range jobs {
 	}
 }
 close(queue)
-== step 1 3
+== step 2 3
 | row jobs waiting: 1 | 2 | 3 | 4
 | worker A = waiting on queue
 | worker B = waiting on queue
 `queue` is unbuffered, so a send finishes only when a worker takes the job.
-== step 3
+== step 4
 | row jobs waiting: 3 | 4
 | worker A = running job 1
 | worker B = running job 2
 Two sends went through at once.
-== step 2
+== step 3
 | row jobs waiting: 3 | 4
 | feeder = blocked: no worker free, not cancelled
 Job 3 has nowhere to go. The feeder waits here, and that waiting is **backpressure**: jobs can't pile up faster than they're done.
-== step 4
+== step 5
 | ask: The caller cancels now. What happens to jobs 1 and 2? :: they keep running until their work function returns | they are killed at once | they go back into the queue
 | feeder = sees ctx.Done()
 | worker A = running job 1
 | worker B = running job 2
 Cancel stops nothing by force. The feeder stops handing out jobs. A running job ends early only if its work function watches `ctx`.
-== step 7
+== step 9
 | row jobs waiting: 3 | 4
 | worker A = finishes, sees queue closed, returns
 | worker B = finishes, sees queue closed, returns
@@ -311,7 +312,7 @@ Uploads are independent: one bad photo shouldn't stop the others, and at the end
 A panic is the other danger. A panic in a worker ends the whole program, and a `recover` in the caller can't catch it, because it's on another goroutine. So each job needs its own deferred `recover`.
 
 @code go Step 3: collect errors and survive panics
-Run every job. Return the results in order, with 0 for a failed job, and all failures joined, in job order, as `job 2: ...`. A panic in `work` becomes that job's error, containing the panic's message. No failures means a `nil` error.
+Run every job. Return the results in order, with 0 for a failed job, and all failures joined, in job order, as `job 2: ...`, where 2 is the job's value. A panic in `work` becomes that job's error, containing the panic's message. No failures means a `nil` error.
 == starter
 package main
 

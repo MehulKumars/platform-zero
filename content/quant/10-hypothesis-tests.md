@@ -71,7 +71,7 @@ How far is `heads` from `n / 2`? Keep every count at least that far.
 == hint
 Add `math.comb(n, k)` over those counts and divide by `2 ** n`.
 == why
-The wrong version is one-sided, and only upwards. It gives half the right answer for 60 and nonsense for 40.
+Counting only the heads counts at or above yours is one-sided. It gives half the right answer for 60 and nonsense for 40.
 @end
 
 @quiz A test gives p = 0.03. Which statement is right?
@@ -134,7 +134,7 @@ Put both lists in one pool. After each shuffle the first `len(a)` items play the
 == hint
 Compare **absolute** gaps, and count shuffles with a gap at least as big as the real one.
 == why
-The wrong version is one-sided, so swapping the two groups changes its answer completely.
+Dropping the `abs` makes the test one-sided, so swapping the two groups changes its answer completely.
 @end
 
 ## Trying many times
@@ -220,7 +220,7 @@ We tried 12 colours against the old page. The best was green, with p = 0.04 befo
 @end
 
 @why Why test this way
-The test answers a narrow question: would chance alone often do this? It needs no opinion about how likely the effect was, which is its appeal. The cost is that it doesn't tell you what you most want to know, the chance that the effect is real. The American Statistical Association warned in 2016 that a p-value shouldn't be the only basis for a decision, and that reporting must be complete.
+The test answers a narrow question: would chance alone often do this? It needs no opinion about how likely the effect was, which is its appeal. The cost is that it doesn't tell you what you most want to know, the chance that the effect is real. The American Statistical Association warned in 2016 that a decision shouldn't rest only on whether a p-value passes a threshold, and that reporting must be complete.
 @end
 
 @ask

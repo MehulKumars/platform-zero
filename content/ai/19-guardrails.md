@@ -292,7 +292,7 @@ Where a rule can be written as code about an action, put it next to the action.
 
 @open The classifier that screens messages is down for an hour. Your product has two parts: a recipe suggestion chat, and an assistant that can issue refunds. Should each fail open or closed?
 == model
-They differ by what a miss can cost. The recipe chat can fail open: the model's own training and the output escaping still apply, the worst case is an unsuitable reply, and I'd tighten the rate limit and log everything for review afterwards. The refund assistant should fail closed for the refund action: show "refunds are paused, a person will follow up" and queue the request. It could stay open for questions that only read the customer's own orders. In both cases someone gets an alert, because a check that's silently off is the worst outcome. I'd test this by switching the classifier off on purpose.
+They differ by what a miss can cost. The recipe chat can fail open: the model's own training and the output escaping still apply, the worst case is an unsuitable reply, and I'd tighten the rate limit and log everything for review afterwards. The refund assistant should fail closed for the refund action: show "refunds are paused, a person will follow up" and queue the request. It could stay open for questions that only read the customer's own orders. In both cases someone gets an alert, because a check that's off without anyone knowing is the worst outcome. I'd test this by switching the classifier off on purpose.
 == rubric
 - Decides by the harm a miss could cause, separately for each part
 - Fails closed where money or irreversible actions are involved

@@ -51,7 +51,7 @@ That's one **rule**. `p.note` is the **selector**, which picks elements. Between
 
 CSS can live in three places. A file of its own, loaded with `<link rel="stylesheet" href="style.css">` in the `head`, is the usual one, because every page can share it. A `style` element in the `head` holds rules for one page. A `style="color: red"` attribute holds declarations for one element, with no selector.
 
-Mistakes are handled quietly, as in HTML, and the two halves of a rule fail differently.
+As in HTML, a mistake shows no error message, and the two halves of a rule fail differently.
 
 @rule What a typo costs
 1. A declaration the browser can't understand is dropped **alone**. The others in the rule still apply.
@@ -120,7 +120,7 @@ Then `.menu > li`: one of the `li` elements above the link must be a direct chil
 @end
 
 @quiz What's the difference between `.card .new` and `.card.new`?
-+ The first is a `new` element inside a `card`. The second is one element with both classes | Right. The space changes which elements are being talked about.
++ The first is an element with class `new` inside one with class `card`. The second is one element with both classes | Right. The space changes which elements are being talked about.
 - They're two ways to write the same thing | One space makes them entirely different selectors.
 - The first needs both classes, the second needs either | "Either" is written with a comma: `.card, .new`.
 
@@ -224,7 +224,7 @@ A **pseudo-class** starts with a colon and picks elements by something that isn'
 | Selector | Matches while or when |
 |---|---|
 | `:hover` | the pointer is over it |
-| `:focus-visible` | it has keyboard focus, so the browser thinks you should see where you are |
+| `:focus-visible` | it has focus and the browser thinks you should see where you are, as after moving there with the keyboard |
 | `:checked`, `:disabled` | a box is ticked, a control is switched off |
 | `:first-child` | it's the first child of its parent, **of any kind** |
 | `:nth-child(2)` | it's the second child |

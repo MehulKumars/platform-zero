@@ -4,7 +4,7 @@ goal: Add an L2 or L1 penalty to a model and choose its strength honestly.
 min: 25
 needs: ml/overfitting, ml/gradient-descent
 ---
-Last lesson, a degree 9 curve passed through all ten training points and did worse than degree 3 on new ones. You could drop to degree 3. There's another way: keep all nine columns and stop the model from using them so violently.
+Last lesson, a degree 9 curve passed through all ten training points and did worse than degree 3 on new ones. You could drop to degree 3. There's another way: keep all nine columns and stop the model from giving them such large weights.
 
 Look at what the overfitted model learned. Its largest weight is about 133, on data where every y is between -1.1 and 0.8. To thread every point, huge positive and negative terms have to nearly cancel each other. Between the training points the cancelling is less exact, so the curve bends in ways the data never asked for.
 
@@ -290,7 +290,7 @@ A model is the pair `(w, b)`. Unpack it, then average the squared errors.
 == hint
 `min(lams, key=...)` takes a function that scores one lambda: fit on `train`, measure on `valid`.
 == why
-The training points suggest a slope of 3.2 and the validation points follow 2.5. Three training rows overstated it, and a little shrinking corrects that. Ten shrinks it almost flat.
+A few training rows can easily overstate a slope, and then a little shrinking does better on validation data. Too large a lambda shrinks the line almost flat.
 @end
 
 ## Stopping early
@@ -340,7 +340,7 @@ Keep track of which round holds the best error so far. `i - best_round` is how m
 == hint
 If this error beats the best, update `best_round`. Otherwise, if `i - best_round >= patience`, return.
 == why
-You only know the past while training, so you can't pick the overall lowest of the whole list. A short patience saves time and can miss a later improvement, as with 2 here. A long one costs more training.
+You only know the past while training, so you can't pick the overall lowest of the whole list. A short patience saves time and can miss a later improvement. A long one costs more training.
 @end
 
 @why Why punish size

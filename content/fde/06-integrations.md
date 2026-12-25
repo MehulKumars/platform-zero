@@ -103,7 +103,7 @@ Look first, then decide
 1 Reading page 3 of the invoices timed out | Reading changes nothing, so asking twice is safe.
 1 "429 Too Many Requests" with "Retry-After: 30" | The server says it's fine to come back, and when. Wait at least 30 seconds.
 1 A payment with an idempotency key got a 503 | The key lets the server recognise the second try, so it can't pay twice.
-2 "401 Unauthorized" on every call since midnight | The key has expired or been replaced. Sending it a thousand times changes nothing and may lock the account.
+2 "401 Unauthorized" on every call since midnight | Your password or access key has expired or been replaced. Sending it a thousand times changes nothing and may lock the account.
 2 "400: field currency is missing" | Your request is wrong. It'll be just as wrong in four seconds.
 3 "Create a payment", sent without a key, timed out | It may have worked. Ask the payment system whether the payment exists before you send another.
 == why
@@ -112,7 +112,7 @@ Two questions sort all of these. Could a second try succeed, or is the request i
 
 ## Reading long lists
 
-Systems hand out long lists in pages. With **offset** paging you ask for "rows 100 to 199". If a row is deleted while you read, everything shifts and you skip one. With **cursor** paging each page gives you a marker for "continue from here", which copes better with changes.
+Systems hand out long lists in pages. With **offset** paging you ask for "rows 100 to 199". If a row you've already read is deleted, the later rows shift up and you skip one. With **cursor** paging each page gives you a marker for "continue from here", which copes better with changes.
 
 @code py Fetch every page
 `fetch(cursor)` returns `{"items": [...], "next": cursor or None}`, starting with `None`. It may raise `Busy`. Then wait with `sleep(1)`, `sleep(2)`, `sleep(4)` and try the **same** page again, at most 4 tries per page. Then let the error through. Pages can overlap: return each item only once (by `id`), in order.

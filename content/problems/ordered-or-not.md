@@ -124,7 +124,7 @@ def is_ordered(root):
 == approach
 The first try compares each node with its two children. It passes `[20, 10, 30, 5, 25]`, which is wrong: 25 sits left of 20. The rule is about whole subtrees.
 
-The honest fix checks, at every node, the largest number on the left and the smallest on the right. That's correct, but it reads each subtree again for every node above it, which is O(n · h).
+A better try checks, at every node, the largest number on the left and the smallest on the right. That's correct, but it reads each subtree again for every node above it, which is O(n · h).
 
 Look at it from the node below. What must 25 satisfy? It went **left** at 20, so it has to be under 20. It went **right** at 10, so it has to be over 10. Each ancestor gives one limit, and only the tightest lower and upper limits matter. Those two numbers can be handed down instead of looked up.
 

@@ -88,7 +88,7 @@ T = a + b \cdot \log_2\left(\frac{2D}{w}\right)
 
 1. \( T \) is the time to reach and hit the target.
 2. \( D \) is the distance to it, and \( w \) is its width along the direction you're moving. For a box, the smaller side is a safe stand-in.
-3. \( \log_2\left(\frac{2D}{w}\right) \) is the **index of difficulty**, in bits. \( \log_2 8 \) is 3, because 2 doubled three times is 8.
+3. \( \log_2\left(\frac{2D}{w}\right) \) is the **index of difficulty**, in bits. \( \log_2 8 \) is 3, because 1 doubled three times is 8.
 4. \( a \) and \( b \) are measured for each way of pointing. A finger and a mouse have different ones.
 @end
 
@@ -173,7 +173,7 @@ function averageTime(a, b, targets) {
 == hint
 A button tapped 9 times counts 9 times. Add up `time * uses`, and add up `uses`, then divide one by the other.
 == why
-The same two buttons give 580 ms or 820 ms depending on which one gets the daily traffic. That's the design use of the law: give the good spots and sizes to the things used most.
+Take the two buttons above. If one gets nine taps for every one on the other, the average is 580 ms or 820 ms, depending on which button gets the nine. That's the design use of the law: give the good spots and sizes to the things used most.
 @end
 
 With a mouse, the edges of the screen are special: the pointer stops there, so you can't overshoot, and a menu bar at the very top is very quick to hit. A finger doesn't stop at the edge of a phone. Don't count on edges for touch.

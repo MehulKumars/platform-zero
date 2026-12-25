@@ -24,7 +24,7 @@ A **remote** is another copy of the repository that yours knows by name. The sha
 | `main` on `origin` | the shared branch itself | or someone else pushes to it |
 
 1. `git fetch` downloads commits and updates `origin/...` names. Nothing else.
-2. `git pull` is a fetch, then a merge or a rebase into your branch. `git pull --rebase` picks rebase.
+2. `git pull` is a fetch, then a merge or a rebase into your branch. `git pull --rebase` picks rebase. If both sides have new commits, real git stops until you choose: `--rebase`, or `--no-rebase` to merge.
 3. `git push` is accepted if the shared branch's tip is an ancestor of yours. Otherwise it's **rejected**.
 @end
 

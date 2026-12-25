@@ -27,7 +27,7 @@ Scores arrive one at a time, n of them in all. After each one, a screen shows th
 == step
 | row scores: 40 | 75 | 20 | 90
 | way 1 = sort everything again
-Keep a list, sort it after each arrival, show the first three. Sort number k costs about k log k, and all of them together grow faster than n². The order of the other scores is computed and never shown.
+Keep a list, sort it after each arrival, show the first three. Each sort has to look at every score so far, so the total grows at least as fast as n². The order of the other scores is never shown.
 == step
 | way 2 = keep a sorted list
 `insort` finds the place in O(log n), then shifts items to make room, O(n). That's O(n²) in the worst case, though the shifting is fast in practice. It still keeps far more than three scores.
@@ -167,7 +167,7 @@ Each question is a "smallest of a changing set", so use two heaps: busy bays by 
 == hint
 Before assigning, move **every** busy bay with leaving time at most `arrive` into the free heap.
 == why
-One heap answers "who leaves first" and the other "which number is smallest". The version with one heap reuses the bay that was freed earliest, which isn't always the lowest. It's O(n log n).
+One heap answers "who leaves first" and the other "which number is smallest". With only the heap of busy bays, you'd reuse the bay that was freed earliest, which isn't always the lowest. It's O(n log n).
 @end
 
 @code py Readings in a range
@@ -235,7 +235,7 @@ The search follows the two edges of the range down the tree and visits what lies
 
 @open A game has 50,000 players. Scores change many times a second. Players ask for the top ten, and for "what's my rank?". Which structures would you use, and why? Think about what a heap can't do here.
 == model
-A dict from player to score handles the exact lookup. Both questions need order under constant change. A heap can give the top ten only with extra work for old scores (lazy deletion), and it can't give a rank at all, because it doesn't know how many items are above a given one.
+A dict from player to score handles the exact lookup. Both questions need order under constant change. A heap can give the top ten only with extra work for old scores (lazy deletion), and it can't give a rank without looking at every entry, because it doesn't know how many items are above a given one.
 
 A balanced search tree keyed by (score, player), with the size of each subtree stored in the nodes, does both: the ten largest by walking from the right end, and a rank by adding up subtree sizes along one path, each update in O(log n). Python has no such tree built in. A sorted list with `bisect` finds a rank in O(log n) and updates in O(n). At 50,000 entries that may be fast enough, and I'd measure it before writing a tree.
 == rubric
@@ -351,5 +351,5 @@ Take the one with less code, unless the limits rule it out. Say what you'd gain 
 @end
 
 @card Data that never changes and many order questions: what's the plan? :: Sort once, then binary search each question.
-@card What can't a heap tell you? :: Anything but the top: not whether a value is present, not its rank, not its neighbours.
-@card How does merge sort count pairs that are out of order? :: When a left item is placed, the right items already placed are exactly the later items smaller than it.
+@card What can't a heap tell you? :: Anything quickly except the top: not whether a value is present, not its rank, not its neighbours.
+@card How does merge sort count pairs that are out of order? :: When a left item is placed, the right items already placed are the ones in that half smaller than it, and all of them came later.

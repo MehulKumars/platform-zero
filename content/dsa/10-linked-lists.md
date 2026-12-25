@@ -254,7 +254,7 @@ Look one ahead: stand on `prev` and examine `prev.next`.
 == hint
 Move `prev` only when you didn't remove anything.
 == why
-The version without a dummy can't remove the head. The version that always moves `prev` skips the node that slid into place, so two neighbouring matches leave one behind.
+Without a dummy, this loop can't remove the head. Moving `prev` on every round skips the node that slid into place, so two neighbouring matches leave one behind.
 @end
 
 ## Building a list from others

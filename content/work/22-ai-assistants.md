@@ -99,7 +99,7 @@ There are two places. At each, test the last age before and the first age after.
 
 ## A routine that limits the damage
 
-1. **Commit first.** Then you can see exactly what the tool changed with `git diff`, and throw it away if you need to.
+1. **Commit first.** Then you can see what the tool changed with `git status` and `git diff` (new files show only in `status`), and throw it away if you need to.
 2. **Ask for small steps.** A 40 line change gets read. A 900 line change gets skimmed.
 3. **Read the whole diff**, removed lines included.
 4. **Run the checks yourself**, or read the real output.

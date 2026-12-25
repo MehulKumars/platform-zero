@@ -24,7 +24,7 @@ p { background: white; border: 1px solid #ccd4dd; border-radius: 6px; padding: 8
 .ghost :: "Done" that no customer has | If it isn't running, it isn't done. Either deploy it or leave it in progress.
 .vague :: A card nobody can start | "Fix stuff" doesn't say what's wrong or how you'd know it's fixed.
 == why
-A board is useful only when it's true. The other quiet problem here: six cards in progress for three people. Many teams set a **limit** on work in progress, so that finishing one thing comes before starting the next.
+A board is useful only when it's true. The other problem here: six cards in progress for three people. Many teams set a **limit** on work in progress, so that finishing one thing comes before starting the next.
 @end
 
 ## Small changes move faster
@@ -185,9 +185,9 @@ A **standup** is a short daily check. It isn't a status report to a manager. Wal
 
 ## When you disagree
 
-Two people can't both be right about which calendar to use, and somebody has to decide before Friday. Agree **who decides** before you need it. A common arrangement: the person doing the work decides what only affects their part, one named person decides what's shared, and anything hard to undo is written down as a decision record, which you met in [Architecture that fits](#/learn/ship/architecture).
+Two people can't both be right about which calendar to use, and somebody has to decide before Friday. Agree **who decides** before you need it. A common arrangement: the person doing the work decides what only affects their part, one named person decides what's shared, and anything hard to undo is written down as a decision record, which you met in [Architecture and decision records](#/learn/ship/architecture).
 
-The people who argued against it then help make it work. If they turn out to be right, the record says what was known at the time, and changing course isn't anybody's defeat.
+Once it's decided, the people who argued against it help make it work. If they turn out to be right, the record says what was known at the time, and changing course isn't anybody's defeat.
 
 @quiz Meera thinks the team should use one date format everywhere, and Sam disagrees. It touches every feature. Who should settle it?
 - Whoever writes the next file that has a date | Then it's settled by accident, and again differently next week.

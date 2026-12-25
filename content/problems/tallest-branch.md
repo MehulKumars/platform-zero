@@ -66,7 +66,7 @@ You never need the lines, only their length. And a parent's longest line is the 
 3. Ask the right child.
 4. Add 1 for yourself to the larger one.
 
-This is right because every line going down from a person passes through exactly one of the two children, or ends there. The best line is therefore 1 plus the best of the best. If both smaller answers are right, so is this one, and the empty tree is right to begin with.
+This is right because every line going down from a person passes through exactly one of the two children, or ends there. The best line is therefore 1 plus the longer of the two children's best lines. If both smaller answers are right, so is this one, and the empty tree is right to begin with.
 
 Every person is asked once and does a fixed amount of work: O(n). The calls waiting at any moment form one line of descent, so the extra space is O(h).
 == pitfalls

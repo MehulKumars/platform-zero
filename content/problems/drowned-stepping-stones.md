@@ -124,7 +124,7 @@ Each stone is raised once and makes at most six joins. With path shortening and 
 == pitfalls
 - Returning the index `k` instead of the count `k + 1`. With one stone and `sinks = [[0, 0]]` the answer is 1.
 - Joining diagonal stones. In a 3 by 2 ford, after `[0, 0]` and `[1, 1]` sink, a diagonal step would wrongly keep the crossing open.
-- Giving every stone to a bank node only when it's in row 0. With one row, a stone touches **both** banks, so use two separate `if`s.
+- Using `elif` for the far bank. With one row, a stone touches **both** banks, so use two separate `if`s.
 - Forgetting the stones that never sink. With `sinks = [[0, 0]]` on a 2 by 2 ford, the other column is what keeps you dry.
 == follow
 Stones can also come back up, mixed in with the sinkings, and you must answer after every event. Can you still reverse time?

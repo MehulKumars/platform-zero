@@ -11,7 +11,7 @@ DP would work. But there's a shorter way: pick one talk by a fixed rule, throw o
 @quiz Which rule gives the most talks for every possible list?
 - Take the shortest talk that still fits | With requests 0 to 5, 4 to 7 and 6 to 11, the short middle one blocks both others: 1 talk instead of 2.
 - Take the one that starts first | A talk from 0 to 100 that starts first blocks 1 to 2 and 3 to 4.
-- Take the one that clashes with the fewest others | It sounds careful and it still fails. The counterexample needs 11 talks, and it's in the "why" section below.
+- Take the one that clashes with the fewest others | It sounds careful and it still fails. The counterexample here has 11 talks, and it's in the "why" section below.
 + Take the one that **ends** first | Yes, and the rest of this lesson's first half is about why you can be sure.
 @end
 
@@ -36,7 +36,7 @@ for i, (s, e) in enumerate(talks):
 
 ## The exchange argument
 
-Passing examples proves nothing, because the examples were chosen before anyone thought of your bug. What proves a greedy rule is showing that its choice can be swapped into any best answer without harm.
+Passing examples proves nothing, because the examples were chosen before anyone thought of your bug. One way to prove a greedy rule is to show that its choice can be swapped into any best answer without harm.
 
 @walk text Why "ends first" is safe
 Let G be the talk that ends first.
@@ -207,7 +207,7 @@ def rooms(meetings):
 == hint
 Only starts and ends change the count. What order should they be processed in?
 == why
-The wrong answer counts how many meetings overlap one meeting, but those may not overlap each other. Rooms depend on one **moment**.
+Counting how many meetings overlap one meeting isn't enough, because those may not overlap each other. Rooms depend on one **moment**.
 @end
 
 @quiz Balloons cover ranges on a line, and one dart at position x pops every balloon covering x, ends included. What gives the fewest darts?
@@ -256,7 +256,7 @@ You need the true fewest coins to compare against. Which DP gives it?
 == hint
 For each amount, compute the DP value and the greedy count. Return the first that differs.
 == why
-This is the brute force habit: a slow correct answer beside the fast guess, compared on every small input. No shortcut about divisibility replaces it, since 5, 10, 25 is safe although 25 isn't a multiple of 10.
+This is the brute force habit: a slow correct answer beside the fast guess, compared on every small input. No shortcut about divisibility replaces it, since 1, 5, 10, 25 is safe although 25 isn't a multiple of 10.
 @end
 
 @code py Most jobs on time

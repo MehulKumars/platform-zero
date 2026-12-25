@@ -210,7 +210,7 @@ def backlog(arrivals, capacity):
         result.append(max(0, waiting))
     return result
 == why
-The wrong version lets `waiting` go negative, as if an idle second could be banked and spent on a later spike. Idle workers can't do jobs that haven't arrived.
+Don't let `waiting` go negative, as if an idle second could be banked and spent on a later spike. Idle workers can't do jobs that haven't arrived.
 @end
 
 The number to watch in production is the **age of the oldest message**. "40,000 waiting" may be fine or a disaster, depending on how fast they're handled. "The oldest has waited 4 minutes" says what your users are living through.

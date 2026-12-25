@@ -91,7 +91,7 @@ Two numbers, so `+` adds.
 @end
 
 @why Why Python won't convert for you
-Some languages, JavaScript among them, convert on their own, so `"5" + 3` gives `"53"` there. The program carries on with a value you didn't mean, and you find out much later, from a wrong total on a bill. Python stops at the line where the types don't match. You write a few more characters, and the line says exactly what you intended.
+Some languages, JavaScript among them, convert on their own, so `"5" + 3` gives `"53"` there. The program carries on with a value you didn't mean, and you find out much later, from a wrong total on a bill. Python stops at the line where the types don't match. You write a few more characters, and the line says what you intended.
 @end
 
 @sort What happens when Python runs each of these?

@@ -163,7 +163,7 @@ Each returns a new promise. For `p.then(onOk, onFail)`, one of the two callbacks
 | there's no callback for this outcome | ends exactly like `p` |
 
 - `p.catch(f)` is `p.then(undefined, f)`.
-- `p.finally(f)` runs `f` either way, with no argument, and then ends like `p`. What `f` returns is ignored, unless it throws or returns a promise that rejects.
+- `p.finally(f)` runs `f` either way, with no argument, and then ends like `p`. The value `f` returns is ignored, though a returned promise is waited for. If `f` throws, or that promise rejects, the error takes over.
 @end
 
 The last row of the table is why an error travels down a chain: every `then` with no failure callback passes the rejection on. A `catch` that returns normally gives a **fulfilled** promise, so the chain carries on after it.
@@ -307,7 +307,7 @@ Return a function that returns `new Promise(...)`. Call `fn` inside the executor
 == hint
 Pass `fn` your arguments plus one more: your own callback, which calls either `reject` or `resolve`.
 == why
-`new Promise` is the right tool here, at the edge where a callback API meets your code. The wrong answer resolves first, and a promise settles only once, so the error is thrown away.
+`new Promise` is the right tool here, at the edge where a callback API meets your code. If you called `resolve` before checking `err`, the error would be thrown away, because a promise settles only once.
 @end
 
 @quiz `getUser(id)` already returns a promise. Which is the best way to write a function that gives a promise of the user's name?

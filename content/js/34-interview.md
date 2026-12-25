@@ -293,7 +293,7 @@ console.log(early);
 == step 11 15 16
 | ask: Version 2 stores by index, and "fast" (index 1) arrives first. What is out.length then? :: 2 | 1 | 0
 | out: [ undefined, "fast" ]
-**Version 2 finishes too early.** Writing `out[1]` makes the length 2 although `out[0]` is still empty, so it resolves at once. The copy `[...a]` shows that moment.
+**Version 2 finishes too early.** Writing `out[1]` makes the length 2 although `out[0]` is still empty, so it resolves at once. The copy `[...early]` shows that moment.
 == step 17 18
 | out: [ "slow", "fast" ]
 `early` is the very array version 2 keeps writing into. Look again a little later and it's complete, so a bug like this can pass a careless test.

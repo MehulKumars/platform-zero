@@ -52,7 +52,7 @@ Break any one and the browser asks first. Headers the browser adds itself don't 
 (Two rarer things also force it, both about tracking or streaming an upload.)
 
 @why Why some requests are let through
-HTML forms could send `GET` and `POST` to any origin long before `fetch`, with exactly those three content types. Servers already had to cope with them, so asking first would protect nothing. Anything a form couldn't send, such as a `DELETE` or a JSON body, might reach a server that never expected it from a stranger's page. That kind must ask.
+HTML forms could send `GET` and `POST` to any origin long before `fetch`, with those same three content types. Servers already had to cope with them, so asking first would protect nothing. Anything a form couldn't send, such as a `DELETE` or a JSON body, might reach a server that never expected it from a stranger's page. That kind must ask.
 @end
 
 @sort Does the browser send a preflight first? Each request goes to another origin.
@@ -276,7 +276,7 @@ You're reviewing a change together.
 > It's not secure. -> ship (-1) That isn't the problem, so they won't be convinced.
 [look] Colleague: Huh. Status is 0 and reading the body gives nothing. So how do we get the data?
 > The API has to allow our origin. If it won't, our own server fetches it and passes it on. -> good (2) Both real routes, and servers aren't bound by CORS.
-> Add `Access-Control-Allow-Origin: *` to our request. -> bad (-2) That's a response header. On a request it grants nothing, and forces a preflight.
+> Drop `no-cors` and add `Access-Control-Allow-Origin: *` to our request. -> bad (-2) That's a response header. On a request it grants nothing, and forces a preflight.
 [good] Colleague: I'll write the route on our server and keep the API key there too.
 END The data flows, and the key is no longer visible to visitors.
 [bad] Colleague: Now there's a preflight and it still fails.

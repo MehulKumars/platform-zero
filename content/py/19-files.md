@@ -44,7 +44,7 @@ In the browser, files live on a small pretend disk in memory that disappears wit
 
 ## Lines and their endings
 
-`write` writes exactly the text you give it. It adds no newline, and it takes only strings, so convert numbers with `str` or an f-string.
+`write` writes the text you give it. It adds no newline, and it takes only strings, so convert numbers with `str` or an f-string.
 
 A loop over a file gives one line at a time, and each line **keeps its `\n`**.
 
@@ -138,7 +138,7 @@ print(Path("visits.log").read_text(encoding="utf-8").splitlines())
 
 ## Paths
 
-A **path** says where a file is. A bare name such as `"notes.txt"` is looked up in the folder the program is running from. `pathlib.Path` builds paths without you gluing slashes together:
+A **path** says where a file is. A bare name such as `"notes.txt"` is looked up in the folder you ran the program from, which may not be the folder the program is saved in. `pathlib.Path` builds paths without you gluing slashes together:
 
 ```py
 from pathlib import Path
@@ -159,7 +159,7 @@ A disk stores **bytes**, numbers from 0 to 255. An **encoding** is the rule that
 "café".encode("utf-8")     # b'caf\xc3\xa9', five bytes for four characters
 ```
 
-Always pass `encoding="utf-8"` when you open text. In Python 3.14 the default comes from the system's settings, so a file written on one computer can come back garbled on another. Python 3.15 makes UTF-8 the default, and naming it still keeps older versions right.
+Always pass `encoding="utf-8"` when you open text. Up to Python 3.14 the default comes from the system's settings, so a file written on one computer can come back garbled on another. Python 3.15 makes UTF-8 the default, and naming it still keeps older versions right.
 
 ## Structured data: JSON and CSV
 
@@ -203,7 +203,7 @@ with open("sales.csv", newline="", encoding="utf-8") as f:
 
 ## Data you didn't write
 
-Two tools can run code hidden in their input. `eval` runs a string as Python. `pickle.load`, which saves Python objects, can execute anything while loading. Use neither on data from outside your program. JSON only ever produces plain data.
+Two tools can run code hidden in their input. `eval` runs a string as Python. `pickle.load`, which reads back saved Python objects, can run any code while loading. Use neither on data from outside your program. JSON only ever produces plain data.
 
 File names from users are risky too. `..` means "the folder above", so a name like `../../secrets.txt` escapes the folder you meant.
 

@@ -146,7 +146,7 @@ No message in the whole minute means every slice stays empty: 0.7 multiplied by 
 | slices = 100
 | p = 0.03
 | out: 100 0.0476
-A slice of 6 seconds can only hold one message in this model, which isn't true to life. With 100 slices that matters much less.
+A slice can hold only one message in this model, which isn't true to life. With slices of 0.6 seconds that matters much less than with 6.
 == step 4
 | slices = 1000
 | p = 0.003
@@ -224,7 +224,7 @@ def capacity(per_minute, seconds, risk):
         total += term
     return c
 == why
-The average is 3 a second, and you need room for 10. Sizing for the average would fail about a third of the time. Notice the 10 second window too: it needs 48, far less than ten times 10, because busy and quiet seconds even out.
+The average is 3 a second, and you need room for 10. Sizing for the average would fail about a third of the time. A 10 second window needs 48, far less than ten times 10, because busy and quiet seconds even out.
 @end
 
 ## When the value can be anything
@@ -285,7 +285,7 @@ def counts(rate, seconds, rng):
         t += rng.uniform(0, 2 / rate)
     return result
 == why
-You never told the code anything about Poisson, and the counts came out Poisson anyway: mean 3, variance 3, about 5% empty. The wrong version with uniform gaps has the right mean and far too little scatter, so getting the average right doesn't show that a model is right.
+You never told the code anything about Poisson, and the counts came out Poisson anyway: mean 3, variance 3, about 5% empty. A version with uniform gaps would have the right mean and far too little scatter, so getting the average right doesn't show that a model is right.
 @end
 
 ## The normal curve, and where it fails

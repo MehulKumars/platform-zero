@@ -365,7 +365,7 @@ Keep the width in state. The Effect's job is to listen and to stop listening.
 == hint
 `removeEventListener` only removes the **same function** you added. Give it a name inside the setup.
 == why
-The setup reads nothing reactive, since `window` and `setWidth` never change, so `[]` is honest here. Both functions share `update` because they're made in the same setup run.
+The setup reads nothing reactive, since `window` and `setWidth` never change, so `[]` is right here. Both functions share `update` because they're made in the same setup run.
 @end
 
 ## Objects and functions in the list
@@ -380,7 +380,7 @@ function Room({ room }) {
 
   useEffect(() => {
     return connect(options);  ~~ The cleanup is returned, which is right.
-  }, [options]);  ~~ The list is honest. The value in it is the problem.
+  }, [options]);  ~~ The list is complete. The value in it is the problem.
 
   return <input value={draft} onChange={(e) => setDraft(e.target.value)} />;
 }

@@ -71,7 +71,7 @@ The caller will have given up before the answer exists. Doing the work would use
 Many failures are brief: a dropped packet, a server restarting. Trying again fixes those. It also adds load, exactly when the other side may have none to spare.
 
 @rule When and how to retry
-1. Only errors that may pass: timeouts, connection errors, `503`. Not `400` or `404`, which will fail again.
+1. Only errors that may pass, such as timeouts, connection errors, `503` or `429`. Not `400` or `404`, which will fail again.
 2. Only operations that are safe to repeat, so idempotent or carrying a key.
 3. A few attempts, commonly three in total.
 4. Wait longer each time, with randomness: `sleep = random(0, min(cap, base × 2^n))`, where `n` is 0 for the first retry.
@@ -94,7 +94,7 @@ jitter = [random.uniform(0, 2) for _ in range(100)]
 show(plot(bars=bars(jitter, 20), box=(0, 20, 0, 100), x="seconds", y="requests"), note=f"**With jitter.** Each waits a random time between 0 and 2 seconds. The same 100 requests arrive in small groups, at most {max(b[1] for b in bars(jitter, 20))} in any tenth of a second.")
 @end
 
-Rule 5 is about multiplication. Suppose a request passes through five services, one calling the next, and each makes 3 attempts. If the last one is failing, it receives 3 × 3 × 3 × 3 × 3 = **243** calls for one user request.
+Rule 5 is about multiplication. Suppose a request passes through five services, one calling the next, the last one calls a database, and each makes 3 attempts. If the database is failing, it receives 3 × 3 × 3 × 3 × 3 = **243** calls for one user request.
 
 @code py Backoff with jitter
 `delay(n, base, cap, rand)` gives the pause before retry number `n`, counting from 0. `rand()` returns a number from 0 up to 1, so tests can control it.
@@ -270,7 +270,7 @@ class Breaker:
         self.fails = 0
         return r
 == why
-The breaker helps both sides. You stop holding threads for calls that will fail, and the other service gets room to recover. The wrong version resets the count after the cooldown, so it takes three more failures to open again.
+The breaker helps both sides. You stop holding threads for calls that will fail, and the other service gets room to recover. If you reset the count after the cooldown, it takes `limit` more failures to open again.
 @end
 
 ## Keeping the damage in one place

@@ -3,7 +3,7 @@ title: Files, folders, paths and your editor
 goal: Find any file by its path and edit it in a code editor.
 min: 26
 ---
-On a phone, your photos are "in the gallery" and a download is "somewhere in the app". The phone decides where files go and mostly hides it. Programming doesn't work that way: you tell programs where files are, exactly, and they believe you.
+On a phone, your photos are "in the gallery" and a download is "somewhere in the app". The phone decides where files go and mostly hides it. Programming doesn't work that way: you tell programs exactly where files are, and they take you at your word.
 
 A **file** is a named run of bytes on storage. A **folder** (also called a **directory**) holds files and other folders.
 
@@ -51,7 +51,7 @@ Writing the whole route every time gets long. So every running program has a **c
 Rule 3 is the one people get wrong. A relative path inside a program is **not** counted from the folder the program's file is in. It's counted from the current folder, which depends on where the program was started from.
 
 @walk text ../data/a.txt from three places
-The same five characters and a few more, read from three current folders in Maya's tree.
+The same path, read from three current folders in Maya's tree.
 == step
 | Current folder = /home/maya/report/code
 | Read so far = ..
@@ -77,7 +77,7 @@ From `music`, `..` also lands in `maya`, so the answer is the same missing file.
 @end
 
 @why Why a tree with paths
-A computer holds hundreds of thousands of files. A tree lets two of them share a name, such as `notes.txt`, as long as they're in different folders, while every file still has exactly one full name.
+A computer holds hundreds of thousands of files. A tree lets two of them share a name, such as `notes.txt`, as long as they're in different folders, while each full path still leads to only one file.
 
 Relative paths exist so a folder can be moved. If the files in `report` find each other with relative paths, you can copy the whole folder to another computer and they still do. The price is that the meaning depends on where you're standing.
 @end
@@ -105,7 +105,7 @@ You can walk the tree by typing commands into a **terminal**, a window where you
 | Type | What it does |
 |---|---|
 | `pwd` | prints the current folder |
-| `ls` | lists what's in it. Folders end in `/` |
+| `ls` | lists what's in it. In this page's terminal, folders end in `/` |
 | `cd name` | makes that folder current (`cd ..` goes up) |
 | `cat name` | prints a file's contents |
 
@@ -154,7 +154,7 @@ Typing changes the copy in memory. Until you **save** (Ctrl+S, or Cmd+S on a Mac
 @term Why does it still say Good morning?
 `greet.sh` holds a command that greets you. It's afternoon. Type `./greet.sh` to run it. Then type `code greet.sh` to open it in an editor, change `morning` to `afternoon`, press **Save**, and run it again.
 
-Try running it once while the editor shows your change but before you save, if you can bear to see the old greeting.
+Try running it once while the editor shows your change but before you save. You'll get the old greeting.
 == setup
 write greet.sh "echo Good morning"
 chmod +x greet.sh

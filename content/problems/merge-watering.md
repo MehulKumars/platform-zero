@@ -99,7 +99,7 @@ The later end matters: a short run can sit entirely inside a long one, and it mu
 
 Sorting costs O(n log n) and the pass O(n). The result can hold n stretches.
 == pitfalls
-Writing `last end = end`. In `[[0, 100], [10, 20]]` that shrinks the stretch to end at 20. Take the larger end.
+Setting the last stretch's end to the new `end`. In `[[0, 100], [10, 20]]` that shrinks the stretch to end at 20. Take the larger end.
 == pitfalls
 Using `<` for joining. `[[5, 10], [10, 12]]` must come out as `[[5, 12]]`.
 == pitfalls

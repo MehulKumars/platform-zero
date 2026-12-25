@@ -267,7 +267,7 @@ The page is `rows[start:start + size]`.
 == hint
 There's a next page only when `start + size` is **less than** the total.
 == why
-`total` tells the model that there's more, so it doesn't report 20 orders as all of them. The wrong version offers an empty page after an exact fit, which costs a wasted round.
+`total` tells the model that there's more, so it doesn't report 20 orders as all of them. Testing with `<=` would offer an empty page after an exact fit, which costs a wasted round.
 @end
 
 ## Changes must survive a retry
@@ -320,7 +320,7 @@ Check the limit first. Then look up `(order_id, reason)`.
 == hint
 Store the amount next to the receipt, so a repeat can be compared.
 == why
-With the amount inside the key, a confused second request for ₹900 looks like a new refund and pays again. The limit lives in the code, where no sentence in a chat can move it. In a real service the store is a database table with a unique key, so two requests arriving together can't both pay, and you pass the same key to the payment provider.
+With the amount inside the key, a confused second request for a different amount looks like a new refund and pays again. The limit lives in the code, where no sentence in a chat can move it. In a real service the store is a database table with a unique key, so two requests arriving together can't both pay, and you pass the same key to the payment provider.
 @end
 
 ## Results are untrusted too

@@ -114,7 +114,7 @@ Three searches, three hops: words on screen, the key, the setting. The message f
 
 ## Tests and history
 
-**Tests** are worked examples that are known to run. A test called "rejects a coupon older than 3 days" tells you the rule is deliberate, which a line of code alone doesn't.
+**Tests** are worked examples that you can run. A test called "rejects a coupon older than 3 days" tells you the rule is deliberate, which a line of code alone doesn't.
 
 For **why** a line exists, ask git. `git blame` shows, for each line of a file, the commit that last changed it, with the author and date. `git log -S` finds the commits that added or removed a piece of text. The practice terminal here has neither, so try them in a project of your own.
 

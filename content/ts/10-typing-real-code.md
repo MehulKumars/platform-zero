@@ -152,7 +152,7 @@ The caller can't reach `value` without testing `ok` first. `err as Error` would 
 
 `res.json()`, which reads the body of a `fetch` response, returns `Promise<any>`. `any` fits everywhere, so whatever you say the body is, the checker agrees.
 
-Libraries often offer `getJson<Order>(url)`. Unless the function takes something that does the checking, such as a schema, the `<Order>` is `as Order` in nicer clothes.
+Libraries often offer `getJson<Order>(url)`. Unless the function takes something that does the checking, such as a schema, the `<Order>` is only `as Order` written another way.
 
 @spot ts This compiles, and one day `order.total.toFixed(2)` crashes on a server reply. Which line claimed too much?
 == code

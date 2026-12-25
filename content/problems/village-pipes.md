@@ -102,7 +102,7 @@ Why is that right? Say the cheapest pipe joining two separate groups is left out
 3. For each pipe, if its ends are in different groups, merge them and add the cost.
 4. If more than one group is left at the end, return -1.
 
-This is Kruskal's algorithm. Sorting costs O(E log E), which dominates the nearly constant group lookups. The parents and the sorted pipes take O(V + E) space.
+This is Kruskal's algorithm. Sorting costs O(E log E), which dominates the cheap group lookups. The parents and the sorted pipes take O(V + E) space.
 == pitfalls
 - Checking "is either farm new?" instead of "are they in different groups?". With pipes 0 to 1 and 2 to 3 costing 1, and 1 to 2 costing 5, the middle pipe joins two old farms and is needed.
 - Forgetting the -1 case. `3, [[0, 1, 5]]` would otherwise return 5.

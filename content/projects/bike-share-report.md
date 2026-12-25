@@ -441,7 +441,7 @@ def top_routes(db, n=3):
         order by district, place, from_name, to_name
     """, (n,)).fetchall()
 == why
-`rank` can return more than `n` rows when there's a tie, and that's the honest answer. `row_number` would cut a tie by whatever order the database happened to use, and next month a different route would "win" with the same numbers.
+`rank` can return more than `n` rows when there's a tie, and that's correct. `row_number` would cut a tie by whatever order the database happened to use, and next month a different route would "win" with the same numbers.
 @end
 
 @milestone Where the bikes run out

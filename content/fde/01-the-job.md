@@ -117,7 +117,7 @@ Sooner or later you'll see two ways to solve a customer's problem: a quick piece
 
 That note is the loop back to the product, and it's what stops every customer from becoming a separate pile of code. Palantir's platform teams turned what FDEs learned on site into features for everyone.
 
-Practice varies. The newsletter The Pragmatic Engineer reported that by 2026 many FDE teams at most companies didn't seem to contribute code to the core product. Ask in an interview how a lesson from one customer reaches the product.
+Practice varies. The newsletter The Pragmatic Engineer reported that by 2026 many FDE teams didn't seem to contribute code to the core product. Ask in an interview how a lesson from one customer reaches the product.
 
 @code py Which needs should go back to the product?
 Each request is a pair `(customer, need)`. Return the needs asked for by **at least 2 different customers**. Order them by number of customers, most first, and alphabetically when equal.
@@ -147,7 +147,7 @@ def to_product(requests):
         who.setdefault(need, set()).add(customer)
     return [need for need in who if len(who[need]) >= 2]
 == hint
-The starter counts requests. Acme asked for regions three times. How many customers is that?
+The starter counts requests. If one customer asks for the same thing three times, how many customers is that?
 == hint
 Keep a set of customer names for each need: `who.setdefault(need, set()).add(customer)`.
 == hint

@@ -233,7 +233,7 @@ def should_page(minutes, slo):
     total = sum(t for t, f in minutes[-60:]); failed = sum(f for t, f in minutes[-60:])
     return (failed / total) / (1 - slo) > 14.4
 == why
-The second wrong answer has only the long window, so it keeps paging after the fix.
+With only the long window, it would keep paging after the fix.
 @end
 
 @spot yaml This alert rule file will wake people for nothing. Which line?

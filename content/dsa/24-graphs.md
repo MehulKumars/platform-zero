@@ -283,7 +283,7 @@ Every floor cell is pushed once and has four neighbours to check, so the time is
 
 Before any code, answer two questions. What is a **node**: what do you need to know to describe one situation? What is an **edge**: what does one move change?
 
-@quiz A lock has 3 wheels with digits 0 to 9. One move turns one wheel by one step. You want to know whether 427 can be reached from 000 while avoiding some forbidden codes. What is a node?
+@quiz A lock has 3 wheels with digits 0 to 9. One move turns one wheel by one step, and 9 and 0 are one step apart. You want to know whether 427 can be reached from 000 while avoiding some forbidden codes. What is a node?
 - One wheel position, so 10 nodes | A single digit doesn't say what the other wheels show, so you couldn't tell whether a move lands on a forbidden code.
 + A whole 3-digit code, so 1,000 nodes | Yes. Each node has 6 neighbours (3 wheels, up or down), and forbidden codes are nodes you never enter.
 - A move, such as "turn wheel 2 up" | Moves are the edges. The same move from two different codes leads to two different places.

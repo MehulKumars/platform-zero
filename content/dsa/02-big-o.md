@@ -125,7 +125,7 @@ while size <= n:
 show(5, bars(), vars(n=n, total=total), note=f"The total is {total}, which is less than 2 × {n}. So the whole double loop is O(n).")
 @end
 
-Why is it always one less? Start with 1 round in total, which is one less than 2. Adding the next size, 2, gives 3, one less than 4. Each time, you add a number to "that number minus 1", and get "twice that number minus 1". So \(1 + 2 + 4 + \dots + n = 2n - 1\), and the loop is \(O(n)\). The rule "loops multiply" assumes every round costs the same. When the rounds differ, add them up.
+Why is it always one less? Start with 1 round in total, which is one less than 2. Adding the next size, 2, gives 3, one less than 4. Each time, you add a number to "that number minus 1", and get "twice that number minus 1". So when `n` is a power of 2, \(1 + 2 + 4 + \dots + n = 2n - 1\). For other `n` the total is still under \(2n\), and the loop is \(O(n)\). The rule "loops multiply" assumes every round costs the same. When the rounds differ, add them up.
 
 ## Loops you can't see
 
@@ -246,7 +246,7 @@ For each item you only need to know: have I seen it before? Which container answ
 == hint
 Keep a set. Check the item against it, then add the item.
 == why
-The first wrong version looks linear and isn't: `x in seen` on a list is a second loop. `len(set(xs)) < len(xs)` is also a correct \(O(n)\) answer. It uses \(O(n)\) extra space either way, which is the price of the speed.
+Keeping `seen` as a list looks linear and isn't: `x in seen` is then a second loop. `len(set(xs)) < len(xs)` is also a correct \(O(n)\) answer. It uses \(O(n)\) extra space either way, which is the price of the speed.
 @end
 
 @code py Two hidden loops

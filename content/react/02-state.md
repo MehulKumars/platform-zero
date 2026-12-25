@@ -123,7 +123,7 @@ Each use of a component on screen is an **instance**, and each instance has its 
 
 ## Each drawing has its own values
 
-Here's the part that surprises almost everyone. `count` is a `const`. During one drawing it never changes, whatever you call.
+`count` is a `const`. During one drawing it never changes, whatever you call.
 
 @rule State is a snapshot
 1. Each time React calls your component, `useState` hands it the value as it is **for that call**.
@@ -484,7 +484,7 @@ The path to the city is `order`, `customer`, `address`. That's three objects, so
 == hint
 Start with `setOrder({ ...order, customer: { ...order.customer, address: ... } })` and fill in the last part the same way.
 == why
-The broken version appears to work, because `{ ...order }` is new at the top and React redraws. It has still edited the old data underneath, so anything that kept the previous order, such as an undo button, now holds the new city.
+Changing the nested object directly appears to work, because `{ ...order }` is new at the top and React redraws. It has still edited the old data underneath, so anything that kept the previous order, such as an undo button, now holds the new city.
 @end
 
 ## The starting value, and storing functions

@@ -31,7 +31,7 @@ Here \( x_1 \) and \( x_2 \) are the features, \( w_1 \) and \( w_2 \) their wei
 
 ## Two buttons you need first
 
-There's a fixed number called \( e \), about 2.718. \( e^z \) means "e multiplied by itself z times": \( e^2 \) is about 7.39. A minus sign in the power means "one divided by", so \( e^{-2} \) is 1 / 7.39, about 0.135, and \( e^0 \) is 1.
+There's a fixed number called \( e \), about 2.718. For a whole number z, \( e^z \) means "e multiplied by itself z times", and other powers fill in smoothly between those. \( e^2 \) is about 7.39. A minus sign in the power means "one divided by", so \( e^{-2} \) is 1 / 7.39, about 0.135, and \( e^0 \) is 1.
 
 `log` undoes it. `log(7.39)` asks "e to the what gives 7.39?", and the answer is 2. In Python these are `math.exp(z)` and `math.log(x)`. A power of e is never zero or negative, so `log` only accepts numbers above zero.
 
@@ -368,7 +368,7 @@ If some straight line separates the classes **perfectly**, something odd happens
 
 @quiz The model says p = 0.9 for a cutting, and the cutting dies. What does that tell you?
 - The model is broken, because it said it would live | It said 0.9, not 1. It left one chance in ten for this.
-+ On its own, very little: you'd check how often the 0.9 cases live | If about 9 in 10 of them live, the 0.9 is honest. One death is one of the expected ones.
++ On its own, very little: you'd check how often the 0.9 cases live | If about 9 in 10 of them live, the 0.9 was a good estimate. One death is one of the expected ones.
 - The threshold should have been higher than 0.9 | One case can't set a threshold. That depends on what each kind of mistake costs over many cases.
 - The loss for this cutting is 0 because the model was confident | The loss is -log(1 - 0.9), about 2.3. Confidence in the wrong answer is exactly what log loss charges for.
 @end

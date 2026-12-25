@@ -525,7 +525,7 @@ check("no Timeout means no limit", r.Value, "ok")
 == hint
 Create it inside the loop, one per attempt. Call its `cancel` when the attempt ends.
 == hint
-A small function for one attempt lets `defer cancel()` run at the right moment. A `defer` inside the loop would pile up until `runJob` returns.
+A small function for one attempt lets `defer cancel()` run at the right moment. A `defer` inside the loop would pile up until the surrounding function returns.
 == solution
 package main
 

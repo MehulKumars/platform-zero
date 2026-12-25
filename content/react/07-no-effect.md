@@ -269,7 +269,7 @@ function Switch({ onChange }) {
 
   useEffect(() => {
     onChange(on); //!!
-  }, [on, onChange]);  ~~ The list is honest about what the Effect reads. The trouble is that there's an Effect here at all.
+  }, [on, onChange]);  ~~ The list matches what the Effect reads. The trouble is that there's an Effect here at all.
 
   function flip() {
     setOn(!on);  ~~ The press is handled in the right place. This is where the parent should be told too.
