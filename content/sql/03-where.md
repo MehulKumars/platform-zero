@@ -35,7 +35,7 @@ For a row with score 930, the test is `930 >= 900`, which is true, so the row st
 | `a < b`, `a <= b` | less than, less than or equal |
 | `a > b`, `a >= b` | greater than, greater than or equal |
 
-Two numbers are compared by size. Two pieces of text are compared character by character from the left, by each character's code, so all capitals `A` to `Z` come before all small letters. If one text runs out first, it's the smaller: `'car'` is less than `'cart'`. Digits inside text are characters like any other.
+Two numbers are compared by size. In SQLite, two pieces of text are compared character by character from the left, by each character's code, so all capitals `A` to `Z` come before all small letters. If one text runs out first, it's the smaller: `'car'` is less than `'cart'`. Digits inside text are characters like any other.
 @end
 
 Text goes in single quotes. **Double quotes** mean a name, such as a column called `"order"` that would otherwise be read as a keyword. SQLite has a forgiving habit: if `"Pune"` matches no column, it treats it as text. PostgreSQL gives an error, so write `'Pune'`.

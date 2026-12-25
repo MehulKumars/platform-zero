@@ -9,7 +9,7 @@ You've made two commits on a `search` branch. Meanwhile `main` got a fix you nee
 @quiz A commit records its snapshot, its message, its author and its parent. Its id is calculated from all of that. What happens to the id if the parent changes?
 - It stays the same, because your code change is the same | The id covers more than your change. The parent is part of what gets calculated.
 + It's a different id, so it's a different commit | Right. You can't move a commit. You can only make a new one that looks like it.
-- Git refuses to change a parent and stops | Git won't edit the old commit, but it's happy to make a new one with another parent.
+- Git refuses to change a parent and stops | Git won't edit the old commit, but it will make a new one with another parent.
 @end
 
 ## Rebase makes new copies
@@ -223,7 +223,7 @@ Fetch first, so you know where `main` is now. Then rebase your commit onto it. T
 @end
 
 @deep Tidying commits before you share them
-On your own computer, `git rebase -i main` opens a list of your commits that you can edit. The lab here doesn't have it, so try it in a real project.
+On your own computer, `git rebase -i main` opens a list of your commits that you can edit. The practice terminal here doesn't have it, so try it in a real project.
 
 ```
 pick a1f3 Add search box

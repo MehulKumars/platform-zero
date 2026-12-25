@@ -75,7 +75,7 @@ A job is a row, and one column says where it is in its life.
 Failed jobs go back to `queued` with a later `run_at`, because outside services often fail for a moment and then recover. Retrying at once, again and again, piles load onto a service that's struggling. **Exponential backoff** waits twice as long each time.
 
 @code js Retry with backoff
-`retry(fn, { tries, delay, wait })` calls the async `fn` up to `tries` times. After a failure it awaits `wait(delay)`, then `wait(delay * 2)`, then four times, and so on. It returns the first success, or throws the last error without a final wait.
+`retry(fn, { tries, delay, wait })` calls the async `fn` up to `tries` times. After a failure it awaits `wait(delay)`, then `wait(delay * 2)`, then `wait(delay * 4)`, and so on. It returns the first success, or throws the last error without a final wait.
 == starter
 async function retry(fn, { tries, delay, wait }) {
   return fn();
@@ -270,7 +270,7 @@ Worker B claims it, sends and records `done`. The customer got the ticket twice.
 
 Sending and recording are two actions in two places, and a crash can always fall between them. So you choose which mistake you can live with. Record first, and a crash loses the work: **at most once**. Record after, and a crash repeats it: **at least once**, which is what queues normally give you.
 
-That makes it your job to write handlers that are **idempotent**: running one twice leaves things as if it ran once. Set `status = 'paid'` rather than adding to a counter. Give the other service a key such as `ticket-for-order-812`, if it accepts one, so it can ignore the repeat. A promise of "exactly once delivery" from end to end doesn't cover the email you send from your handler.
+That makes it your job to write handlers that are **idempotent**: running one twice leaves things as if it ran once. Set `status = 'paid'` rather than adding to a counter. Give the other service a key such as `ticket-for-order-812`, if it accepts one, so it can ignore the repeat. A queue that promises "exactly once delivery" still can't cover the email you send from your handler.
 
 @why Why queues repeat instead of forgetting
 A queue can't see inside your handler. When a worker goes quiet, the queue can't know how far it got. Repeating is the choice you can repair, because a handler can be written to notice "already done". Lost work leaves nothing to notice. The price is that every handler has to be written with a second run in mind.

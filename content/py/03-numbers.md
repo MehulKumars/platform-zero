@@ -138,7 +138,7 @@ For whole numbers `a` and `b`, where `b` isn't 0:
 @why Why division is like this
 In Python 2, `/` between two whole numbers threw away the fraction. A formula that worked with `2.5` gave a wrong answer, with no error, when someone passed in `2`. Python 3 made two operators: `/` always divides fully, and you write `//` when you want whole steps.
 
-`//` rounds down so that `%` with a positive divisor never goes negative. That's what clocks need. If it's 10 o'clock, then 190 hours ago it was `(10 - 190) % 12`, which is 0, the 12 o'clock mark. A negative remainder would point at no hour at all.
+`//` rounds down so that `%` with a positive divisor never goes negative. That's what clocks need. If it's 10 o'clock, then 191 hours ago it was `(10 - 191) % 12`, which is 11. A negative remainder would point at no hour at all.
 @end
 
 @predict py
@@ -333,12 +333,12 @@ Work out how many days the target is from **this week's Monday**: `today - 1 + n
 == hint
 The weekday is that number `% 7`, shifted back to start at 1. The week is the same number `// 7`.
 == why
-Counting from this Monday, days -7 to -1 are last week and 0 to 6 are this week, which is exactly what `// 7` says, because it rounds down. The second wrong answer cuts towards zero and calls last Friday "this week". Shifting to 0, doing the arithmetic and shifting back is the standard move for anything that goes round in a circle.
+Counting from this Monday, days -7 to -1 are last week and 0 to 6 are this week, which is what `// 7` says, because it rounds down. Cutting towards zero instead would call last Friday "this week". Shifting to 0, doing the arithmetic and shifting back is the standard move for anything that goes round in a circle.
 @end
 
 @ask
 ? Why does `6 / 3` give `2.0` and not `2`?
-So that the type of the answer doesn't depend on the values. `/` always gives a `float`. Use `//` when you need an `int`.
+So that the type of the answer doesn't depend on the values. `/` always gives a `float`. Use `//` on two `int`s when you need an `int`.
 ? Are floats unreliable, then?
 No. They follow their rules exactly, and they're accurate to about 16 digits, which is plenty for measurements. They're the wrong tool when every last decimal must match, as with money.
 ? Is there a limit on `int`?

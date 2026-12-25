@@ -306,9 +306,9 @@ Spread copies own properties and JSON writes own data. Neither keeps the prototy
 @end
 
 @why Why classes look like a layer on top
-Class syntax was proposed at the standard committee's first meetings in 1996. Several larger designs came and went, and classes finally arrived in ES2015, the 2015 version of the language. The design that got through was deliberately small: a shorter way to set up the constructors and prototypes that millions of pages already used.
+People asked for class syntax from the language's early years. Several larger designs came and went, and classes finally arrived in ES2015, the 2015 version of the language. The design that got through was deliberately small: a shorter way to set up the constructors and prototypes that millions of pages already used.
 
-That means old and new code work together, and everything you know about the chain still applies. It also means a JavaScript class isn't the sealed blueprint of Java: methods can still be borrowed, replaced or called with another `this`. Private names, added later, are the one part that a plain prototype can't imitate.
+That means old and new code work together, and everything you know about the chain still applies. It also means a JavaScript class isn't the sealed blueprint of Java: methods can still be borrowed, replaced or called with another `this`. Some parts, such as private names, can't be imitated with a plain prototype.
 @end
 
 ## Inherit less, combine more

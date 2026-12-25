@@ -239,7 +239,7 @@ The starter asks for all the timers in the same instant with the same delay, so 
 == hint
 Give each timer its own delay, worked out from the item's position.
 == why
-All the timers are set at once, each with a different finishing time. In the wrong answer, `fn(item)` is **called** while setting the timer. `setTimeout` needs a function it can call later.
+All the timers are set at once, each with a different finishing time. A common slip is `setTimeout(fn(item), ...)`, which **calls** `fn` while setting the timer. `setTimeout` needs a function it can call later.
 @end
 
 A search box shouldn't search on every key press. The usual fix is to wait until the typing stops.
@@ -284,7 +284,7 @@ Each new call should cancel the timer set by the call before.
 == hint
 Keep the timer id in a variable that the returned function closes over, and call `clearTimeout` on it first.
 == why
-Only the last timer survives. The wrong answer keeps the **first** call's arguments, so a search box would look for `c`.
+Only the last timer survives. A version that ignores new calls while a timer is waiting keeps the **first** call's arguments, so a search box would look for only the first letter typed.
 @end
 
 Scrolling needs something else: act now, then ignore the flood for a while.

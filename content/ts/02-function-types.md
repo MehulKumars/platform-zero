@@ -133,7 +133,7 @@ The type of `step` is written with an arrow: parameters, `=>`, result.
 == hint
 `step` receives a number and gives a number, because its result is fed back into it.
 == why
-The result of the first run becomes the input of the second, so input and output have to be the same type. The arrow type says exactly that.
+The result of the first run becomes the input of the second, so input and output have to be the same type. The arrow type says that.
 @end
 
 ## When the result doesn't matter: void
@@ -177,7 +177,7 @@ Here `void` is part of a **function type**. It describes what the caller will do
 
 `void` isn't another name for `undefined`. `undefined` is one particular value you may look at. `void` says "whatever is here, don't use it".
 
-There's one more return type for functions that never come back, because they always throw: `never`.
+There's one more return type for functions that never come back, such as one that always throws: `never`.
 
 ```ts
 function fail(reason: string): never {

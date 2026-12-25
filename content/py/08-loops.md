@@ -52,7 +52,7 @@ A sequence can be a string, or a **list**, which is several values in square bra
 | `range(2, 6)` | 2, 3, 4, 5 | from start, up to but not including stop |
 | `range(10, 3, -2)` | 10, 8, 6, 4 | a third number is the step, and a negative one counts down |
 
-The stop is **never** included. A step of 0 is an error. If the start is already past the stop, such as `range(5, 2)`, you get no numbers at all.
+The stop is **never** included. A step of 0 is an error. If the start is already past the stop for that step, such as `range(5, 2)`, you get no numbers at all.
 @end
 
 @predict py Here `end=" "` makes print finish with a space instead of a new line. What appears?
@@ -220,7 +220,7 @@ for name, score in zip(["Ira", "Dev"], [71, 64]):
     print(name, score)             # Ira 71, then Dev 64
 ```
 
-Each round gives a pair, and the two names before `in` take one part each. `zip` stops when the **shorter** sequence runs out, so a missing item is dropped in silence. Write `zip(a, b, strict=True)` if different lengths should be an error.
+Each round gives a pair, and the two names before `in` take one part each. `zip` stops when the **shorter** sequence runs out, so the extra items of the longer one are dropped without any error. Write `zip(a, b, strict=True)` if different lengths should be an error.
 
 ## Changing the loop name
 

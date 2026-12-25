@@ -58,7 +58,7 @@ wg.Wait()                   // stand here until the count is 0
 - Some of the numbers may be missing | With `wg.Wait()` all three finish before the program goes on.
 @end
 
-Each goroutine can't `return` a value to the caller, because the caller has already moved on. When you know how many answers there will be, make a slice first and let goroutine number `i` write only `out[i]`. No two goroutines touch the same element, and the results come out in input order.
+A goroutine can't `return` a value to the caller, because the caller has already moved on. When you know how many answers there will be, make a slice first and let goroutine number `i` write only `out[i]`. No two goroutines touch the same element, and the results come out in input order.
 
 @code go Ask every shop at once
 `price(shop)` stands for a slow network call. Call it for all shops at the same time and return the prices in the same order as `shops`.

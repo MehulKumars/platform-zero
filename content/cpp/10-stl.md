@@ -179,7 +179,7 @@ while i < len(v):
     else:
         show(array(v, name="v", it=i), note=f"`*it` is {v[i]}. Keep it and step on.")
     i += 1
-show(array(v, name="v", bad=[k for k, x in enumerate(v) if x == 0]), note="The second zero was stepped over and is still there. Officially the loop was already broken at the first `++it`, since `erase` had invalidated `it`. Real vectors usually fail in this quiet way.")
+show(array(v, name="v", bad=[k for k, x in enumerate(v) if x == 0]), note="The second zero was stepped over and is still there. Officially the loop was already broken at the first `++it`, since `erase` had invalidated `it`. A real vector usually fails this way, with no error.")
 @end
 
 The correct loop moves forward in only one of two ways each round:

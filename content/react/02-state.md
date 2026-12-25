@@ -123,7 +123,7 @@ Each use of a component on screen is an **instance**, and each instance has its 
 
 ## Each drawing has its own values
 
-Here's the part that surprises almost everyone. `count` is a `const`. During one drawing it never changes, whatever you call.
+`count` is a `const`. During one drawing it never changes, whatever you call.
 
 @rule State is a snapshot
 1. Each time React calls your component, `useState` hands it the value as it is **for that call**.

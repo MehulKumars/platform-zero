@@ -126,7 +126,7 @@ Two habits follow. To compare decimals, check that they're **close enough**. `Ma
 console.log(Math.abs(0.1 + 0.2 - 0.3) < 0.000001);   // true
 ```
 
-For money, don't store decimals at all. Count in the smallest coin: 1999 cents, not 19.99. Whole numbers are stored exactly.
+For money, don't store decimals at all. Count in the smallest coin: 1999 cents, not 19.99. Whole numbers of any everyday size are stored exactly.
 
 To **show** a number with two decimals, use `toFixed(2)`. Watch what it gives back.
 
@@ -185,7 +185,7 @@ The leftover is `bill % people`, and it's always smaller than the number of peop
 
 Dividing by zero doesn't stop the program. `1 / 0` is `Infinity` and `-1 / 0` is `-Infinity`.
 
-`0 / 0` has no sensible answer, so it gives `NaN`, short for "not a number". It means "this calculation produced no usable number". You also get it from sums with non-numbers, such as `"apple" * 2`.
+`0 / 0` has no sensible answer, so it gives `NaN`, short for "not a number". It means "this calculation produced no usable number". You also get it from arithmetic on text that isn't a number, such as `"apple" * 2`.
 
 @rule How NaN behaves
 1. Arithmetic with `NaN` gives `NaN`, so one bad value spoils the whole result.
@@ -206,15 +206,15 @@ false
 true
 Infinity number
 == why
-The `NaN` passes through the addition. Comparing with `=== NaN` is always `false`, even when the value is `NaN`, so only `Number.isNaN` can tell you. And the type of `NaN` is still `number`: it comes out of number operations.
+The `NaN` passes through the addition. Comparing with `=== NaN` is always `false`, even when the value is `NaN`, so ask with `Number.isNaN`. And the type of `NaN` is still `number`: it comes out of number operations.
 @end
 
 Whole numbers are exact only up to a limit, `Number.MAX_SAFE_INTEGER`, which is 9007199254740991 (that is `2 ** 53 - 1`). Beyond it there are gaps between the numbers that can be stored. For larger whole numbers there's `bigint`, written with an `n`.
 
 @quiz An app stores order numbers of 19 digits, such as 1234567890123456789, as ordinary numbers. What goes wrong?
 - Nothing, a number can be as large as you like | Very large numbers can be stored, but only roughly. Exactness ends near 16 digits.
-- The program stops with an error | No error at all, which makes this dangerous. The value is silently changed to the nearest one that fits.
-+ Some digits at the end silently change, so two different orders can end up with the same number | Right. Keep such IDs as strings, or as `bigint` if you have to do sums with them.
+- The program stops with an error | No error at all, which makes this dangerous. The value is changed to the nearest one that fits.
++ Some digits at the end change, so two different orders can end up with the same number | Right. Keep such IDs as strings, or as `bigint` if you have to do sums with them.
 - The number turns into `Infinity` | That happens only past about 309 digits.
 @end
 

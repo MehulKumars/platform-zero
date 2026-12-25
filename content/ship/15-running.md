@@ -115,7 +115,7 @@ No alert
 2 The disk will be full in about ten days at this rate | It needs doing, in working hours.
 3 Processor use touched 90 percent for a minute, and nobody noticed | Nothing was harmed. It can stay on a graph.
 2 One nightly report failed and will be retried tonight | Someone should look, but not at 3 a.m.
-1 No ticket has sold for twenty minutes on a sale morning | Silence can be the loudest failure.
+1 No ticket has sold for twenty minutes on a sale morning | No sales on a sale morning means something is wrong, even if no error shows.
 == why
 Alerts that need no action teach people to ignore the phone. Delete them or demote them.
 @end

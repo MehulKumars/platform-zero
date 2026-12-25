@@ -26,7 +26,7 @@ Click the things that should be the same and aren't.
 .note { font-size: 15px; color: #52606d; margin: 7px 0 0; }
 == issues
 .two :: A second, slightly different blue | It's the same action as the first button, so it should be the same colour and shape. Two near-blues look like a mistake.
-.b :: A card with its own spacing and corners | 13px against 16px, 4px against 10px. Readers feel the wobble even if they can't name it.
+.b :: A card with its own spacing and corners | 13px against 16px, 4px against 10px. Readers notice the unevenness even if they can't name it.
 .note :: A text size that's nearly the body size | 15px beside 16px isn't a level of importance. Use the body size, or a clearly smaller one.
 == why
 Nobody chose two blues on purpose. Each person typed a value that looked right. The fix is to decide once, give the decision a name, and use the name.
@@ -38,7 +38,7 @@ A **design token** is a named design decision, such as "the accent colour" or "a
 .btn  { background: var(--accent); padding: var(--space-3); }
 ```
 
-`:root` is the `<html>` element, so everything inside it can read the value. Unlike the rest of CSS, these names are case sensitive: `--Accent` and `--accent` are two different properties.
+`:root` is the `<html>` element, so everything inside it can read the value. Unlike property names such as `color`, these names are case sensitive: `--Accent` and `--accent` are two different properties.
 
 @web html Name the blue
 The same colour is typed three times, slightly differently. Make one `--accent` on `:root` and use it for the button, the link and the card's top border, so that changing that one line changes all three.
@@ -191,7 +191,7 @@ A value set on the chip itself always beats an inherited one, however weak the s
 
 ## Built from another token
 
-Rule 4 has a consequence that catches nearly everyone once.
+Rule 4 has a consequence that's easy to miss.
 
 @web html The button that stayed blue
 The charity section sets its own `--brand`, but its button stays blue. Fix it so that any element can set `--brand` and the buttons inside follow. The `.quiet` button must keep its grey.
@@ -305,7 +305,7 @@ The browser can't check a custom property until something uses it. By then the c
 }
 ```
 
-Now `--gap: banana` is rejected for this property and the element gets 8px (or the parent's value, if `inherits` is true). Because the browser knows it's a length, it can also animate it, which it can't do with an untyped property.
+Now `--gap: banana` is rejected for this property and the element gets 8px (or the parent's value, if `inherits` is true). Because the browser knows it's a length, it can also animate it smoothly, which it can't do with an untyped property.
 
 One limit of `var()` to know: it can't be used in a media query's condition. `@media (width >= var(--bp))` never works, because a query doesn't belong to any element that could supply the value.
 @end

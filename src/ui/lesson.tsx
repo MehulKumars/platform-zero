@@ -7,7 +7,7 @@ import { Block, passed, setNote } from './blocks.tsx';
 import { Tile } from './glyphs.tsx';
 import { Icon } from './icons.tsx';
 import { Stamp } from './stations.tsx';
-import { Failed, LEVEL, LINE, Loading, Mark, Missing, useTitle, type X } from './shared.tsx';
+import { Failed, LEVEL, LINE, Loading, Mark, Missing, Report, useTitle, type X } from './shared.tsx';
 import { addCards, gain, get, loadLesson, restoring, set, setSettings, useLoad, useStore } from './store.tsx';
 
 const NAME: Partial<Record<Step['t'], string>> = {
@@ -286,6 +286,25 @@ export function LessonPage({ idx, id }: X & { id: string }) {
           </p>
         )}
         {doneAt && <Arrival idx={idx} l={meta} at={doneAt} next={next} />}
+        <section className="basis">
+          {(all || doneAt) && l.sources && (
+            <>
+              <h3>Check it for yourself</h3>
+              <p>Don't take our word for it. This lesson rests on:</p>
+              <ul>
+                {l.sources.map(([who, page, url]) => (
+                  <li key={url}>
+                    <a href={url} target="_blank" rel="noopener noreferrer">
+                      {page}
+                    </a>{' '}
+                    <span>{who}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <Report title={l.title} id={l.id} />
+        </section>
         <nav className="ways" aria-label="Along this course">
           {prev ? (
             <a href={`#/learn/${prev.id}`}>

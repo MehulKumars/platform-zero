@@ -4,7 +4,7 @@ goal: Pick the right undo, and know what can't be brought back.
 min: 30
 needs: work/git-basics
 ---
-You run a command to undo a mistake, and an hour of work disappears with it. Most git accidents go that way. Every undo command in git changes a particular place, so you can choose safely once you know which place each one writes to.
+You run a command to undo a mistake, and an hour of work disappears with it. Many git accidents go that way. Every undo command in git changes a particular place, so you can choose safely once you know which place each one writes to.
 
 @quiz You've edited `quiz.py` for an hour without running `git add` or `git commit`. Then you run `git restore quiz.py`. What can git do to get the hour back?
 - Run the restore again in reverse | There's no such thing. `restore` overwrote the file, and nothing recorded what was there.
@@ -22,7 +22,7 @@ From the last lesson: your work is in the **working folder**, the **index** hold
 | `git restore file` | working folder | index |
 | `git restore --staged file` | index | HEAD |
 
-The first one **throws away** edits you haven't staged, and they can't be recovered. The second takes a file out of the next commit and leaves your edits in the folder alone.
+The first one **throws away** edits you haven't staged, and git can't bring them back. The second takes a file out of the next commit and leaves your edits in the folder alone.
 @end
 
 The first command copies from the index, not from the last commit. If you staged a version and then broke the file, `git restore` gives you the staged version back.

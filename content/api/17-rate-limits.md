@@ -148,7 +148,7 @@ function createBucket(capacity, perSecond, now) {
   };
 }
 == why
-Rounding down and moving `last` throws away partial tokens, so a caller arriving every half second never gets one. Working out the refill when asked also means an idle caller costs nothing.
+Rounding down and moving `last` throws away partial tokens, so at one token a second, a caller arriving every half second never gets one. Working out the refill when asked also means an idle caller costs nothing.
 @end
 
 @code js Write a sliding counter
@@ -246,7 +246,7 @@ const parts = forwarded.split(',').map((p) => p.trim());  ~~ It is a comma separ
 const ip = parts[0] || req.socket.remoteAddress; //!!
 if (!limiter.allow(ip)) return res.status(429).end();  ~~ Refusing with 429 is correct.
 == why
-The leftmost entry is whatever the caller typed, so they send a new one each time and get a new allowance. With one trusted proxy, the entry it added is the last one. In Express, set `app.set('trust proxy', 1)` to the real number of proxies and read `req.ip`.
+The leftmost entry is whatever the caller typed, so they send a new one each time and get a new allowance. With one trusted proxy, the entry it added is the last one. In Express, call `app.set('trust proxy', 1)`, where `1` is the real number of proxies, and read `req.ip`.
 @end
 
 ## Saying no usefully
@@ -395,7 +395,7 @@ returning n;
 That statement relies on a unique key over `key` and `window`. In Redis, `INCR` plays the same part.
 
 @quiz The shared store is down. What should the limiter do?
-- Always let requests through, so users aren't affected | For a login, that opens unlimited guessing exactly when you can't see it.
+- Always let requests through, so users aren't affected | For a login, that opens unlimited guessing just when you can't see it.
 - Always refuse, to be safe | A limiter meant to keep things fair would then take your whole product down with it.
 + Decide per route: refuse or fall back to a local limit for login, let ordinary reads through, and alert someone | Right. **Fail closed** where guessing or cost is the danger, **fail open** where availability matters more. Choose on purpose.
 

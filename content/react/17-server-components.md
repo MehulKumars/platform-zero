@@ -492,7 +492,7 @@ The form is only one way to call the function. The checks have to live inside it
 
 ## Server rendering is a different thing
 
-**Server-side rendering** (SSR) runs your components on the server to make the first HTML, so there's something to see before the JavaScript arrives. The browser then runs the components again and attaches event handlers to that HTML. This step is **hydration**. Client components are rendered this way too, so `'use client'` doesn't mean "browser only".
+**Server-side rendering** (SSR) runs your components on the server to make the first HTML, so there's something to see before the JavaScript arrives. The browser then runs the client components again and attaches event handlers to that HTML. This step is **hydration**. Client components are rendered this way too, so `'use client'` doesn't mean "browser only".
 
 Hydration expects the browser to produce the same output as the server did. When it doesn't, you get a **hydration mismatch**.
 

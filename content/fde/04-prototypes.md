@@ -265,9 +265,9 @@ It's Friday. Kabir showed the script to Meera, who runs operations. You're advis
 [a] Meera: That was great. Turn it on for all buildings on Monday.
 > Will do. -> yes (-3) It has no error handling and nobody has checked its misses.
 > It's only a prototype. It's not possible. -> no (-1) She hears "no" and doesn't know what's missing.
-> I'm glad it's useful. Today it's a script on my laptop: if it stops, tickets are lost silently, and it missed 4 urgent ones in 40. -> risk (3) Two concrete risks in her terms.
+> I'm glad it's useful. Today it's a script on my laptop: if it stops, tickets are lost without a warning, and on 40 tickets it missed 4 of the 10 urgent ones. -> risk (3) Two concrete risks in her terms.
 [no] Meera: Then what was the demo for?
-> To find out if this can work on your tickets. It can, partly. It still misses 4 urgent ones in 40. -> risk (2) Now she has something to weigh.
+> To find out if this can work on your tickets. It can, partly. It still misses 4 of the 10 urgent ones in our test. -> risk (2) Now she has something to weigh.
 > Demos are never production. -> lost (-2) A lecture.
 [risk] Meera: I don't want missed leaks. But I don't want to wait two months either.
 > Monday it can run alongside your dispatcher for one building: she decides as usual, and we compare. No engineer is sent by the script. -> shadow (3) Something real on Monday, with no new risk.
@@ -300,7 +300,7 @@ Don't argue about the word "prototype". Say what would go wrong, offer something
 @deep How sure can 40 cases make you?
 Not very. If the model catches 6 of 10 urgent tickets, the next 10 might give 5 or 8 by luck alone. A difference of one or two cases between two systems tells you almost nothing.
 
-Small tests are still good at finding large problems. If 4 in 10 urgent tickets are missed, you don't need a thousand cases to know it isn't ready. To show that misses are rare, you need many urgent cases, so collect more of exactly those.
+Small tests are still good at finding large problems. If 4 in 10 urgent tickets are missed, you don't need a thousand cases to know it isn't ready. To show that misses are rare, you need many urgent cases, so collect more of those.
 @end
 
 @ask

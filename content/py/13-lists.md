@@ -33,13 +33,13 @@ For slices, it helps to number the **gaps between items** instead of the items.
 1. `xs[i]` is one item. Valid `i` runs from `-len(xs)` to `len(xs) - 1`. Anything else raises `IndexError`.
 2. `xs[a:b]` is a **new list** of the items from position `a` up to, not including, `b`.
 3. A missing `a` means the start and a missing `b` means the end, so `xs[:]` is a copy of the whole list.
-4. A slice never fails. Numbers past either end are cut back to the end, and if nothing lies between, the result is `[]`.
+4. A slice never raises `IndexError`. Numbers past either end are cut back to fit, and if nothing lies between, the result is `[]`.
 5. `xs[a:b:step]` takes every `step`-th item. A negative step walks backwards: `xs[::-1]` is the list reversed.
 @end
 
 ## Changing a list
 
-You can assign to one position, or to a whole slice. A slice on the left of `=` is replaced by whatever items are on the right, and the two don't need to be the same length. `del` removes a position or a slice.
+You can assign to one position, or to a whole slice. A slice on the left of `=` is replaced by whatever items are on the right, and without a step the two don't need to be the same length. `del` removes a position or a slice.
 
 @predict py Assigning into a list
 xs = [10, 20, 30, 40, 50]
@@ -213,7 +213,7 @@ Looping over a copy, `marks[:]`, stops the skipping, but it still destroys the c
 
 A **tuple** is an ordered group that can't be changed. You index, slice and loop over it like a list, but there's no `append`, and assigning to a position raises `TypeError`.
 
-The **comma** makes a tuple. The parentheses are there to group, and are often needed to keep the commas together.
+The **comma** makes a tuple (except the empty one, `()`). The parentheses are there to group, and are often needed to keep the commas together.
 
 ```py
 point = (3, 4)
@@ -242,7 +242,7 @@ Three items need three names. `*others` collects the rest into a list, which may
 Use a **list** for many things of the same kind, where the number varies: all the marks, all the file names. Use a **tuple** for one record with a fixed shape, where each position means something: `(x, y)`, or `(name, year, city)`.
 
 @why Why there are two
-A list is for a collection that grows and shrinks. A tuple promises that its items stay put, so Python lets you use it as the key of a dictionary (a lookup table you'll meet soon), which you couldn't do with a list: if a key changed after it was filed, the dictionary couldn't find it again. The promise also tells a reader that position 1 will always mean the same thing.
+A list is for a collection that grows and shrinks. A tuple promises that its items stay put, so Python lets you use a tuple of numbers or strings as the key of a dictionary (a lookup table you'll meet soon), which you couldn't do with a list: if a key changed after it was filed, the dictionary couldn't find it again. The promise also tells a reader that position 1 will always mean the same thing.
 
 The promise covers which objects the tuple holds. A list inside a tuple can still change: with `pair = ("Iris", [])`, `pair[1].append(5)` is allowed.
 @end

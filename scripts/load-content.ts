@@ -23,6 +23,8 @@ export function loadContent(only: string[] = []) {
   for (const l of lines) { if (!existsSync(`content/${l.id}`)) continue; readdirSync(`content/${l.id}`).filter((f) => f.endsWith('.md')).sort().forEach((f, i) => lessons.push(...(want(`${l.id}/${f.replace(/^\d+-|\.md$/g, '')}`) ? safe(`${l.id}/${f.replace(/^\d+-|\.md$/g, '')}`, () => parseLesson(read(`content/${l.id}/${f}`), `content/${l.id}/${f}`, `${l.id}/${f.replace(/^\d+-|\.md$/g, '')}`, l.id, i + 1, md, highlight)) : [{ id: `${l.id}/${f.replace(/^\d+-|\.md$/g, '')}`, line: l.id, title: '', goal: '', min: 0, n: i + 1, needs: [], capstone: false, steps: [], cards: [] } as Lesson]))); }
   /* A course that was rebuilt gets new step names, so half-finished answers to old exercises can't mark new ones as done. */
   const rebuilt = new Set(lines.filter((l) => l.deep).map((l) => l.id)); for (const l of lessons) if (rebuilt.has(l.line)) for (const s of l.steps) { s.id = s.id.replace('#', '#2'); if (s.t === 'predict' && s.walk) s.walk.id = s.walk.id.replace('#', '#2'); }
+  const sources = JSON.parse(read('content/sources.json')) as Record<string, [string, string, string][]>;
+  for (const l of lessons) if (sources[l.id]) l.sources = sources[l.id];
   for (const l of lessons) pictures(l.id.replace('/', '-'), l.steps.filter((s): s is ShowStep => s.t === 'show' && s.from === 'viz'));
   const problems: (Problem & { src: ProblemSource })[] = [];
   if (existsSync('content/problems')) for (const f of readdirSync('content/problems').filter((x) => x.endsWith('.md') && (want('problems') || want(`p-${x.slice(0, -3)}`))).sort()) {

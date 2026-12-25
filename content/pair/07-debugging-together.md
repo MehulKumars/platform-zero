@@ -94,7 +94,7 @@ The empty `catch` throws the error away, so the function reports `saved: true` f
 
 After a few rounds of "that didn't fix it", your files hold several half-ideas, and the conversation is full of wrong explanations that the assistant still reads with every new message. Each new suggestion is built on top of them.
 
-So go back. `git restore .` puts changed files back to the last commit. Then write three or four lines: what fails, what you've ruled out and how, and what you still don't know. That note is a far better start than the long conversation was.
+So go back. `git restore .` throws away the changes you haven't staged. Then write three or four lines: what fails, what you've ruled out and how, and what you still don't know. That note is a far better start than the long conversation was.
 
 @chat Get the session out of guessing
 The nightly sales report has started failing. You've pasted the error: `Error: report timed out after 30s`. Steer the assistant towards the cause.
@@ -102,7 +102,7 @@ The nightly sales report has started failing. You've pasted the error: `Error: r
 6
 == script
 [a] Assistant: Timeouts like this usually mean the query is too slow for the limit. In report.js, raise TIMEOUT from 30 seconds to 120.
-> OK, applying that. -> longer (-2) The report may pass tonight. You still don't know why it takes four times longer than it did, and it will keep growing.
+> OK, applying that. -> longer (-2) The report may pass tonight. You still don't know why it got so slow, and it will keep growing.
 > Before changing anything: give me three possible causes, and how I'd tell them apart. -> three (2) You swap one confident answer for a way of finding out.
 > That's wrong. Try again. -> again (-1) It will give you a different guess with the same confidence and no more evidence.
 [longer] Assistant: If it still times out, we can also add a retry, so a slow run gets a second chance.

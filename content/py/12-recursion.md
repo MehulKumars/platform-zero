@@ -206,7 +206,7 @@ Rule 4 is broken: the calls move past the base case. The stack can't grow for ev
 So recursion that goes one step per item, over a long list, should be a `for` loop. Recursion earns its place when the depth stays small or the data is nested.
 
 @why Why there's a limit at all
-Each waiting call uses memory. Without a limit, a function with a broken base case would keep piling up calls until it ran out of room and took the whole interpreter down with it, with no useful message. The limit turns that into an ordinary error with a traceback that shows which function repeated. The price is that a correct but very deep recursion hits it too. Keeping every call, even a finished-looking one, uses up depth sooner. In return, the traceback still lists every call that led to the problem.
+Each waiting call uses memory. Without a limit, a function with a broken base case would keep piling up calls until it ran out of room and took the whole interpreter down with it, with no useful message. The limit turns that into an ordinary error with a traceback that shows which function repeated. The price is that a correct but very deep recursion hits it too. Keeping every call, even a finished-looking one, uses up depth sooner. In return, the traceback can show the chain of calls that led to the problem.
 @end
 
 ## Calls that branch

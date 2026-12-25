@@ -16,7 +16,7 @@ banana\nbonono
 banana
 bonana
 == why
-`replace` never alters the string it's called on. It builds a **new** one and gives it back. Line 2 threw that new string away, and line 4 showed it. It also swapped only the first `a`, which comes up again below.
+`replace` never alters the string it's called on. It builds a **new** one and gives it back. Line 2 threw that new string away. Line 4 built it again and showed it. It also swapped only the first `a`, which comes up again below.
 @end
 
 A string is a row of characters: letters, digits, spaces, punctuation. This lesson is about building strings, reading parts of them and searching them.
@@ -67,7 +67,7 @@ So `word[0]` is `"p"` and `word[5]` is `"t"`, although the length is 6. `word.at
 3. With no `end`, it goes to the end of the string.
 4. A negative number counts back from the end: `-1` is the last character.
 
-The result is a new string, and its length is `end - start` when both are within the text.
+The result is a new string, and its length is `end - start` when both are counted from the front, are within the text, and `start` comes first.
 @end
 
 @predict js
@@ -82,7 +82,7 @@ et
 net
 lane
 == why
-`slice(0, 4)` takes indexes 0, 1, 2 and 3, and leaves out 4. `slice(4)` continues from exactly there, so the two pieces make the whole word again. `-3` starts three from the end. `slice(1, -1)` drops the first and last characters.
+`slice(0, 4)` takes indexes 0, 1, 2 and 3, and leaves out 4. `slice(4)` continues from there, so the two pieces make the whole word again. `-3` starts three from the end. `slice(1, -1)` drops the first and last characters.
 @end
 
 ## Methods return new strings
@@ -203,7 +203,7 @@ Each method works on the string the one before it produced. If you replace befor
 
 `===` is true when two strings have exactly the same characters, capitals included. `<` asks "does this come first?", and it compares the **code numbers** of the characters, one position at a time, until two differ.
 
-All capital letters have smaller codes than all small ones, so `"Z" < "a"` is `true`. Digits are compared as characters too: `"10" < "9"` is `true`, because `"1"` comes before `"9"`. For sorting words people will read, use `localeCompare`, which follows a language's dictionary order.
+In the English alphabet, every capital letter has a smaller code than every small one, so `"Z" < "a"` is `true`. Digits are compared as characters too: `"10" < "9"` is `true`, because `"1"` comes before `"9"`. For sorting words people will read, use `localeCompare`, which follows a language's dictionary order.
 
 @predict js
 console.log("Zebra" < "apple");
@@ -290,7 +290,7 @@ Template literals are easier to read once there's more than one value, because t
 ? Why does word[0] = "X" not work?
 Strings can't be changed. In the strict mode used here it stops with a `TypeError`. Build a new string instead: `"X" + word.slice(1)`.
 ? How do I turn text such as "42" into a number?
-`Number("42")`. The next lesson covers exactly what it accepts.
+`Number("42")`. The next lesson covers what it accepts.
 @end
 
 @card Does a string method change the string? :: No. Strings can't change. The method gives back a new value.

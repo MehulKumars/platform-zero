@@ -131,7 +131,7 @@ The guard never calls `next`, so the handler doesn't run. The logger is waiting 
 
 Layers hand values inward through the context: `c.set('user', user)` in a middleware, then `c.get('user')` further in. The value lives for this request only.
 
-`app.use('/kitchen/*', ...)` covers only the paths under `/kitchen`.
+`app.use('/kitchen/*', ...)` covers `/kitchen` and the paths under it, and nothing else.
 
 @web api Staff only
 Requests under `/kitchen/` need the header `x-kitchen-key` to equal `KITCHEN_KEY`. Without it, reply `401` and don't run the handler. `/menu` stays open to everyone.
@@ -361,7 +361,7 @@ The handler can now trust its input, because nothing else gets that far. Real pr
 For failures deeper inside, Hono has three tools:
 
 - `throw new HTTPException(403, { message: 'Not yours' })` stops with that status.
-- `app.onError((err, c) => ...)` catches anything thrown. An `HTTPException` carries its own reply, which you get with `err.getResponse()`.
+- `app.onError((err, c) => ...)` catches any `Error` that is thrown. An `HTTPException` carries its own reply, which you get with `err.getResponse()`.
 - `app.notFound((c) => ...)` sets the reply for unmatched paths.
 
 ## Three ways to write one endpoint

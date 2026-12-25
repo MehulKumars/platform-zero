@@ -96,7 +96,7 @@ CMD ["node", "server.js"]  ~~ This runs at start, not during the build.
 All the code is copied before the install. Any edit changes that layer, so the install below it runs again. Copy `package.json` and the lock file, install, then copy the rest.
 @end
 
-@spot dockerfile This image is pushed to a shared registry, the server images are downloaded from. Which line gives away the database?
+@spot dockerfile This image is pushed to a registry, a shared server that images are downloaded from. Which line gives away the database?
 == code
 FROM node:26-slim  ~~ Nothing secret in the base image.
 WORKDIR /app  ~~ Only a folder name.
@@ -182,7 +182,7 @@ The same again for the second instance.
 | B = gone
 | proxy sends to = C v2, D v2
 | requests failing = 0
-Version 2 is live and no request was dropped. If C had never become ready, the release would have stopped at step 3 with A and B still serving.
+Version 2 is live and no request was dropped. If C had never become ready, the release would have stopped at step 2 with A and B still serving.
 @end
 
 While both versions run, they share one database. That's why migrations use expand and contract from the schema lesson. It's also what makes **rollback** possible: you start the previous image again, and it still understands the tables. A migration that dropped a column can't be undone that way.
@@ -390,7 +390,7 @@ The proxy learns that you're stopping only when its next readiness check fails, 
 
 For the signal to reach your code, Node must be the program the container starts. That's why `CMD` above is a list naming `node` directly. With `CMD npm start`, a shell and npm sit in between, and the signal may never arrive, so the container is killed mid-request.
 
-One thing no release script does for you is **backups**. Schedule them for the database and the stored files, keep them away from the server, and restore one now and then. A backup you've never restored is only a hope that it works.
+One thing no release script does for you is **backups**. Schedule them for the database and the stored files, keep them away from the server, and restore one now and then. Until you've restored a backup, you don't know that it works.
 
 @chat The release is half done and errors are climbing
 You're releasing version 8. One of two instances is replaced. The migration for it only added a column.

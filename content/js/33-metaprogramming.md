@@ -190,7 +190,7 @@ The read runs `get`, which logs and fetches the value.
 == step 14
 | ask: Does writing to room directly print a log line? :: no, only access through watched is seen | yes, room is being watched
 | room = { temp: 5 }
-Nothing is logged. The proxy watches its own front door, not the object.
+Nothing is logged. The proxy sees only what goes through it.
 == step 15
 | out: false
 They're two different objects.

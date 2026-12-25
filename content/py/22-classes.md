@@ -113,7 +113,7 @@ A name assigned directly in the class body, outside any method, is a **class att
 
 @rule Where an attribute is read from and written to
 1. **Reading** `obj.name` looks on the object first. If it isn't there, Python looks on the class.
-2. **Assigning** `obj.name = value` always writes on the object, even if the class has a `name` too. From then on the object's own one hides the class one, for that object only.
+2. **Assigning** `obj.name = value` writes on the object, even if the class has a `name` too (a property, below, is the exception). From then on the object's own one hides the class one, for that object only.
 3. `obj.name += 1` is a read and then a write: it reads by rule 1 and stores by rule 2.
 4. `obj.name.append(x)` is only a read, followed by a change to whatever object was found. If it was found on the class, every instance sees the change.
 @end
@@ -426,7 +426,7 @@ Let `fahrenheit`'s setter assign to `self.celsius`. Then the check in the `celsi
 == hint
 In `__init__`, `self.celsius = celsius` goes through your setter, so the check is written once. The setter itself stores into `self._celsius`.
 == why
-There's one stored value, so the two can't drift apart, and there's one check that every path goes through. A check in `__init__` alone would guard the object only on the day it's born.
+There's one stored value, so the two can't drift apart, and there's one check that every path goes through. A check in `__init__` alone would guard the object only when it's made.
 @end
 
 @deep Two underscores

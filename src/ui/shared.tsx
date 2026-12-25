@@ -23,6 +23,20 @@ export const LINE = (idx: ContentIndex, id: string) =>
     level: 1 as const,
     units: [],
   };
+/** Opens a GitHub form with the page's name already filled in. */
+export const Report = ({ title, id }: { title: string; id: string }) => (
+  <p className="report">
+    Something here wrong or confusing?{' '}
+    <a
+      href={`https://github.com/MehulKumars/platform-zero/issues/new?template=mistake.yml&title=${encodeURIComponent(`Mistake in "${title}"`)}&where=${encodeURIComponent(id)}`}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Tell us on GitHub
+    </a>
+    .
+  </p>
+);
 export const Bullet = ({ idx, id }: X & { id: string }) => <i className={`bullet l-${id}`}>{LINE(idx, id).short}</i>;
 export const Missing = ({ what }: { what: string }) => (
   <div className="page narrow">

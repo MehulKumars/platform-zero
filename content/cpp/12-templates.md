@@ -235,7 +235,7 @@ That last point differs from generics in languages such as Java or Go, where the
 `if constexpr` decides at compile time, and the branch not taken isn't instantiated. That lets one branch use an operation that only some types have. `static_assert(condition, "message")` stops compilation when the condition is false.
 
 @code cpp Describe anything
-`describe` returns `"number 7"` for integers and floating point values, using `std::to_string` for integers only, and `"decimal"` for floating point. For anything else it must treat the value as a string and return `"text "` followed by it.
+`describe` returns `"number 7"` for the integer 7, using `std::to_string`, and `"decimal"` for any floating point value. For anything else it must treat the value as a string and return `"text "` followed by it.
 == starter
 #include <concepts>
 #include <string>
@@ -367,7 +367,7 @@ private:
 == hint
 A member can have its own condition: `T total() const requires requires(T a, T b) { a += b; } { ... }`. The first `requires` starts the clause, the second starts the test.
 == why
-Without the condition the class still compiles for `Dot`, since unused members aren't instantiated, but it claims to have a `total` that can't work.
+Without the condition the class still compiles for a type that has no `+=`, since unused members aren't instantiated, but it claims to have a `total` that can't work.
 @end
 
 @ask

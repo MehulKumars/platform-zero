@@ -68,7 +68,7 @@ type Rider = { name: string; bikes: string[] };
 const ravi: Rider = { name: "Ravi", bikes: ["roadster"] };
 ```
 
-`null` and `undefined` count as separate types. A `number` can't quietly be `null`. To allow both, you write `number | null`, read "number or null". That `|` makes a **union**, a type with more than one kind of value in it.
+`null` and `undefined` count as separate types. A `number` can't be `null`. To allow both, you write `number | null`, read "number or null". That `|` makes a **union**, a type with more than one kind of value in it.
 
 @fill ts Annotate the four values.
 == code

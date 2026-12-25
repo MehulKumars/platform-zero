@@ -63,7 +63,7 @@ undefined
 nobody
 false 2
 == why
-`table` is the same object that went in, so it's found. `{ number: 4 }` builds a new object. It looks the same, but it isn't the same one, exactly as with `===` in the lesson on references. `NaN` is found by the special case in rule 3. The square-bracket line made a property on the Map object, so there's no entry called `"window"` and the size stays 2.
+`table` is the same object that went in, so it's found. `{ number: 4 }` builds a new object. It looks the same, but it isn't the same one, as with `===` in the lesson on references. `NaN` is found by the special case in rule 3. The square-bracket line made a property on the Map object, so there's no entry called `"window"` and the size stays 2.
 @end
 
 If you want to look things up by their contents, make the key out of the contents: `seats.set(table.number, "Iqbal")`, then `seats.get(4)`.

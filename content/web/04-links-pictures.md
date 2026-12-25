@@ -40,7 +40,7 @@ Take the first line that fits what you wrote.
 | `/x` | scheme and host |
 | `?x` | scheme, host and path |
 | `#x` | scheme, host, path and query |
-| anything else, such as `x` or `../x` | the path up to and including its **last** `/` |
+| anything else, such as `x` or `../x` | scheme, host and the path up to and including its **last** `/` |
 
 In the last case, what you wrote replaces everything after that slash. Then `.` (this folder) is dropped, and each `..` removes the folder before it. You can't go above the top of the site.
 @end
@@ -416,7 +416,7 @@ Sound and video have their own elements:
 <img src="hero.jpg" alt="The museum at dusk" width="1200" height="600" loading="lazy"> <!--!! -->
 <h1>City Museum</h1>
 <img src="shop.jpg" alt="The museum shop" width="600" height="400" loading="lazy">  ~~ Far down the page. Waiting until someone scrolls near it saves data.
-<video src="tour.mp4" controls preload="metadata" width="640" height="360">  ~~ Only the length and first details are fetched until someone presses play.
+<video src="tour.mp4" controls preload="metadata" width="640" height="360">  ~~ Asks the browser to fetch only the length and other first details until someone presses play.
   <track kind="captions" src="tour.en.vtt" srclang="en" label="English">  ~~ Captions for people who can't hear the sound. A good line.
 </video>  ~~ The closing tag.
 == why

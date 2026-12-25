@@ -470,7 +470,7 @@ test('the list catches up with the box', async () => {
   await waitFor(() => expect($('p')).toHaveTextContent('oak'));
 });
 == why
-`memo` matters here. Without it the list would redraw with the old value on every key press, and block typing anyway. Deferring doesn't make the work faster, and it doesn't cut the number of requests.
+`memo` matters here. Without it the list would redraw with the old value on every key press, and block typing anyway. Deferring doesn't make the work faster.
 @end
 
 `useDeferredValue` has no fixed delay, and it doesn't reduce the number of requests if the slow part fetches data. To send fewer requests, wait for a pause in typing with a timer (a "debounce").

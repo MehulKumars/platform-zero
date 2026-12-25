@@ -218,7 +218,7 @@ After a left join, an unmatched customer has NULL in every order column.
 == hint
 `note` can be NULL in a real order. Which order column can't be?
 == why
-`o.note is null` also catches real orders without a note. The second wrong answer is the `not in` trap from the lesson on NULL: one order with no customer, and the list comes back empty.
+`o.note is null` also catches real orders without a note. A plain `not in` falls into the trap from the lesson on NULL: one order with no customer, and the list comes back empty.
 @end
 
 ## Fan-out
@@ -261,7 +261,7 @@ The next lesson is about queries in brackets. Here it's enough that the inner on
 
 @quiz A query has fan-out and its total is three times too big. A colleague changes `sum(p.amount)` to `sum(distinct p.amount)`. What happens?
 + It's right only until two payments of one order have the same amount | Yes. `distinct` removes equal **values**. It can't tell a repeated row from two real payments of 50.
-- It's now correct, since the copies are removed | It removes the copies, and also every honest duplicate. Two payments of 50 become one.
+- It's now correct, since the copies are removed | It removes the copies, and also every real duplicate. Two payments of 50 become one.
 - It makes no difference to a sum | It does: equal values are added once.
 @end
 

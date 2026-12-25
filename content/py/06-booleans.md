@@ -44,7 +44,7 @@ print(type(adult))     # <class 'bool'>
 
 `==` with two signs asks a question. `=` with one sign binds a name, as you saw in the lesson on names.
 
-Numbers of different types compare by their value, so `1 == 1.0` is `True`. Text and numbers are never equal: `1 == "1"` is `False`, because one is a number and the other is a character. Asking which of them is bigger makes no sense, so `1 < "1"` stops with a `TypeError`.
+Numbers of different types compare by their value, so `1 == 1.0` is `True`. Text and numbers are never equal: `1 == "1"` is `False`, because one is a number and the other is a string. Asking which of them is bigger makes no sense, so `1 < "1"` stops with a `TypeError`.
 
 @predict py
 typed = "10"

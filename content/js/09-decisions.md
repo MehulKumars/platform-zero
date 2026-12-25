@@ -17,7 +17,7 @@ nothing
 == output
 No battery reading
 == why
-There is a reading, and it's 0. But `if` turns its condition into a boolean, and 0 is falsy, so the program takes the second path. A decision in code is only as good as the question it asks, here "is this number truthy?" when the writer meant "do we have a number?".
+There is a reading, and it's 0. But `if` turns its condition into a boolean, and 0 is falsy, so the program takes the second path. The program asked "is this number truthy?" when the writer meant "do we have a number?".
 @end
 
 Until now every line of your programs ran, from top to bottom. An **`if` statement** lets a program skip lines. The part in brackets is the **condition**, and each pair of curly braces holds a **block** of statements.
@@ -94,7 +94,7 @@ if (score >= 50) {  //!!
 
 ## Two traps in the condition
 
-A single `=` stores a value. `if (score = 10)` puts 10 into `score` and then asks whether 10 is truthy, which it always is. You meant `===`. You'll meet this one again in a moment.
+A single `=` stores a value. `if (score = 10)` puts 10 into `score` and then asks whether 10 is truthy, which it always is. You meant `===`.
 
 The other trap is a range. Maths lets you write 1 < x < 10, and JavaScript accepts it, but reads it as two separate comparisons.
 
@@ -124,7 +124,7 @@ To ask two things, you need an operator that combines them.
 
 `!x` turns `x` into a boolean and flips it. `!!x` flips twice, which gives the same answer as `Boolean(x)`.
 
-`&&` and `||` do something you might not expect. They don't answer `true` or `false`. They hand back **one of the two values themselves**.
+`&&` and `||` do something you might not expect. They hand back **one of the two values themselves**, which needn't be `true` or `false`.
 
 @rule What && and || give back
 - `a && b`: if `a` is falsy, the result is `a`, and `b` is **never worked out**. Otherwise the result is `b`.

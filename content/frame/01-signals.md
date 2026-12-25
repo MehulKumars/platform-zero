@@ -793,7 +793,7 @@ The idea is the same: record reads, mark on write, recalculate on read. The real
 ? Which frameworks use signals?
 Vue calls them refs, Svelte calls them state, and Angular calls them signals. React uses a different model, which the next lesson puts beside these.
 ? What if I want to read a signal in an effect without depending on it?
-Each library has a way to opt out: `untrack` in Svelte and `untracked` in Angular. It's rarely needed, and it's worth a comment when you use it.
+Svelte and Angular have a way to opt out: `untrack` and `untracked`. It's rarely needed, and it's worth a comment when you use it.
 @end
 
 @card How does a signal system know what an effect depends on? :: While the effect runs, it's held in a shared variable, and each signal it reads records it.

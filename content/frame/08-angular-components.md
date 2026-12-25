@@ -105,7 +105,7 @@ test('the places go down to zero', async () => {
 Inside a template you name fields and methods without `this.`. A signal is read by calling it, `left()`.
 @end
 
-Templates aren't JavaScript strings. Angular's compiler reads them, so it knows which element depends on which expression, and with TypeScript it can report a misspelled field before the app runs.
+A template may look like an ordinary string, but Angular's compiler reads what's inside, so it knows which element depends on which expression, and with TypeScript it can report a misspelled field before the app runs.
 
 @walk ts One press of Book
 == code
@@ -245,7 +245,7 @@ Older code uses `*ngIf` and `*ngFor` on elements for the same jobs.
 
 @end
 
-Use `$index` only for a list that never changes order or loses items. Otherwise track an id.
+Use `$index` only for a list where no item ever moves or is removed. Otherwise track an id.
 
 @web angular A delivery list
 Show one row per parcel, each with a **Delivered** button that removes it. When none are left, show **All delivered**. The heading counts what's left.
@@ -363,7 +363,7 @@ Give the signal a **new** array: `update((list) => list.filter(...))`.
 A signal compares the old and new value with `Object.is`. The same array, edited, counts as unchanged, so `computed` keeps its old answer. `filter` makes a new array.
 @end
 
-The wrong version of that list behaves strangely: the parcel's row disappears and the number doesn't move. Here it is, so you can watch it.
+A version that edits the array in place behaves strangely: the parcel's row disappears and the number doesn't move. Here it is, so you can watch it.
 
 @demo angular Half a screen updates
 Press **Ship one** and compare the heading with the list.
@@ -405,7 +405,7 @@ test('the row goes and the count stays', async () => {
   expect($('h1')).toHaveTextContent('3 boxes');
 });
 == why
-The click itself makes Angular check the template, and `@for` looks through the array again and finds two items. `count` was never told anything, because `set` got the same array, so it hands out its remembered 3. Change `ship` to `this.boxes.update((l) => l.slice(0, -1))`.
+The click itself makes Angular check the template, and `@for` looks through the array again and finds two items. `count` was never told anything, because `set` got the same array, so it hands out its remembered 3. To fix it, change `ship` to `this.boxes.update((l) => l.slice(0, -1))`.
 @end
 
 ## Passing values in and out
@@ -422,7 +422,7 @@ A child component declares what it accepts and what it announces, as fields.
 An `input` is read-only inside the child. With `[(value)]` you hand over the parent's signal itself, `food`, with no brackets after it.
 
 @web angular A rating row
-Finish `Stars` so it takes a `label`, shows the current `value` and raises it with the **+** button. The parent already binds both.
+Finish `Stars` so it takes a `label`, shows the current `value` and raises it with the **+** button, up to 5. The parent already binds both.
 == file src/stars.ts
 import { Component } from '@angular/core';
 
@@ -536,7 +536,7 @@ quantity = linkedSignal(() => {
 });
 ```
 
-It works itself out from what it reads, like `computed`, and you can still `set` and `update` it until one of those things changes.
+It works itself out from what it reads, like `computed`, and you can also `set` and `update` it. Your value stays until one of those things changes.
 
 @why Why not copy it in an effect
 You could keep a plain signal and have an effect overwrite it whenever the product changes. For a moment the screen could then show the new product with the old quantity, and the link would be hidden in a second place. `linkedSignal` states the rule where the value is declared.

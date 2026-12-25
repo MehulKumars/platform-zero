@@ -31,7 +31,7 @@ CLS
 1 The main heading waits for a slow query before anything is drawn | The largest content can't paint until it exists.
 2 Typing lags because every key redraws a thousand rows | Each key press is an input waiting for a response.
 == why
-Good scores are LCP within 2.5 seconds, INP within 200 milliseconds and CLS under 0.1, for three visits out of four.
+Good scores are LCP within 2.5 seconds, INP within 200 milliseconds and CLS of 0.1 or less, for three visits out of four.
 @end
 
 The 75th percentile is the value that three visits in four are at or under. Line the visits up from best to worst and walk three quarters of the way along.
@@ -47,11 +47,11 @@ console.log(p75, p75 <= 2.5 ? 'good' : 'not good');
 == output
 2.2 good
 == why
-Three quarters of 8 is 6, so take the sixth value, 2.2. The average is a little over 2.5 because two very slow visits pull it up. A percentile says what most visitors get, and it can't be rescued by a few lightning-fast ones either.
+Three quarters of 8 is 6, so take the sixth value, 2.2. The average is a little over 2.5 because two very slow visits pull it up. A percentile says what most visitors get, and it can't be rescued by a few very fast ones either.
 @end
 
 @why Why three numbers, taken from real visits
-One "speed score" would hide which complaint you have, and each complaint has a different fix. Making the hero picture smaller does nothing for a sluggish filter. The numbers are read at the 75th percentile so that a page can't pass on the strength of its luckiest visitors. The price is patience: field data takes days of traffic to tell you whether a fix worked, so while you work you use a lab tool on your own machine as a stand-in.
+One "speed score" would hide which complaint you have, and each complaint has a different fix. Making the big top picture smaller does nothing for a sluggish filter. The numbers are read at the 75th percentile so that a page can't pass on the strength of its luckiest visitors. The price is patience: field data (numbers from real visitors) takes days of traffic to tell you whether a fix worked, so while you work you use a lab tool on your own machine as a stand-in.
 @end
 
 @quiz Someone's page scores well on your laptop and badly in real use. What should you trust?

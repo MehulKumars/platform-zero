@@ -100,7 +100,7 @@ You give Express functions, and it keeps them in a list, in the order you added 
 3. `app.get(path, fn)` matches when the method is `GET` and the **whole** path matches. By default, capitals and a slash at the end make no difference.
 4. Run the first match. Nothing else happens until it calls `next()` or answers.
 5. `next()` carries on down the list to the next match. `next(err)` skips ahead to the next **error handler**. `next('route')` skips the rest of the functions given to this one route.
-6. If the list runs out, Express answers `404` by itself, or `500` when there is an error.
+6. If the list runs out, Express answers `404` by itself, or, when there is an error, with the error's own status, or `500` if it has none.
 @end
 
 An error handler is a function with **four** arguments, `(err, req, res, next)`. Express counts them to tell it apart, and passes over it while nothing is wrong. A `404` handler of your own is ordinary middleware placed after every route, and the error handler goes after that.

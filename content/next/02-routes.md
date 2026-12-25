@@ -14,7 +14,7 @@ app/
   bikes/[id]/page.jsx  /bikes/1, /bikes/2, ...
 ```
 
-Each part of an address between slashes is a **segment**, and each segment is a folder. Only a file called `page.jsx` makes an address visitable. A file called `layout.jsx` wraps every page in its folder and below, and receives the page as `children`.
+Each part of an address between slashes is a **segment**, and each segment is a folder. Only a file called `page.jsx` makes a page there. A file called `layout.jsx` wraps every page in its folder and below, and receives the page as `children`.
 
 @quiz Which file answers the address `/hours`?
 - `app/hours.jsx` | Only files with special names become pages. This one is never routed.
@@ -204,7 +204,7 @@ shop/[...rest]/page.jsx
 4 /shop/bikes/7/photos | `[id]` has no `photos` folder, so this falls back to the catch-all, with `['bikes', '7', 'photos']`.
 4 /shop/helmets | No folder is called `helmets`, and `[id]` sits under `bikes` only.
 == why
-The server tries the most exact route first and falls back step by step. A catch-all near the top of a tree quietly answers many addresses you might have expected to be "not found".
+The server tries the most exact route first and falls back step by step. A catch-all near the top of a tree answers many addresses you might have expected to be "not found".
 @end
 
 ## Params are promises of strings
@@ -230,7 +230,7 @@ undefined
 A promise has no `id` of its own, so the value only exists after `await`. Then `id` is the string `'7'`, and `+` joins it with 1. Convert before doing arithmetic or comparing with a number. Older code reads `params.id` directly, which Next.js 16 no longer allows.
 @end
 
-Anyone can type any address, so `/bikes/999` and `/bikes/banana` both reach your `[id]` page. Check what you got. Also, a space travels in an address as `%20`. The preview hands you decoded text, but the official docs don't say what your version does, so try an id with a space before you rely on it.
+Anyone can type any address, so `/bikes/999` and `/bikes/banana` both reach your `[id]` page. Check what you got. Also, a space travels in an address as `%20`. The preview hands you decoded text, but the official docs don't say whether a real app does, so try an id with a space there before you rely on it.
 
 @web next A page for every bike
 Show the bike whose `id` is in the address, with its name as the heading. For an id that doesn't exist, call `notFound()`, and give the not-found page a link named **All bikes** that goes to `/`.
@@ -336,7 +336,7 @@ test('an unknown id shows the not-found page', async () => {
 == hint
 `notFound` comes from `next/navigation`. Call it when there's no bike. It stops the page there.
 == why
-`notFound()` throws, so nothing after it runs, and Next.js shows the closest `not-found.jsx`. The `loading.jsx` next to the page is there because a Next.js 16 project asks for a fallback around anything that waits for the request, `params` included.
+`notFound()` throws, so nothing after it runs, and Next.js shows the closest `not-found.jsx`. The `loading.jsx` next to the page is there because a new Next.js 16 project asks for a fallback around anything that waits for the request, `params` included.
 @end
 
 ## What surrounds a page

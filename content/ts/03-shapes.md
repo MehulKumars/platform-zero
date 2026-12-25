@@ -42,7 +42,7 @@ TypeScript compares types by what's in them. This is **structural typing**. An o
 4. One exception: an **object literal** (written with `{ }`) put straight into a place with a declared type may not have properties the type doesn't list. This is the **excess property check**.
 @end
 
-Rule 4 applies only to a fresh literal. Once the object has been stored in a variable, as `soup` was, it's no longer fresh. The reason is practical: a literal written right there is seen by nobody else, so an unknown property in it can only be a mistake, usually a typo such as `colour` for `color`.
+Rule 4 applies only to a fresh literal. Once the object has been stored in a variable, as `soup` was, it's no longer fresh. The reason is practical: a literal written right there is seen by nobody else, so an unknown property in it is most likely a mistake, usually a typo such as `colour` for `color`.
 
 @why Why shapes and not names
 JavaScript code creates plain objects all the time, from literals, from `JSON.parse`, from libraries, and none of them carry a type name. If a `Dish` had to be declared as one, most existing code couldn't be typed. Comparing shapes lets the checker describe the code people already write.
@@ -62,7 +62,7 @@ type Waiter = Staff & { tables: number[] };
 type Person = Chef | Waiter;          // only type can name a union
 ```
 
-They differ when the two sides disagree about a property. `interface B extends A` with a clashing property is refused on that line. `A & B` is accepted, and the property gets the type "both at once". No value is both a `string` and a `number`, so its type is `never`, and you find out only when you try to build one.
+One difference shows when the two sides disagree about a property. `interface B extends A` with a clashing property is refused on that line. `A & B` is accepted, and the property gets the type "both at once". No value is both a `string` and a `number`, so its type is `never`, and you find out only when you try to build one.
 
 @predict ts Two types disagree about id. Where does it go wrong?
 type Badge = { id: string } & { id: number };
@@ -143,7 +143,7 @@ Reading the property can't separate the two cases, though the objects differ. JS
 
 ## Lists: tuples and readonly
 
-An array type such as `string[]` says nothing about length. A **tuple** type fixes the length and gives each position its own type.
+An array type such as `string[]` says nothing about length. A **tuple** type fixes the length and gives each position its own type. (`push` still gets past the checker unless the tuple is `readonly`.)
 
 ```ts
 const entry: [string, number] = ["Asha", 3];

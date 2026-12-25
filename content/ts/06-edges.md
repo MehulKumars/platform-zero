@@ -298,7 +298,7 @@ A wrong type isn't the only bad input. `-3` is a fine `number` and a useless qua
 
 ## Brands: same type, different meaning
 
-Cents and seats are both `number`, so the checker lets you mix them. A **brand** is a property that exists only in the type, and it makes the two different. You write `number & { readonly __brand: "Cents" }`. No such property is ever created, so a plain number can't fit, and the one way to get a `Cents` is an `as` inside your checking function.
+Cents and seats are both `number`, so the checker lets you mix them. A **brand** is a property that exists only in the type, and it makes the two different. You write `number & { readonly __brand: "Cents" }`. A plain number has no such property, so it doesn't fit, and you make a `Cents` with an `as` inside your checking function. The property is never created.
 
 @code ts Only real amounts
 Make `Cents` a branded number. `toCents(n)` returns one for whole numbers of zero or more, and throws otherwise. `charge` must refuse a plain number.

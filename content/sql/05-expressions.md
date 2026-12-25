@@ -79,7 +79,7 @@ select '5' + 3, 'abc' + 1, 5 || 3;
 `+` only does arithmetic, so both sides become numbers. `'5'` becomes 5, and `'abc'`, which starts with no number, becomes 0. `||` only joins, so both numbers become text.
 @end
 
-PostgreSQL turns `'5' + 3` into 8 too, but rejects `'abc' + 1` with an error. SQLite's silent 0 can hide bad data for a long time.
+PostgreSQL turns `'5' + 3` into 8 too, but rejects `'abc' + 1` with an error. SQLite gives 0 with no warning, which can hide bad data for a long time.
 
 @why Why + adds and || joins
 Some languages use `+` for both, and then what a line does depends on what happens to be in a value. With two operators, the one you wrote says what you meant, and SQL converts the values to suit it. That matters in a database, where you can't see the thousands of values a column holds. PostgreSQL uses `||` for joining too.

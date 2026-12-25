@@ -64,14 +64,14 @@ Agile teams still plan. They plan the next two weeks in detail and next year loo
 @why Why short loops
 Suppose you assume members book a week ahead, and in fact they book on the way to the gym. Found on day three, that costs you one screen. Found in month eight, it has reminders, the waiting list and the refund rules built on top of it, and all of them need changing.
 
-The cost of a wrong assumption grows with what's been built on it. So the less sure you are about what's needed, the shorter the loop you want. Winston Royce's 1970 paper is often credited with inventing waterfall. It called the version with no going back "risky and invites failure".
+The cost of a wrong assumption grows with what's been built on it. So the less sure you are about what's needed, the shorter the loop you want. Winston Royce's 1970 paper is often credited with inventing waterfall. It called the plain version, with testing left to the end, "risky and invites failure".
 @end
 
 Waterfall still has a place. When the rules are fixed and a late change is very expensive, such as software certified for a medical device, careful work up front is sensible.
 
 ## Scrum and Kanban
 
-**Scrum** is one way to be agile. Its official guide is short and names three of each thing.
+**Scrum** is one way to be agile. Its official guide is short and names three roles, five events and three artifacts.
 
 | | What Scrum has |
 |---|---|

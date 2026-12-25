@@ -364,7 +364,7 @@ When is `i` looked up: while the loop runs, or when the button is called?
 == hint
 Each lambda needs a value of its own, saved at the moment it's made. Which part of a function is worked out at that moment?
 == why
-Copying into `j` doesn't help: there's still only one `j`, and it ends at the last value, because a loop body isn't a scope of its own. A default argument is different, since every function stores its own.
+Copying `i` into another name, `j`, inside the loop doesn't help: there's still only one `j`, and it ends at the last value, because a loop body isn't a scope of its own. A default argument is different, since every function stores its own.
 @end
 
 ## Chaining any number of functions
@@ -425,7 +425,7 @@ Built-ins are searched last, so any name of yours wins over them. After `list = 
 
 @ask
 ? Do `if` and `for` blocks have their own scope?
-No. Only functions (and modules and classes, which you'll meet later) do. A name first assigned inside an `if` or a loop is still usable after it, in the same function.
+No. Functions do, and so do modules, classes and comprehensions, which you'll meet later. A name first assigned inside an `if` or a loop is still usable after it, in the same function.
 ? Are global variables bad?
 A global that never changes, such as a tax rate, is fine and common. Globals that many functions change are hard to follow, because any call might have altered them. Pass values in and return results instead.
 ? When should I use lambda and when def?

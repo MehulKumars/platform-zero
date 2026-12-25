@@ -106,7 +106,7 @@ One more move runs the last line.
 ## Why pause at all
 
 @why Questions you didn't think of
-A `print` answers only the question you thought of before the run. At a pause, every variable in reach is there, so one surprising value can lead to the next question immediately. That matters most when the program takes minutes to reach the bug. The cost is that a person has to sit and drive it, and while it waits, everything else the program was doing waits too.
+A `print` answers only the question you thought of before the run. At a pause, every variable in reach is there, so one surprising value can lead to the next question immediately. That matters most when the program takes minutes to reach the bug. The cost is that a person has to sit and drive it, and while it waits, the work it has paused waits too.
 @end
 
 That last point means a debugger **changes timing**. A network reply can give up while you read, and a bug that depends on two things racing each other may vanish when one of them is paused. For those, write timed lines to a log instead.
@@ -152,7 +152,7 @@ Set the mark, then `c` to run until you reach it. At the pause, line 4 hasn't ru
 
 ## In JavaScript and in an editor
 
-In JavaScript the line is `debugger;`. It pauses only while developer tools are open, and you can also click a line number in the browser's **Sources** panel to set a breakpoint without changing the file. Right-clicking the number offers a conditional breakpoint and a **logpoint**, which prints a message when the line is reached and doesn't pause. Code editors have the same controls under "Run and Debug", with a list of watched expressions that updates at every pause.
+In JavaScript the line is `debugger;`. It pauses only while a debugger is attached, such as the browser's developer tools, and you can also click a line number in the browser's **Sources** panel to set a breakpoint without changing the file. Right-clicking the number offers a conditional breakpoint and a **logpoint**, which prints a message when the line is reached and doesn't pause. Code editors have the same controls under "Run and Debug", with a list of watched expressions that updates at every pause.
 
 This site has no breakpoints. Python exercises have **Step through**, which records a run and lets you move through it line by line, watching the variables.
 

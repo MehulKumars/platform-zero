@@ -13,7 +13,7 @@ console.log(texts.map(parseInt));
 == output
 [ 1, NaN, NaN ]
 == why
-`map` calls your function once per item, and it hands over **three** arguments, not one. `parseInt` reads a second argument as the number base, so it was given the positions 0, 1 and 2 as bases. The rest of this lesson starts from exactly what gets passed.
+`map` calls your function once per item, and it hands over **three** arguments, not one. `parseInt` reads a second argument as the number base, so it was given the positions 0, 1 and 2 as bases.
 @end
 
 You've written loops that walk an array and build something: a new list, a total, the first match. Arrays come with methods for those jobs. You give the method a function, a **callback**, and the method runs the loop and calls your function for you.
@@ -47,7 +47,7 @@ In the opening program the calls were `parseInt("1", 0, texts)`, `parseInt("2", 
 | do all items pass | `every` | `true` or `false`, stops at the first failure |
 | do something with each | `forEach` | `undefined` |
 
-`forEach` can't be stopped early: `break` is a syntax error inside its callback, and `return` only ends the current call. When you need to leave a loop, write `for...of`.
+`forEach` has no normal way to stop early: `break` is a syntax error inside its callback, and `return` only ends the current call. When you need to leave a loop, write `for...of`.
 
 @spot js This should print the names in capitals but prints [ undefined, undefined ]. Which line is wrong?
 == code
@@ -186,7 +186,7 @@ The first time you see a category there's no total yet, and `undefined + 5` is `
 Changing `acc` is fine here, because `reduce` started with a `{}` that nobody else holds. Returning `{ ...acc, ... }` each round also gives the right answer if you add the old total, but it copies the whole object once per item.
 @end
 
-When you want the items themselves in each pile and not a total, `Object.groupBy(items, (item) => item.category)` does that. You get an object with one array per category. It reached all major browsers in 2024, so very old ones don't have it.
+When you want the items themselves in each pile and not a total, `Object.groupBy(items, (item) => item.category)` does that. You get an object with one array per category. It reached all major browsers in 2024, so older versions don't have it.
 
 ## Which methods change the array
 
@@ -233,7 +233,7 @@ Without a comparator, items are compared as strings, code unit by code unit. `un
 For numbers, `(a, b) => a - b` sorts smallest first, because the result is negative exactly when `a` is smaller. `b - a` turns it around. For text written by people, use `a.localeCompare(b)`, which returns a negative, zero or positive number following language rules.
 
 @why Why does sort compare text by default?
-An array can hold any mix of values: numbers, strings, `true`, objects. A method that knows nothing about your data needs one comparison that works for all of them, and almost every value can be turned into a string. That buys a default that runs on anything. The cost is that numbers come out in a surprising order. I haven't found a statement from the designers that gives their reason, so take this as what the rule does for you.
+An array can hold any mix of values: numbers, strings, `true`, objects. A method that knows nothing about your data needs one comparison that works for all of them, and almost every value can be turned into a string. That buys a default that runs on anything. The cost is that numbers come out in a surprising order.
 
 The comparator is how you say what your items mean. Only you know whether a list of objects should go by price, by name or by date.
 @end
@@ -287,7 +287,7 @@ Copying the array isn't enough, because the copy holds the same item objects.
 == hint
 Use `map`: return a new object for the matching item, and the same object for the rest.
 == why
-Code that draws a screen often decides what to redraw by checking `old === new`. A new array with a new object only where something changed tells it exactly what happened.
+Code that draws a screen often decides what to redraw by checking `old === new`. A new array with a new object only where something changed tells it what changed.
 @end
 
 @code js Write map and filter yourself
@@ -367,7 +367,7 @@ Both start with an empty array, loop over the positions and push something. What
 == hint
 `myMap` pushes what `fn(list[i], i, list)` returns. `myFilter` calls the same thing but pushes `list[i]`, and only if the result is truthy.
 == why
-There's nothing more inside these methods than the loop you wrote. A method that takes a function is called a **higher-order function**, and you can write your own for any loop you find yourself repeating.
+At heart, these methods are the loop you wrote. A method that takes a function is called a **higher-order function**, and you can write your own for any loop you find yourself repeating.
 @end
 
 @code js Top three customers

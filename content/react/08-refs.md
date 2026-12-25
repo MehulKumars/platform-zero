@@ -575,7 +575,7 @@ Where is the last `li` at the moment the line after `setMessages` runs?
 == hint
 Wrap the `set` calls in `flushSync(() => { ... })`, imported from `react-dom`, then scroll `list.current.lastElementChild` into view.
 == why
-The wrong version scrolls to what was the last message a moment ago, and so stays one behind. An Effect that depends on `messages` also works. Choose it when messages can arrive from elsewhere, and `flushSync` when the scroll belongs to the press.
+Scrolling straight after `setMessages` reaches what was the last message a moment ago, and so stays one behind. An Effect that depends on `messages` also works. Choose it when messages can arrive from elsewhere, and `flushSync` when the scroll belongs to the press.
 @end
 
 @quiz A parent needs to open and close a `Drawer` component. What's the best way?

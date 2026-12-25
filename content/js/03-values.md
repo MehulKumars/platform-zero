@@ -17,7 +17,7 @@ number
 string
 object
 == why
-`7` is a number. `"7"` is a string, because it's in quotes, even though the character looks like a number. The third answer surprises everyone: `null` means "nothing", yet `typeof` says `object`. That's a known mistake in the language, explained below.
+`7` is a number. `"7"` is a string, because it's in quotes, even though the character looks like a number. The third answer may surprise you: `null` means "nothing", yet `typeof` says `object`. That's a known mistake in the language, explained below.
 @end
 
 Every value has a **type**: the kind of thing it is. The type decides what you can do with the value. You can multiply two numbers. Multiplying two people's names means nothing.
@@ -43,7 +43,7 @@ The first seven are called **primitives**. Everything that isn't a primitive is 
 
 `true` and `false` are written without quotes. A comparison produces one of them: `5 > 3` is `true`. So is `===`, which asks whether two values are the same: `2 + 2 === 4` is `true`.
 
-A `bigint` is a whole number with an `n` on the end, used when ordinary numbers are too small to be exact. A `symbol` is for rare jobs that a late lesson covers. You won't need either for a while.
+A `bigint` is a whole number with an `n` on the end, used for numbers too large for an ordinary number to hold exactly. A `symbol` is for rare jobs that a late lesson covers. You won't need either for a while.
 
 @sort Which type is each value?
 == buckets
@@ -246,7 +246,7 @@ Fixing it was proposed later and turned down. Code already on the web expects `"
 @deep Asking about a name that doesn't exist
 Reading an undeclared name is a `ReferenceError`. `typeof` is the exception: `typeof somethingNeverDeclared` gives `"undefined"` with no error. Older code uses this to check whether the browser provides a feature.
 
-The history of the two "nothings" is partly known. `null` was modelled on Java's `null` and meant "no object", while `undefined` covered things that were never set. The designers' own history of the language says that having two has confused programmers ever since.
+`null` was modelled on Java's `null` and meant "no object", while `undefined` covered things that were never set. The designers' own history of the language says that having two has confused programmers ever since.
 @end
 
 @ask

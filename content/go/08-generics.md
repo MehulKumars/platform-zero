@@ -237,7 +237,7 @@ The second result tells "the stack held an empty string" apart from "the stack h
 
 ## Generics or an interface
 
-Use a type parameter when the code is **identical** for every type, as in a stack or `Filter`. Use an interface parameter when each type **does something different**, as `Fee` did for cards and UPI. A constraint with a type list such as `~int | ~float64` only works inside `[...]`. You can't declare a variable of that type.
+Use a type parameter when the code is **identical** for every type, as in a stack or `Filter`. Use an interface parameter when each type **does something different**, as `Fee` did for cards and UPI. A constraint with a type list such as `~int | ~float64` can only be used as a constraint. You can't declare a variable of that type.
 
 @quiz You're writing `Notify`, which sends a message by email or by SMS. Each sends in its own way. What fits?
 - `func Notify[T any](s T, msg string)` | `any` gives the body no way to send anything.
@@ -358,7 +358,7 @@ func (s *Set[T]) All() iter.Seq[T] {
 	}
 }
 == hint
-The test uses `&Set[int]{}`, so `seen` starts nil. Make the map in `Add` before writing.
+A set made with `&Set[int]{}` has a nil `seen`. Make the map in `Add` before writing.
 == hint
 In `All`, loop over `s.order` and return as soon as `yield(v)` is false.
 == why

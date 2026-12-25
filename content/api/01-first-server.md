@@ -6,7 +6,7 @@ needs: work/http, js/async
 ---
 You've sent requests from your browser and your own JavaScript. Now you're the one answering them.
 
-@quiz A friend says "our server is down". What exactly has stopped?
+@quiz A friend says "our server is down". What has stopped?
 - A special kind of computer that only companies own | Servers are often big machines in a rack, but the laptop you're on can run one too.
 + A program that was waiting for requests, or the machine or network it needs | Right. "Server" first means the program. People use the word for the machine as well, which is why "down" can mean either.
 - The website's HTML files | Files don't answer anything. Some program has to read them and send them.
@@ -70,7 +70,7 @@ The browser writes the request as text into the channel. The first line says wha
 On the server machine, the operating system sees traffic for port 443 and hands the connection to the program listening there. Node reads the text and builds the `req` object from it.
 == step
 | your function = called with req and res
-Node's **event loop**, the part that waits for things to happen and then runs the matching JavaScript, calls your function. Nothing ran for this request before this moment.
+Node's **event loop**, the part that waits for things to happen and then runs the matching JavaScript, calls your function. None of your code ran for this request before this moment.
 == step
 | sent back = status line, headers, blank line, body
 `res.writeHead` and `res.end` send the reply: a **status** saying how it went, headers, a blank line and the body.
@@ -125,7 +125,7 @@ The **status line** of the reply. 200 means it worked.
 | ask: The connection stays open. How does the browser know where this body stops? :: A header gives its length | The server closes the connection | The body ends at a blank line
 `Content-Length` counts the bytes in the body. Without it the browser couldn't tell where this reply ends and the next one begins.
 == step 9
-The body: exactly 69 bytes.
+The body: 69 bytes.
 @end
 
 When a server doesn't know the length in advance, it sends the body **chunked** instead: each piece is preceded by its size, and a piece of size 0 says that's all. Node adds `Content-Length` or chunking for you.
@@ -138,7 +138,7 @@ When a server doesn't know the length in advance, it sends the body **chunked** 
 @end
 
 @why Why HTTP looks like this
-Each exchange stands alone: the request carries what the server needs, and the protocol itself remembers nothing from the last one. So a server can be restarted, or copied onto ten machines, between two requests. The price is that a caller has to say who it is every single time.
+Each exchange stands alone: the request carries what the server needs, and the protocol itself remembers nothing from the last one. So a server can be restarted, or copied onto ten machines, between two requests. The price is that a caller has to say who it is every time.
 
 In HTTP/1.1 the messages are also readable text, so anything that can open a connection and write lines can be a client, and you can read a broken exchange with your own eyes.
 @end

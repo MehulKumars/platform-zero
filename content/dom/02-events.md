@@ -248,7 +248,7 @@ The third argument of `addEventListener` takes an object:
 | `passive: true` | promise not to call `preventDefault()`, so scrolling needn't wait for your code |
 | `signal` | remove the listener when this `AbortController` signal is aborted |
 
-For `touchstart`, `touchmove` and `wheel`, `passive` is already `true` on `window`, `document` and `body`. To cancel scrolling there you have to say `passive: false`.
+For `touchstart`, `touchmove` and `wheel`, most browsers already set `passive` to `true` on `window`, `document` and `body`. To cancel scrolling there you have to say `passive: false`.
 
 `focus`, `blur`, `mouseenter` and `mouseleave` don't bubble. For delegation, use `focusin` and `focusout` for the first two. In a text field, `input` fires on every change to the value, and `change` fires once the person has committed it, for example by leaving the field. To follow a mouse, a finger or a pen with one set of code, use the **pointer** events: `pointerdown`, `pointermove` and `pointerup`.
 
@@ -370,7 +370,7 @@ The first line of that listener is `event.preventDefault()`. Escape is a `keydow
 == why
 Listening to the form's `submit` covers Enter, the button and whatever a phone keyboard calls its send key.
 @end
-The next one brings the path into it. Another script on the page calls `stopPropagation`.
+In the next one, another script on the page calls `stopPropagation`.
 
 @web html Close the menu from anywhere
 The **Account** menu opens and closes with its button. Also close it when someone clicks anywhere outside it, including on the map, and when they press **Escape**, which should put the focus back on the button. Clicks inside the menu leave it open. You can't change `map.js`.

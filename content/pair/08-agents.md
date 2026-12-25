@@ -80,7 +80,7 @@ git commit -m "Fix rounding"  ~~ local, and you can undo a commit
 git checkout . && git clean -fd #!!
 npm run lint  ~~ only reads the code and reports
 == why
-`git checkout .` throws away every uncommitted change in tracked files, and `git clean -fd` deletes untracked files and folders. That includes work of yours that was never committed, which no git command can recover. It often appears as an innocent "let me start from a clean state".
+`git checkout .` throws away every change in tracked files that you haven't staged, and `git clean -fd` deletes untracked files and folders. That includes work of yours that was never committed, which no git command can recover. It often appears as an innocent "let me start from a clean state".
 @end
 
 ## The way back

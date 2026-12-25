@@ -104,7 +104,7 @@ Asking "are you sure?" isn't on the list. It gets you more text from the same pl
 
 An assistant can suggest installing a package that was never published. The worse case is that someone notices the name it tends to invent, publishes a package with that name, and puts hostile code in it. This is called **slopsquatting**.
 
-Installing can run code: npm packages may carry a `postinstall` script that runs on your machine right after download. So the registry page has to be read **before** the install command.
+Installing can run code: an npm package may carry a `postinstall` script. npm 11 and older run it on your machine right after download, unless told not to. npm 12 waits for you to allow it. So the registry page has to be read **before** the install command.
 
 @inspect Which signs would stop you?
 An assistant suggested `linkname-fast-utils` for turning titles into web addresses. A search also turns up `linkname`. Both are made up for this exercise. Click each warning sign.
@@ -140,7 +140,7 @@ p { margin: 4px 0; }
 .b-dl :: Hardly anyone uses it | A well known job like this usually has a well used library.
 .b-repo :: No source to read | You can't see what you'd be running, or who else has.
 .b-owner :: A brand new publisher | There's no history to trust.
-.b-script :: Code that runs on install | Making web addresses needs no setup step. This would run before you'd used a single function.
+.b-script :: Code that runs on install | Making web addresses needs no setup step. Allowed to run, it would do so before you'd used a single function.
 == why
 One sign alone proves little. Together they say: don't install this. A matching description is the cheapest thing on the page to fake.
 @end

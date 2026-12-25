@@ -46,7 +46,7 @@ Each instruction in your two-line program is a **statement**. For now, one line 
 Text must start and end with the same kind of quote, `"like this"` or `'like this'`. Without quotes, Python reads a word as a **name**, something it has to already know, such as `print`.
 @end
 
-A line, or the end of a line, that starts with `#` is a **comment**. Python skips it. Comments are notes for people.
+A `#` outside quotes starts a **comment**. Python skips everything from there to the end of the line. Comments are notes for people.
 
 @predict py Count the spaces and the lines
 # the morning message

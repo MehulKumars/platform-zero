@@ -541,7 +541,7 @@ function Checkout() {
   return <button onClick={pay}>Pay</button>;  ~~ A button for an action is right.
 }
 == why
-Line 4 changes the address in the middle of rendering, and React Router warns about it. The handler already knows the moment the payment succeeded, so call `navigate('/thanks')` there, after the `await`, and drop the state.
+Line 4 changes the address in the middle of rendering, and React warns about it. The handler already knows the moment the payment succeeded, so call `navigate('/thanks')` there, after the `await`, and drop the state.
 @end
 
 @web react Staff only

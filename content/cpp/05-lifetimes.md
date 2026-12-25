@@ -112,7 +112,7 @@ Two pointers, one object.
 This protects `ticket` only. `copy` is a separate variable.
 == step 5
 | seat = anything at all
-Use after free. It may even print 42, which is how these bugs survive testing.
+Use after free. `seat` may even be 42, which is how these bugs survive testing.
 @end
 
 In everyday code you won't write `new` and `delete`: containers such as `vector` and `string` call them for you, and the ownership lessons show the other tools. You need to understand them to understand what those tools protect you from.
@@ -159,7 +159,7 @@ Static
 A vector is in two places: a small local object, and a heap block it owns. When the local dies, it frees the block.
 @end
 
-## Quieter ways to dangle
+## Less obvious ways to dangle
 
 **A temporary.** A value with no name, such as the result of `first + last`, normally dies at the end of the statement (the **full expression**). Binding it directly to a `const&` or a `&&` (a reference for temporaries, which you'll meet with moving) keeps it alive as long as that reference.
 

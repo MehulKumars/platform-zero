@@ -423,7 +423,7 @@ Ask whether a restart would help. If it would, that's liveness. If the right mov
 @deep Smaller still, and reproducible
 `slim` images leave out many tools. Some teams go further with images that hold only the runtime, which gives an attacker even less, and also makes debugging inside the container harder.
 
-A base tag such as `node:26-slim` moves as fixes are released, so two builds a month apart can differ. You can pin it by digest, `node:26-slim@sha256:…`. Then you get exactly the same base every time, and you need a tool or a habit that updates the digest, or you stop receiving security fixes.
+A base tag such as `node:26-slim` moves as fixes are released, so two builds a month apart can differ. You can pin it by digest, `node:26-slim@sha256:…`. Then you get the same base every time, and you need a tool or a habit that updates the digest, or you stop receiving security fixes.
 @end
 
 @ask

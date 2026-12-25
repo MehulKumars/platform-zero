@@ -141,7 +141,7 @@ Nobody will receive from `ch` again. Returning from a function doesn't stop the 
 The fix: `make(chan string, len(urls))`. Every sender has a slot of its own, drops its value and ends. Once nothing refers to the channel, it and the unread values are freed.
 @end
 
-@spot go firstEven works, but each call that finds a number leaks a goroutine. Which line does it get stuck on?
+@spot go firstEven works, but a call that returns before the end of the list leaks a goroutine. Which line does it get stuck on?
 == code
 func firstEven(nums []int) int {
 	ch := make(chan int)
@@ -596,7 +596,7 @@ Before Go 1.23 a timer from `time.After` stayed in memory until it fired, so a l
 ? Does cancel wait until the goroutines have stopped?
 No. It closes the `Done` channel and returns. If you need to know that they've finished, wait for them with a WaitGroup.
 ? What if the function I call has no ctx parameter?
-You can stop waiting for it, as `First` does with the deaf source, but you can't stop it. Look for a version that takes a context.
+You can stop waiting for it, as `First` does with a source that ignores its context, but you can't stop it. Look for a version that takes a context.
 ? Should I call cancel if the work already succeeded?
 Yes. That's why it's deferred: it costs little, and it frees what the context holds.
 @end

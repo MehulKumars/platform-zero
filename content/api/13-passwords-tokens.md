@@ -658,7 +658,7 @@ A real app would also delete the user's sessions here. And notice that the link'
 @quiz The reset exercise hashed its token with plain SHA-256. Why is that fine there, and wrong for passwords?
 + The token is 32 random bytes, so there's nothing anyone could guess | Right. Slow hashing protects secrets that can be guessed. People's passwords can be, random tokens can't.
 - Reset tokens expire, so their hashes don't matter | Expiry helps, but a readable or guessable token is a way in during those 15 minutes.
-- SHA-256 is slower for long input | Its speed is the same kind of fast for any input this size.
+- SHA-256 is slower for long input | It's just as fast for any input this size.
 - It isn't fine: tokens need scrypt too | It would cost server time on every reset and protect against a guess nobody can make.
 
 @end

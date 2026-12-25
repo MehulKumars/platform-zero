@@ -247,7 +247,7 @@ Start the ref from storage: `ref(localStorage.getItem('desk-note') ?? '')`, then
 == hint
 Start in `onMounted`, stop in `onUnmounted`.
 == why
-`v-if` removes the component, and Vue stops its watchers. It knows nothing about your interval, which belongs to the browser and keeps going until someone clears it. Reopen a leaking desk three times and you'd have three timers.
+`v-if` removes the component, and Vue stops its watchers. It knows nothing about your interval, which belongs to the browser and keeps going until someone clears it. Open and close a leaking desk three times and you'd have three timers.
 @end
 
 ## Loading data
@@ -469,7 +469,7 @@ A watcher does something, so it matters **when** it runs and what's left behind.
 ## One more, with two faults
 
 @web vue The room board
-Choosing a room or a day should show who booked it. The board has two faults: some choices do nothing, and once that's fixed, quick choices can leave the wrong name up. Fix both.
+Choosing a room or a day should show who booked it. The board has two faults: new choices do nothing, and once that's fixed, quick choices can leave the wrong name up. Fix both.
 == file src/App.vue
 <script setup>
 import { ref, watch } from 'vue';

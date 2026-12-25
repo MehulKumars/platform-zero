@@ -85,7 +85,7 @@ p { margin: 0; overflow-wrap: anywhere; }
 The title, steps, error and version are facts to **check**. The other three ask for actions, and a bug report has no right to ask your agent for anything.
 @end
 
-@quiz A support agent reads customers' emails (untrusted), looks up their orders (private), and can send refunds and replies (changes and sends). You must remove one power without a person in the loop. What's the sensible cut?
+@quiz A support agent reads customers' emails (untrusted), looks up their orders (private), and can send refunds and replies (changes and sends). It shouldn't have all three on its own. What's the sensible cut?
 - Stop it reading the emails | Then it has nothing to respond to. This is the task itself.
 - Remove the order lookup | It could still send, but it couldn't answer a question about any order.
 + Let it draft replies and refunds, which a person sends | Right. It reads and looks up, and nothing leaves or changes until someone has seen it.

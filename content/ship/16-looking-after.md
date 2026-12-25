@@ -94,7 +94,7 @@ Nothing has changed yet. You've proved that the tests describe the function as i
 `30`, `3` and `5` become `MAX_DAYS`, `FIRST_CHARGED_DAY` and `DAILY_FEE`. A reader no longer has to guess what each number means.
 == step 3
 | tests = pass
-`days = 30` overwrote the caller's number. `const charged = Math.min(days, MAX_DAYS);` says the same thing and leaves `days` alone.
+`days = 30` overwrote the parameter, so `days` no longer held what the caller passed in. `const charged = Math.min(days, MAX_DAYS);` says the same thing and leaves `days` alone.
 == step 4
 | tests = fail: fee(3) gave 5, want 15
 | ask: Someone writes "charge only the days after the free ones". What is that? :: A change of behaviour, not a refactoring | A refactoring, since the code is shorter | A bug fix that needs no discussion
@@ -106,7 +106,7 @@ You undo one small step, not a day's work. Then you take the question to the lib
 
 ## Debt
 
-**Technical debt** is a name, first used by Ward Cunningham in 1992, for what hurried or muddled code costs later. The **interest** is the extra time each change takes because of the mess. The **principal** is the time it would take to clean the mess up.
+**Technical debt** is a metaphor, from an idea Ward Cunningham described in 1992, for what hurried or muddled code costs later. The **interest** is the extra time each change takes because of the mess. The **principal** is the time it would take to clean the mess up.
 
 @rule Two questions about a piece of debt
 Martin Fowler sorts debt by two questions.

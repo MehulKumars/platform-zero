@@ -451,7 +451,7 @@ Because only the browser enforces CORS. Look in the network panel for the `OPTIO
 ? 400 or 422?
 Both are used for bad values. 400 says the request is wrong. 422 says it was readable but its contents aren't acceptable. Pick one rule and keep it.
 ? Does `HEAD` need its own code?
-`HEAD` must send the same headers as `GET` with no body. Frameworks usually do this for you from your `GET` route.
+`HEAD` should send the same headers as `GET`, with no body. Frameworks usually do this for you from your `GET` route.
 @end
 
 @card Which methods are idempotent? :: GET, HEAD, OPTIONS, TRACE, PUT and DELETE. POST and PATCH are not by definition.

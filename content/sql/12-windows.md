@@ -169,7 +169,7 @@ select month, amount, amount - lag(amount, 1, 0) over (order by month) from reve
 == hint
 `lag(amount) over (order by month)` gives the previous month's amount.
 == why
-A default of 0 would claim the first month grew from nothing. There's no earlier month, so the honest answer is NULL.
+A default of 0 would claim the first month grew from nothing. There's no earlier month, so the answer is NULL.
 @end
 
 ## Windows over groups

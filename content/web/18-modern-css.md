@@ -196,7 +196,7 @@ First make each `.column` a container.
 == hint
 `font-size: clamp(1.25rem, 0.5rem + 6cqi, 3rem)`. The middle part is what grows.
 == why
-Without a container, `cqi` quietly measures the screen, which is why the mistake is easy to miss on a page with one column.
+Without a container, `cqi` measures the screen, which is why the mistake is easy to miss on a page with one column.
 @end
 
 ## Selecting by what's inside
@@ -377,7 +377,7 @@ For anything newer, build something that works without it, then add the extra in
 }
 ```
 
-That's **anchor positioning**: placing one box against another, here a popover against the button that opened it. It reached every main browser in January 2026, and `@scope` in March 2026. It limits rules to one part of the page: `@scope (.card) to (.comments)` styles inside each card but stops at its comments. Both are newly available, so both need a page that still works without them.
+That's **anchor positioning**: placing one box against another, here a popover against the button that opened it. Its main parts reached every main browser in early 2026, and `@scope` in March 2026. It limits rules to one part of the page: `@scope (.card) to (.comments)` styles inside each card but stops at its comments. Both are newly available, so both need a page that still works without them.
 
 @sort Where did these stand in December 2026?
 == buckets
@@ -388,7 +388,7 @@ Not Baseline yet
 1 `:has()` | Widely available since June 2026.
 1 Container size queries | Widely available since August 2025.
 2 The `popover` attribute | Newly available since January 2025. Keep the content reachable if it isn't supported.
-2 Anchor positioning | Newly available since January 2026.
+2 Anchor positioning | Newly available since 2026.
 2 `@scope` | Newly available since March 2026.
 3 `text-wrap: pretty` | An extra. Without it text wraps as it always did.
 3 Styling the open list of a `<select>` | Not in all browsers yet. Treat it as a bonus.

@@ -9,7 +9,7 @@ min: 30
 + Up to 10 billion | An email that isn't there is compared with all 100,000 items. Do that 100,000 times and you get 10,000,000,000.
 @end
 
-You know how to find things in a list: start at the front and compare until something matches. That's fine for 20 items and painful for 100,000. Today's two types find a value in about one step, however many they hold.
+You know how to find things in a list: start at the front and compare until something matches. That's fine for 20 items and painful for 100,000. Today's two types find a key in about one step, however many they hold.
 
 A **dictionary** (`dict`) stores pairs. Each pair has a **key**, which you search by, and a **value**, which you get back. A **set** stores keys alone, with no values.
 
@@ -123,7 +123,7 @@ Python runs a function called `hash` on the key. It gives a whole number worked 
 @sim hashmap
 Add a few keys and watch which bucket each one lands in. Keep adding until the table grows. The picture lets one bucket hold several keys. Real Python handles two keys wanting the same slot by trying another slot, and the idea is the same.
 == why
-A lookup hashes the key and goes to that place. When the table gets crowded it grows and the keys are placed again, so each place stays nearly empty.
+A lookup hashes the key and goes to that place. When the table gets crowded it grows and the keys are placed again, so there are always free places and few keys collide.
 @end
 
 That's why `in` on a set or a dictionary takes about one step **on average**, at any size. If many keys wanted the same slot, Python would have to check them one after another, and in the worst case a lookup costs as much as a list search. With ordinary data that doesn't happen.
@@ -319,7 +319,7 @@ def pair_for(prices, target):
             return (i, seen[target - price])
     return None
 == hint
-When you're looking at a price, you know exactly which other price would complete the total. Have you seen it already?
+When you're looking at a price, you know which other price would complete the total. Have you seen it already?
 == hint
 Work out `need = target - price`. If `need` is a key in `seen`, you're done.
 == hint

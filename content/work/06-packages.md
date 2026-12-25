@@ -3,7 +3,7 @@ title: Package managers
 goal: Add other people's code, pin its versions and reproduce it on another machine.
 min: 30
 ---
-Your program needs to read dates written in forty countries' styles. You could write that yourself over several weeks. Someone already has, and one command puts their code in your project. Their code then runs with the same powers as yours, and it will change after you've installed it.
+Your program needs to read dates written in forty countries' styles. You could write that yourself over several weeks. Someone already has, and one command puts their code in your project. Their code then runs with the same powers as yours, and its authors will keep changing it after you've installed it.
 
 ## Words for the parts
 
@@ -66,7 +66,7 @@ First turn the range into two bounds. The leftmost non-zero number of `1.4.0` is
 == step
 | row Allowed: 1.4.0 | 1.4.2 | 1.5.0
 | Chosen = tidy 1.5.0
-2.0.0 is outside. With no lockfile yet, npm takes a new version that fits, here the newest.
+2.0.0 is outside. With no lockfile yet, npm chooses a version that fits, here the newest one.
 == step
 | row tiny: 0.3.1 | 0.3.4 | 0.4.0
 | Range = >=0.3.1 and <0.4.0
@@ -102,10 +102,10 @@ A range says what you'd accept. It doesn't say what you got. Install the same ma
 So the package manager also writes a **lockfile** (`package-lock.json`) recording the exact version of every package installed, including the dependencies of your dependencies, called **indirect** or transitive dependencies. You ask for one package and often get dozens.
 
 @rule What npm does with the two files
-1. `npm install`: if the locked versions fit the ranges in `package.json`, install the locked ones. If they don't fit, choose new ones and rewrite the lockfile.
+1. `npm install`: if the locked versions fit the ranges in `package.json`, install the locked ones. Where one doesn't fit, choose a new one and update the lockfile.
 2. `npm ci`: install exactly what the lockfile says, into an emptied `node_modules`. If it disagrees with `package.json`, stop with an error. It never writes either file.
 
-Commit both files. Don't commit `node_modules` or `.venv`: they can be rebuilt.
+Commit both files, which means recording them in git (a later lesson). Don't commit `node_modules` or `.venv`: they can be rebuilt.
 @end
 
 Python's `pip` doesn't write a lockfile when you install. Projects record exact versions with `pip freeze > requirements.txt`, or use a tool that keeps a lockfile.

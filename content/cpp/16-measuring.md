@@ -158,7 +158,7 @@ perf report
 @why Why measure at all
 Modern compilers rewrite code, processors run instructions out of order and guess ahead, and caches make one access far cheaper than another. Nobody can read the cost of a line off the source. So programmers who guess often spend a day speeding up something that took 1% of the time.
 
-This browser compiles to WebAssembly, and browsers deliberately make their timers coarser than a desktop's. That's why the exercises here count copies and allocations. Those counts are exact and repeatable, and fewer of them is usually, though not always, faster.
+Here your code is compiled to WebAssembly and run in the browser, and browsers deliberately make their timers coarser than a desktop's. That's why the exercises here count copies and allocations. Those counts are exact and repeatable, and fewer of them is usually, though not always, faster.
 @end
 
 ## Common waste: copies
@@ -310,7 +310,7 @@ Loop by `const auto&` and append with `+=`.
 == hint
 Before appending, add up every `line.size() + 1` and `reserve` that much.
 == why
-`+=` alone is already far better, because a string grows in big steps, and it still allocates several times on the way to 2,900 characters. One pass to measure and one `reserve` make it a single allocation. The extra pass is cheap next to an allocation and the copying that follows each one.
+`+=` alone is already far better, because a string grows in big steps, and it still allocates several times on the way to a few thousand characters. One pass to measure and one `reserve` make it a single allocation. The extra pass is cheap next to an allocation and the copying that follows each one.
 @end
 
 @ask

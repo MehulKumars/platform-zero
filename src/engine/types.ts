@@ -38,6 +38,8 @@ export interface Card { id: string; front: string; back: string }
 export interface Lesson {
   id: string; line: string; n: number; title: string; goal: string; min: number; needs: string[]; capstone: boolean; checkpoint?: boolean;
   steps: Step[]; cards: Card[];
+  /** Where the facts come from: publisher, page, address. */
+  sources?: [string, string, string][];
 }
 
 /** A longer build in milestones. 'capstone' projects take hours; 'challenge' ones are a single screen, like a front-end interview. */

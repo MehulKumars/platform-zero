@@ -181,7 +181,7 @@ You need the item type, `T`, and the particular field, `K extends keyof T`.
 == hint
 The result is a list of that field's type: `T[K][]`.
 == why
-The wrong version with `field: keyof T` compiles, but `pluck(people, "age")` then returns `(string | number)[]`. It remembers that you asked for some field and forgets which one. A second type parameter remembers.
+With `field: keyof T` instead, it still compiles, but `pluck(people, "age")` then returns `(string | number)[]`. It remembers that you asked for some field and forgets which one. A second type parameter remembers.
 @end
 
 ## Literal types and where T comes from
@@ -289,7 +289,7 @@ One type parameter on `createStore` is enough. The methods inside can all use it
 == hint
 Keep the current value in `let value = initial;` and the listeners in `new Set<(value: T) => void>()`.
 == why
-`T` is chosen once, when the store is made, and every method shares it. In the wrong version `initial` is `any`, so there's nothing to infer `T` from and `count` doesn't hold numbers at all. Note the last store too: from `null` alone the checker could only infer `null`, so the caller names the type.
+`T` is chosen once, when the store is made, and every method shares it. With `initial: any` there's nothing to infer `T` from, so a store made with `0` wouldn't know it holds numbers. And from `null` alone the checker can only infer `null`, so there the caller names the type.
 @end
 
 ## When a type parameter does nothing
@@ -304,7 +304,7 @@ function load<T>(raw: string): T { //!!
 const settings = load<Settings>('{"retries":"3"}');  ~~ A reasonable thing to write, given what load claims.
 console.log(settings.retries.toFixed(0));  ~~ This is where it crashes, but the checker was told retries is a number.
 == why
-`T` appears once, in the return type. No argument can supply it, so it links nothing: the caller picks any type and the function claims to return it without looking. It's `as` wearing a disguise. Return `unknown` and check the value, as in the lesson on outside data.
+`T` appears once, in the return type. No argument can supply it, so it links nothing: the caller picks any type and the function claims to return it without looking. It's `as` in another form. Return `unknown` and check the value, as in the lesson on outside data.
 @end
 
 A type parameter earns its place when it appears at least twice: between two parameters, or between a parameter and the return type. Once is a sign you wanted `unknown`, or a plain type.
@@ -385,7 +385,7 @@ Two type parameters: one for the item and one for whatever `key` returns.
 == hint
 `out.get(k)` may be `undefined`, so check it before pushing. And which array type accepts both `string[]` and `readonly string[]`?
 == why
-`readonly T[]` is the honest type for a list you only read, and it accepts more callers. In the last test, `words` holds literal types, so `T` is `"a" | "bb" | "c"`. `s.length` is a `number`, so that's `K`.
+`readonly T[]` is the right type for a list you only read, and it accepts more callers. Given `["a", "bb"] as const` and `s => s.length`, `T` is `"a" | "bb"` and `K` is `number`.
 @end
 
 @ask

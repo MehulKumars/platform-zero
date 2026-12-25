@@ -4,7 +4,7 @@ goal: Plan how your software runs in a customer's environment and gets fixed whe
 min: 30
 needs: fde/integrations
 ---
-Your prototype works on your laptop. The customer is a hospital, and their IT lead says patient data doesn't leave the building, and the server it runs on can't reach the internet. Much of what your laptop did without asking now fails.
+Your prototype works on your laptop. The customer is a hospital, and their IT lead says patient data doesn't leave the building, and the server it runs on can't reach the internet. Much of what worked on your laptop now fails.
 
 ## Where it runs
 

@@ -233,7 +233,7 @@ There are four cases at each position. Start with the one where `ours[i]` and `t
 == hint
 If they differ and one of them equals `base[i]`, that side didn't change, so take the other.
 == why
-The order of the checks matters. When both made the same change, neither equals the base, so that case has to be caught first.
+The order of the checks matters. When both made the same change, neither equals the base, so that case has to be caught before it reaches the conflict.
 @end
 
 ## Settling a conflict
@@ -334,7 +334,7 @@ In the conflicted file, neither side is right on its own. Write the line that ha
 @why Why branches are only names
 If a branch were a copy of the files, making one would be slow and comparing two would mean reading everything. Because commits already link to their parents, a name is enough to describe a whole line of work.
 
-The cost is that a branch doesn't remember which commits were made on it. Once merged and deleted, the history shows the commits and the merge, and the name survives only if a message mentions it.
+The cost is that a branch doesn't remember which commits were made on it. Once merged and deleted, the history shows the commits and any merge commit, and the name survives only if a message mentions it.
 @end
 
 @ask

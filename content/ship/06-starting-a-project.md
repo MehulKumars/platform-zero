@@ -29,7 +29,7 @@ A fresh folder has only what's in git. Your installed packages and your `.env` a
 The new machine runs an old version of Node, the program that runs JavaScript outside the browser. Your code uses something that version lacks. Nothing in the repository said which one to use.
 == step
 | Fix = add .nvmrc containing 26
-Now the version is written down. Tools such as `nvm` read this file and switch to it.
+Now the version is written down. Version tools read this file. With `nvm`, running `nvm use` switches to that version.
 == step
 | ask: Node is right now, but the page says "Cannot reach undefined/tools". What's missing? :: a setting that lived only in your .env file | the lockfile | a faster network
 | out: Cannot reach undefined/tools

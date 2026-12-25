@@ -172,7 +172,7 @@ Loop over the percentages and take each discount off the price as it now stands.
 == hint
 Half of 99 is 49.5. Work out the discount with `//` and subtract it. Rounding the new price down instead gives 49.
 == why
-`price - price * p // 100` rounds the discount down. `price * (100 - p) // 100` rounds the price down, which is one paisa different on odd amounts. The old code also gave a negative price for two codes of 60%.
+`price - price * p // 100` rounds the discount down. `price * (100 - p) // 100` rounds the price down, which is one paisa different when the discount isn't a whole number of paise. The old code also gave a negative price for two codes of 60%.
 @end
 
 ## Share it
@@ -234,7 +234,7 @@ Ben reviews your pull request.
 4
 == script
 [a] Ben: If someone enters SAVE10 twice, what happens?
-> It takes 10% twice, the same as before my change. Is that allowed? I don't know, so I'll ask marketing and open an issue for it. -> issue (2) Honest, separates an old problem from this fix, and makes sure it isn't lost.
+> It takes 10% twice. The old code let a code count twice too. Is that allowed? I don't know, so I'll ask marketing and open an issue for it. -> issue (2) Honest, separates an old problem from this fix, and makes sure it isn't lost.
 > That can't happen. -> sure (-2) Did you check? The function accepts any list.
 > Good point, I'll rewrite the whole checkout. -> big (-1) A small urgent fix turns into a large one.
 [issue] Ben: Fine. Also, could you add a test for the rounding? That's the part I'd break by accident.
@@ -305,7 +305,7 @@ The fix is live at 15:10. Marketing has decided not to charge anyone the differe
 @end
 
 @ask
-? The customer was wrong: they paid less, not too much extra. Does it still matter?
+? The customer paid too little, not too much. Does it still matter?
 Yes. The shop was losing money on every such order, and the customer expected something different from what they got. You only learned which way it went by checking the numbers.
 ? Do I really need a branch and a pull request for a few lines?
 On a team, that's where the automatic checks and the second pair of eyes happen. Money code is where you want both.

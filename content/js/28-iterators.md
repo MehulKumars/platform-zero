@@ -269,7 +269,7 @@ Spreading ran the generator to the end, and a finished generator stays finished.
 
 ## Lazy helpers and tidying up
 
-Since 2025, iterators have methods like the array ones: `map`, `filter`, `take`, `drop`, `flatMap` and `toArray`. The difference is when the work happens. An array method finishes the whole array before the next method starts. An iterator method is **lazy**: it does nothing until a value is asked for, and then handles that one value.
+Since 2025, iterators have methods like the array ones: `map`, `filter`, `take`, `drop`, `flatMap` and `toArray`. The difference is when the work happens. An array method finishes the whole array before the next method starts. The iterator's `map`, `filter`, `take`, `drop` and `flatMap` are **lazy**: they do nothing until a value is asked for, and then work only as far as that value needs. `toArray` does the asking.
 
 @predict js Watch the order of the lines.
 function* prices() {

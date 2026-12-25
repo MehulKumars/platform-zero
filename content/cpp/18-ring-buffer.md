@@ -5,7 +5,7 @@ min: 28
 capstone: yes
 needs: cpp/cache, cpp/move
 ---
-One thread receives market data, and another decides what to trade. Between them sits a queue that must never lock and never allocate. It's one of the most common questions in quant developer interviews.
+One thread receives market data, and another decides what to trade. Between them sits a queue that must never lock and never allocate. Interviews for quant developers often ask about it.
 
 The trick is an array used as a circle, with two counters: the writer moves `tail`, the reader moves `head`.
 
@@ -165,7 +165,7 @@ check("counters are at least 64 bytes apart", R4::gap() >= 64, true);
 == hint
 Load your **own** counter with `relaxed`, since only you change it. Load the other side's with `acquire`, and publish yours with `release`.
 == why
-The browser runs this on one thread, so these tests can't catch a wrong memory order. On your own machine, hammer it with two threads and `-fsanitize=thread`. Knowing what a test *can't* prove is part of the job.
+The browser runs this on one thread, so these tests can't catch a wrong memory order. On your own machine, hammer it with two threads and `-fsanitize=thread`.
 @end
 
 @open An interviewer asks: "Why not just use a mutex and `std::queue`?" Answer in a few sentences, and say when the mutex is the better choice.
@@ -180,7 +180,7 @@ A mutex makes one side wait whenever the other holds it, and if the operating sy
 
 @ask
 ? What should happen when the buffer is full?
-It depends. Market data: drop it and count the drops, or overwrite the oldest. Orders: never drop silently. Decide it, don't discover it.
+It depends. Market data: drop it and count the drops, or overwrite the oldest. Orders: never drop silently. Decide which before it happens.
 ? How does it go even faster?
 Each side keeps a cached copy of the other's counter and reloads it only when the buffer *looks* full or empty. That avoids most of the traffic between cores.
 ? What about several writers?

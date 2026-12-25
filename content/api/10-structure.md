@@ -459,7 +459,7 @@ The service gets `repo` and `limit` as arguments and uses nothing else. It never
 == hint
 `server.js` becomes the place where the real parts are put together: read the limit, build the service, pass it to `createApp`, then `listen`.
 == why
-The first check passed before you changed anything, and still does: that's how you know a refactor kept the behaviour. The other two are only possible because the parts can now be given fakes.
+The replies were right before you changed anything, and still are: that's how you know a refactor kept the behaviour. Testing the parts on their own is only possible now that they can be given fakes.
 @end
 
 @ask

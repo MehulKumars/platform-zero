@@ -275,7 +275,7 @@ def report(*scores, **labels):
 report(7, 9, team="red")     # (7, 9) {'team': 'red'}
 ```
 
-A lone `*` is worth using for switches. `connect(host, *, secure=True)` forces the caller to write `secure=False`, which tells the reader far more than a bare `False` would.
+A lone `*` is worth using for switches. `connect(host, *, secure=True)` means a caller can only turn it off by writing `secure=False`, which tells the reader far more than a bare `False` would.
 
 To give back several values, separate them with commas. The function returns one tuple, and you can unpack it into names.
 

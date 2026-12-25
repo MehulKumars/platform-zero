@@ -51,12 +51,12 @@ A **value** is a piece of information a program works with. You've met two kinds
 
 An **expression** is any piece of code that produces a value. `2 + 3` is an expression that produces `5`. A value written on its own, such as `"hi"`, is also an expression, a very short one. In sums, `+` adds, `-` subtracts, `*` multiplies and `/` divides.
 
-The difference between the two words matters. An expression **produces** a value. A statement **does** something. Expressions sit inside statements, and inside bigger expressions.
+An expression **produces** a value. A statement **does** something. Expressions sit inside statements, and inside bigger expressions.
 
 @rule How a console.log line is carried out
 1. Every expression between the brackets is worked out, from left to right. As in school arithmetic, `*` and `/` are done before `+` and `-`, and brackets go first of all.
 2. The resulting values are shown on one line, with one space between them.
-3. Then, and only then, the next line starts.
+3. Then the next line starts.
 
 Commas separate the values: `console.log("Row", 7)` shows `Row 7`.
 @end
@@ -233,7 +233,7 @@ The mistakes were a missing bracket (syntax error), `Console` with a capital (ru
 @why Why JavaScript looks like this
 In 1995 the company Netscape wanted a small language that people could write a few lines of directly inside a web page. Brendan Eich built the first prototype in ten days that May. His managers required it to look like Java, a popular and much larger language at the time.
 
-That's where the round brackets, the curly brackets you'll meet later and the semicolons come from. The strictness about spelling means a name has exactly one meaning, at the price of an error for one wrong capital.
+That's where the round brackets, the curly brackets you'll meet later and the semicolons come from. So does the rule that capital and small letters are different, which makes one wrong capital an error.
 @end
 
 @deep Are the semicolons needed?

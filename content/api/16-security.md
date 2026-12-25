@@ -8,7 +8,7 @@ A service can do everything it was asked to and still hand its data to a strange
 
 Before the attacks, a short **threat model**, which is three questions about your own service. What here is worth something? Who can send it requests? What if this caller, or this input, isn't what I expect? A ticket system holds private complaints and staff accounts, anyone on the internet can reach its login, and a ticket title is text a stranger chose.
 
-The **OWASP Top 10** is a public list of the most serious kinds of weakness in web apps. Its 2025 edition, in order: broken access control, security misconfiguration, software supply chain failures, cryptographic failures, injection, insecure design, authentication failures, software or data integrity failures, logging and alerting failures, and mishandling of exceptional conditions.
+The **OWASP Top 10** is a public list of the most serious kinds of weakness in web apps. Its 2025 edition, in order: broken access control, security misconfiguration, software supply chain failures, cryptographic failures, injection, insecure design, authentication failures, software or data integrity failures, security logging and alerting failures, and mishandling of exceptional conditions.
 
 Only test systems you own or have written permission to test.
 
@@ -156,7 +156,7 @@ if (typeof name !== 'string') return res.status(400).end();  ~~ A type check is 
 exec(`convert uploads/${name} -resize 200x200 thumbs/${name}`, done); //!!
 log.info('thumbnail requested', { name });  ~~ Recording the request is fine.
 == why
-`exec` hands the whole string to a shell, and a shell reads `;` as "now run this too". A name such as `a.png; id` runs `id`. `execFile('convert', ['uploads/' + name, ...])` passes each argument to the program directly, with no shell to interpret it. Check the name against what you allow as well: one starting with `-` can still be read as an option.
+`exec` hands the whole string to a shell, and a shell reads `;` as "now run this too". A name such as `a.png; id` runs `id`. `execFile('convert', ['uploads/' + name, ...])` passes each argument to the program directly, with no shell to interpret it. Check the name against what you allow as well: an argument that starts with `-` can still be read as an option.
 @end
 
 ## Text that becomes a script

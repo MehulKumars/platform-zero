@@ -104,7 +104,7 @@ p { margin: 6px 0; }
 .actual :: The error is paraphrased | Copy the exact text. It usually points straight at the cause.
 .extra :: Blame | It helps nobody find the bug, and makes the person who could help defensive. A link to last week's change would be useful.
 == why
-The environment line was fine as it stood: exact browser, system and version.
+The environment line was fine as it stood: browser, system and app version.
 @end
 
 @order js A bug report as a program. Choose the lines that belong, in the order a reader needs them

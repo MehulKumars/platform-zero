@@ -65,7 +65,7 @@ An **estimate** is a forecast of how long something will take, made before you k
 6. **Re-estimate** whenever you learn something.
 @end
 
-A review of industry surveys found that 60 to 80 percent of software projects took more effort than estimated, by about 30 to 40 percent on average. So your own past actuals are worth more than your optimism today.
+A review of industry surveys found that 60 to 80 percent of software projects ran over their effort or time estimates, by about 30 to 40 percent on average. So your own past actuals are worth more than your optimism today.
 
 @why Why adding the likely numbers comes out short
 Take a task that is likely 3 days, at best 2 and at worst 8. It can finish 1 day early or 5 days late. The good luck is small and the bad luck is big, so over many such tasks the average is well above 3.
@@ -249,7 +249,7 @@ One run is a `reduce` over the tasks that adds `draw(task, random())`. Do that `
 == hint
 Sort numbers with `(a, b) => a - b`. Position `k` counting from 1 is index `k - 1`.
 == why
-Five tasks "of 3 days" come out at about 21 or 22 days half the time, and you need about 25 to be right 85 times in 100. Now you can say which promise you're making: "I'd bet evens on the 22nd and I'm fairly sure of the 25th".
+Take five tasks, each likely 3 days, at best 2 and at worst 8. Half the runs finish within about 21 or 22 days, and you need about 25 to be right 85 times in 100. Now you can say which promise you're making: "I'd bet evens on the 22nd and I'm fairly sure of the 25th".
 @end
 
 ## When the date is at risk

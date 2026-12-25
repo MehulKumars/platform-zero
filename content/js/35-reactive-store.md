@@ -465,7 +465,7 @@ The other approach to keeping a screen current is to redraw everything and compa
 
 @open A teammate asks why the app shouldn't redraw everything on each change. Give a fair answer covering both sides.
 == model
-Redrawing everything is simpler and often fast enough, and React does a version of it: it runs components again and compares the result. It gets slow with big lists, heavy components or frequent updates such as dragging and live prices. Signals update only what read the value, so the cost follows the size of the change instead of the size of the page. The price is that dependencies are invisible, listeners have to be cleaned up, and a value read outside an effect silently won't update. I'd start with whatever the framework does, measure, and use signals where the profile shows a problem.
+Redrawing everything is simpler and often fast enough, and React does a version of it: it runs components again and compares the result. It gets slow with big lists, heavy components or frequent updates such as dragging and live prices. Signals update only what read the value, so the cost follows the size of the change instead of the size of the page. The price is that dependencies are invisible, listeners have to be cleaned up, and a value read outside an effect won't update. I'd start with whatever the framework does, measure, and use signals where the profile shows a problem.
 == rubric
 - Says when full redraws are fine
 - Says when they become slow

@@ -253,7 +253,7 @@ Nothing looks much different, and everything works better: search engines get an
 @end
 
 @web html Step 2: make it look right everywhere
-Now write the styles, phone first. The committee wants: an `--accent` token for links, light and dark themes with `light-dark()` that follow the reader's system, a headline that scales, readable line lengths, and the three `.fixes` cards stacked on a phone and side by side on a laptop.
+Now write the styles, phone first. The committee wants: an `--accent` token for links, light and dark themes with `light-dark()` that follow the reader's system, a headline that scales, readable line lengths, and the three `.fixes` cards stacked on a phone and side by side on a laptop. Phones should get the square drawing, `tools-square.svg`, and screens from 36rem up the wide `tools.svg`. On paper, hide the menu and skip link and print dark on white.
 == file style.css
 body { font: 1rem/1.6 system-ui; }
 == file index.html

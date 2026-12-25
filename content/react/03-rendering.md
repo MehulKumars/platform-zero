@@ -20,7 +20,7 @@ The word **render** causes much of the trouble people have with React. It doesn'
 3. **Commit.** React compares the new elements with the last ones and applies only the differences to the DOM.
 4. **Paint.** The browser draws the changed DOM.
 
-Effects, two lessons from now, run after the commit.
+Effects, three lessons from now, run after the commit.
 @end
 
 The **DOM** is the browser's tree of real elements, the thing `document.querySelector` searches. Creating your element objects is cheap. Changing the DOM costs more and can disturb what the person is doing, so React changes as little as it can.
@@ -619,7 +619,7 @@ Calling a few hundred small functions takes a fraction of the time between two f
 ? Why do I see each log twice?
 Your app is wrapped in `StrictMode`, which calls components twice in development to expose impure ones. The published build calls once.
 ? Does a parent's render reset a child's state?
-No. Rendering calls the child again, and `useState` hands it what it had. Only the four cases in the rule above, a new type, removal or a new key, lose state.
+No. Rendering calls the child again, and `useState` hands it what it had. Only three things lose state: a new type in that place, removal or a new key.
 @end
 
 @card What does it mean that a component "renders"? :: React calls the function and gets elements back. The DOM changes later, and only where the result differs.

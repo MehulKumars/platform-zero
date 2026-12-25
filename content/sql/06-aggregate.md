@@ -105,7 +105,7 @@ The written order is `select`, `from`, `where`, `group by`, `having`, `order by`
 
 A pile has many rows, so what would a plain column show?
 
-@spot sql The report should show each city's largest order. The names next to the amounts turn out to be random. Which line is the problem?
+@spot sql The report should show each city's total. The customer name beside each total means nothing. Which line is the problem?
 == code
 select city,  ~~ the group key has one value per pile
        customer,  --!!
@@ -121,7 +121,7 @@ group by city;  ~~ one row per city is what the report wants
 2. Aggregates.
 3. Things built only from 1 and 2, such as `upper(city)` or `sum(amount) / count(*)`.
 
-SQLite breaks this rule silently: a **bare column**, one that is neither, gets the value from some row of the pile. One special case is defined: with a single `min` or `max` in the query, bare columns come from the row that holds that minimum or maximum. PostgreSQL gives an error, except when you group by a table's primary key, which fixes every other column of that table.
+SQLite doesn't enforce this rule: a **bare column**, one that is neither, gets the value from some row of the pile. One special case is defined: with a single `min` or `max` in the query, bare columns come from the row that holds that minimum or maximum. PostgreSQL gives an error, except when you group by a table's primary key, which fixes every other column of that table.
 @end
 
 @why Why a plain column isn't allowed

@@ -194,7 +194,7 @@ The same slip hides inside loops. `forEach` calls your function and ignores what
 @end
 
 @why Why await was added
-Promises removed the nesting, but a chain still puts each step in its own function. Sharing a value between steps, looping, or using `try` around several of them stayed awkward. `await`, added in 2017, lets you write those with ordinary variables, loops and `try`, while the thread stays free exactly as before. The price is that waiting one after another is now the easiest thing to write, even when it's slower.
+Promises removed the nesting, but a chain still puts each step in its own function. Sharing a value between steps, looping, or using `try` around several of them stayed awkward. `await`, added in 2017, lets you write those with ordinary variables, loops and `try`, while the thread stays free as before. The price is that waiting one after another is now the easiest thing to write, even when it's slower.
 @end
 
 ## Retrying, limiting and cancelling
@@ -245,7 +245,7 @@ Write `return await fn()`. Without the `await`, the failure happens after you've
 Growing pauses are called **exponential backoff**. They give a struggling server room to recover.
 @end
 
-`Promise.all` starts everything at once. A thousand requests at once may get you blocked, so you often need a cap.
+`Promise.all(jobs.map((job) => job()))` starts everything at once. A thousand requests at once may get you blocked, so you often need a cap.
 
 @code js At most three at once
 `jobs` is an array of functions that return promises. Run them all, with no more than `limit` running at any moment. Return the results in the original order.
@@ -442,7 +442,7 @@ async function myAllSettled(items) {
 == hint
 Turn each item into a promise that always fulfils: an `async` function with `try { await item } catch`.
 == why
-Each small async function swallows its item's failure into an ordinary object, so `all` never sees a rejection. The wrong answer records results in the order they **finish**.
+Each small async function swallows its item's failure into an ordinary object, so `all` never sees a rejection. Pushing each result into an array as it arrives would give the order they **finish** instead.
 @end
 
 @ask

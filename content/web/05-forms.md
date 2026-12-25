@@ -414,7 +414,7 @@ Only the button that was clicked is sent. The form has no `method`, so this is a
 @end
 
 @demo html Watch both methods
-Press each button and compare the address bar, the network panel and the console. `server.js` is a tiny server that prints what it receives. You don't need to understand its code yet.
+Press each button and compare the address bar, the network panel and the console. `server.js` is a tiny server that prints what the POST form sends it. You don't need to understand its code yet.
 == file index.html
 <!doctype html>
 <html lang="en">
@@ -494,7 +494,7 @@ Put a **Form** in Main and drag each **Text field** into it. Change its words to
 == hint
 Select the second field and set its kind to Email.
 == why
-One column, a label above each field and one clear button is the layout people finish most reliably. Add a field only when you'll use the answer.
+One column, a label above each field and one clear button is a layout people find easy to finish. Add a field only when you'll use the answer.
 @end
 
 ## Put the pieces together

@@ -269,7 +269,7 @@ The table must end with `) strict;`, and the date is written `'2026-02-05'`.
 
 @ask
 ? Do I have to type the column names in capitals or small letters?
-SQL ignores capitals in keywords and in table and column names, so `SELECT` and `select` do the same. Text inside quotes is data, and there the capitals are kept.
+SQLite ignores capitals in keywords and in table and column names, so `SELECT` and `select` do the same. Text inside quotes is data, and there the capitals are kept.
 ? What if I leave a column out of an insert?
 It gets `NULL`, unless the table gives it a default value. One special case in SQLite: leave out an `integer primary key` and it picks an unused number for you.
 ? Is every database like this?

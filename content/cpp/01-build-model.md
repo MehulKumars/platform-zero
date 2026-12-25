@@ -20,7 +20,7 @@ int main() {
 Line by line:
 
 - `#include <iostream>` brings in the declarations for input and output. More on that word soon.
-- `int main()` is the function where your program starts. `int` says it hands back a whole number to the operating system. In `main`, and only there, you may leave out the `return`, and it returns 0, which means "all went well".
+- `int main()` is the function where your program starts. `int` says it hands back a whole number to the operating system. `main` alone may promise a number and still leave out the `return`. It then returns 0, which means "all went well".
 - `{` and `}` mark where the function body starts and ends. Indentation is for people. The compiler ignores it.
 - `std::cout` is the screen, `<<` sends a value to it, and `"\n"` ends the line.
 - `std::` says that `cout` comes from the **standard library**, the code that ships with every C++ compiler. It's a namespace, a family name that keeps the library's names apart from yours.

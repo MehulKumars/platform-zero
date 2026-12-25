@@ -311,7 +311,7 @@ class Sender(ABC):
         ...
 ```
 
-`Sender()` now raises `TypeError`, and so does creating any subclass that hasn't overridden `send`. The mistake shows up when the object is made, instead of later when something tries to send. The `...` is a placeholder body that does nothing.
+`Sender()` now raises `TypeError`, and so does making an object of any subclass that hasn't overridden `send`. The mistake shows up when the object is made, instead of later when something tries to send. The `...` is a placeholder body that does nothing.
 
 @code py A notifier you can test
 Write three classes. `Sender` is abstract and requires `send(message)`. `FakeSender` is a sender for tests: it appends each message to its `sent` list, but if it was made with `broken=True`, `send` raises `ConnectionError`. `Notifier(senders)` has `notify(message)`, which tries **every** sender, skips the ones that raise `ConnectionError`, and returns how many succeeded.

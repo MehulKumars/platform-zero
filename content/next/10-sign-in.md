@@ -502,7 +502,7 @@ Choosing the fields to send is safer than removing the dangerous ones, because a
 @why Why the rule lives beside the data
 An app has many ways in: pages, server functions, route handlers, and whatever gets added next year. If each way in has to remember the check, one of them will forget. A function that reads or deletes notes is something they all have to go through, so a check inside it covers callers that don't exist yet. The cost is a little ceremony: you write `getNotes()` where a query in the page would have been shorter.
 
-`proxy.js` can redirect visitors with no session cookie early, which saves work. It only sees that a cookie exists, so treat it as a convenience and keep the real check in the data layer.
+`proxy.js` can redirect visitors with no session cookie early, which saves work. A check there usually only looks for the cookie, so treat it as a convenience and keep the real check in the data layer.
 @end
 
 @web next Move two queries behind a door
@@ -781,7 +781,7 @@ Some libraries keep the session in the cookie itself, signed or encrypted with a
 ? Do server functions protect against requests from other sites?
 Next.js refuses a server function call whose `Origin` header doesn't match the site's own host, and `sameSite` cookies help too. Your route handlers get no such check from Next.js.
 ? Should a failed check throw, redirect or return nothing?
-A page usually redirects to sign-in, or calls `notFound()` so strangers can't tell that the thing exists. A server function can return an error message. Whatever you choose, nothing may be read or written first.
+A page usually redirects to sign-in, or calls `notFound()` so strangers can't tell that the thing exists. A server function can return an error message. Whatever you choose, do it before any private data is read or anything is written.
 ? Where do secrets such as API keys go?
 In environment variables, for example in `.env.local`, which stays out of version control. Never give a secret a name starting with `NEXT_PUBLIC_`.
 @end

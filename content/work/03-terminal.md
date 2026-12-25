@@ -3,7 +3,7 @@ title: The terminal
 goal: Move, look, create, copy and remove files from the command line.
 min: 28
 ---
-You want to rename 200 photos from a trip and put the videos in their own folder. With a mouse that's an evening. Typed as commands it's two lines, and you can keep the lines for the next trip.
+You want to move 200 photos from a trip into one folder and the videos into another. With a mouse that's an evening. Typed as commands it's a few short lines, and you can keep the lines for the next trip.
 
 Two words get used for the same black window. The **terminal** is the window: it takes your typing and shows text. The **shell** is the program running inside it, which reads each line you type and acts on it. Common shells are `bash`, `zsh` (the usual one on a Mac) and PowerShell on Windows. This course uses the style of `bash` and `zsh`.
 
@@ -194,7 +194,7 @@ This split explains most surprises in a terminal. A wrong space, quote or `*` ha
 
 ## rm has no bin
 
-A file removed with `rm` doesn't go to a recycle bin, and nothing asks "are you sure". Treat it as gone for good.
+A file removed with `rm` doesn't go to a recycle bin, and it usually doesn't ask "are you sure". Treat it as gone for good.
 
 The danger is mostly in patterns. `rm *` removes every file in the **current** folder, whichever folder that is today. So before removing with a pattern, run `pwd`, then run `ls` with the same pattern and read the list. Press the up arrow to bring the line back, and change `ls` to `rm`.
 

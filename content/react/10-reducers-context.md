@@ -71,7 +71,7 @@ check("a misspelt action is an error", threw, true);
 == hint
 For the existing line return `{ ...i, qty: i.qty + 1 }`. `i.qty++` would change the old object.
 == why
-Throwing for an unknown type matters. If the reducer returned the old state instead, a misspelt `'addd'` would do nothing, silently, and you'd hunt for it on screen.
+Throwing for an unknown type matters. If the reducer returned the old state instead, a misspelt `'addd'` would do nothing, and you'd hunt for it on screen.
 @end
 
 In a component, `useReducer` holds the state and hands you `dispatch`, a function that sends an action.

@@ -191,7 +191,7 @@ When a key appears twice in an object literal, the **later** one wins.
 
 In a call, spread turns a list into separate arguments: with `const temps = [3, 9, 4];`, the call `Math.max(...temps)` is the same as `Math.max(3, 9, 4)`, which is 9. `Math.max(temps)` would give `NaN`.
 
-That last line is how you lay someone's choices over your defaults. With `defaults = { size: "M", gift: false }` and `chosen = { size: "L" }`, `{ ...defaults, ...chosen }` gives size `"L"`. The other way round, the defaults overwrite every choice.
+This "later wins" rule is how you lay someone's choices over your defaults. With `defaults = { size: "M", gift: false }` and `chosen = { size: "L" }`, `{ ...defaults, ...chosen }` gives size `"L"`. The other way round, the defaults overwrite every choice.
 
 @spot js The user picked the dark theme, but the app stays light. Which line is wrong?
 == code

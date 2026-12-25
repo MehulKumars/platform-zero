@@ -228,7 +228,7 @@ Same id, date and amount, with the name turned round. The id is the **key**, the
 == step
 | row 6 = 0046, Dev, 07/03/26, 90
 | fault 5 = two-digit year
-`26` could mean 2026 or 1926 to a parser. A person sees which it is, a program needs a rule that someone agreed to.
+`26` could mean 2026 or 1926 to a parser. A person can often tell which, but a program needs a rule that someone agreed to.
 == step
 | ask: 6 rows went in. 1 is good. What must the report show for the rest? :: 5 rows set aside, each with its reason | only the good total | nothing, if the program didn't crash
 | good = 1

@@ -3,11 +3,11 @@ title: Pipes, redirects and scripts
 goal: Join small commands to answer a question, and save the answer as a script.
 min: 30
 ---
-A booking system writes one line for every visit to a swimming pool. There are 40,000 lines and someone asks who came most often this year. No single command answers that. Four small ones joined together do, in one line.
+A booking system writes one line for every visit to a swimming pool. There are 40,000 lines and someone asks who came most often this year. No single command answers that. A few small ones joined together do, in one line.
 
 ## Three streams
 
-Every program you run from a shell is born with three connections:
+Every program you run from a shell starts with three connections:
 
 - **standard input**, where it reads from, your keyboard unless told otherwise
 - **standard output**, where it writes its results
@@ -96,7 +96,7 @@ This is the file, each box one line.
 Now every group is one line with its size in front.
 == step 5
 | row Lines: 3 raj | 2 ana
-`sort -rn` compares the leading numbers, biggest first. Without `-n` it compares text, and `10` would come before `9`.
+`sort -rn` compares the leading numbers, biggest first. Numbers need `-n` because, compared as plain text, `10` sorts before `9`.
 @end
 
 @why Why many small programs

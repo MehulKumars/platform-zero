@@ -43,7 +43,7 @@ How hard the checker looks is up to the project. The settings live in a file cal
 | Setting | What it refuses |
 |---|---|
 | `strictNullChecks` | using a value that may be `null` or `undefined` as if it can't be |
-| `noImplicitAny` | a parameter or variable whose type would silently become `any` |
+| `noImplicitAny` | a parameter or variable whose type would become `any` without you saying so |
 | `strictFunctionTypes` | passing a callback that handles fewer kinds of input than it will be given |
 | `strictPropertyInitialization` | a class field with a type and no value by the end of the constructor |
 | `useUnknownInCatchVariables` | using `e` in `catch (e)` before checking what it is |
@@ -94,7 +94,7 @@ At run time `count` holds the text `"5"`, and `+` joins it with 1.
 
 @spot ts The checker is happy, and `total.toFixed` crashes when it runs. Where did the checking stop?
 == code
-const reply = '{"price":"9"}';  ~~ A text constant, typed string.
+const reply = '{"price":"9"}';  ~~ A text constant. Nothing wrong here.
 function read(text: string): any {  //!!
   return JSON.parse(text);  ~~ Parsing is fine. What matters is the type it's allowed to leave as.
 }
@@ -106,9 +106,9 @@ The return type `any` sends unchecked data to every caller. Declare it `unknown`
 
 ## unknown makes you look first
 
-`unknown` also accepts every value. The difference is on the way out: you may do nothing with it until a test has narrowed it. Use it for anything you haven't checked.
+`unknown` also accepts every value. The difference is on the way out: you can't call it, read from it or use it as a more specific type until a test has narrowed it. Use it for anything you haven't checked.
 
-Two types look like "some object" and aren't what people expect. `{}` means any value except `null` and `undefined`, so `5` and `"tea"` fit. `object` means a non-primitive value, but you can't read any property from it. For an object with unknown contents, write `Record<string, unknown>`.
+Two types look like "some object" and aren't what people expect. `{}` means any value except `null` and `undefined`, so `5` and `"tea"` fit. `object` means a non-primitive value, but the checker won't let you read the properties you put in it. For an object with unknown contents, write `Record<string, unknown>`.
 
 @code ts Turn any failure into a message
 In a `catch`, the value is `unknown`, because code can throw strings, objects or nothing useful. Write `messageOf(err)`: an `Error` gives its `message`, a string gives itself, and anything else gives `"Unknown error"`. Take `unknown`, not `any`.

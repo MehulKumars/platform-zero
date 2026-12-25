@@ -22,7 +22,7 @@ Two different rules are at work here, one for `+` and one for `-`, and the third
 
 In the last lesson **you** did the converting, with `Number(...)` and `String(...)`. JavaScript also does it by itself, whenever an operator gets a kind of value it can't work with.
 
-An operator, such as `+` or `-`, is a sign that takes the value on its left and the value on its right and makes one new value. It needs both to be of the same kind. When they aren't, many languages stop with an error. JavaScript converts one of them, or both, and carries on.
+Between two values, an operator such as `+` or `-` makes one new value. It needs both to be of the same kind. When they aren't, many languages stop with an error. JavaScript converts one of them, or both, and carries on.
 
 So every mixed expression comes down to three questions, always in this order:
 
@@ -70,7 +70,7 @@ Now it's ordinary arithmetic, and the result is a number.
 @end
 
 @why Why + chose text
-Think about which mistake is safer. Any number can be written as text, always, with nothing lost. The other direction often fails: there's no number for `"hello"`. So when the two kinds meet, joining as text is the choice that always has an answer.
+Think about which mistake is safer. Any number can be written as text. The other direction often fails: there's no number for `"hello"`. So when the two kinds meet, joining as text is the choice that always has an answer.
 
 It's also what you want most often. `"Total: " + 42` reads naturally, and Java, the language JavaScript was told to look like, already worked that way. The price is that `"5" + 3` gives `"53"` when you meant 8.
 @end
@@ -145,7 +145,7 @@ console.log("2 + 12");
 "2" + 12
 "212"
 == why
-`*` goes first and sees two real numbers, giving 12. Only then does `+` meet the string `"2"`. It joins, so 12 is written as text.
+`*` goes first and sees two numbers, giving 12. Only then does `+` meet the string `"2"`. It joins, so 12 is written as text.
 @end
 
 ## Mixed values that aren't text
@@ -161,7 +161,7 @@ You now know **when** a conversion happens. What comes out of it is the table fr
 | `null` | `0` | deliberately nothing |
 | `undefined` | `NaN` | never set, so there's no sensible number |
 
-And `NaN` spreads: any sum with `NaN` in it gives `NaN`.
+And `NaN` spreads: arithmetic with `NaN` gives `NaN`.
 
 @predict js
 console.log(true + 1);
@@ -178,7 +178,7 @@ No strings around the `+` in the first and third lines, so rule 4 applies and ev
 @why Why it carries on instead of stopping
 JavaScript was made in 1995 for small scripts in web pages, written by people who weren't programmers. Everything a visitor types into a form arrives as text, and the first users inside Netscape asked for conversions so that text and numbers from pages would work together. An empty field turning into 0 comes from there too.
 
-There was also no way to recover from an error. `try` and `catch` weren't in the first version, so stopping meant the page's script was dead. Giving `NaN` and going on was the gentler choice. It suited ten-line scripts. In a large program it means a mistake can travel a long way before anyone notices, and that's why people later built TypeScript, which points out mixed types before the program runs.
+There was also no way to recover from an error. `try` and `catch` weren't in the first version, so stopping meant the page's script was dead. Giving `NaN` and going on was the gentler choice. It suited ten-line scripts. In a large program it means a mistake can travel a long way before anyone notices, and that's why people later built TypeScript, which points out many type mistakes before the program runs.
 @end
 
 @quiz A shop's page reads a quantity from a form: `const quantity = "2";`. Which lines give the number 7 for `quantity` and 5 more?
@@ -236,7 +236,7 @@ Because it's so easy to misread, most people write `count++;` on a line of its o
 
 ## Do the conversion yourself
 
-People who write JavaScript for a living rarely rely on any of this. They convert on purpose, at the edge, as soon as a value comes in from a form or a file:
+People who write JavaScript for a living try not to rely on this. They convert on purpose, at the edge, as soon as a value comes in from a form or a file:
 
 - `Number(text)` reads the whole text as a number. `Number("12px")` is `NaN`.
 - `String(value)` turns anything into text.
@@ -287,7 +287,7 @@ Convert each amount once, into a name of its own: `const value = Number(amount);
 == hint
 `"free"` becomes `NaN`, and `NaN` plus anything is `NaN`. Check with `Number.isNaN(value)` before you add.
 == why
-The starter gives `"053"` for `["5", "3"]`: 0 joined with `"5"`, then with `"3"`. Converting at the start of the loop means every line after it can trust that `value` is a number. That's the habit to keep: convert at the edge, check once, then stop worrying.
+The starter gives `"053"` for `["5", "3"]`: 0 joined with `"5"`, then with `"3"`. Converting at the start of the loop means every line after it can trust that `value` is a number. That's the habit to keep: convert at the edge and check once.
 @end
 
 @spot js A price of 20 with 5 for delivery shows as "205". Which line is to blame?
@@ -313,7 +313,7 @@ This is also why a page sometimes shows `[object Object]`: someone joined an obj
 
 `-2 ** 2` isn't allowed at all. Mathematicians read it as -(2²), and by the ranks above it would be (-2)². Rather than surprise half of the readers, JavaScript refuses it until you add brackets.
 
-One more: a `BigInt`, such as `5n`, never mixes with a normal number in arithmetic. `5n + 3` is an error, because quietly converting could lose digits, and by the time BigInt was added in 2020, stopping was the better choice.
+One more: a `BigInt`, such as `5n`, never mixes with a normal number in arithmetic. `5n + 3` is an error, because converting could lose digits, and by the time BigInt was added in 2020, stopping was the better choice.
 @end
 
 @ask
@@ -322,7 +322,7 @@ No. Remember the two rules, `+` joins if either side is a string and everything 
 ? Isn't a template string neater for messages?
 Yes. `` `To pay: ${total}` `` turns the value into text for you, and there's no `+` to misread. Most people write messages that way.
 ? Does "left to right" also decide who gets worked out first?
-Yes, in both senses. In `f() + g() * h()`, the function `f` is called first, then `g`, then `h`, left to right. After that the `*` is done before the `+`. Rank decides which **operator** goes first, not which value is fetched first.
+Yes, values are worked out left to right. In `f() + g() * h()`, the function `f` is called first, then `g`, then `h`, left to right. After that the `*` is done before the `+`. Rank decides which **operator** goes first, not which value is fetched first.
 @end
 
 @card When does <code>+</code> join instead of add? :: When either of its two values is a string. The other one is turned into a string too.

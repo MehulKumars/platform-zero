@@ -147,7 +147,7 @@ class Outbox implements Notifier {
 == hint
 The return type of `history` can be `readonly string[]`, an array type with no `push`.
 == why
-`keyof` lists only the public members, which is how the test checks that the list is hidden. `readonly string[]` stops a caller who keeps to the types. To stop everyone, return a copy: `[...this.#lines]`.
+`keyof` lists only the public members, so a `private` or `#` list doesn't show up in it. `readonly string[]` stops a caller who keeps to the types. To stop everyone, return a copy: `[...this.#lines]`.
 @end
 
 @quiz Two classes each have one field, `value: number`, and nothing else. May an instance of one be passed where the other is expected?
@@ -224,7 +224,7 @@ Turns into running code
 == items
 1 `interface User { name: string }` | A description only.
 2 `enum Role { Admin, Guest }` | Builds an object while the program runs.
-1 `private total: number;` | The word `private` and the type go. A field declaration stays, as ordinary JavaScript.
+1 `private` in `private total = 0;` | The word goes. The field stays, as ordinary JavaScript.
 2 `constructor(public id: string) {}` | The word `public` here means "also make a field and assign it".
 1 `declare const VERSION: string;` | It describes something that's elsewhere.
 1 `value as string` | The claim vanishes and `value` is left as it was.

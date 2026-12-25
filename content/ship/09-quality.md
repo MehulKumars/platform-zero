@@ -122,7 +122,7 @@ Rules (a) and (b) look at one price. Rule (c) needs a second one.
 == hint
 Call `price(minutes + 1)` and compare it with `price(minutes)`.
 == why
-`cliff` gives 10% off the **whole** bill from 60 minutes, so 59 minutes costs ₹295 and 60 costs ₹270. Nobody wrote "59 then 60" as an example. The rule "longer never costs less" found it, and you'd have to say what you meant: perhaps the discount applies only to minutes after the first hour, like `good`.
+Suppose a price takes 10% off the **whole** bill from 60 minutes. Then 59 minutes costs ₹295 and 60 costs ₹270. Nobody wrote "59 then 60" as an example. The rule "longer never costs less" found it, and you'd have to say what you meant: perhaps the discount applies only to minutes after the first hour.
 @end
 
 Some things resist scripts. In **exploratory testing** a person uses the product with a goal and follows whatever looks odd. **Accessibility testing** tries the page with a keyboard and a screen reader, because automated tools catch only part of the problems. **Load testing** sends many requests at once to learn where the system slows down, on a copy of production and never on the live one without agreement.
@@ -236,7 +236,7 @@ Use a real `button`, and give the result line `role="status"`.
 == hint
 In `app.js`, check whether the trimmed name is empty before confirming.
 == why
-A page that a test can find by role and name is usually a page a screen reader can use too. One fix, two gains.
+A page that a test can find by role and name is usually a page a screen reader can use too.
 @end
 
 ## When a test lies

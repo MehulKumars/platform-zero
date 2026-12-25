@@ -217,10 +217,10 @@ The listener that `v-model` created assigns 3 to `seats`.
 The parent's ref changed, so the new prop flows down and the child redraws.
 @end
 
-A name before the value gives you a second model: `defineModel('title')` pairs with `v-model:title="name"`.
+Passing a name gives you another model: `defineModel('title')` pairs with `v-model:title="name"`.
 
 @web vue A quantity control
-Finish `Quantity.vue` so that `v-model` works on it: a number field, a **More** button and a **Less** button. The value never goes below 0. The parent's total and its **Clear order** button already work.
+Finish `Quantity.vue` so that `v-model` works on it: a number field, a **More** button and a **Less** button. **Less** never takes the value below 0. The parent's total and its **Clear order** button already work.
 == file src/Quantity.vue
 <script setup>
 const { label } = defineProps(['label']);
@@ -630,7 +630,7 @@ The component owns the loop, the empty case and the frame. The parent owns what 
 ? Should I use `provide` or a Pinia store?
 `provide` suits one branch of the tree, such as a form and its fields. A store suits facts the whole app cares about, such as the signed-in user, and gives you developer tools.
 ? Can I spread props like `{...props}` in React?
-Write `v-bind="object"` on a tag, and every property becomes a prop. Attributes the child didn't declare, such as `class`, are put on its root element for you.
+Write `v-bind="object"` on a tag, and every property becomes a prop. Attributes the child didn't declare, such as `class`, are put on its root element for you, as long as it has just one.
 ? When do I act on a change, say to save it?
 That's `watch`, and it gets the whole next lesson, with timers, requests and cleaning up after them.
 @end

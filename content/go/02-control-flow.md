@@ -140,7 +140,7 @@ func main() {
 There are no brackets around the three parts, and there is no `while`. `sum` is declared before the loop, so it's still alive when you print it.
 @end
 
-In a loop, each round gets its **own copy** of the loop variable. This has been true since Go 1.22. It matters as soon as something remembers the variable for later, which you're about to do.
+In a loop, each round gets its **own copy** of the loop variable. This has been true since Go 1.22. It matters when something, such as a closure, remembers the variable for later.
 
 ## Functions
 
@@ -258,7 +258,7 @@ Declared inside the inner function, `total` is new on every call. Declared at th
 
 @rule How defer behaves
 1. At the `defer` line, the call's **arguments are worked out** and saved. The function itself isn't called yet.
-2. The function ends (by `return`, reaching the last brace, or a crash).
+2. The function ends (by `return`, reaching the last brace, or a panic, covered below).
 3. The saved calls run, **last one first**.
 
 The end of a loop round or of an `if` block runs nothing.

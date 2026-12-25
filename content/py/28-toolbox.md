@@ -362,7 +362,7 @@ To keep the first true, push `x` into `low`, then move the largest of `low` acro
 == hint
 If `high` is now the longer one, move its smallest back. The median is then at the top of one heap, or between the two tops.
 == why
-The middle of the data is exactly where the two halves meet, and a heap shows you its edge for free. Each `add` is a few pushes and pops. Alternating between the heaps without moving values across fails because a small number can land in the upper half.
+The middle of the data is where the two halves meet, and a heap shows you its edge for free. Each `add` is a few pushes and pops. Alternating between the heaps without moving values across fails because a small number can land in the upper half.
 @end
 
 @why Why these live in modules
@@ -370,7 +370,7 @@ A queue, a counter and "keep the best three" are written in almost every program
 @end
 
 @ask
-? Why are the built-in functions so much faster than my loop?
+? Why are these tools so much faster than my own loop?
 In the standard Python, several of these, including `deque`, the heap functions and `bisect`, are written in C, so each step costs far less than a line of Python.
 ? When do I use `bisect` and when a set or dictionary?
 For "is this exact value here?", use a set or dictionary. `bisect` answers questions about order: the nearest value, or how many fall in a range.
