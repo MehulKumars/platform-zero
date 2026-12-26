@@ -1,13 +1,10 @@
 # A robot learner completes every lesson, problem and project through the real pages, on a laptop and on a phone.
-# It takes long, so it doesn't hold up publishing: it runs weekly, on demand, and when the robot itself changes.
+# It takes long, so it runs weekly and on demand. Before every merge, a sample of it runs with the other checks (see scripts/ci-plan.ts).
 name: Robot learner
 on:
   workflow_dispatch:
   schedule:
     - cron: '17 3 * * 1'
-  push:
-    branches: [main]
-    paths: [tests/e2e.ts, .github/workflows/robot.yml]
 permissions:
   contents: read
 concurrency:

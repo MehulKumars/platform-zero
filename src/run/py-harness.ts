@@ -3,9 +3,19 @@ export const PY_HARNESS = String.raw`
 import sys, io, json, time, traceback, copy, builtins
 from collections import deque as _deque
 
+# Letting go of a long chain makes Python free one node inside the next, and a browser's stack is too small for that.
+# So every node is kept here until the case is over, and then the links are cut one by one.
+_nodes = []
+def _free(first=0):
+    for n in _nodes[first:]:
+        if isinstance(n, ListNode): n.next = None
+        else: n.left = n.right = None
+    del _nodes[first:]
+
 class ListNode:
     def __init__(self, val=0, next=None):
         self.val, self.next = val, next
+        _nodes.append(self)
     def __repr__(self):
         out, n = [], self
         while n and len(out) < 20:
@@ -15,6 +25,7 @@ class ListNode:
 class TreeNode:
     def __init__(self, val=0, left=None, right=None):
         self.val, self.left, self.right = val, left, right
+        _nodes.append(self)
     def __repr__(self):
         return f"TreeNode({self.val})"
 
@@ -116,7 +127,7 @@ def _run(req_json):
         finally: sys.settrace(None)
         if prob:
             sig, res["cases"] = prob["sig"], []
-            trace_case = req.get("traceCase")
+            trace_case = req.get("traceCase"); mine = len(_nodes)
             todo = list(enumerate(prob["cases"])) if trace_case is None else [(trace_case, prob["cases"][trace_case])]
             for i, c in todo:
                 try:
@@ -140,6 +151,7 @@ def _run(req_json):
                 except Exception as e:
                     er = _err(e, code); res["cases"].append({"i": i, "error": er["message"] + (f" (line {er['line']})" if er["line"] else ""), "ms": 0})
                     if len([x for x in res["cases"] if x.get("error")]) >= 3: break
+                finally: _free(mine)
         if tests is not None:
             ns.update(check=check, raises=raises, out=lambda: buf.getvalue(), src=code)
             try: exec(compile(tests, "tests.py", "exec"), ns)
@@ -150,7 +162,7 @@ def _run(req_json):
         if isinstance(e, KeyboardInterrupt): raise
         res["error"] = _err(e, code)
     finally:
-        sys.settrace(None); sys.stdout, sys.stderr, builtins.input = old
+        sys.settrace(None); sys.stdout, sys.stderr, builtins.input = old; _free()
     res["stdout"] = buf.getvalue()[:60000]; res["ms"] = (time.perf_counter() - t0) * 1000
     if req.get("trace") or req.get("traceCase") is not None: res["trace"] = frames
     return json.dumps(res, default=str)

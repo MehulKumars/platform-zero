@@ -50,6 +50,16 @@ async function solve(b: Locator, s: Step) {
 const start = async (p: Page = page) => { await p.goto(site.url); await p.getByRole('radio', { name: /I'll look around/ }).click(); await p.getByRole('button', { name: 'Start', exact: true }).click(); await p.locator('.plan').waitFor(); };
 await start();
 
+/* ---------- a sample: every kind of exercise in every language, and every kind of input a problem can have ---------- */
+if (only.includes('sample')) {
+  only.splice(only.indexOf('sample'), 1); const read = <T,>(f: string) => JSON.parse(readFileSync(`dist/content/${f}.json`, 'utf8')) as T;
+  const kinds = new Map(idx.lessons.map((l) => [l, new Set(read<Lesson>(l.id).steps.map((s) => `${s.t} ${'lang' in s ? s.lang : 'kit' in s ? s.kit : ''}`))])), have = new Set<string>();
+  for (;;) { const fresh = (l: (typeof idx.lessons)[number]) => [...kinds.get(l)!].filter((k) => !have.has(k)).length / l.min, best = idx.lessons.reduce((a, l) => (fresh(l) > fresh(a) ? l : a)); if (!fresh(best)) break; for (const k of kinds.get(best)!) have.add(k); if (!only.includes(best.id)) only.push(best.id); }
+  /* For problems, the one with the largest input of each type: that's where a browser runs out of room first. */
+  const big = new Map<string, [number, string]>(); for (const p of idx.problems) { const P = read<Problem>(`p/${p.id}`), size = JSON.stringify(P).length, types = P.sig.kind === 'class' ? ['class'] : [...P.sig.args.map((a) => a.type), P.sig.ret]; for (const t of types) if ((big.get(t)?.[0] ?? 0) < size) big.set(t, [size, p.id]); }
+  for (const [, id] of big.values()) if (!only.includes(id)) only.push(id); console.log(`sample: ${only.join(' ')}`);
+}
+
 /* ---------- lessons ---------- */
 const special = ['problems', 'projects', 'flows', 'pages'], none = !only.length, lessons = idx.lessons.filter((l) => none || only.some((o) => !special.includes(o) && l.id.startsWith(o))).filter(part); let acts = 0, t0 = Date.now();
 for (const l of lessons) {

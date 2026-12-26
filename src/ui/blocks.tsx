@@ -18,7 +18,7 @@ import type {
 import { LANG_NAME } from '../engine/types.ts';
 import { fillBlanks } from '../engine/parse.ts';
 import { KM } from '../engine/progress.ts';
-import type { RunResult } from '../run/protocol.ts';
+import { shown, type RunResult } from '../run/protocol.ts';
 import { run, stop } from '../run/client.ts';
 import { Shell } from '../sims/shell.ts';
 import {
@@ -228,7 +228,7 @@ function Fill({ s }: { s: FillStep }) {
     const x = await run({ lang: s.lang, code: fillBlanks(s.code, v) });
     setBusy(false);
     setR(x);
-    const ok = !x.error && clean(x.stdout) === clean(s.output);
+    const ok = !x.error && clean(shown(x)) === clean(s.output);
     setMiss(!ok);
     attempt(s.id, ok, KM.build);
   };
@@ -304,7 +304,7 @@ function Order({ s }: { s: OrderStep }) {
     const x = await run({ lang: s.lang, code });
     setBusy(false);
     setR(x);
-    attempt(s.id, same || (!x.error && clean(x.stdout) === clean(s.output) && mine.length === s.lines.length), KM.build);
+    attempt(s.id, same || (!x.error && clean(shown(x)) === clean(s.output) && mine.length === s.lines.length), KM.build);
   };
   const move = (k: number, d: number) => {
     const n = [...mine];

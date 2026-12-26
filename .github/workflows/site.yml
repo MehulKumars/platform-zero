@@ -1,4 +1,4 @@
-# Checks everything, then publishes the site to GitHub Pages.
+# Checks what changed, then publishes the site to GitHub Pages. scripts/ci-plan.ts decides what has to be checked.
 # Settings > Pages > Source must be GitHub Actions. If Pages is off, the checks still run and publishing is skipped.
 name: Check and publish
 on:
@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: site-${{ github.ref }}
   cancel-in-progress: true
@@ -15,21 +16,35 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      checks: ${{ steps.plan.outputs.checks }}
     steps:
       - uses: actions/checkout@v6
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v6
         with: { node-version: 24, cache: npm }
-      - uses: actions/setup-python@v6
-        with: { python-version: '3.13' }
-      - uses: actions/setup-go@v6
+      # The Go and C++ compilers take most of a minute to prepare and almost never change.
+      - id: compilers
+        uses: actions/cache@v5
+        with:
+          path: |
+            public/tc/go
+            public/tc/cpp
+          key: compilers-go1.27-${{ hashFiles('scripts/toolchains.ts', 'package-lock.json') }}
+      - if: steps.compilers.outputs.cache-hit != 'true'
+        uses: actions/setup-go@v6
         with: { go-version: '1.27', cache: false }
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
+      - id: plan
+        run: node scripts/ci-plan.ts >> "$GITHUB_OUTPUT"
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
       - run: npm run toolchains
       - run: npm run build
         env: { CI: 'true' }
-      - run: npm test
-      - run: python3 scripts/frames.py --check
       - uses: actions/upload-artifact@v7
         with: { name: dist, path: dist, retention-days: 3 }
       - uses: actions/upload-pages-artifact@v5
@@ -38,30 +53,13 @@ jobs:
   # Every check runs against the same build, side by side. One failure doesn't hide the others.
   check:
     needs: build
+    if: needs.build.outputs.checks != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: 'programs 1', run: 'node scripts/verify-content.ts --shard=1/5' }
-          - { name: 'programs 2', run: 'node scripts/verify-content.ts --shard=2/5' }
-          - { name: 'programs 3', run: 'node scripts/verify-content.ts --shard=3/5' }
-          - { name: 'programs 4', run: 'node scripts/verify-content.ts --shard=4/5' }
-          - { name: 'programs 5', run: 'node scripts/verify-content.ts --shard=5/5' }
-          - { name: 'problem cases 1', run: 'python3 scripts/cases.py --check --shard=1/4' }
-          - { name: 'problem cases 2', run: 'python3 scripts/cases.py --check --shard=2/4' }
-          - { name: 'problem cases 3', run: 'python3 scripts/cases.py --check --shard=3/4' }
-          - { name: 'problem cases 4', run: 'python3 scripts/cases.py --check --shard=4/4' }
-          - { name: 'web exercises 1', run: 'node scripts/verify-web.ts --shard=1/6' }
-          - { name: 'web exercises 2', run: 'node scripts/verify-web.ts --shard=2/6' }
-          - { name: 'web exercises 3', run: 'node scripts/verify-web.ts --shard=3/6' }
-          - { name: 'web exercises 4', run: 'node scripts/verify-web.ts --shard=4/6' }
-          - { name: 'web exercises 5', run: 'node scripts/verify-web.ts --shard=5/6' }
-          - { name: 'web exercises 6', run: 'node scripts/verify-web.ts --shard=6/6' }
-          - { name: 'workspaces', run: 'npm run workshop' }
-          - { name: 'journeys', run: 'npm run e2e -- flows pages' }
-          - { name: 'accessibility', run: 'npm run a11y && node tests/a11y-projects.ts' }
+        include: ${{ fromJSON(needs.build.outputs.checks) }}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v6
@@ -74,8 +72,9 @@ jobs:
         with: { name: dist, path: dist }
       - run: ${{ matrix.run }}
   publish:
-    if: github.ref == 'refs/heads/main'
-    needs: check
+    # A skipped check means these files have passed before. A failed one stops here.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.build.result == 'success' && (needs.check.result == 'success' || (needs.check.result == 'skipped' && needs.build.outputs.checks == '[]')) }}
+    needs: [build, check]
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
     environment:
