@@ -14,12 +14,31 @@
 - [web.dev Learn Forms](https://web.dev/learn/forms): autofill, internationalisation, usability testing, payment and address forms.
 
 ## Units
-1. A page that responds | Tree, events, forms. | page-as-tree, events, live-forms
-2. Data and memory | Fetch, cross origins, keep, address. | network, cors, storage, addresses
-3. Drawing and speed | How pixels happen and what slows them. | loading, speed, observers, workers, canvas
-4. Reusable and safe | Own elements, closed doors, a board. | components, safety, terminus
+1. A page that responds | Read a page, change it, and react to what people do. | change-the-page, clicks, inputs, render-list, remember, todo-checkpoint
+2. How the page really works | The tree, how events travel, forms that answer back. | page-as-tree, events, live-forms
+3. Data and memory | Fetch, cross origins, keep, address. | network, cors, storage, addresses
+4. Drawing and speed | How pixels happen and what slows them. | loading, speed, observers, workers, canvas
+5. Reusable and safe | Own elements, closed doors, a board. | components, safety, terminus
 
 ## Lessons
+
+"Teaches" is the complete list of what may be new. The reader knows HTML and CSS (web units 1 to 4) and JavaScript units 1 and 2. In front matter: `needs: js/data-checkpoint, web/landing-checkpoint` for the first lesson, which makes everything before those known.
+
+### Unit 1: A page that responds
+All exercises use `@web html` with `index.html`, `style.css` and `script.js`. Lock the files they don't need. Keep pages small and good-looking: a few lines of CSS, a real situation.
+
+- **change-the-page** JavaScript meets the page. Teaches `<script src="script.js" type="module"></script>` (one line on why it's a module: it runs after the page is there), `document.querySelector()`, `.textContent`, `.classList.add()` `.remove()` `.toggle()`, `null` when nothing matches and the error it causes, element as an object. Build: a page that shows whether a shop is open.
+- **clicks** React to a click. Teaches `button`, `.addEventListener("click", ...)`, event, event listener, a variable that keeps count, updating the page after every change. The pattern: remember something, change it, show it. Goes wrong: calling the function instead of handing it over (`show()`). Build: a counter with plus, minus and reset; then a menu that opens with `aria-expanded` and `hidden`.
+- **inputs** Read what somebody types. Teaches `.value` is always text, the `input` event, a form's `submit` event, `event.preventDefault()`, `Number()`, showing a message when something's wrong. Build: a tip calculator, then a search field that filters a short list.
+- **render-list** Draw a list from data. Teaches `document.createElement()`, `.append()`, `.replaceChildren()`, one `render()` function that draws everything from an array, why not to put what people type into `.innerHTML` (one example of what goes wrong). `@flow`: event, data, render. This is the idea behind React, say so in one sentence. Build: a shopping list with add and remove.
+- **remember** Still there after a reload. Teaches `localStorage.setItem()` `.getItem()`, it only keeps text, `JSON.stringify()` and `JSON.parse()`, JSON, nothing there the first time (`null`, `??`). Build: the shopping list keeps its items, and a theme choice.
+- **todo-checkpoint** (checkpoint) A to-do app in four steps: show, add, tick off and delete, filter and remember.
+
+### The other units
+The old lessons stay, in the new form: small parts, pictures, `v: 2`, 20 minutes at most. Their outlines are below.
+
+## Old outlines (checked facts and sources)
+
 
 ### 01 page-as-tree (deepen) The page as a tree
 - **Goal:** Find, change, add and remove elements, and draw a list from data.

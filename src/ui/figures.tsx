@@ -203,7 +203,13 @@ export function Meaning({ root }: { root: React.RefObject<HTMLElement | null> })
       clearTimeout(wait.current);
       wait.current = window.setTimeout(() => setAt(undefined), 260);
     };
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && setAt(undefined);
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAt(undefined);
+      const b = e.key === 'Enter' || e.key === ' ' ? find(e) : null;
+      if (!b) return;
+      e.preventDefault();
+      open(b);
+    };
     const gone = () => setAt(undefined);
     document.addEventListener('click', click);
     document.addEventListener('keydown', key);

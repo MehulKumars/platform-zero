@@ -1,20 +1,54 @@
 ---
 title: Releasing without fear
 goal: Turn a change on for a few people, watch it, and keep a way back.
-min: 30
+min: 20
+v: 2
 needs: ship/deploying, api/schema-changes
 ---
 A gym's booking app has a new checkout. Marketing will announce it on Monday. The developers are nervous about putting it live on Monday morning.
+
+@pic Two different moments
+<svg viewBox="0 0 460 140">
+  <path d="M15 70h430"/>
+  <circle class="solid" cx="90" cy="70" r="9"/><text x="90" y="40">deploy</text><text class="soft" x="90" y="100">code is on servers</text>
+  <circle class="solid" cx="360" cy="70" r="9"/><text x="360" y="40">release</text><text class="soft" x="360" y="100">people can use it</text>
+  <rect class="dash" x="105" y="58" width="240" height="24" rx="6"/>
+  <text x="225" y="132">there, but switched off</text>
+</svg>
+== alt
+A timeline with two points. First the deploy puts the code on servers. Later the release lets people use it.
+@end
 
 @quiz What's the calmest plan?
 - Deploy on Monday, just before the announcement | Any surprise now arrives in front of the biggest crowd.
 + Deploy it last week switched off, try it with staff, and switch it on on Monday | Right. **Deploying** puts code on servers. **Releasing** lets people use it.
 - Wait until there are no bugs left | You can't know that without people using it.
 @end
+## Switch it on for a few
 
-The switch is a **feature flag**: a setting the code reads while running. It can list the people who get the feature early, give it to a percentage of everyone else, and turn it off without a deploy. That last part is the **kill switch**.
+The switch is the feature flag you met in [Working as a team](#/learn/ship/team-flow). A real one can list who gets the feature early, give it to a percentage of everyone else, and turn it off without a deploy. That last part is the **kill switch**.
 
-To give a feature to 20 percent of people, the code has to put each person in the same group every time. A **hash function** helps: it turns any text into a long jumble of characters, and the same text always gives the same jumble.
+@word kill switch, kill switches :: A flag that turns a feature off at once, without deploying anything.
+
+### The same people every time
+
+The starting code below rolls dice with `Math.random()`. At 20 percent, a person shouldn't see the new checkout on one visit and the old one on the next. A **hash function** helps: it turns any text into a long jumble of characters, and the same text always gives the same jumble. In Node, `createHash()` from `node:crypto` makes one.
+
+@pic Every user gets a fixed number from 0 to 99
+<svg viewBox="0 0 460 160">
+  <rect class="box" x="10" y="20" width="200" height="44" rx="8"/><text class="code" x="110" y="48">checkout:ravi</text>
+  <path d="M210 42h40"/><path class="solid" d="M250 34l12 8-12 8z"/>
+  <rect class="main" x="272" y="20" width="178" height="44" rx="8"/><text x="361" y="48">hash: number 13</text>
+  <rect class="mark" x="10" y="100" width="88" height="36" rx="6"/>
+  <rect class="box" x="98" y="100" width="352" height="36" rx="6"/>
+  <text x="54" y="124">0 to 19</text><text x="274" y="124">20 to 99</text>
+  <text class="soft" x="54" y="156">new</text><text class="soft" x="274" y="156">old</text>
+</svg>
+== alt
+A flag name and a user name go through a hash and give the number 13. Numbers from 0 to 19 see the new checkout, the rest see the old one.
+@end
+
+Raising 20 to 60 keeps the first group and adds more. The flag's name goes into the hash, so another feature picks other people.
 
 @web api Build the flag
 `isOn(flag, userId)` decides who sees the new checkout. When `flag.on` is false, nobody does. People in `flag.allow` do. Otherwise `flag.percent` of users do: the same user always gets the same answer, raising the percentage removes nobody, and another flag picks other people.
@@ -116,10 +150,26 @@ You need a number from 0 to 99 that never changes for a given flag and user. A h
 == why
 The server decides, so nobody can switch themselves on by editing the page. Delete the flag and the old path once everyone has the new one.
 @end
-
 ## Flags cost something
 
-Every flag is an `if` with two sides, and both sides are live code. With three flags there are eight combinations of on and off. Nobody tests all of them, so test at least the combination you're about to release, and the same one with the new flag off, because off is where you'll go if it breaks.
+Every flag is an `if` with two sides, and both sides are live code.
+
+@pic Three flags, eight combinations
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="20" width="100" height="40" rx="8"/><text x="60" y="46">flag A</text>
+  <rect class="box" x="10" y="66" width="100" height="40" rx="8"/><text x="60" y="92">flag B</text>
+  <text x="60" y="134">on or off</text>
+  <path d="M120 75h30"/>
+  <rect class="dash" x="160" y="10" width="290" height="130" rx="12"/>
+  <text class="code" x="232" y="45">000 001</text><text class="code" x="378" y="45">010 011</text>
+  <text class="code" x="232" y="85">100 101</text><text class="code" x="378" y="85">110 111</text>
+  <text class="soft" x="305" y="122">1 = on, three flags</text>
+</svg>
+== alt
+With three flags there are eight combinations of on and off, written 000 up to 111.
+@end
+
+Nobody tests all of them. Test at least the combination you're about to release, and the same one with the new flag off, because off is where you'll go if it breaks.
 
 @rule Four kinds of flag, and how long each lives
 | Kind | What it's for | Lives for |
@@ -131,11 +181,11 @@ Every flag is an `if` with two sides, and both sides are live code. With three f
 
 When you create a flag that should be temporary, create the task to remove it at the same time, with an owner and a date. Some teams also cap how many flags may exist at once.
 @end
-
 @why Why flags are treated like stock on a shelf
-A flag separates deploying from releasing, so unfinished work can reach production safely and a bad feature can be withdrawn in seconds. The price is that the code now has more paths than it seems to, and each one has to keep working. Pete Hodgson, writing on Martin Fowler's site, suggests seeing flags as inventory with a carrying cost: useful to have, and something you work to keep low.
-@end
+A flag separates deploying from releasing, so unfinished work can reach production safely and a bad feature can be withdrawn in seconds.
 
+The price is that the code now has more paths than it seems to, and each one has to keep working. Pete Hodgson, writing on Martin Fowler's site, suggests seeing flags as inventory with a carrying cost: useful to have, and something you work to keep low.
+@end
 @sort What should happen to each flag?
 == buckets
 Remove it now
@@ -148,12 +198,43 @@ Keep it
 == why
 Ask whether both sides of the `if` can still be wanted. If only one can, the other side is dead code that still has to be read and can be switched on by mistake.
 @end
-
-## Going out a few copies at a time
+## A few copies at a time
 
 Flags control who sees a feature. You can also release the new **build** gradually. A **rolling deploy** replaces the running copies a few at a time, waiting for each new one to pass its health check, so the app never stops.
 
-A **canary** release goes further. The new version gets a small share of real traffic, you compare it with the old version over the same minutes, and a rule decided **before** the release says what happens next.
+@pic A rolling deploy, step by step
+<svg viewBox="0 0 460 170">
+  <text class="start soft" x="10" y="38">start</text>
+  <rect class="box" x="90" y="14" width="100" height="36" rx="6"/><text x="140" y="38">v1</text>
+  <rect class="box" x="200" y="14" width="100" height="36" rx="6"/><text x="250" y="38">v1</text>
+  <rect class="box" x="310" y="14" width="100" height="36" rx="6"/><text x="360" y="38">v1</text>
+  <text class="start soft" x="10" y="90">then</text>
+  <rect class="main" x="90" y="66" width="100" height="36" rx="6"/><text x="140" y="90">v2</text>
+  <rect class="box" x="200" y="66" width="100" height="36" rx="6"/><text x="250" y="90">v1</text>
+  <rect class="box" x="310" y="66" width="100" height="36" rx="6"/><text x="360" y="90">v1</text>
+  <text class="start soft" x="10" y="142">end</text>
+  <rect class="main" x="90" y="118" width="100" height="36" rx="6"/><text x="140" y="142">v2</text>
+  <rect class="main" x="200" y="118" width="100" height="36" rx="6"/><text x="250" y="142">v2</text>
+  <rect class="main" x="310" y="118" width="100" height="36" rx="6"/><text x="360" y="142">v2</text>
+</svg>
+== alt
+Three copies run version 1. One is replaced by version 2, and finally all three run version 2.
+@end
+
+### Canary
+
+A **canary** release goes further. The new version gets a small share of real traffic, you compare it with the old one over the same minutes, and a rule decided **before** the release says what happens next.
+
+@flow A canary release
+== between Visitors | Old version | New version
+== steps
+1 > 2 95 of 100 requests
+1 > 3 5 of 100 requests
+3 . errors and speed compared
+3 . rule says promote, abort or wait
+@end
+
+@word ~canary, canary release, canary releases :: A release that first gives the new version a small share of real traffic and compares it with the old one.
 
 @code js Let the numbers decide
 `verdict(old, canary)` gets two sets of `{ requests, errors, p95 }`, where `p95` is the time in milliseconds within which 95 percent of requests finished. Return `"wait"` while the canary has had fewer than 500 requests. Then return `"abort"` if its error rate is more than 1 percentage point above the old one, or its `p95` is more than 1.2 times the old one. Otherwise return `"promote"`.
@@ -195,14 +276,19 @@ One percentage point is `0.01` when rates are written as fractions. Check the tr
 == why
 Deciding the limits beforehand matters. In the middle of a release, with the announcement waiting, it's tempting to explain a bad number away.
 @end
-
 **Blue-green** is another way. You keep two full copies of production, prepare the idle one, move all traffic to it at once, and can move it straight back.
 
 ## The database doesn't roll back
 
-During a rolling deploy or a canary, old and new code run **at the same time** against one database. Blue-green has the same problem: both colours normally share the data, and moving traffic back doesn't move the data back. So a change to the tables has to work with both versions.
+**Rolling back** returns to the previous version of the code. **Rolling forward** fixes the problem with a newer version. Neither undoes what the code already did: rows it wrote stay written, and emails it sent stay sent.
 
-The safe recipe is **expand, migrate, contract**, which you met in [Changing the schema safely](#/learn/api/schema-changes). Here it is as releases.
+@word ~rollback, rollbacks, rolling back :: Going back to the previous version of the running code.
+
+### Old and new run together
+
+During a rolling deploy or a canary, both versions use one database at the same time. Blue-green usually does too. So a change to the tables has to work with both.
+
+The safe recipe is **expand, migrate, contract**, from [Changing the schema safely](#/learn/api/schema-changes). Here it is as releases.
 
 @walk text Renaming the column phone to mobile
 The old code reads and writes `phone`. One release can't swap both the column and the code at the same instant.
@@ -236,7 +322,6 @@ Reads move to `mobile`. If something is wrong, you return to deploy 1, and `phon
 | row Safe to go back to: deploy 3
 Drop `phone` only when you're sure you won't return to deploy 2 or anything older. This is the one step you can't undo from code.
 @end
-
 @spot sql This runs while the old version is still serving. Which statement breaks it?
 == code
 ALTER TABLE bookings ADD COLUMN coach_note text;  ~~ Old code never mentions it, and it may be empty.
@@ -246,9 +331,6 @@ CREATE TABLE waitlist (id integer PRIMARY KEY, class_id integer);  ~~ Nothing ol
 == why
 Old code still reads `phone`. Even if the new code doesn't, drop it only after the old version is gone for good, and you're sure you won't go back.
 @end
-
-**Rolling back** returns to the previous version of the code. It doesn't undo what that code did: rows it wrote stay as it wrote them, and emails it sent stay sent. **Rolling forward** fixes the problem with a newer version.
-
 @sort The release is live and something is wrong. What do you do first?
 == buckets
 Switch the flag off
@@ -262,10 +344,16 @@ Roll forward
 == why
 Decide the way back before you release. "We can't go back" is worth knowing on Friday, not during the fire.
 @end
-
 ## Say what changed
 
 Many projects number releases `MAJOR.MINOR.PATCH`, which is called **semantic versioning**, or SemVer. It's a promise to people who depend on your code.
+
+@anatomy text A version number
+2.4.1
+== part 2 :: Major | Raised when something can break for people using it.
+== part 4 :: Minor | Raised for a new feature that breaks nothing.
+== part 1 :: Patch | Raised for a fix that breaks nothing.
+@end
 
 @rule Semantic versioning
 1. Raise MAJOR for a change that can break people who use the old version. MINOR and PATCH go back to 0.
@@ -275,7 +363,6 @@ Many projects number releases `MAJOR.MINOR.PATCH`, which is called **semantic ve
 5. A **pre-release** such as `2.0.0-beta.1` comes **before** `2.0.0`.
 6. A released number is never reused. A mistake gets a new one.
 @end
-
 @predict js What does this pick as the latest release?
 const releases = ['1.9.0', '1.10.0', '1.2.0'];
 console.log(releases.sort().at(-1));
@@ -288,38 +375,6 @@ console.log(releases.sort().at(-1));
 == why
 `sort()` compares text, and `"9"` comes after `"1"`. Version parts are numbers, so compare them as numbers.
 @end
-
-@code js Work out the next version
-`nextVersion(version, changes)` gets a version and a non-empty list of `"fix"`, `"feature"` or `"breaking"`. The biggest change decides, and the numbers after the one you raise go back to 0.
-== starter
-function nextVersion(version, changes) {
-  return version;
-}
-== solution
-function nextVersion(version, changes) {
-  const [major, minor, patch] = version.split('.').map(Number);
-  if (changes.includes('breaking')) return `${major + 1}.0.0`;
-  if (changes.includes('feature')) return `${major}.${minor + 1}.0`;
-  return `${major}.${minor}.${patch + 1}`;
-}
-== tests
-check("a fix", nextVersion("2.4.1", ["fix"]), "2.4.2");
-check("a feature resets the patch", nextVersion("2.4.1", ["fix", "feature"]), "2.5.0");
-check("breaking resets both", nextVersion("2.4.1", ["feature", "breaking", "fix"]), "3.0.0");
-check("past nine", nextVersion("1.9.9", ["fix"]), "1.9.10");
-== wrong
-function nextVersion(version, changes) {
-  const parts = version.split('.').map(Number);
-  const i = changes.includes('breaking') ? 0 : changes.includes('feature') ? 1 : 2;
-  parts[i]++;
-  return parts.join('.');
-}
-== hint
-Split on the dots and turn each part into a number.
-== hint
-Check for `"breaking"` first, then `"feature"`.
-@end
-
 A **changelog** tells people what a release means for them, newest first.
 
 @open Turn these commits into changelog entries for gym members: `fix tz bug in cal export`, `refactor BookingService`, `add waitlist (flagged)`, which is now switched on for everyone.
@@ -333,7 +388,6 @@ A **changelog** tells people what a release means for them, newest first.
 - Leaves out the internal refactor
 - Lists the waiting list only now that people can use it
 @end
-
 @ask
 ? Should flags live in the code or in a database?
 A flag you can only change with a deploy isn't much of a kill switch. Keep the value somewhere the running app reads again, such as a database row or a flag service, and keep a safe default for when that can't be reached.

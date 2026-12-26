@@ -1,22 +1,46 @@
 ---
 title: Choosing a store, and indexes
 goal: Pick a database for the way you read and write it, and index it for that.
-min: 30
-needs: sys/estimation, sql/select
+min: 20
+v: 2
+needs: sql/indexes
 ---
 A shop keeps 20 million orders, about 200 bytes each. That's 4 GB. A customer opens "My orders", and the database has to find their 30 rows among the 20 million.
 
-@quiz The orders table has no index, and it has to come off the disk at about 1 GB a second. Roughly how long does this one page view take?
+@pic Thirty rows, somewhere in 4 GB
+<svg viewBox="0 0 460 210">
+  <rect class="box" x="10" y="40" width="120" height="70" rx="10"/>
+  <text x="70" y="80">app server</text>
+  <path d="M130 75h36"/>
+  <path class="solid" d="M166 67l12 8-12 8z"/>
+  <rect class="dash" x="190" y="10" width="260" height="190" rx="12"/>
+  <text class="soft" x="320" y="34">database machine</text>
+  <rect class="box" x="210" y="46" width="220" height="30" rx="4"/>
+  <rect class="box" x="210" y="80" width="220" height="30" rx="4"/>
+  <rect class="mark" x="210" y="114" width="220" height="30" rx="4"/>
+  <text x="320" y="135">one of the 30 rows</text>
+  <rect class="box" x="210" y="148" width="220" height="30" rx="4"/>
+  <text class="soft" x="70" y="150">"my orders"</text>
+</svg>
+== alt
+An app server asks a database machine for one customer's orders. Among the many stripes of the orders table, a wanted row sits somewhere in the middle.
+@end
+
+@quiz The table has no index and comes off the disk at about 1 GB a second. Roughly how long does this one page view take?
 - About 4 milliseconds | That would mean reading 4 MB. With nothing to tell it where the rows are, the database has to look at all 4,000 MB.
-+ About 4 seconds | 4 GB at 1 GB a second. With the table already in memory it would be several times faster, and still far too slow for a page that many people open.
++ About 4 seconds | 4 GB at 1 GB a second. With the table already in memory it would be several times faster, and still far too slow for a page many people open.
 - About the time of reading 30 rows | The database can only go straight to the 30 rows if something tells it where they are. Here nothing does.
 == why
 Reading every row to find a few is a **full scan**. Its cost grows with the size of the table, not with the size of the answer.
 @end
 
-## A sorted structure on the side
+## Four reads instead of a scan
 
-An **index** is a second structure that holds one or more columns in sorted order, with a pointer back to each row. It's usually a **B-tree**: the sorted values are cut into fixed-size blocks called **pages**, and pages of signposts sit on top of them. Each signpost page points to a few hundred pages below it.
+You know an index as a sorted copy of some columns. Here's why it stays fast when the table grows.
+
+It's usually a **B-tree**. The sorted values are cut into fixed-size blocks called **pages**, and pages of signposts sit on top. Each signpost page points to a few hundred pages below it.
+
+@word B-tree, B-trees :: The usual shape of a database index: sorted values in fixed-size pages, with pages of signposts on top that lead to the right one.
 
 @viz One row in a million, two ways
 The table has 1,000,000 rows, 100 to a page. The index pages here hold 100 entries each.
@@ -52,52 +76,67 @@ for i, n in enumerate(names[:3]):
 show(graph(edges, at=at, ok=names, sub=dict(sub), directed=True), vars(pages_read=4), note=f"One last read fetches the row from the table. Four pages at about {ms_per_random} ms each is {4 * ms_per_random:.1f} ms, against {scan_ms:.0f} ms for the scan.")
 @end
 
-Each level multiplies what the one above can cover by a few hundred. With 200 entries to a page, three levels cover 8 million rows and four levels cover 1.6 billion. So a table that grows a hundred times costs a lookup about one more page.
+### Why growth barely shows
 
-Looking in a sorted list works the same way on a small scale: each look throws part of the list away.
+Each level multiplies what the level above can cover. With 200 entries to a page, three levels cover 8 million rows and four cover 1.6 billion. A table that grows a hundred times costs a lookup about one more page.
 
-@predict py How many looks?
-import math
+Searching a sorted list in memory does the same thing on a small scale. Each look throws away part of what's left.
 
-xs = list(range(0, 2000, 2))
+@predict js How many looks?
+const xs = Array.from({ length: 1000 }, (_, i) => i * 2);
 
-lo, hi, looks = 0, len(xs) - 1, 0
-while lo <= hi:
-    mid = (lo + hi) // 2
-    looks += 1
-    if xs[mid] == 1998:
-        break
-    if xs[mid] < 1998:
-        lo = mid + 1
-    else:
-        hi = mid - 1
+let low = 0, high = xs.length - 1, looks = 0;
+while (low <= high) {
+  const mid = Math.floor((low + high) / 2);
+  looks += 1;
+  if (xs[mid] === 1998) break;
+  if (xs[mid] < 1998) low = mid + 1;
+  else high = mid - 1;
+}
 
-print(len(xs), looks, math.ceil(math.log(1_000_000_000, 200)))
+console.log(looks, Math.ceil(Math.log(1e9) / Math.log(200)));
 == options
-1000 10 4
-1000 500 4
-1000 1000 9
+10 4
+500 4
+1000 9
 == output
-1000 10 4
+10 4
 == why
-The list has 1,000 values, and looking for the last one halves what's left each time: 500, 250, 125 and so on, 10 looks in all. A B-tree page splits into 200 instead of 2, so a billion rows need only 4 pages.
+Looking for the last of 1,000 values halves what's left each time: 500, 250, 125 and so on, 10 looks in all. A B-tree page splits into 200 instead of 2, so a billion rows need only 4 levels of index.
 @end
 
-## What order the columns are in
+## Index the query you run
 
-An index on one column helps `=`, ranges such as `>=`, and `order by` on that column, because all three are about sorted order. An index on two or more columns is a **composite index**, and there the order you list them in decides what it can do.
+### Two columns have one order
 
-@rule What an index on (a, b) can do
-The entries are sorted by `a`. Rows with the same `a` are sorted by `b`.
+An index on two or more columns is a **composite index**. It's sorted by the first column, and rows that tie there are sorted by the next.
 
-1. `a = ?` narrows the search.
-2. `a = ? and b = ?` narrows it twice. So does `a = ? and b >= ?`.
-3. `b = ?` alone can't jump to one place, because each value of `a` has its own run of `b`.
-4. Put columns compared with `=` first, then the one used for a range or for sorting. After a range column, later columns no longer narrow the stretch being read.
-5. The index is sorted by the **stored** value. `lower(a)`, `substr(a, 1, 4)` or `like '%x'` need some other order, so they can't use it.
+@pic An index on (customer, placed_on)
+<svg viewBox="0 0 460 214">
+  <text class="soft" x="90" y="24">customer</text>
+  <text class="soft" x="230" y="24">placed_on</text>
+  <rect class="box" x="20" y="36" width="280" height="30" rx="4"/>
+  <text x="90" y="57">6</text>
+  <text class="code" x="230" y="57">2026-12-30</text>
+  <rect class="main" x="20" y="70" width="280" height="30" rx="4"/>
+  <text x="90" y="91">7</text>
+  <text class="code" x="230" y="91">2026-03-02</text>
+  <rect class="main" x="20" y="104" width="280" height="30" rx="4"/>
+  <text x="90" y="125">7</text>
+  <text class="code" x="230" y="125">2026-12-11</text>
+  <rect class="box" x="20" y="138" width="280" height="30" rx="4"/>
+  <text x="90" y="159">8</text>
+  <text class="code" x="230" y="159">2026-01-15</text>
+  <path d="M312 72h12v60h-12"/>
+  <text x="392" y="98">one stretch</text>
+  <text x="392" y="120">for 7</text>
+  <text class="soft" x="230" y="200">December dates are not in one place</text>
+</svg>
+== alt
+Index entries sorted by customer and then by date. Both entries for customer 7 sit together. The December dates are spread out, under different customers.
 @end
 
-An index that holds every column a query asks for is a **covering index**: the database answers from the index and never visits the table.
+So `customer = 7` jumps to one stretch, and a date range narrows it further. A date alone can't jump anywhere. Put the columns you compare with `=` first, then the one you sort or range on.
 
 @code sql Index the busiest query
 The "My orders" page runs `select * from orders where customer = 7 and status = 'paid' order by placed_on desc`. Replace the index `idx` with one that finds those rows and already has them in date order. Keep the name `idx`.
@@ -127,32 +166,49 @@ Two columns are compared with `=`, and one is used for the order. Which kind goe
 Inside customer 7 and status `paid`, the entries are already in date order, so the database reads them backwards and stops. `(customer, placed_on)` finds customer 7 but has to visit rows of every status. `(customer, status)` finds the right rows and then sorts them.
 @end
 
-@spot sql There's an index on `orders(customer, placed_on)`. Which line stops it from narrowing the search to December?
-== code
-select id, total
-from orders
-where customer = 7  ~~ an equality on the first column of the index, exactly what it is sorted by
-  and substr(placed_on, 1, 7) = '2026-12'  --!!
-order by placed_on;  ~~ the index is already sorted by date inside one customer, so this costs nothing extra
-== why
-The index stores `placed_on`, not the first seven letters of it. The database can still jump to customer 7, then has to work out `substr` on every one of their orders. Write a range on the stored value instead: `placed_on >= '2026-12-01' and placed_on < '2027-01-01'`.
-@end
+### What it costs
 
-## Indexes aren't free
+Every `insert` changes the table and each of its indexes. With five indexes, one new order means six structures to update. Each also takes disk and memory.
 
-Every `insert` changes the table and each of its indexes. With five indexes, one new order means six structures to update. An index also takes disk and memory.
-
-So don't index every column. An index on a column with two or three values does little for reads, because half the table matches and fetching half a table one row at a time is slower than scanning it. It still costs you on every write.
+So don't index every column. One with two or three values barely helps reads: half the table matches, and fetching half a table row by row is slower than scanning it. You still pay for it on every write.
 
 @why Why reads and writes pull against each other
-A structure can only speed up a read by holding the data arranged for that read: sorted, grouped or added up in advance. Every arrangement has to be changed when the data changes. So each index trades some write speed and space for one family of queries, and you choose which queries deserve it.
+A structure can only speed up a read by holding the data arranged for that read: sorted, grouped or added up in advance. Every arrangement has to change when the data changes. So each index trades some write speed and space for one family of queries, and you choose which queries deserve it.
 @end
 
 ## When writes are the problem
 
-A B-tree changes pages in place. A new row lands on whichever page its value belongs to, so thousands of random inserts mean thousands of pages rewritten all over the disk.
+A B-tree changes pages in place. A new row lands on whichever page its value belongs to, so thousands of random inserts rewrite pages all over the disk.
 
-An **LSM tree** (log-structured merge tree) takes the other side of the trade. Stores built for heavy writing, such as Cassandra and RocksDB, use it.
+An **LSM tree** (log-structured merge tree) makes the other trade. Stores built for heavy writing, such as Cassandra and RocksDB, use it.
+
+@pic Where a write goes in an LSM tree
+<svg viewBox="0 0 460 210">
+  <text class="soft" x="115" y="24">memory</text>
+  <rect class="main" x="40" y="34" width="150" height="50" rx="8"/>
+  <text x="115" y="65">memtable</text>
+  <text class="soft" x="345" y="24">disk</text>
+  <rect class="box" x="270" y="34" width="150" height="50" rx="8"/>
+  <text x="345" y="65">append to a log</text>
+  <path d="M190 59h68"/>
+  <path class="solid" d="M258 51l12 8-12 8z"/>
+  <path d="M115 84v46"/>
+  <path class="solid" d="M107 130l8 12 8-12z"/>
+  <text class="soft start" x="128" y="118">when full</text>
+  <rect class="mark" x="40" y="142" width="120" height="40" rx="8"/>
+  <text x="100" y="168">new file</text>
+  <rect class="box" x="170" y="142" width="120" height="40" rx="8"/>
+  <text x="230" y="168">older file</text>
+  <rect class="box" x="300" y="142" width="120" height="40" rx="8"/>
+  <text x="360" y="168">oldest file</text>
+</svg>
+== alt
+A write is appended to a log on disk and placed in a table in memory called the memtable. When that is full it becomes a new sorted file on disk, beside older files.
+@end
+
+@word LSM tree, LSM trees :: A way of storing data where writes gather in memory and go to disk as sorted files, which are merged later.
+@word ~compaction :: Merging several sorted files into one, and dropping values that have been replaced.
+@word tombstone, tombstones :: A stored marker that says a key was deleted.
 
 @walk text Five writes into an LSM tree
 The sorted table in memory is called the **memtable**. This one is full at two keys.
@@ -180,150 +236,216 @@ The whole memtable is written out as one sorted file, front to back. A file is n
 In the background, **compaction** merges sorted files into one and drops values that have been replaced. It reads and writes sequentially, which disks do fast.
 @end
 
-Writes become cheap and sequential. Reads pay: a key may be in any file, so each file keeps a small summary (a Bloom filter, from the lesson on cache failures) that says "certainly not here" for most keys. A delete is also a write. It stores a marker called a **tombstone**, so that an older file can't bring the value back.
+Writes become cheap and sequential. Reads pay, because a key may be in any file. So each file keeps a small summary, a Bloom filter, that says "certainly not here" for most keys.
 
-@code py A tiny LSM store
-Finish `flush`, `get` and `compact`. `None` as a value is a tombstone. `runs` is a list of dictionaries, one per file, oldest first.
+A delete is a write too. It stores a marker called a **tombstone**, so that an older file can't bring the value back.
+
+@code js A tiny LSM store
+Finish `flush`, `get` and `compact`. A value of `null` is a tombstone. `runs` is a list of `Map`s, one per file, oldest first.
+
+- `flush` moves the memtable into a new run, sorted by key
+- `get` returns the newest value, or `null`
+- `compact` merges every run into one and drops tombstones
 == starter
-class LSM:
-    def __init__(self, limit):
-        self.limit = limit
-        self.mem = {}
-        self.runs = []
+class LSM {
+  constructor(limit) {
+    this.limit = limit;
+    this.mem = new Map();
+    this.runs = [];
+  }
 
-    def put(self, key, value):
-        self.mem[key] = value
-        if len(self.mem) >= self.limit:
-            self.flush()
+  put(key, value) {
+    this.mem.set(key, value);
+    if (this.mem.size >= this.limit) this.flush();
+  }
 
-    def delete(self, key):
-        self.put(key, None)
+  delete(key) {
+    this.put(key, null);
+  }
 
-    def flush(self):
-        pass  # move the memtable into a new sorted run
+  flush() {}
 
-    def get(self, key):
-        return self.mem.get(key)
+  get(key) {
+    return this.mem.get(key) ?? null;
+  }
 
-    def compact(self):
-        pass  # merge every run into one
+  compact() {}
+}
 == solution
-class LSM:
-    def __init__(self, limit):
-        self.limit = limit
-        self.mem = {}
-        self.runs = []
+class LSM {
+  constructor(limit) {
+    this.limit = limit;
+    this.mem = new Map();
+    this.runs = [];
+  }
 
-    def put(self, key, value):
-        self.mem[key] = value
-        if len(self.mem) >= self.limit:
-            self.flush()
+  put(key, value) {
+    this.mem.set(key, value);
+    if (this.mem.size >= this.limit) this.flush();
+  }
 
-    def delete(self, key):
-        self.put(key, None)
+  delete(key) {
+    this.put(key, null);
+  }
 
-    def flush(self):
-        if self.mem:
-            self.runs.append(dict(sorted(self.mem.items())))
-            self.mem = {}
+  flush() {
+    if (this.mem.size === 0) return;
+    const sorted = [...this.mem].sort(([a], [b]) => a.localeCompare(b));
+    this.runs.push(new Map(sorted));
+    this.mem = new Map();
+  }
 
-    def get(self, key):
-        if key in self.mem:
-            return self.mem[key]
-        for run in reversed(self.runs):
-            if key in run:
-                return run[key]
-        return None
+  get(key) {
+    if (this.mem.has(key)) return this.mem.get(key);
+    for (const run of this.runs.toReversed()) {
+      if (run.has(key)) return run.get(key);
+    }
+    return null;
+  }
 
-    def compact(self):
-        merged = {}
-        for run in self.runs:
-            merged.update(run)
-        live = {k: v for k, v in sorted(merged.items()) if v is not None}
-        self.runs = [live] if live else []
+  compact() {
+    const merged = new Map(this.runs.flatMap((run) => [...run]));
+    const live = [...merged]
+      .filter(([, value]) => value !== null)
+      .sort(([a], [b]) => a.localeCompare(b));
+    this.runs = live.length ? [new Map(live)] : [];
+  }
+}
 == tests
-s = LSM(2)
-s.put("ant", 1); s.put("cat", 2)
-check("a full memtable becomes a run", (s.mem, s.runs), ({}, [{"ant": 1, "cat": 2}]))
-check("reads from a run", s.get("cat"), 2)
-s.put("ant", 9); s.put("dog", 4)
-check("the newest run wins", s.get("ant"), 9)
-s.delete("cat")
-check("a delete in memory hides the old value", s.get("cat"), None)
-s.put("eel", 5)
-check("and still hides it after a flush", s.get("cat"), None)
-s.compact()
-check("compaction leaves one run", len(s.runs), 1)
-check("with only live values", s.runs[0], {"ant": 9, "dog": 4, "eel": 5})
-check("keys in order", list(s.runs[0]), ["ant", "dog", "eel"])
+const s = new LSM(2);
+s.put("ant", 1); s.put("cat", 2);
+check("a full memtable becomes a run", [s.mem.size, s.runs.map((r) => [...r])], [0, [[["ant", 1], ["cat", 2]]]]);
+check("reads from a run", s.get("cat"), 2);
+s.put("ant", 9); s.put("dog", 4);
+check("the newest run wins", s.get("ant"), 9);
+s.delete("cat");
+check("a delete in memory hides the old value", s.get("cat"), null);
+s.put("eel", 5);
+check("and still hides it after a flush", s.get("cat"), null);
+s.compact();
+check("compaction leaves one run", s.runs.length, 1);
+check("with only live values, in key order", [...(s.runs[0] ?? [])], [["ant", 9], ["dog", 4], ["eel", 5]]);
 == wrong
-class LSM:
-    def __init__(self, limit):
-        self.limit, self.mem, self.runs = limit, {}, []
-    def put(self, key, value):
-        self.mem[key] = value
-        if len(self.mem) >= self.limit: self.flush()
-    def delete(self, key):
-        self.put(key, None)
-    def flush(self):
-        if self.mem: self.runs.append(dict(sorted(self.mem.items()))); self.mem = {}
-    def get(self, key):
-        if key in self.mem: return self.mem[key]
-        for run in self.runs:
-            if key in run: return run[key]
-        return None
-    def compact(self):
-        merged = {}
-        for run in self.runs: merged.update(run)
-        self.runs = [{k: v for k, v in sorted(merged.items()) if v is not None}]
+class LSM {
+  constructor(limit) { this.limit = limit; this.mem = new Map(); this.runs = []; }
+  put(key, value) { this.mem.set(key, value); if (this.mem.size >= this.limit) this.flush(); }
+  delete(key) { this.put(key, null); }
+  flush() { if (this.mem.size) { this.runs.push(new Map([...this.mem].sort())); this.mem = new Map(); } }
+  get(key) {
+    if (this.mem.has(key)) return this.mem.get(key);
+    for (const run of this.runs) if (run.has(key)) return run.get(key);
+    return null;
+  }
+  compact() {
+    const merged = new Map(this.runs.flatMap((r) => [...r]));
+    this.runs = [new Map([...merged].filter(([, v]) => v !== null).sort())];
+  }
+}
 == wrong
-class LSM:
-    def __init__(self, limit):
-        self.limit, self.mem, self.runs = limit, {}, []
-    def put(self, key, value):
-        self.mem[key] = value
-        if len(self.mem) >= self.limit: self.flush()
-    def delete(self, key):
-        self.mem.pop(key, None)
-    def flush(self):
-        if self.mem: self.runs.append(dict(sorted(self.mem.items()))); self.mem = {}
-    def get(self, key):
-        if key in self.mem: return self.mem[key]
-        for run in reversed(self.runs):
-            if key in run: return run[key]
-        return None
-    def compact(self):
-        merged = {}
-        for run in self.runs: merged.update(run)
-        self.runs = [dict(sorted(merged.items()))]
+class LSM {
+  constructor(limit) { this.limit = limit; this.mem = new Map(); this.runs = []; }
+  put(key, value) { this.mem.set(key, value); if (this.mem.size >= this.limit) this.flush(); }
+  delete(key) { this.mem.delete(key); }
+  flush() { if (this.mem.size) { this.runs.push(new Map([...this.mem].sort())); this.mem = new Map(); } }
+  get(key) {
+    if (this.mem.has(key)) return this.mem.get(key);
+    for (const run of this.runs.toReversed()) if (run.has(key)) return run.get(key);
+    return null;
+  }
+  compact() {
+    const merged = new Map(this.runs.flatMap((r) => [...r]));
+    this.runs = [new Map([...merged].sort())];
+  }
+}
 == hint
-`get` looks in the memtable, then in the runs from newest to oldest. Test with `key in run`, so a stored `None` counts as found.
+`get` looks in the memtable, then in the runs from newest to oldest. Ask with `has`, so a stored `null` counts as found.
 == hint
-To compact, update one dictionary with each run from oldest to newest, then drop the `None` values.
+`new Map(pairs)` keeps the last value it sees for a key. Feed it the runs from oldest to newest, then drop the `null`s.
 == why
 Removing a key from the memtable alone would leave the old value in a file, and the next read would find it. Compaction may drop tombstones here only because it merges **every** run, so nothing older is left for them to hide.
 @end
 
-## Which kind of store
+## Stores built for one question
 
-| Kind | Built for this question | Examples |
-|---|---|---|
-| Relational | any question across related tables, with transactions | PostgreSQL, MySQL |
-| Key-value | "give me the value for this key" | Redis, DynamoDB |
-| Document | "give me this whole thing", nested, in one read | MongoDB |
-| Wide-column | "rows for this key, in this order", with very many writes | Cassandra, Bigtable |
-| Graph | "who is connected to whom, several steps out" | Neo4j |
-| Columnar | "add up one column over billions of rows" | ClickHouse, BigQuery |
-| Search | "which documents match these words, best first" | Elasticsearch |
+Each kind of database arranges data for its own question. It answers that one fast, and other questions badly or not at all.
 
-Start with a relational database unless you can name the need it won't meet. Each store below the first row is fast because it arranges data for its own question, and it answers other questions badly or not at all. "NoSQL" doesn't mean faster.
-
-@quiz A factory records a reading from each of 40,000 machines every second. The only query is "the last hour for machine X". Which kind fits best?
-- A graph database | Machines here have no connections to follow.
-+ A wide-column store | 40,000 writes a second, and every read is one key's rows in time order. Both halves match what it's built for.
-- A search engine | There are no words to match, only a machine id and a time.
-- A document database, one growing document per machine | A document that grows forever gets slower to rewrite and hits size limits.
+@pic The same machine, asked different things
+<svg viewBox="0 0 460 244">
+  <rect class="main" x="10" y="10" width="215" height="66" rx="10"/>
+  <text x="117" y="38">key-value</text>
+  <text class="soft" x="117" y="62">one key, one value</text>
+  <rect class="main" x="235" y="10" width="215" height="66" rx="10"/>
+  <text x="342" y="38">document</text>
+  <text class="soft" x="342" y="62">one nested thing</text>
+  <rect class="box" x="10" y="90" width="215" height="66" rx="10"/>
+  <text x="117" y="118">wide-column</text>
+  <text class="soft" x="117" y="142">a key's rows, in order</text>
+  <rect class="box" x="235" y="90" width="215" height="66" rx="10"/>
+  <text x="342" y="118">columnar</text>
+  <text class="soft" x="342" y="142">one column, all rows</text>
+  <rect class="box" x="10" y="170" width="215" height="66" rx="10"/>
+  <text x="117" y="198">search</text>
+  <text class="soft" x="117" y="222">best match for words</text>
+  <rect class="box" x="235" y="170" width="215" height="66" rx="10"/>
+  <text x="342" y="198">graph</text>
+  <text class="soft" x="342" y="222">links of links</text>
+</svg>
+== alt
+Six kinds of store and the question each is built for: key-value, document, wide-column, columnar, search and graph.
 @end
+
+@rule Kinds of store
+| Kind | Examples |
+|---|---|
+| relational: any question across related tables, with transactions | PostgreSQL, MySQL |
+| key-value | Redis, DynamoDB |
+| document | MongoDB |
+| wide-column, made for very many writes | Cassandra, Bigtable |
+| columnar | ClickHouse, BigQuery |
+| search | Elasticsearch |
+| graph | Neo4j |
+@end
+
+Start with a relational database unless you can name the need it won't meet. "NoSQL" doesn't mean faster.
+
+@sort A shop already has a relational database. Which store is built for each of these extra jobs?
+== buckets
+Key-value
+Wide-column
+Columnar
+Search
+== items
+1 Look up a signed-in session by its token, on every request | One key, one value, nothing else asked.
+2 Store a reading from 40,000 scanners every second, and read the last hour of one scanner | Very many writes, and each read is one key's rows in time order.
+3 Add up revenue by month over 2 billion order lines | It reads two columns of every row, so storing by column skips all the rest.
+4 Find "red rain jacket", typos included, best match first | Ranking text is what a search engine is for.
+1 Fetch a cached product page by its address | The address is the key, the page is the value.
+== why
+You'd only add one of these when the relational database can't do that job well enough. Every extra store is another thing to back up, watch and keep in step.
+@end
+
+## When the database is slow
+
+Interviewers like this question, and the order of your answer matters more than any product name.
+
+@pic Five moves, cheapest to undo first
+<svg viewBox="0 0 460 240">
+  <rect class="good" x="10" y="10" width="300" height="36" rx="8"/>
+  <text x="160" y="34">1. fix queries, add indexes</text>
+  <rect class="good" x="40" y="56" width="300" height="36" rx="8"/>
+  <text x="190" y="80">2. cache what's read often</text>
+  <rect class="box" x="70" y="102" width="300" height="36" rx="8"/>
+  <text x="220" y="126">3. a bigger machine</text>
+  <rect class="mark" x="100" y="148" width="300" height="36" rx="8"/>
+  <text x="250" y="172">4. replicas: copies for reads</text>
+  <rect class="mark" x="130" y="194" width="300" height="36" rx="8"/>
+  <text x="280" y="218">5. shards: split the data</text>
+</svg>
+== alt
+Five steps going down: fix queries and indexes, cache, buy a bigger machine, add replicas, split into shards.
+@end
+
+Each step is harder to undo than the one before. A **replica** is another machine holding a copy of the database. A **shard** is a machine holding one slice of it. The next two lessons draw both.
 
 @open A shop needs a product catalogue with free-text search, orders and payments, login sessions, and a monthly sales report. Which stores would you use? Defend each one, and say what you'd start with on day one.
 == model
@@ -339,16 +461,6 @@ Each extra store is another thing to back up, monitor and keep in step.
 - Counts the cost of running more than one store
 @end
 
-@rule When the database is slow, try these in order
-1. Fix the slow queries and add the indexes they need.
-2. Cache what's read often.
-3. Get a bigger machine.
-4. Add replicas, which are copies that serve reads.
-5. Shard: split the data across machines.
-
-Each step is harder to undo than the one before. The last two are the next lessons.
-@end
-
 @deep Does "not b alone" always hold?
 Some databases can use an index on `(a, b)` for `b = ?` by jumping from one value of `a` to the next and searching inside each. It's called a **skip scan**. SQLite does it after `analyze` has gathered statistics, and PostgreSQL added it for B-trees in version 18. It pays off only when `a` has few distinct values, so don't design an index around it.
 @end
@@ -356,10 +468,10 @@ Some databases can use an index on `(a, b)` for `b = ?` by jumping from one valu
 @ask
 ? Is the primary key already indexed?
 Yes. A `primary key` or `unique` constraint comes with an index, because the database needs one to check for duplicates.
-? How do I know a query uses my index?
-Ask the database. `explain query plan` in SQLite and `explain` in PostgreSQL show what it intends to do. `SCAN` or `Seq Scan` means it reads the whole thing.
 ? Can one database be two kinds?
 Often. PostgreSQL stores JSON documents and does text search. Using what you already run is usually cheaper than adding a second system.
+? An interviewer asks "SQL or NoSQL?"
+Don't pick a side. Say what is written and read, by which key, how often, and whether changes need transactions. Then name the store that fits, and what you give up.
 @end
 
 @card On an index over <code>(a, b)</code>, which columns go first? :: Those compared with <code>=</code>, then the one used for a range or for sorting.

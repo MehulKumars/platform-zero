@@ -1,20 +1,43 @@
 ---
 title: When it edits and runs things
 goal: Set limits and a way back before you let an agent work.
-min: 27
+min: 20
+v: 2
 needs: work/git-basics, work/git-branches
 ---
-Until now the assistant has written text, and you've decided what to do with it. An **agent** is an assistant that has been given tools: it can read your files, edit them and run commands, and it repeats that in a loop until it thinks the task is done.
+Until now the assistant has written text, and you've decided what to do with it. An **agent** is an assistant that has been given tools. It reads your files, edits them and runs commands, again and again, until it thinks the task is done.
+
+@pic Round and round
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="30" width="110" height="60" rx="10"/>
+  <text x="65" y="66">read</text>
+  <path d="M120 60h38"/>
+  <path class="solid" d="M158 52l12 8-12 8z"/>
+  <rect class="box" x="170" y="30" width="110" height="60" rx="10"/>
+  <text x="225" y="66">edit</text>
+  <path d="M280 60h38"/>
+  <path class="solid" d="M318 52l12 8-12 8z"/>
+  <rect class="box" x="330" y="30" width="110" height="60" rx="10"/>
+  <text x="385" y="66">run</text>
+  <path d="M385 90v30H65v-20"/>
+  <path class="solid" d="M57 102l8-12 8 12z"/>
+  <text class="soft" x="225" y="142">until it thinks it's done</text>
+</svg>
+== alt
+Read, edit, run, and back to read, until the agent thinks the task is done.
+@end
+
+@word ~agent, agents :: An assistant with tools: it can read files, edit them and run commands on its own, step after step.
 
 Here is one turn of work, as an agent might report it:
 
 ```
 read    tests/test_stock.py
-run     pytest            1 failed
+run     pytest              1 failed
 edit    stock.py
-run     pytest            1 failed
+run     pytest              1 failed
 run     rm -rf data/ && python seed.py
-run     pytest            all passed
+run     pytest              all passed
 ```
 
 @quiz The tests pass now. What should worry you?
@@ -29,30 +52,48 @@ When an assistant only suggests, a wrong idea costs you a glance. When it acts, 
 
 ## What it may do
 
-Agent tools let you choose how much happens without you. Names differ between products, and the levels look like this:
+Agent tools let you choose how much happens without you. Names differ between products, and the levels look like this.
 
 @rule Four levels of freedom
 | Level | It can, without asking | Fits |
 |---|---|---|
-| Read only | read and search files | exploring code you don't know, making a plan |
-| Ask first | read, and each edit or command waits for your yes | a new project, a risky area, learning how the agent behaves |
-| Automatic inside limits | edit and run inside the project folder, with limits enforced on files and network, and it asks to go beyond them | everyday work in a repository with git and tests |
-| Unrestricted | anything your account can do | only inside a throwaway machine or container with nothing you care about |
+| Read only | read and search files | code you don't know, or making a plan |
+| Ask first | read; each edit or command waits for your yes | a new project or a risky area |
+| Automatic inside limits | edit and run inside the project, and ask to go beyond | everyday work with git and tests |
+| Unrestricted | anything your account can | only a throwaway machine |
+@end
 
 Start at the narrowest level that lets the work move, and widen it when you've seen how it behaves.
+
+### A wall, and a request
+
+A **sandbox** is a limit the computer enforces: the program can't write outside one folder, or reach the network, whatever it intends. A **container** is a disposable, walled-off environment you can delete afterwards.
+
+@pic Text can be ignored, a wall can't
+<svg viewBox="0 0 460 180">
+  <rect class="dash" x="10" y="20" width="200" height="140" rx="10"/>
+  <text x="110" y="52">instruction</text>
+  <text class="soft" x="110" y="86">"never touch config"</text>
+  <text class="soft" x="110" y="116">usually followed</text>
+  <rect class="main" x="250" y="20" width="200" height="140" rx="10"/>
+  <text x="350" y="52">sandbox</text>
+  <rect class="box" x="290" y="70" width="120" height="60" rx="8"/>
+  <text x="350" y="106">project</text>
+  <text class="soft" x="350" y="152">no way out</text>
+</svg>
+== alt
+An instruction is text that is usually followed. A sandbox is a wall around the project that can't be crossed.
 @end
 
-A **sandbox** is a limit that the computer enforces: the program is unable to write outside one folder, or to reach the network, whatever it intends. A **container** is a disposable, walled-off environment that you can delete afterwards.
+@word sandbox :: A limit the computer itself enforces on what a program can read, write or reach.
 
-An instruction such as "never touch the config folder" is different. It's text that the model reads and usually follows. It's worth writing, and it isn't a lock.
+An instruction such as "never touch the config folder" is text the model reads and usually follows. It's worth writing, and it isn't a lock.
 
 @why Why limits instead of good instructions
-A model's output is likely text, and now and then the likely text is wrong: a command for a different project, a path one level too high, a cleanup that seemed helpful. An instruction lowers how often that happens. A sandbox decides what happens when it does, because it doesn't depend on the model reading anything correctly.
-
-The price is friction. A tight sandbox blocks a package install or a test that needs the network, and you have to allow it. That friction is the point where you get to think, so widen one thing at a time.
+A model's output is likely text, and now and then the likely text is wrong: a command for another project, a path one level too high, a helpful cleanup. An instruction makes that rarer. A sandbox decides what happens when it does. The price is friction: a tight sandbox blocks an install or a test that needs the network. Widen one thing at a time.
 @end
 
-Being asked to approve every step feels safe. After forty prompts, most people stop reading them, and the forty-first is the `rm`. A better setup lets harmless commands through, blocks the forbidden ones, and asks you rarely enough that you still read.
+Approving every step feels safe. After forty prompts most people stop reading them, and the forty-first is the `rm`. Better: let harmless commands through, block the forbidden ones, and be asked rarely enough that you still read.
 
 @sort For an agent fixing a bug in your project, what should each action get?
 == buckets
@@ -71,23 +112,25 @@ Never
 Ask about two things above all: actions you **can't take back** and actions that reach **outside your machine**. Delete, force push, deploy, pay, send a message. Confirm those yourself, every time.
 @end
 
+Ask about two things above all: actions you **can't take back** and actions that reach **outside your machine**.
+
 @spot sh An agent asks you to approve this list in one go. Which command must not run?
 == code
 git status
-npm test
-git add src/price.js tests/price.test.js  ~~ adds only the two files it names
+pytest
+git add price.py test_price.py  ~~ adds only the two files it names
 git commit -m "Fix rounding"  ~~ local, and you can undo a commit
 git checkout . && git clean -fd #!!
-npm run lint  ~~ only reads the code and reports
+ruff check .  ~~ only reads the code and reports
 == why
 `git checkout .` throws away every change in tracked files that you haven't staged, and `git clean -fd` deletes untracked files and folders. That includes work of yours that was never committed, which no git command can recover. It often appears as an innocent "let me start from a clean state".
 @end
 
 ## The way back
 
-Before the agent starts, make sure you can return to this exact moment. That takes two habits:
+Before the agent starts, make sure you can return to this exact moment. That takes two habits.
 
-1. **A clean tree.** `git status` shows nothing uncommitted. Commit your own half-done work first, so that everything that changes afterwards is the agent's.
+1. **A clean tree.** `git status` shows nothing uncommitted. Commit your own half-done work first, so that everything changed afterwards is the agent's.
 2. **A branch of its own**, so `main` stays as it was.
 
 @walk text One task, with a way back at every point
@@ -113,11 +156,13 @@ You interrupt it. Waiting for it to finish would only give you more to read.
 `git restore .` puts the changed files back to the last commit. The good step is still there, the detour is gone. Then you give the step again, saying what to leave alone.
 @end
 
-Commands to watch for: `git restore .` leaves **new** files the agent created, which `git status` lists as untracked. Look at them and delete them by name.
+`git restore .` leaves **new** files the agent created. `git status` lists them as untracked, so look and delete them by name.
 
-Many agent tools also keep their own **checkpoints**, restore points you can rewind to from inside the tool. They're handy, and they have gaps: some track only edits made with the tool's own editor, so a file changed by a shell command can stay changed. Treat git as the record.
+### What undo can't reach
 
-Neither one reaches outside your files. A sent email stays sent, a dropped database table stays dropped, a paid invoice stays paid. For those, the only protection is that the agent couldn't do it without you.
+Many agent tools also keep **checkpoints**, restore points you can rewind to inside the tool. Some track only edits made with the tool's own editor, so a file changed by a shell command can stay changed. Treat git as the record.
+
+Neither reaches outside your files. A sent email stays sent, a dropped database table stays dropped. For those, the only protection is that the agent couldn't do it without you.
 
 @quiz "It's fine, I can always undo." Which of these can git undo for you?
 - The agent ran a script that emailed 300 customers | Nothing unsends an email.
@@ -166,7 +211,24 @@ The agent turned off certificate checking, which is what stops your program talk
 
 ## When it's already committed
 
-Sometimes you find the problem later, after commits have piled up and been shared. Rewriting history that others have would break their copies. `git revert <id>` makes a **new** commit that does the opposite of an old one, and leaves everything else.
+Sometimes you find the problem later, after commits have been shared. Rewriting history that others have would break their copies. `git revert <id>` makes a **new** commit that does the opposite of an old one, and leaves everything else.
+
+@pic Revert adds, it doesn't erase
+<svg viewBox="0 0 460 120">
+  <rect class="box" x="10" y="35" width="90" height="50" rx="8"/>
+  <text x="55" y="66">start</text>
+  <rect class="bad" x="125" y="35" width="90" height="50" rx="8"/>
+  <text x="170" y="66">tidy</text>
+  <rect class="good" x="240" y="35" width="90" height="50" rx="8"/>
+  <text x="285" y="66">export</text>
+  <rect class="main" x="355" y="35" width="95" height="50" rx="8"/>
+  <text x="402" y="66">undo tidy</text>
+  <path d="M100 60h25M215 60h25M330 60h25"/>
+  <path class="open dash" d="M402 35V16H170v19"/>
+</svg>
+== alt
+History holds start, a bad commit called tidy, a good one called export, then a new commit that undoes tidy.
+@end
 
 @term Take back one commit, keep the next
 An agent made two commits that are already shared. "Tidy settings" removed the request timeout, which was a mistake. "Add CSV export" is good. Undo only the first.
@@ -197,72 +259,59 @@ The bad one is the commit before the newest, which is written `HEAD~1`. You can 
 `git reset` would have had to throw away the export too, and would have rewritten history that others already hold. A revert is an ordinary commit that everyone can pull.
 @end
 
-## More than one, and more than your files
+## More than your files
 
-Two agents in one folder overwrite each other's edits and run tests against half-finished code. Give each its own **worktree**, a second folder that shows another branch of the same repository. On your own machine that's `git worktree add ../shop-search search`. This practice terminal doesn't have it.
+### Two agents, two folders
 
-Agents can also be connected to **tool servers**, often through the Model Context Protocol (MCP), to read your issue tracker, query a database or post messages. Each one adds things the agent can do, and many of them aren't undoable and aren't inside your sandbox's idea of "files". Connect the few you need for this task, with the weakest account that works, such as one that can read the database and can't write to it.
+Two agents in one folder overwrite each other's edits and test half-finished code. Give each its own **worktree**, a second folder showing another branch of the same repository. On your own machine that's `git worktree add ../shop-search search`. This practice terminal doesn't have it.
 
-@code py A gate for commands
-Write `decide(command)` for commands an agent proposes. It returns `"allow"`, `"ask"` or `"deny"`.
+### Extra tools, extra powers
 
-- Allow: `ls`, `cat`, `git status`, `git diff` and `pytest`, with any further words.
-- Ask: `git commit`, `git push` and `pip install`. Also any command containing `;`, `&`, `|`, `>`, `<`, `$` or a backtick, because it can do more than its first words say.
-- Deny: everything else, and anything that mentions `.env`, where secrets live.
+@pic Each connection adds something it can do
+<svg viewBox="0 0 460 190">
+  <rect class="main" x="10" y="65" width="120" height="60" rx="10"/>
+  <text x="70" y="101">agent</text>
+  <path d="M130 80L268 35M130 95h138M130 110l138 45"/>
+  <rect class="box" x="280" y="10" width="170" height="46" rx="8"/>
+  <text x="365" y="39">issue tracker</text>
+  <rect class="box" x="280" y="72" width="170" height="46" rx="8"/>
+  <text x="365" y="101">database</text>
+  <rect class="box" x="280" y="134" width="170" height="46" rx="8"/>
+  <text x="365" y="163">team chat</text>
+</svg>
+== alt
+An agent connected to an issue tracker, a database and a team chat.
+@end
 
-Deny beats ask, and ask beats allow. Match whole words: `lsblk` is not `ls`.
-== starter
-def decide(command):
-    for safe in ["ls", "cat", "git status", "git diff", "pytest"]:
-        if command.startswith(safe):
-            return "allow"
-    return "ask"
-== solution
-ALLOW = [["ls"], ["cat"], ["git", "status"], ["git", "diff"], ["pytest"]]
-ASK = [["git", "commit"], ["git", "push"], ["pip", "install"]]
+Agents can be connected to **tool servers**, often through the Model Context Protocol (MCP). Many of the actions they add can't be undone, and your sandbox's idea of "files" doesn't cover them. Connect only what this task needs, with the weakest account that works, such as one that can read the database and can't write to it.
 
-def decide(command):
-    if ".env" in command:
-        return "deny"
-    if any(mark in command for mark in ";&|<>$`") or "\n" in command:
-        return "ask"
-    words = command.split()
-    if any(words[:len(rule)] == rule for rule in ALLOW):
-        return "allow"
-    if any(words[:len(rule)] == rule for rule in ASK):
-        return "ask"
-    return "deny"
-== tests
-check("reading is allowed", decide("git diff src/app.py"), "allow")
-check("running tests is allowed", decide("pytest -q"), "allow")
-check("a commit needs a yes", decide("git commit -m fix"), "ask")
-check("an install needs a yes", decide("pip install requests"), "ask")
-check("an unknown command is denied", decide("curl http://example.com"), "deny")
-check("an empty command is denied", decide(""), "deny")
-check("lsblk is not ls", decide("lsblk"), "deny")
-check("a second command hiding behind a safe one", decide("git status; rm -rf ."), "ask")
-check("output sent into a file", decide("cat a.txt > b.txt"), "ask")
-check("secrets are never read", decide("cat .env"), "deny")
-check("not even inside a chain", decide("ls && cat .env"), "deny")
-== wrong
-def decide(command):
-    if ".env" in command:
-        return "deny"
-    for safe in ["ls", "cat", "git status", "git diff", "pytest"]:
-        if command.startswith(safe):
-            return "allow"
-    for other in ["git commit", "git push", "pip install"]:
-        if command.startswith(other):
-            return "ask"
-    return "deny"
-== hint
-Write the function so the last line is `return "deny"`. Anything you didn't think of then lands in the safe place.
-== hint
-Check in order of strictness: `.env` first, then the special characters, then the lists.
-== hint
-`command.split()` gives the words. Compare the first one or two words with each rule as a list, not the text with `startswith`.
+### A gate for commands
+
+Some tools let you write rules that judge each proposed command before it runs.
+
+@rule A gate that denies by default
+1. **Allow:** `ls`, `cat`, `git status`, `git diff` and `pytest`.
+2. **Ask:** `git commit`, `git push`, `pip install`, and any line that chains commands with `;` or `&&`, or writes to a file with `>`.
+3. **Deny:** everything else, and anything that mentions `.env`, where secrets live.
+
+Deny beats ask, and ask beats allow. Words match whole: `lsblk` is not `ls`.
+@end
+
+@sort You're the gate. What does each command get?
+== buckets
+Allow
+Ask
+Deny
+== items
+1 `git diff price.py` | It only reads, and it starts with an allowed command.
+2 `git status; rm -rf .` | It starts innocently. The `;` means a second command follows, so a person has to see it.
+3 `cat .env` | `cat` is allowed, but anything that mentions `.env` is denied, and deny wins.
+3 `lsblk` | It isn't `ls`, and nothing on the lists matches, so it falls to deny.
+2 `pip install requests` | It runs other people's code on your machine.
+2 `cat notes.txt > config.py` | The `>` overwrites a file.
+3 `curl http://example.com` | A command nobody thought of lands in the safe place.
 == why
-Denying by default means a command you forgot is blocked instead of run. This is still only a gate on the **text** of a command. `pytest` is allowed, and a test file can do anything Python can, which is why real setups put a sandbox underneath.
+Denying by default means a forgotten command is blocked, not run. It's still only a gate on the **text**: `pytest` is allowed, and a test file can do anything Python can. That's why real setups put a sandbox underneath.
 @end
 
 @ask

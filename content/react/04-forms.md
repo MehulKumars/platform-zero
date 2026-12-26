@@ -1,10 +1,11 @@
 ---
 title: Forms
 goal: Build a form that knows what was typed and says what's wrong.
-min: 30
+min: 20
+v: 2
 needs: react/state, react/rendering
 ---
-Booking, signing in, searching: most of what people do to a web app goes through a form. Before you build one, guess what React does with this box.
+Booking a bike, signing in, sending a message: most of what people do to a web app goes through a form. In your to-do app the box kept its own text and you read `box.value`. Guess what React does with this one.
 
 @quiz A booking form has `<input value="Ada" />` and nothing else. Someone types a `B` in the box. What happens?
 - The box shows `AdaB` | It would with plain HTML. `value` in React means something stronger than "start with this".
@@ -13,25 +14,42 @@ Booking, signing in, searching: most of what people do to a web app goes through
 
 @end
 
-An HTML input remembers its own text. That gives you two places the text could live, the input and your state, and in React you choose which one is in charge.
+## Decide who holds the text
 
-@rule Controlled and uncontrolled
-| | Controlled | Uncontrolled |
-|---|---|---|
-| You write | `value={name}` or, for a checkbox, `checked={on}` | `defaultValue="Ada"` or `defaultChecked`, or nothing |
-| The truth is in | your state | the input |
-| To read it | use the state | look at the input when you need it, often when the form is sent |
+An HTML input remembers its own text. That gives the text two places to live, the input and your state, and you choose which one is in charge.
 
-1. `value` without `onChange` makes a read-only box.
-2. A `value` of `undefined` or `null` counts as no `value`, so the input is uncontrolled.
-3. An input should stay one kind for its whole life.
-4. `onChange` in React runs on every keystroke, and it must put `e.target.value` into state right then.
+@pic Two places the text can live
+<svg viewBox="0 0 460 190">
+  <text class="soft" x="115" y="22">controlled</text>
+  <rect class="main" x="40" y="34" width="150" height="44" rx="8"/>
+  <text x="115" y="62">state</text>
+  <path d="M115 78v26"/>
+  <path class="solid" d="M115 116l-7-12h14z"/>
+  <rect class="box" x="40" y="116" width="150" height="44" rx="8"/>
+  <text x="115" y="144">input shows it</text>
+  <text class="soft" x="345" y="22">uncontrolled</text>
+  <rect class="main" x="270" y="116" width="150" height="44" rx="8"/>
+  <text x="345" y="144">input keeps it</text>
+  <rect class="dash" x="270" y="34" width="150" height="44" rx="8"/>
+  <text class="soft" x="345" y="62">read on send</text>
+  <path d="M345 116v-26"/>
+  <path class="solid" d="M345 78l-7 12h14z"/>
+</svg>
+== alt
+In a controlled input the state decides what the box shows. In an uncontrolled input the box keeps the text and you read it when the form is sent.
 @end
 
-```jsx
+@word ~controlled :: An input whose text comes from your state, so the two can't disagree.
+@word ~uncontrolled :: An input that keeps its own text, which you read when you need it.
+
+@anatomy jsx A controlled and an uncontrolled box
 <input value={name} onChange={(e) => setName(e.target.value)} />
 <input defaultValue="Ada" name="patient" />
-```
+== part value={name} :: Show | The box always shows the state.
+== part onChange :: Listen | In React it runs on every keystroke.
+== part setName(e.target.value) :: Store | Put what was typed into state, right away.
+== part defaultValue="Ada" :: Start with | The input owns the text after this.
+@end
 
 @walk jsx One keystroke in a controlled box
 The box shows `Ad` and the person types `a`.
@@ -56,27 +74,24 @@ return <input value={name} onChange={(e) => setName(e.target.value)} />;
 **Commit.** The new element says `value="Ada"` and the box already shows that, so there's nothing to change.
 @end
 
-Now remove the `setName` call and follow it again. The browser adds the letter, the state stays `'Ad'`, and React puts the box back to `Ad` because you said the box shows `name`. That's why the box in the opening question seemed dead.
+Without the `setName` call, the browser adds the letter and React puts the box back, because you said it shows `name`. That's why the first box seemed dead. A `value` of `undefined` or `null` counts as no `value`, and an input should stay one kind for its whole life.
 
-@why Why React overrules the input
-If the box and your state could each hold their own text, any line of code would have to guess which one was right. By forcing the box to match, React gives the text one home. Then a character counter, a preview and the data you send can't disagree with what's on screen.
+## Read every kind of field
 
-The price is a render per keystroke. That's cheap for ordinary forms. When nothing needs the text until the end, leave the input uncontrolled and pay nothing.
-@end
-
-## The other kinds of field
-
-In HTML a `textarea` keeps its text between its tags and a `select` marks one `option` as selected. React gives both a `value` prop instead, so they work like a text input.
+In HTML a `textarea` keeps its text between its tags and a `select` marks one `option`. React gives both a `value` prop, so they work like a text input.
 
 | Field | Read in the handler | Control it with |
 |---|---|---|
 | text, email, number, `textarea` | `e.target.value`, a string | `value={text}` |
-| checkbox | `e.target.checked`, a boolean | `checked={on}` |
-| radio button | `e.target.value` of the one chosen | `checked={size === 'large'}` |
+| checkbox | `e.target.checked`, true or false | `checked={on}` |
+| radio button | `e.target.value` of the chosen one | `checked={size === 'large'}` |
 | `select` | `e.target.value` | `value={choice}` |
-| `select multiple` | `[...e.target.selectedOptions].map((o) => o.value)` | `value={anArray}` |
 
-You don't need one `useState` and one handler per box. Keep the form in one object and give each field a `name` that matches a key.
+A number box hands you text too. `"2" + 1` is `"21"`, so convert with `Number(...)` where you calculate, and keep the text in state.
+
+### One object, one handler
+
+You don't need one `useState` per box. Keep the form in one object, give each field a `name` that matches a key, and write `[e.target.name]` to use that name as the key.
 
 @web react A clinic appointment
 Connect all three fields to state, so the sentence below the form always matches them. The checkbox should add **(first visit)**.
@@ -205,20 +220,10 @@ Each field needs two things: what to show, from `form`, and `onChange={change}`.
 == why
 A checkbox's answer is `e.target.checked`. Its `value` is a label that would be sent with the form, `"on"` unless you set one.
 @end
-@predict js What does this print?
-const guests = '2'; // what e.target.value gives you
-console.log(guests + 1);
-console.log(Number(guests) + 1);
-== options
-3\n3
-21\n3
-21\n21
-== output
-21
-3
-== why
-`+` next to a string glues text together. Convert with `Number(...)` where you do the sum, and keep the text in state so a half-typed `-` or `1.` isn't destroyed.
-@end
+
+## Send it and say what's wrong
+
+Listen for `submit` on the `<form>`, with `onSubmit`. It fires for the button and for Enter alike. The browser would load a new page, so call `e.preventDefault()`.
 
 @spot jsx After pressing **Save**, the server receives the old nickname. Which line is wrong?
 == code
@@ -231,11 +236,26 @@ function submit(e) {
 `nickname` is the value from this render, and `setNickname` doesn't change it. Work the value out once and use it twice: `const next = draft.trim(); setNickname(next); save(next);`.
 @end
 
-## Submitting and saying what's wrong
+### Work errors out, don't store them
 
-Listen for `submit` on the `<form>`, not for a click on the button. It's the form that's sent, whether someone presses the button or Enter. The browser would load a new page on submit, so call `e.preventDefault()`.
+@pic What is stored and what is worked out
+<svg viewBox="0 0 460 140">
+  <rect class="main" x="10" y="16" width="140" height="44" rx="8"/>
+  <text class="code" x="80" y="44">email</text>
+  <rect class="main" x="10" y="76" width="140" height="44" rx="8"/>
+  <text class="code" x="80" y="104">tried</text>
+  <path d="M150 38h60v30M150 98h60v-30M210 68h38"/>
+  <path class="solid" d="M260 68l-12-7v14z"/>
+  <rect class="good" x="260" y="46" width="190" height="44" rx="8"/>
+  <text x="355" y="74">message to show</text>
+</svg>
+== alt
+The email and whether the person has tried to send are stored. The message is worked out from the two while rendering.
+@end
 
-Don't store error messages in state. They follow from what was typed, so work them out while rendering. The one thing to remember is **whether the person has tried to send yet**, because telling someone their email is wrong after one letter helps nobody.
+An error follows from what was typed, so calculate it while rendering. Store only **whether the person has tried to send**, because a complaint after one letter helps nobody.
+
+The exercise marks a wrong box with `aria-invalid`, which tells a screen reader the value is wrong. `aria-describedby` points to the `id` of the message. `noValidate` on the form switches off the browser's own bubbles.
 
 @web react A bike booking that explains itself
 On submit, show **Enter an email address with an @** if the email has no `@`, and **Book between 1 and 8 hours** if the hours are outside that range. Show no errors before the first try. After it, a message disappears as soon as its box is right. Also give each wrong box `aria-invalid={true}`, the attribute that tells a screen reader the value is wrong. When all is well, replace the form with **Booked for** and the email.
@@ -408,11 +428,9 @@ Mark the box with `aria-invalid={tried && !!emailError}`.
 `noValidate` switches off the browser's own bubbles so your messages are the only ones. `aria-invalid` and `aria-describedby` let a screen reader say which field is wrong and why. The server still has to check everything again, because anyone can send it a request without your form.
 @end
 
-## Tying labels and messages to boxes
+### A new id for every copy
 
-`aria-describedby` points from an input to the `id` of the text that explains it, and `<label htmlFor>` points from a label to its input. An `id` must be unique on the page. If your component writes `id="email"` and appears twice, the second label points at the first box.
-
-`useId` is a Hook that returns a string that's different for each component instance and stays the same between renders. Build your ids from it: `const id = useId();` then `id={`${id}-email`}`.
+An `id` must be unique on the page, so a component with `id="email"` breaks when it appears twice. `useId` is a Hook that returns a string that's different for each instance and stays the same between renders. A `<label>` points to its input with `htmlFor`.
 
 @web react The same form, twice
 A page has a newsletter form at the top and another at the bottom. Clicking the bottom label puts the cursor in the top box. Fix `Signup.jsx` with `useId`, for both the label and the hint.
@@ -500,7 +518,7 @@ Each instance gets its own id, so the component can appear any number of times. 
 
 ## Let the form keep the values
 
-React also accepts a function as a form's `action`. When the form is sent, React calls it with a `FormData`, an object that holds every field that has a `name`. You need no `preventDefault`, and uncontrolled fields need no state at all.
+You can also give a form a function as its `action`. When the form is sent, React calls it with a `FormData`, an object holding every field that has a `name`. You need no `preventDefault` and no state for the boxes.
 
 @demo react A message to the front desk
 Send a message and watch the box.
@@ -540,43 +558,32 @@ test('the action reads the field and React empties it afterwards', async () => {
 When the action finishes, React resets the uncontrolled fields, ready for the next message. No `preventDefault` is needed.
 @end
 
-`data.get(name)` gives one value. Several fields can share a name, such as a group of checkboxes, and then `get` returns only the first.
+`data.get('message')` reads one value. Several checkboxes can share a name, and then `data.getAll(name)` returns them all. After the action finishes, React empties the uncontrolled fields.
 
-@predict js What does this print?
-const data = new FormData();
-data.append('extra', 'lock');
-data.append('extra', 'helmet');
+| Choose | When |
+|---|---|
+| controlled | the screen reacts while someone types: a search, a character count |
+| uncontrolled | nothing needs the value before the form is sent |
 
-console.log(data.get('extra'));
-console.log(data.getAll('extra'));
-console.log(data.get('basket'));
-== options
-lock\n[ "lock", "helmet" ]\nnull
-helmet\n[ "lock", "helmet" ]\nundefined
-lock,helmet\n[ "lock", "helmet" ]\nnull
-== output
-lock
-[ "lock", "helmet" ]
-null
-== why
-`get` returns the first value under a name, `getAll` returns all of them in an array, and a name that isn't there gives `null`. An unticked checkbox isn't in the data at all.
+## Keep answers between steps
+
+A form split into steps brings back the last lesson. A step that leaves the screen is destroyed, and its state goes with it.
+
+@pic Answers live in the parent that stays
+<svg viewBox="0 0 460 180">
+  <rect class="main" x="140" y="10" width="180" height="50" rx="10"/>
+  <text x="230" y="41">App: answers</text>
+  <path d="M230 60v26M80 86h300M80 86v26M230 86v26M380 86v26"/>
+  <rect class="box" x="20" y="112" width="120" height="50" rx="10"/>
+  <text x="80" y="143">step 1</text>
+  <rect class="dash" x="170" y="112" width="120" height="50" rx="10"/>
+  <text class="soft" x="230" y="143">step 2</text>
+  <rect class="dash" x="320" y="112" width="120" height="50" rx="10"/>
+  <text class="soft" x="380" y="143">step 3</text>
+</svg>
+== alt
+App holds the answers and is always on screen. Only one of its three steps exists at a time.
 @end
-
-@sort Controlled or uncontrolled?
-== buckets
-Controlled
-Uncontrolled
-== items
-1 A search box that filters a list as you type | Something else on screen depends on every key press.
-2 A feedback form that's only read when sent | Nothing needs the value until then.
-1 A message box with a "23 characters left" counter | The counter is worked out from the current text.
-2 A file picker | The browser owns a file input. React can't set which file is chosen.
-== why
-Ask who needs the value, and when. If the screen reacts while someone types, control it. If it's only needed on send, let the input keep it.
-@end
-
-
-The last exercise joins this to what you know about state being lost.
 
 @web react Three steps that remember
 A rental desk books in three steps. Each step works, but press **Back** and the answers are gone. Make every answer survive going back and forward. On step 3, **Finish** with an empty name shows the alert **Enter your name**. With a name, show **Booked: City bike for 3 hours, for Ana**, with the chosen bike, hours and name. If extras were ticked, end it with **with lock, helmet**.
@@ -860,11 +867,11 @@ Removing a step destroys its state, and a key doesn't bring it back. Moving the 
 
 @ask
 ? I see "A component is changing an uncontrolled input to be controlled". What did I do?
-The `value` started as `undefined`, often a field missing from your state object or data that hasn't loaded. React treats that as uncontrolled. Start with an empty string: `value={form.name ?? ''}`.
-? The cursor jumps to the end while I type in the middle. Why?
-The state isn't getting exactly what was typed, right away. Put `e.target.value` into state in the handler itself, not after a timeout or in a transition (a slow-priority update you'll meet with actions), and tidy the text later, when the form is sent.
+The `value` started as `undefined`, often a field missing from your state object. Start with an empty string: `value={form.name ?? ''}`.
+? When would you use a controlled input, and when not?
+Say: controlled when something else on screen depends on each keystroke, such as filtering or a live preview. Uncontrolled when the value only matters on send, which is less code and fewer renders.
 ? Should I disable the button until the form is valid?
-Usually not. A grey button doesn't say what's missing, and keyboard users may not be able to reach it. Let people press it, then show what to fix.
+Usually not. A grey button doesn't say what's missing. Let people press it, then show what to fix.
 ? Do real projects use a form library?
 Large forms often do, such as React Hook Form for fields and Zod for the rules. They use the same ideas: who holds the value, and errors worked out from it.
 @end
@@ -872,4 +879,3 @@ Large forms often do, such as React Hook Form for fields and Zod for the rules. 
 @card What makes an input controlled? :: It gets <code>value</code> (or <code>checked</code>) from state and reports changes with <code>onChange</code>.
 @card Where do you read a checkbox's answer? :: <code>e.target.checked</code>, not <code>value</code>.
 @card Why work out error messages while rendering instead of storing them? :: They follow from the values. A stored copy can disagree with what's in the boxes.
-@card What is <code>useId</code> for? :: An id that's unique per component instance, to connect labels and messages to inputs.

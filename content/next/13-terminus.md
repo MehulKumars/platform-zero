@@ -1,13 +1,35 @@
 ---
 title: "Terminus: a booking system"
 goal: Build a booking system that is fast, correct and private.
-min: 55
+min: 45
+v: 2
 needs: next/data-streaming, next/server-functions, next/caching, next/sign-in
 capstone: yes
 ---
-A pottery studio takes bookings by text message and keeps double-booking. You're going to replace the messages with an app, in four steps: browse the classes, take a booking, give members their own bookings, then make it quick and safe under load.
+A pottery studio takes bookings by text message and keeps booking the same seat twice. You're going to replace the messages with an app.
 
-Each step starts from a working version of the one before, so you can't get stuck behind your own earlier code. The database file changes a little between steps as the studio's needs grow. Read it first each time, along with the other locked files.
+@pic The app you're building
+<svg viewBox="0 0 460 200">
+  <rect class="box" x="10" y="14" width="140" height="70" rx="8"/>
+  <text class="code" x="80" y="44">/</text>
+  <text x="80" y="68">all classes</text>
+  <rect class="box" x="160" y="14" width="140" height="70" rx="8"/>
+  <text class="code" x="230" y="44">/classes/1</text>
+  <text x="230" y="68">book a place</text>
+  <rect class="box" x="310" y="14" width="140" height="70" rx="8"/>
+  <text class="code" x="380" y="44">/my</text>
+  <text x="380" y="68">my bookings</text>
+  <rect class="main" x="110" y="140" width="240" height="46" rx="10"/>
+  <text x="230" y="169">the studio's database</text>
+  <path d="M80 84L150 140M230 84v56M380 84l-70 56"/>
+</svg>
+== alt
+Three pages, the class list, one class with its booking form, and a member's bookings, all using one database.
+@end
+
+It grows in four steps, each a part here. Each step starts from a working version of the one before, so your earlier code can't block you. The database file changes a little between steps, so read it and the other locked files first.
+
+### Ask these of every feature
 
 @rule The questions to ask of every feature
 | Where | Question | If you skip it |
@@ -17,6 +39,34 @@ Each step starts from a working version of the one before, so you can't get stuc
 | Changing | Who is asking, may they do this to this row, and is the input sensible? | Anyone who can send a request can change anything |
 | Changing | Could two requests both pass my check before either writes? | The last place is sold twice |
 | After changing | Which screens and cached results are now wrong? | The change seems not to have happened |
+@end
+
+@quiz A form has `<input type="number" max="4">`. What does your server function still have to do?
++ Check the number itself | Right. The browser's limit helps honest visitors. Anyone can send a request without your form.
+- Nothing, the browser already refuses 9 | It refuses in your form only.
+- Make the input hidden instead | A hidden value can be edited just as easily.
+@end
+
+## Step 1: browse the classes
+
+Places left isn't stored in this first version. You work it out from the bookings.
+
+@pic Places left is a sum
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="30" width="150" height="80" rx="10"/>
+  <text x="85" y="62">classes</text>
+  <text class="code" x="85" y="90">seats 6</text>
+  <text class="big" x="185" y="76">−</text>
+  <rect class="box" x="210" y="30" width="130" height="80" rx="10"/>
+  <text x="275" y="62">bookings</text>
+  <text class="code" x="275" y="90">1 + 3</text>
+  <text class="big" x="362" y="76">=</text>
+  <rect class="main" x="382" y="30" width="68" height="80" rx="10"/>
+  <text class="big" x="416" y="76">2</text>
+  <text class="soft" x="230" y="138">a class nobody booked still has to show</text>
+</svg>
+== alt
+A class with 6 seats and bookings of 1 and 3 places has 2 places left.
 @end
 
 @web next Step 1: browse the classes
@@ -207,6 +257,20 @@ test('an old link ends on the not-found page', async () => {
 In the class page: `await params`, `await getClass(id)`, then `notFound()` if there's nothing.
 == why
 The queries live in one file that pages share. That file is where later rules, such as who may see what, belong.
+@end
+
+## Step 2: take a booking
+
+Now the app starts changing data, so the fourth and fifth questions begin to matter.
+
+@flow One booking, from button to screen
+== between Browser | `book()` | Database
+== steps
+1 > 2 name and places
+2 > 3 does the class exist, and how full is it?
+2 . refuses bad input
+2 > 3 save the booking
+2 > 1 redrawn page or `{ error }`
 @end
 
 @web next Step 2: take a booking
@@ -462,6 +526,26 @@ Look the class up with `getClass(classId)` first. It tells you whether it exists
 Return early for each bad case, insert, then call `revalidatePath` for the class page and the list. In the form, show `state.error`.
 == why
 `book.bind(null, classId)` fixes the first argument, so the state and the form data follow it. The id still travels through the browser, which is why the function looks the class up again.
+@end
+
+## Step 3: my bookings
+
+Members sign in, and each sees their own bookings and nobody else's. `getCurrentUser()` in `lib/auth.js` returns the signed-in member, or `null`.
+
+@pic Two checks, two jobs
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="16" width="200" height="56" rx="8"/>
+  <text x="110" y="49">check in the page</text>
+  <rect class="box" x="10" y="84" width="200" height="56" rx="8"/>
+  <text x="110" y="117">check in cancel()</text>
+  <rect class="good" x="250" y="16" width="200" height="56" rx="8"/>
+  <text x="350" y="49">what is shown</text>
+  <rect class="mark" x="250" y="84" width="200" height="56" rx="8"/>
+  <text x="350" y="117">what can change</text>
+  <path d="M210 44h40M210 112h40"/>
+</svg>
+== alt
+The check in the page decides what is shown. The check in the cancel function decides what can change.
 @end
 
 @web next Step 3: my bookings
@@ -788,9 +872,23 @@ Both the list and the delete need `user_id = ?` with `user.id`.
 The page check decides what's shown, and the check in `cancel` guards the data. You need both, because each can be reached without the other.
 @end
 
-## The last seat
+## Step 4: fast, and never oversold
 
-Step 2 reads how many places are left, decides, and then writes. That works while you're the only person pressing the button.
+Step 2 reads how many places are left, decides, and then writes. That works while you're the only one pressing the button.
+
+@walk text Two buyers, one seat
+== step
+| Places left = 1
+Mira and Jon both press **Book** for the last place.
+== step
+| Mira's request reads = 1
+| Jon's request reads = 1
+Each request asks how many are left before the other has written anything.
+== step
+| ask: Both saw 1. What happens next? :: both bookings are saved | the second one is refused | the database stops one by itself
+| Places left = -1
+Both pass the check, and both write. Nothing in between told either of them about the other.
+@end
 
 @open Two people press **Book** for the last place at the same moment. Your function reads the places left, then inserts. In a real app with several servers and a networked database, what can go wrong, and what would you change?
 == model
@@ -801,20 +899,39 @@ Both requests can read "1 left" before either inserts, so both succeed and the c
 - Thinks about what the person who loses sees
 @end
 
-The single statement looks like this. The condition and the change travel together, and the database applies them to one row without letting another write slip in between.
+### One statement that decides
+
+The condition and the change can travel together. The database applies them to the row without letting another write slip in between.
 
 ```sql
 update classes set places_left = places_left - 2
 where id = 7 and places_left >= 2
 ```
 
-If there weren't enough places, the statement matches no row and nothing changes. `run()` tells you how many rows it changed, so `changes` is `1` when you got the places and `0` when you didn't. A **transaction** is a group of statements that all happen or none do. A real app would put this update and the booking's `insert` in one, so a crash between them can't lose places.
+If there weren't enough places, no row matches and nothing changes. `run()` reports `changes`: `1` when you got the places, `0` when you didn't.
 
-Cancelling has the mirror problem: give places back only for a booking you really removed. `delete ... returning class_id, places` hands you the deleted row, or nothing, in the same step.
+A **transaction** is a group of statements that all happen or none do. A real app would put this update and the booking's `insert` in one.
 
-## What may be cached
+Cancelling is the mirror: give places back only for a booking you really removed. `delete ... returning class_id, places` hands you the deleted row, or nothing, in the same step.
 
-The titles and days of classes are the same for everyone and change rarely, so they're worth caching with a tag. The number of places changes with every booking and decides whether someone can have a seat, so read it every time. When staff rename a class they should see the new name at once, which is what `updateTag` is for.
+### What may be cached
+
+@pic Cache the names, never the seats
+<svg viewBox="0 0 460 130">
+  <rect class="good" x="10" y="20" width="215" height="90" rx="10"/>
+  <text x="117" y="50">titles and days</text>
+  <text class="soft" x="117" y="76">same for all, rarely change</text>
+  <text class="code" x="117" y="100">'use cache'</text>
+  <rect class="mark" x="235" y="20" width="215" height="90" rx="10"/>
+  <text x="342" y="50">places left</text>
+  <text class="soft" x="342" y="76">changes on every booking</text>
+  <text x="342" y="100">read each time</text>
+</svg>
+== alt
+Titles and days are cached and shared. The number of places is read on every request.
+@end
+
+When staff rename a class, they should see the new name at once, which is what `updateTag` is for.
 
 @web next Step 4: fast, and never oversold
 The studio added a `places_left` column and a staff page for renaming classes. Cache `getClassList` with the tag `classes`, and keep places fresh. Make `book` take places with one guarded write. Make `rename` work for staff only and show the new title at once. When a member cancels, give the places back, once, and only for their own booking.
@@ -1301,7 +1418,9 @@ The class list can sit in the static shell while the numbers stream in behind th
 @end
 
 @why Why the last step was the hard one
-Caching, permissions and two people acting at once are each manageable alone. A booking touches all three: the list should be quick, the numbers current, the action closed to the wrong people, and the last place sold once. A test that clicks as one polite user passes with most of these broken, which is why the checks here edit hidden fields and send two bookings together. Write checks like that for your own apps.
+Caching, permissions and two people acting at once are each manageable alone. A booking touches all three: the list should be quick, the numbers current, the action closed to the wrong people, and the last place sold once.
+
+A test that clicks as one polite user passes with most of these broken, which is why the checks here edit hidden fields and send two bookings together. Write checks like that for your own apps.
 @end
 
 @ask

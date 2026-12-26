@@ -1,10 +1,11 @@
 ---
 title: Sessions and tokens
 goal: Manage a session's whole life and verify a signed token properly.
-min: 30
+min: 20
+v: 2
 needs: api/express, sql/select
 ---
-Amara signs in to Toolshed, the neighbourhood tool library, on a shared computer at the community hall. Later she clicks "Sign out". The code behind the button is short.
+Amara signs in to Toolshed, the neighbourhood tool library, on a shared computer at the community hall. Later she clicks "Sign out".
 
 @quiz The sign-out route runs `res.clearCookie('sid')` and nothing else. Someone had copied the `sid` value before she clicked. What can they do now?
 - Nothing, because the cookie has been cleared | It was cleared in **her browser**. The copy is a piece of text somewhere else, and the server never heard that it should stop accepting it.
@@ -12,22 +13,41 @@ Amara signs in to Toolshed, the neighbourhood tool library, on a shared computer
 - Nothing, because `HttpOnly` cookies can't be copied | `HttpOnly` stops page scripts from reading the cookie. A person at an unlocked computer can still read it in the developer tools.
 @end
 
-After sign-in, the browser doesn't send the password again. It sends a **session id**: a value the server made up, stored, and linked to one member. Whoever presents that value is treated as that member, so everything here is about who can get it and how long it stays good.
+After sign-in, the browser doesn't send the password again. It sends a **session id**: a value the server made up, stored and linked to one member.
 
-## A session id nobody can guess or plant
+@flow One sign-in, then only the id
+== between Amara's browser | Toolshed
+== steps
+1 > 2 name and password
+2 . stores: id `Q7` is Amara
+2 > 1 a cookie holding `Q7`
+1 > 2 every later request, with `Q7`
+== note
+Whoever sends that value is treated as Amara.
+@end
 
-The id has to be impossible to guess. **Entropy** measures that: a value with 64 bits of entropy was picked evenly from 2 to the power of 64 possibilities. Member numbers, timestamps and `Math.random()` don't qualify, because each can be predicted or narrowed down. `randomBytes` from `node:crypto` is made for secrets.
+So everything here is about who can get that value and how long it stays good.
+
+@word session id, session ids :: A random value the server stores and links to one signed-in member, sent back by the browser in a cookie.
+
+## An id nobody can guess or plant
+
+The id must be impossible to guess. **Entropy** measures that: a value with 64 bits of entropy was picked evenly from 2 to the power of 64 possibilities. Member numbers, timestamps and `Math.random()` can all be predicted or narrowed down.
+
+@word entropy :: How hard a random value is to guess, counted in bits.
 
 @rule A session from start to end
-1. **Make** the id with a cryptographically secure random generator, with at least 64 bits of entropy. Use 128 or more: `randomBytes(32)` gives 256.
+1. **Make** the id with a secure random generator, at least 64 bits of entropy. Use 128 or more: `randomBytes(32)` gives 256.
 2. **Store** on the server who it belongs to and when it ends.
-3. **Send** it in a cookie with `HttpOnly`, `Secure` and `SameSite`. Never in a URL, never in a log.
+3. **Send** it in a cookie with `HttpOnly`, `Secure` and `SameSite`. Never in a URL or a log.
 4. **Replace** it at sign-in and at every change of rights, and destroy the old one.
 5. **Expire** it on the server: an idle limit and a total limit.
 6. **Revoke** it on sign-out, password change and password reset.
 @end
 
-Rule 4 is the one people find odd. Why throw away a perfectly random id? Because a random id is only private if nobody else had it first. Follow what happens when an attacker manages to put an id of their choice into Bo's browser before Bo signs in (through a sibling subdomain that can set cookies, say). This is called **session fixation**.
+### Why replace a perfectly random id?
+
+A random id is only private if nobody else had it first. An attacker may manage to put an id of their choice into Bo's browser before Bo signs in, through a sibling subdomain that can set cookies, say. This is called **session fixation**.
 
 @walk text The planted id, with and without a fresh one
 == step
@@ -49,7 +69,9 @@ The attacker gets X1 into Bo's browser. To Bo, nothing looks different.
 The attacker sends X1 and gets `401`. The one value they know is worth nothing, because it never became a signed-in session.
 @end
 
-"Change of rights" covers more than the first sign-in: entering a password again for a staff area, or being made staff while signed in. Each time, the old id stops and a new one starts.
+"Change of rights" covers more than the first sign-in, such as entering a password again for a staff area, or being made staff while signed in.
+
+The server below talks to its database with `db.prepare(sql)`: `.get` returns one row and `.run` makes a change. It has two helpers. `sidFrom(req)` reads the id from the cookie, and `checkPassword(name, password)` gives back the member, or nothing if the password is wrong.
 
 @web api A new id at every sign-in
 The server talks to its database with `db.prepare(sql)`: `.get` returns one row and `.run` makes a change, with your values filling the `?` marks. `/login` adopts whatever `sid` the caller arrives with. Change it so that every successful sign-in creates a new random id (32 bytes, as hex) and deletes the session the caller arrived with, if there was one. A wrong password must change nothing.
@@ -200,11 +222,28 @@ After the password check: delete `where id = ?` with the old id (or `null`), the
 The delete sits after the password check, so a stranger's failed attempt can't sign anyone out. Frameworks often call this step "regenerate the session", and many don't do it unless you ask.
 @end
 
-## Two clocks
+## Every session has to end
 
-A session that never ends turns one copied cookie into permanent access. So the server keeps two limits. The **idle timeout** ends a session nobody has used for a while. The **absolute timeout** ends it a fixed time after sign-in, however busy it is.
+A session that never ends turns one copied cookie into permanent access. So the server keeps two limits.
 
-You need both. A thief who sends one request every few minutes keeps an idle timer happy for ever, and only the total limit stops them. A cookie's `Max-Age` asks the browser to forget, which a copy ignores, so these checks belong in your table.
+@pic Two clocks on one session
+<svg viewBox="0 0 460 180">
+  <text class="soft start" x="10" y="24">total: 8 hours from sign-in</text>
+  <rect class="box" x="10" y="36" width="440" height="28" rx="6"/>
+  <text class="soft start" x="10" y="94">idle: restarts at every request</text>
+  <rect class="main" x="10" y="106" width="86" height="28" rx="6"/>
+  <rect class="main" x="102" y="106" width="86" height="28" rx="6"/>
+  <rect class="main" x="194" y="106" width="86" height="28" rx="6"/>
+  <text class="soft" x="360" y="125">quiet: ends</text>
+  <text class="soft" x="230" y="170">whichever runs out first</text>
+</svg>
+== alt
+A long bar for the total limit, and short bars for the idle limit that restart with each request until the visitor goes quiet.
+@end
+
+The **idle timeout** ends a session nobody has used for a while. The **absolute timeout** ends it a fixed time after sign-in, however busy it is. A thief who sends a request every few minutes keeps the idle clock happy for ever, and only the total limit stops them.
+
+A cookie's `Max-Age` asks the browser to forget, which a copy ignores. So these checks belong in your table.
 
 @web api Idle for 30 minutes, 8 hours at most
 `findSession` must return `undefined` when more than 30 minutes have passed since `last_seen`, or more than 8 hours since `created_at`. A live session has `last_seen` moved to now. A dead one is deleted. Take the time from `clock.now()`, which the checks can move forward.
@@ -347,9 +386,11 @@ The order matters. Check the old `last_seen` first, and only then write the new 
 The right limits depend on what's at stake. OWASP gives 15 to 30 minutes idle as common for low risk applications and a few minutes for high value ones. A tool library can be kinder than a bank, as long as somebody chose the numbers.
 @end
 
-Revoking is rule 6. Sign-out deletes this session's row. A password change or reset deletes **all** of that member's rows, because the usual reason to change a password is that someone else may be signed in.
+### Ending it on purpose
 
-Where the id travels matters as much. A cookie with `HttpOnly` is better than `localStorage`, which any script on your page can read. A URL ends up in history, server logs and shared screenshots.
+Sign-out deletes this session's row. A password change or reset deletes **all** of that member's rows, because someone else may be signed in. And keep the id out of places others read: a cookie with `HttpOnly` beats `localStorage`, and a URL ends up in history and server logs.
+
+In this route, `loansOf(id)` looks up one member's loans.
 
 @spot js Which line hands sessions to anyone who can read the logs?
 == code
@@ -365,14 +406,28 @@ app.get('/loans', (req, res) => {
 The log now holds live session ids. Logs are copied to other services and read by more people than the database is. Log the member id, or a hash of the session id if you need to tie lines together.
 @end
 
-## Signed tokens
+## Tokens that carry their own facts
 
-A **JWT** (JSON Web Token) is three pieces of text joined by dots: `header.payload.signature`. The header says how it was signed, the payload holds **claims** such as who it's about, and both are only base64url encoded, a way of writing bytes as letters. Anyone holding the token can read them.
+A label-printing service needs to know who's asking, and it can't reach Toolshed's database. A **signed token** helps there. The usual kind is a **JWT**, three pieces of text joined by dots.
 
-The signature is what a server can trust. With the algorithm called HS256 it's an HMAC: a fingerprint of the first two parts that can only be made with a secret key. Change one character of the payload and the signature no longer matches.
+@anatomy text A JWT, shortened
+eyJhbGci.eyJzdWIi.Kd9xQ2
+== part eyJhbGci :: Header | Says how the token was signed.
+== part eyJzdWIi :: Payload | **Claims**, such as who the token is about.
+== part Kd9xQ2 :: Signature | Proves the first two parts are unchanged.
+@end
+
+The first two parts are only base64url encoded, a way of writing bytes as letters. **Anyone holding the token can read them.**
+
+With the algorithm called HS256, the signature is an HMAC: a fingerprint of the first two parts that only the holder of a secret key can make. Change one character of the payload and it no longer matches.
+
+@word JWT, JWTs :: A JSON Web Token: a header, a payload and a signature joined by dots.
+@word ~claim, claims :: One fact written inside a token, such as who it's about or when it expires.
 
 @why Why anyone gives up the lookup
-With a session, every request costs a look in a table that all your servers must reach. A signed token carries its own facts, so a second service can check it with a key and no database. The price is that a token stays good until it expires. To withdraw one early you need a list of withdrawn tokens, which is the lookup you were avoiding. So access tokens are kept short, often minutes. A JWT isn't safer than a session. It solves a different problem.
+With a session, every request costs a look in a table that all your servers must reach. A signed token can be checked with a key and no database. The price is that it stays good until it expires.
+
+Withdrawing one early needs a list of withdrawn tokens, which is the lookup you were avoiding. So tokens that open something, called **access tokens**, are kept short, often minutes.
 @end
 
 @quiz Toolshed is one server with one database. Which of these are good reasons to use a signed token somewhere? Choose all that fit.
@@ -382,19 +437,21 @@ With a session, every request costs a look in a table that all your servers must
 - A staff member who is dismissed must lose access immediately | That's the case tokens handle badly. A session row can be deleted now.
 @end
 
-Verifying means more than checking the signature. A token made by you for another purpose also has a good signature.
+## Check everything, not only the signature
+
+A token you made for another purpose also has a good signature. So the server asks more.
 
 @rule Checking a token, in order
 1. It has exactly three parts.
 2. The header's `alg` is on a list **you** chose. Never `none`, and never "whatever the token says".
-3. The signature matches, computed with your key and compared with `timingSafeEqual`, which takes the same time however much of it matches, so timing gives nothing away.
+3. The signature matches, computed with your key and compared with `timingSafeEqual`, so timing gives nothing away.
 4. `iss`, the issuer, is who you expect.
 5. `aud`, the audience, is your service.
 6. `exp`, the expiry in seconds, exists and is in the future.
-7. The type is the one this route wants, so a refresh token can't be used as an access token.
+7. The type is the one this route wants, so a refresh token can't pass as an access token.
+@end
 
 Fail any one and the answer is no. The key must be long and random, not a password.
-@end
 
 @walk json One token at the loans API
 The API expects issuer `toolshed`, audience `loans-api` and type `access`. The time is 1000.
@@ -572,198 +629,43 @@ The expected signature is `createHmac('sha256', KEY).update(header + '.' + paylo
 At work, use a maintained JWT library and pass it the algorithm list, issuer and audience. Writing it once shows you which of those a bare "verify" call might skip.
 @end
 
-## Staying signed in with short tokens
+## Short tokens, long sign-in
 
-Phone apps often get a short access token plus a long-lived **refresh token**, which is exchanged for new tokens. The refresh token is stored on the server, so it can be revoked.
+Phone apps often get a short access token plus a long-lived **refresh token**, which is exchanged for new tokens. The server stores it, so it can be revoked.
 
-With **rotation**, each refresh token works once and returns its replacement. All the tokens descended from one sign-in form a **family**. If a used token shows up again, two parties are holding copies, and the server can't tell which is the thief. So it ends the whole family and both must sign in.
+With **rotation**, each refresh token works once and returns its replacement. All the tokens descended from one sign-in form a **family**.
 
-@web api Rotate, detect reuse, sign out everywhere
-`/refresh` exchanges a refresh token. Make it work once per token: mark it used and issue the next one in the same family. A used token coming back deletes every token in its family. `revokeMember(memberId)` deletes all of a member's tokens, for "sign out everywhere" and password changes.
-== file tokens.js
-import { randomBytes } from 'node:crypto';
-import { db } from './db.js';
-
-const newValue = () => randomBytes(32).toString('hex');
-
-export function startFamily(memberId) {
-  const token = newValue();
-  db.prepare('insert into refresh (token, member_id, family) values (?, ?, ?)').run(token, memberId, newValue());
-  return token;
-}
-
-// Return the next token, or null to refuse.
-export function rotate(token) {
-  const row = db.prepare('select * from refresh where token = ?').get(token ?? null);
-  if (!row) return null;
-  return token;
-}
-
-export function revokeMember(memberId) {}
-== lock server.js
-import express from 'express';
-import { startFamily, rotate } from './tokens.js';
-
-const app = express();
-app.use(express.json());
-
-// Password checking is left out: the body names the member.
-app.post('/login', (req, res) => res.json({ refresh: startFamily(req.body.memberId) }));
-
-app.post('/refresh', (req, res) => {
-  const next = rotate(req.body?.refresh);
-  if (!next) return res.status(401).json({ error: 'Sign in again' });
-  res.json({ refresh: next });
-});
-
-app.listen(3000);
-== lock db.js
-import { DatabaseSync } from 'node:sqlite';
-
-export const db = new DatabaseSync(':memory:');
-db.exec(`
-  create table refresh (
-    token text primary key,
-    member_id integer not null,
-    family text not null,
-    used integer not null default 0
-  )
-`);
-== solve tokens.js
-import { randomBytes } from 'node:crypto';
-import { db } from './db.js';
-
-const newValue = () => randomBytes(32).toString('hex');
-
-export function startFamily(memberId) {
-  const token = newValue();
-  db.prepare('insert into refresh (token, member_id, family) values (?, ?, ?)').run(token, memberId, newValue());
-  return token;
-}
-
-export function rotate(token) {
-  const row = db.prepare('select * from refresh where token = ?').get(token ?? null);
-  if (!row) return null;
-  if (row.used) {
-    db.prepare('delete from refresh where family = ?').run(row.family);
-    return null;
-  }
-  db.prepare('update refresh set used = 1 where token = ?').run(token);
-  const next = newValue();
-  db.prepare('insert into refresh (token, member_id, family) values (?, ?, ?)').run(next, row.member_id, row.family);
-  return next;
-}
-
-export function revokeMember(memberId) {
-  db.prepare('delete from refresh where member_id = ?').run(memberId);
-}
-== wrong tokens.js | deleting used tokens, so a second use looks like any unknown value
-import { randomBytes } from 'node:crypto';
-import { db } from './db.js';
-
-const newValue = () => randomBytes(32).toString('hex');
-
-export function startFamily(memberId) {
-  const token = newValue();
-  db.prepare('insert into refresh (token, member_id, family) values (?, ?, ?)').run(token, memberId, newValue());
-  return token;
-}
-
-export function rotate(token) {
-  const row = db.prepare('select * from refresh where token = ?').get(token ?? null);
-  if (!row) return null;
-  db.prepare('delete from refresh where token = ?').run(token);
-  const next = newValue();
-  db.prepare('insert into refresh (token, member_id, family) values (?, ?, ?)').run(next, row.member_id, row.family);
-  return next;
-}
-
-export function revokeMember(memberId) {
-  db.prepare('delete from refresh where member_id = ?').run(memberId);
-}
-== wrong tokens.js | on reuse, signing the member out of every device
-import { randomBytes } from 'node:crypto';
-import { db } from './db.js';
-
-const newValue = () => randomBytes(32).toString('hex');
-
-export function startFamily(memberId) {
-  const token = newValue();
-  db.prepare('insert into refresh (token, member_id, family) values (?, ?, ?)').run(token, memberId, newValue());
-  return token;
-}
-
-export function rotate(token) {
-  const row = db.prepare('select * from refresh where token = ?').get(token ?? null);
-  if (!row) return null;
-  if (row.used) {
-    revokeMember(row.member_id);
-    return null;
-  }
-  db.prepare('update refresh set used = 1 where token = ?').run(token);
-  const next = newValue();
-  db.prepare('insert into refresh (token, member_id, family) values (?, ?, ?)').run(next, row.member_id, row.family);
-  return next;
-}
-
-export function revokeMember(memberId) {
-  db.prepare('delete from refresh where member_id = ?').run(memberId);
-}
-== tests
-const login = async (memberId = 1) => (await api.post('/login', { memberId })).data.refresh;
-const refresh = (token) => api.post('/refresh', { refresh: token });
-
-test('a refresh token is exchanged for a new one', async () => {
-  const first = await login();
-  const r = await refresh(first);
-  expect(r.status).toBe(200);
-  expect(r.data.refresh).not.toBe(first);
-  expect((await refresh(r.data.refresh)).status).toBe(200);
-});
-test('a used token is refused', async () => {
-  const first = await login();
-  await refresh(first);
-  expect((await refresh(first)).status).toBe(401);
-});
-test('reusing a token also ends its newest descendant', async () => {
-  const first = await login();
-  const second = (await refresh(first)).data.refresh;
-  await refresh(first);
-  expect((await refresh(second)).status).toBe(401);
-});
-test('a separate sign-in on another device survives that', async () => {
-  const phone = await login();
-  const laptop = await login();
-  await refresh(phone);
-  await refresh(phone);
-  expect((await refresh(laptop)).status).toBe(200);
-});
-test('revoking a member ends all their families and nobody else\'s', async () => {
-  const phone = await login(1);
-  const laptop = await login(1);
-  const other = await login(2);
-  load('tokens.js').revokeMember(1);
-  expect((await refresh(phone)).status).toBe(401);
-  expect((await refresh(laptop)).status).toBe(401);
-  expect((await refresh(other)).status).toBe(200);
-});
-== hint
-To notice reuse, the used row has to still be there. Mark it with `used = 1` in place of deleting it.
-== hint
-Three cases: no row (refuse), a used row (delete `where family = ?`, refuse), a fresh row (mark used, insert the next with the same family).
-== why
-Reuse detection turns a silent theft into a forced sign-in, which the real member notices. In a real app, store a hash of each refresh token, as with reset links, so a stolen table holds nothing usable.
+@flow A used token comes back
+== between Thief | Toolshed | Amara
+== steps
+1 > 2 refresh with a copy of `R1`
+2 > 1 new token `R2`, `R1` marked used
+3 > 2 refresh with `R1`
+2 . `R1` was used: delete the whole family
+2 > 3 sign in again
+== note
+The server can't tell which of the two is the thief, so neither keeps a token.
 @end
 
-As everywhere in this course: try these weaknesses only on code you own or have written permission to test.
+@quiz Why does the server keep the row for a used token and only mark it?
+- So the old token still works if the new one gets lost | A used token must never work again. That would make rotation pointless.
++ So it can recognise a second use, which means two parties hold copies | Right. A deleted row looks like any random value, and the theft goes unnoticed.
+- So the member can see when they last signed in | That's a fine feature, but it isn't what protects anyone.
+@end
+
+In a real app, store a hash of each refresh token, so a stolen table holds nothing usable. And as everywhere in this course, try these weaknesses only on code you own or have written permission to test.
 
 @deep Keys named by the token
-A header can carry `kid`, a key id, or `jku`, a URL where keys are listed. Both arrive before you've verified anything, so they're ordinary untrusted input. Look `kid` up in your own list, never by pasting it into a query or a file path, and fetch key URLs only if they're on a list you wrote. Another trap: a server that accepts both RS256 (checked with a public key) and HS256 can be tricked by some libraries into using that public key, which everyone knows, as the HMAC secret. A fixed algorithm per key closes it. RFC 8725 collects these.
+A header can carry `kid`, a key id, or `jku`, a URL where keys are listed. Both arrive before you've verified anything, so they're ordinary untrusted input.
+
+Look `kid` up in your own list, never by pasting it into a query or a file path, and fetch key URLs only if they're on a list you wrote.
+
+Another trap: a server that accepts both RS256 (checked with a public key) and HS256 can be tricked by some libraries into using that public key as the HMAC secret. A fixed algorithm per key closes it. RFC 8725 collects these.
 @end
 
 @ask
 ? Sessions or JWTs for my next project?
-Sessions, if one application with one database serves the users. Reach for signed tokens when something has to verify identity without asking you, and keep them short.
+Sessions, if one application with one database serves the users. Use signed tokens when something has to verify identity without asking you, and keep them short.
 ? Does a new password need to end the current session too?
 Give the person making the change a new session and end every other one. They stay signed in, and anyone else is out.
 ? Is putting a JWT in a cookie allowed?

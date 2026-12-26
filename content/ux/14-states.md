@@ -1,32 +1,68 @@
 ---
 title: Every state of a screen
-goal: Choose the right control, then design what it and the screen look like when waiting, empty, failed and full.
-min: 30
+goal: Choose the right control, then design how it and the screen look when waiting, empty, failed and full.
+min: 20
+v: 2
 needs: ux/colour, ux/grouping
 ---
+A ferry company shows you its new "My bookings" screen. Three trips, neatly lined up. Then you open the real app at the harbour, with a weak signal, and see something else.
+
+@see html One screen, four moments
+<section><h2>A good day</h2><ul><li>Skerry, 09:00</li><li>Holm, 16:30</li></ul></section>
+<section><h2>First visit</h2></section>
+<section><h2>Still arriving</h2><ul><li class="bar"></li><li class="bar"></li></ul></section>
+<section><h2>Failed</h2><ul><li class="bad">Error 500</li></ul></section>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 10px; }
+section { border: 1px solid #ccd4dd; border-radius: 10px; padding: 10px; min-height: 100px; }
+h2 { margin: 0 0 8px; font-size: 13px; color: #556070; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { margin-bottom: 6px; }
+.bar { height: 16px; background: #e2e6ec; border-radius: 6px; }
+.bad { color: #ac312c; }
+@end
+
 @quiz A ferry company's mock-up of "My bookings" shows three tidy trips. Which of these will real people also see? Choose all that apply.
 + No bookings at all | Everyone who has just signed up sees this first.
 + The list still arriving over a weak signal on the quay | Common exactly where the app gets used.
-+ A message that the list couldn't be fetched | Networks and servers fail, and the screen has to say something.
++ A message that the list couldn't be fetched | Signals and computers fail, and the screen has to say something.
 + A passenger name too long for its row | Real names run longer than the one in the mock-up.
 + A sailing that's been cancelled | The row needs another look, and probably an action.
 - Only what the mock-up shows, if the code is written well | Good code can't prevent an empty account or a dead signal. Someone still has to decide what the screen says then.
 @end
 
-The mock-up showed the **happy case**: some data, neat lengths, nothing wrong. Each other look is called a **state**. If nobody designs a state, it still happens, and it looks like whatever the code did by accident: a blank page, a spinner that never stops, "Error 500".
+The mock-up showed the **happy case**: some data, neat lengths, nothing wrong. Each other look is called a **state**, and this lesson is about designing all of them.
 
-@rule The states of a screen with data
-| State | When | What it has to say |
-|---|---|---|
-| first run | nothing has been made yet | what will appear here, and how to make the first one |
-| no results | a search or filter matched nothing | what was searched, and how to widen it |
-| loading | the data is on its way | that something is happening |
-| partial | some of it arrived | what's shown, what's missing, how to retry that part |
-| error | the request failed | what happened and what to do |
-| offline | there's no connection | what still works, and what will be sent later |
-| success | an action finished | that it worked, and where the result went |
-| too much | 900 rows, a 60 letter name | how to find one, and where long text goes |
+@word ~state, states :: One of the ways a screen or a button can look, such as empty, loading or failed.
+
+## The screen has more than one look
+
+If nobody designs a state, it still happens. It looks like whatever the program did by accident: a blank page, a waiting circle that never stops, "Error 500".
+
+@pic Eight states to ask about on every screen
+<svg viewBox="0 0 460 230">
+  <rect class="box" x="10" y="10" width="215" height="46" rx="8"/>
+  <text x="117" y="39">first run</text>
+  <rect class="box" x="235" y="10" width="215" height="46" rx="8"/>
+  <text x="342" y="39">no results</text>
+  <rect class="box" x="10" y="66" width="215" height="46" rx="8"/>
+  <text x="117" y="95">loading</text>
+  <rect class="box" x="235" y="66" width="215" height="46" rx="8"/>
+  <text x="342" y="95">partial</text>
+  <rect class="box" x="10" y="122" width="215" height="46" rx="8"/>
+  <text x="117" y="151">error</text>
+  <rect class="box" x="235" y="122" width="215" height="46" rx="8"/>
+  <text x="342" y="151">offline</text>
+  <rect class="box" x="10" y="178" width="215" height="46" rx="8"/>
+  <text x="117" y="207">success</text>
+  <rect class="box" x="235" y="178" width="215" height="46" rx="8"/>
+  <text x="342" y="207">too much</text>
+</svg>
+== alt
+Eight boxes: first run, no results, loading, partial, error, offline, success and too much.
 @end
+
+"First run" means nothing has been made yet. "Partial" means only some of it arrived. "No results" means a search matched nothing. Each needs its own words, because the person has to do something different.
 
 @sort Which state does each message belong to?
 == buckets
@@ -44,48 +80,44 @@ Error
 "No trips yet" and "No sailings on 14 March" are both empty lists, and they need different words. One person hasn't started. The other has to change something.
 @end
 
-## How long is a wait?
+### Too much is a state as well
 
-Jakob Nielsen, a usability researcher, describes three limits that come from how people perceive time.
+Mock-ups are filled with short names. Real ones are long, and a long one with no spaces can push right out of its box.
 
-| Wait | What it feels like | What to show |
-|---|---|---|
-| up to 0.1 s | instant, as if you moved the thing yourself | only the result |
-| up to 1 s | a noticeable pause, but your train of thought holds | a small sign that it's working, once you're near 1 s |
-| up to 10 s | you're waiting | a clear busy indicator |
-| over 10 s | you go and do something else | percent done, and a way to cancel |
-
-To make a "like" feel instant, apps often use an **optimistic update**: change the screen first, then send the request. It's honest only if you undo the change when the request fails.
-
-@predict js The server is offline. What appears?
-let liked = false;
-async function like(send) {
-  const before = liked;
-  liked = true;
-  console.log("screen:", liked);
-  try {
-    await send();
-  } catch {
-    liked = before;
-    console.log("could not save");
-  }
-  console.log("screen:", liked);
-}
-like(() => Promise.reject(new Error("offline")));
-== options
-screen: true\ncould not save\nscreen: false
-screen: true\nscreen: true
-could not save\nscreen: false
-== output
-screen: true
-could not save
-screen: false
-== why
-The heart fills at once, then empties again with a message. This step back is called a **rollback**. Without it, the screen shows something the server never recorded. Don't use optimism for payments, where a false "done" does harm.
+@see html A long email address, before and after
+<section class="cut"><h2>Before</h2><h1>oluwaseun.adebayo@longshore-fisheries.example</h1></section>
+<section class="wrap"><h2>After</h2><h1>oluwaseun.adebayo@longshore-fisheries.example</h1></section>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; }
+section { width: 14rem; border: 1px solid #ccd4dd; border-radius: 10px; padding: 10px; margin-bottom: 10px; }
+h2 { margin: 0 0 6px; font-size: 13px; color: #556070; }
+h1 { margin: 0; font-size: 15px; font-weight: 400; }
+.cut { overflow: hidden; }
+.cut h1 { white-space: nowrap; }
+.wrap h1 { overflow-wrap: anywhere; }
+== note
+Cutting it off hides what staff need to read. Let it wrap.
 @end
 
+## Show the way in
+
+The first screen a new customer sees is often an empty one. So it has two jobs: say what will be here, and offer **one** obvious next step.
+
+@see html The same empty screen
+<section><h1>My bookings</h1><h2>No data.</h2></section>
+<section><h1>My bookings</h1><h2>You have no parcels on the way.</h2><h2>When you send one, you can follow it here.</h2><button>Send a parcel</button></section>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; display: flex; flex-wrap: wrap; gap: 12px; }
+section { flex: 1 1 12rem; border: 1px solid #ccd4dd; border-radius: 10px; padding: 14px; }
+h1 { font-size: 18px; margin: 0 0 8px; }
+h2 { font-size: 14px; font-weight: 400; color: #3d4752; margin: 0 0 8px; }
+button { font: inherit; padding: 8px 14px; border: 0; border-radius: 8px; background: #1f5fbf; color: white; }
+@end
+
+That's a parcel company. Now do the same for the ferry. In the editor, click a piece to rewrite it, and drag in what's missing.
+
 @studio Design the first run
-A new customer opens My bookings and gets two words from the database. Replace them: say what will be here, and give **one** obvious next step.
+A new customer opens My bookings and gets two words from the app. Replace them: say what will be here, and give **one** obvious next step.
 == start
 main gap=3 padding=5
   heading "My bookings" level=1
@@ -117,24 +149,73 @@ Name the button after what happens next, such as "Find a sailing".
 An empty screen is often the first one a new person sees, so it's where you show the way in.
 @end
 
-## Choose the control first
+## How long is a wait?
 
-A **control** is anything a person operates. Picking the wrong one causes trouble that no styling repairs.
+Jakob Nielsen, a usability researcher, describes three limits that come from how people feel time.
 
-@rule Which control
-| Need | Control |
-|---|---|
-| on or off for several things, saved when a button is pressed | checkbox |
-| on or off, takes effect at once | switch |
-| one of a few, and they should all be visible | radio buttons |
-| one of many, such as a month | select (a drop-down list) |
-| different views of the same thing | tabs |
-| a decision that must be made before going on | dialog |
-| a brief note that something happened | toast, a small message that goes away by itself |
-| a few extra words about a control | tooltip |
+@pic Three limits
+<svg viewBox="0 0 460 150">
+  <path d="M10 70h440"/>
+  <circle class="solid" cx="60" cy="70" r="6"/>
+  <circle class="solid" cx="200" cy="70" r="6"/>
+  <circle class="solid" cx="350" cy="70" r="6"/>
+  <text class="big" x="60" y="45">0.1 s</text>
+  <text class="big" x="200" y="45">1 s</text>
+  <text class="big" x="350" y="45">10 s</text>
+  <text x="60" y="103">feels</text>
+  <text x="60" y="124">instant</text>
+  <text x="200" y="103">thought</text>
+  <text x="200" y="124">holds</text>
+  <text x="350" y="103">attention</text>
+  <text x="350" y="124">runs out</text>
+</svg>
+== alt
+A time line with three points: up to 0.1 seconds feels instant, up to 1 second the train of thought holds, and about 10 seconds is the limit of attention.
 @end
 
-Two of these are often misused. A **toast** disappears, so it must never be the only record of an error or the only way to Undo. A **tooltip** must hold extras only. It has to appear on keyboard focus as well as hover, close without moving the pointer (usually with Escape), and stay while the pointer moves onto it.
+Near 1 second, show a small sign that it's working. Up to 10, show a clear busy sign. Past 10, show how far along it is, and offer a way to cancel.
+
+### Pretending it's already done
+
+To make a "like" feel instant, an app can change the screen first and send the news to the company afterwards. That's an **optimistic update**. It's honest only if the screen steps back when sending fails.
+
+@walk text A like, on a train going into a tunnel
+== step
+| heart = empty
+You tap the heart.
+== step
+| heart = filled
+The app fills it at once, without waiting. Under 0.1 seconds, so it feels like you did it yourself.
+== step
+| sending = no signal
+| ask: The message never reaches the server. What should the screen do? :: empty the heart and say it wasn't saved | keep the heart filled | freeze until the signal returns
+The company has no record of the like.
+== step
+| heart = empty
+| says = "Couldn't save your like. Try again."
+This stepping back is called a **rollback**. Without it, the screen shows something that never happened. Don't pretend with payments, where a false "done" does harm.
+@end
+
+## Choose the control first
+
+A **control** is anything a person operates. The wrong one causes trouble that no styling repairs.
+
+@see html Four that get mixed up
+<section><h2>Checkbox: waits for a button</h2><ul><li>&#9745; Email me the receipt</li></ul></section>
+<section><h2>Switch: acts at once</h2><ul><li>Dark mode <a class="on"></a></li></ul></section>
+<section><h2>Radio buttons: one of a few</h2><ul><li>&#9673; Collect</li><li>&#9675; Deliver</li></ul></section>
+<section><h2>Dialog: decide before going on</h2><ul><li>Delete 212 photos?</li></ul><button>Keep</button> <button>Delete</button></section>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 10px; }
+section { border: 1px solid #ccd4dd; border-radius: 10px; padding: 10px; }
+h2 { margin: 0 0 8px; font-size: 13px; color: #556070; }
+ul { list-style: none; margin: 0 0 6px; padding: 0; }
+.on { display: inline-block; width: 36px; height: 20px; margin-left: 8px; vertical-align: middle; border-radius: 10px; background: #1f5fbf; position: relative; }
+.on::after { content: ""; position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background: white; }
+button { font: inherit; padding: 4px 10px; }
+@end
+
+A **select** (a drop-down list) fits one of many, such as a month. **Tabs** switch between views of the same thing.
 
 @sort Pick the control
 == buckets
@@ -154,95 +235,68 @@ Dialog
 A switch next to a Save button confuses people, because they can't tell whether it has already happened.
 @end
 
-@quiz A review of a gym's app finds four designs. Which ones are mistakes? Choose all that apply.
-+ A switch for "Weekly email" on a page that needs Save to apply it | A switch says "done already". Use a checkbox.
-+ A dialog that pops up to say "The pool opens at 7", with an OK button | Nothing has to be decided, so don't block the screen. Put the sentence on the page.
-+ A delete button that only appears while the mouse is over a row | Touch users never see it, and keyboard users may not either. Keep it visible or give another way in.
-- A dialog asking "Cancel your membership?" before doing it | This is a decision with a real cost, which is what a dialog is for.
-== why
-Ask what happens to someone without a mouse, and whether the person has anything to decide.
+### Two that are often misused
+
+A **toast** is a small message that goes away by itself. It must never be the only record of an error, or the only way to Undo. A **tooltip** is a few extra words beside a control. It must also appear for keyboard users, and close with Escape.
+
+A **dialog** takes over the screen, so it has duties.
+
+@pic Where the keyboard is, step by step
+<svg viewBox="0 0 460 120">
+  <rect class="box" x="10" y="30" width="130" height="60" rx="8"/>
+  <text x="75" y="58">Delete album</text>
+  <text class="soft" x="75" y="78">pressed</text>
+  <rect class="main" x="170" y="30" width="130" height="60" rx="8"/>
+  <text x="235" y="58">Keep album</text>
+  <text class="soft" x="235" y="78">in the dialog</text>
+  <rect class="box" x="330" y="30" width="120" height="60" rx="8"/>
+  <text x="390" y="58">Delete album</text>
+  <text class="soft" x="390" y="78">again</text>
+  <path d="M140 60h30M300 60h30"/>
+  <text class="soft" x="155" y="18">opens</text>
+  <text class="soft" x="315" y="18">Escape</text>
+</svg>
+== alt
+The keyboard starts on the Delete album button, moves to the safe button inside the dialog when it opens, and returns to Delete album when Escape closes it.
+== note
+It moves in, stays in, closes on Escape and goes back. Start on the safe choice.
 @end
 
-A **dialog** takes over the screen, so it has duties. Focus moves into it, Tab stays inside it, Escape closes it, and focus returns to whatever opened it. The `<dialog>` element opened with `showModal()` does that work for you.
+## A button has states too
 
-@demo html Drive a dialog by keyboard
-Use only Tab, Enter and Escape. Watch where the focus ring goes before, during and after.
-== file index.html
-<!doctype html>
-<html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
-<body>
-  <button id="open">Delete album</button>
-  <dialog id="ask" aria-labelledby="title">
-    <h2 id="title">Delete "Skerry 2025"?</h2>
-    <p>212 photos will be removed. This can't be undone.</p>
-    <form method="dialog">
-      <button autofocus>Keep album</button>
-      <button>Delete 212 photos</button>
-    </form>
-  </dialog>
-  <script src="app.js"></script>
-</body>
-</html>
-== file style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; padding: 20px; }
-dialog { border: 1px solid #ccd4dd; border-radius: 10px; max-width: 20rem; }
-dialog::backdrop { background: rgb(0 0 0 / 0.5); }
-button { font: inherit; padding: 8px 14px; margin-right: 8px; }
-:focus-visible { outline: 3px solid #106dce; outline-offset: 2px; }
-== file app.js
-document.getElementById('open').addEventListener('click', () => {
-  document.getElementById('ask').showModal();
-});
-== tests
-test('focus goes to the safe choice, and Escape closes the dialog', async () => {
-  await user.click(screen.getByRole('button', { name: 'Delete album' }));
-  expect($('#ask').open).toBe(true);
-  expect(screen.getByRole('button', { name: 'Keep album' })).toHaveFocus();
-  await user.keyboard('{Escape}');
-  await waitFor(() => expect($('#ask').open).toBe(false));
-});
-== why
-Focus starts on **Keep album**, so a hurried Enter does no harm. The buttons name their results, because "OK" and "Cancel" under a question about deleting make people stop and reread.
+The same idea works for one button. Each look tells the person something.
+
+@see html One button, five looks
+<button class="rest">Save</button>
+<button class="hover">Save</button>
+<button class="focus">Save</button>
+<button class="active">Save</button>
+<button class="loading">Saving...</button>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 14px; display: flex; flex-wrap: wrap; gap: 22px; }
+button { font: inherit; min-width: 6rem; padding: 10px 14px; border: 0; border-radius: 8px; background: #1f5fbf; color: white; position: relative; margin-bottom: 18px; }
+button::after { position: absolute; left: 0; right: 0; top: 100%; padding-top: 6px; color: #3d4752; font-size: 12px; }
+.rest::after { content: "rest"; }
+.hover { background: #184c99; } .hover::after { content: "hover"; }
+.focus { outline: 3px solid #1f5fbf; outline-offset: 3px; } .focus::after { content: "focus"; }
+.active { background: #123a75; transform: translateY(2px); } .active::after { content: "active"; }
+.loading { background: #556070; } .loading::after { content: "loading"; }
 @end
 
-## Control states
+**Hover** is a mouse over it. Touch screens have no hover, so nothing needed may depend on it. **Focus** means the keyboard is on it, and the ring must be visible. **Active** is the moment it's pressed. **Loading** keeps words and stops a second send.
 
-A button has several looks, and each tells the person something.
-
-@walk text One Save button, from rest to done
-== step
-| state = rest
-| shows = "Save" on a filled button
-This is the look when nothing is happening. It must already look pressable.
-== step
-| state = hover
-| shows = a slightly darker fill
-A mouse is over it. Touch screens have no hover, so nothing needed may depend on it.
-== step
-| state = focus-visible
-| shows = a ring around the button
-The keyboard is on it. WCAG, the web accessibility standard, requires that focus can be seen, and that a focused control isn't completely hidden under something like a sticky bar.
-== step
-| state = active
-| shows = darker still, moved down 1px
-It's being pressed. This is the answer within 0.1 s.
-== step
-| state = loading
-| shows = "Saving..." and no second send
-| ask: Why keep the words and not only show a spinner? :: so people know what is being waited for | spinners are not allowed | words load faster
-The label says what's happening, and pressing again does nothing, so nobody saves twice.
-== step
-| state = error
-| shows = "Couldn't save. Try again." beside the button
-The message sits next to the control that failed, and the button works again.
-@end
-
-What about **disabled**? A greyed button doesn't say why, its pale label is hard to read, and the `disabled` attribute takes it out of the Tab order, so keyboard users may never find it. The UK government's design system advises avoiding disabled buttons. If you need one, put the reason in text beside it. Often it's better to leave the button working and explain when it's pressed.
+What about **disabled**, the greyed out look? It doesn't say why, and the keyboard skips it. Often it's better to leave the button working and explain when it's pressed. If you do grey it out, put the reason in text beside it.
 
 @web html Give the button its states
-These ferry buttons never react, and someone removed the focus outline, so keyboard users can't see where they are. In `style.css`, add hover and pressed looks, restore a visible focus ring, and make the disabled button look unavailable.
+These ferry buttons never change, and someone switched off the focus ring. The buttons' basic look is done. `style.css` holds one line, `button:focus { outline: none; }`. Delete it. Then add four rules:
+
+- `button:hover`: a darker `background`
+- `button:active`: darker still, and moved down with `transform: translateY(1px)`
+- `button:focus-visible`: an `outline` such as `3px solid #1f5fbf`, with `outline-offset: 2px`
+- `button:disabled`: a grey `background`, a dark grey `color` and `cursor: not-allowed`
 == file style.css
+button:focus { outline: none; }
+== lock base.css
 body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; padding: 24px; }
 button {
   font: inherit;
@@ -253,12 +307,14 @@ button {
   color: white;
   cursor: pointer;
 }
-button:focus { outline: none; }
 p { color: #556070; }
 == lock index.html
 <!doctype html>
 <html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
+<head>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="style.css">
+</head>
 <body>
   <button>Book 09:00</button>
   <button disabled aria-describedby="why">Book 10:15</button>
@@ -266,37 +322,15 @@ p { color: #556070; }
 </body>
 </html>
 == solve style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; padding: 24px; }
-button {
-  font: inherit;
-  padding: 10px 18px;
-  border: 0;
-  border-radius: 8px;
-  background: #1f5fbf;
-  color: white;
-  cursor: pointer;
-}
 button:hover { background: #184c99; }
 button:active { background: #123a75; transform: translateY(1px); }
 button:focus-visible { outline: 3px solid #1f5fbf; outline-offset: 2px; }
 button:disabled { background: #e2e6ec; color: #556070; cursor: not-allowed; }
-p { color: #556070; }
-== wrong style.css | adding hover and leaving the focus outline switched off
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; padding: 24px; }
-button {
-  font: inherit;
-  padding: 10px 18px;
-  border: 0;
-  border-radius: 8px;
-  background: #1f5fbf;
-  color: white;
-  cursor: pointer;
-}
+== wrong style.css | adding hover and leaving the focus ring switched off
 button:focus { outline: none; }
 button:hover { background: #184c99; }
 button:active { background: #123a75; }
 button:disabled { background: #e2e6ec; color: #556070; cursor: not-allowed; }
-p { color: #556070; }
 == tests
 const styled = (state) => {
   const button = $('button');
@@ -328,176 +362,9 @@ test('the full sailing looks different and not clickable', () => {
 == hint
 The selectors are `button:hover`, `button:active`, `button:focus-visible` and `button:disabled`.
 == hint
-Delete the `outline: none` line, then add `button:focus-visible { outline: 3px solid #1f5fbf; outline-offset: 2px; }`.
+Delete the line in `style.css`, then add `button:focus-visible { outline: 3px solid #1f5fbf; outline-offset: 2px; }`.
 == why
 `:focus-visible` lets the browser show the ring when it's useful, mainly for keyboard users, without flashing it on every mouse click.
-@end
-
-@web react One component, four states
-`Trips` only handles the good day. It gets `status` (`"loading"`, `"error"` or `"ready"`), `trips` and `onRetry`. Show a loading message with `role="status"`, an error with `role="alert"` and a **Try again** button, a sentence when a ready list is empty, and otherwise the list.
-== file src/Trips.jsx
-export default function Trips({ status, trips, onRetry }) {
-  return (
-    <ul>
-      {trips.map((trip) => (
-        <li key={trip.id}>{trip.route}</li>
-      ))}
-    </ul>
-  );
-}
-== lock src/main.jsx
-import { useState } from 'react';
-import { createRoot } from 'react-dom/client';
-import Trips from './Trips.jsx';
-
-const TRIPS = [
-  { id: 1, route: 'Skerry, Friday 09:00' },
-  { id: 2, route: 'Holm, Sunday 16:30' },
-];
-
-function Bench() {
-  const [view, setView] = useState('ready');
-  const status = view === 'empty' ? 'ready' : view;
-  return (
-    <>
-      <p>
-        Show:
-        {['loading', 'error', 'empty', 'ready'].map((name) => (
-          <button key={name} onClick={() => setView(name)}>{name}</button>
-        ))}
-      </p>
-      <hr />
-      <h1>My bookings</h1>
-      <Trips status={status} trips={view === 'ready' ? TRIPS : []} onRetry={() => setView('ready')} />
-    </>
-  );
-}
-
-createRoot(document.getElementById('root')).render(<Bench />);
-== solve src/Trips.jsx
-export default function Trips({ status, trips, onRetry }) {
-  if (status === 'loading') return <p role="status">Loading your trips...</p>;
-  if (status === 'error') {
-    return (
-      <div role="alert">
-        <p>We couldn't load your trips. Check your connection.</p>
-        <button onClick={onRetry}>Try again</button>
-      </div>
-    );
-  }
-  if (trips.length === 0) return <p>You have no sailings booked yet.</p>;
-  return (
-    <ul>
-      {trips.map((trip) => (
-        <li key={trip.id}>{trip.route}</li>
-      ))}
-    </ul>
-  );
-}
-== wrong src/Trips.jsx | checking for an empty list before checking whether it has arrived
-export default function Trips({ status, trips, onRetry }) {
-  if (trips.length === 0) return <p>You have no sailings booked yet.</p>;
-  if (status === 'loading') return <p role="status">Loading your trips...</p>;
-  if (status === 'error') {
-    return (
-      <div role="alert">
-        <p>We couldn't load your trips. Check your connection.</p>
-        <button onClick={onRetry}>Try again</button>
-      </div>
-    );
-  }
-  return (
-    <ul>
-      {trips.map((trip) => (
-        <li key={trip.id}>{trip.route}</li>
-      ))}
-    </ul>
-  );
-}
-== tests
-const show = (name) => user.click(screen.getByRole('button', { name }));
-const none = /no (sailings|trips|bookings)|not booked|haven't booked|nothing booked/i;
-test('while loading, it says so and does not claim there are no trips', async () => {
-  await show('loading');
-  expect(screen.getByRole('status')).toHaveTextContent(/\w/);
-  expect(screen.queryByText(none)).toBeNull();
-});
-test('an error is announced and offers another try that works', async () => {
-  await show('error');
-  expect(screen.getByRole('alert')).toHaveTextContent(/\w+ \w+/);
-  await show(/try again|retry/i);
-  expect(screen.getAllByRole('listitem')).toHaveLength(2);
-});
-test('an empty list gets a sentence', async () => {
-  await show('empty');
-  expect(screen.queryAllByRole('listitem')).toHaveLength(0);
-  const said = $('#root').textContent.split('My bookings')[1].trim();
-  expect(said.split(/\s+/).length, 'Say what belongs here, in a sentence').toBeGreaterThanOrEqual(3);
-});
-test('the good day still works', async () => {
-  await show('ready');
-  expect(screen.getAllByRole('listitem')).toHaveLength(2);
-});
-== hint
-Return early, one state at a time. The order matters, because the list is also empty while it's loading.
-== hint
-Check `status === 'loading'`, then `status === 'error'`, then `trips.length === 0`, then draw the list.
-== why
-"You have no sailings booked", flashed for one second before the trips arrive, is a lie that can send someone off to book twice.
-@end
-
-## Too much is also a state
-
-@web html Survive a long name
-A booking card was designed for "Jo Li". On a phone, this passenger's email pushes it off the screen. Make the long text wrap inside the card. Don't cut it off, because staff need to read it.
-== file style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
-article { border: 1px solid #ccd4dd; border-radius: 10px; padding: 16px; max-width: 22rem; }
-h2 { font-size: 20px; margin: 0 0 4px; }
-p { margin: 0; }
-== lock index.html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <article>
-    <h2>Oluwaseun Adebayo-Christodoulopoulos</h2>
-    <p>oluwaseun.adebayo.christodoulopoulos@longshore-fisheries.example</p>
-    <p>09:00 to Skerry, 1 adult</p>
-  </article>
-</body>
-</html>
-== solve style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
-article { border: 1px solid #ccd4dd; border-radius: 10px; padding: 16px; max-width: 22rem; overflow-wrap: anywhere; }
-h2 { font-size: 20px; margin: 0 0 4px; }
-p { margin: 0; }
-== wrong style.css | hiding whatever doesn't fit
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
-article { border: 1px solid #ccd4dd; border-radius: 10px; padding: 16px; max-width: 22rem; overflow: hidden; }
-h2 { font-size: 20px; margin: 0 0 4px; }
-p { margin: 0; }
-== tests
-test('nothing sticks out on a narrow phone', async () => {
-  await viewport(320);
-  for (const el of $$('h2, p')) expect(el.scrollWidth, 'Text is wider than its box').toBeLessThanOrEqual(el.clientWidth);
-  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
-});
-test('the whole email can be read', async () => {
-  await viewport(320);
-  const email = $('p');
-  expect(rect(email).right).toBeLessThanOrEqual(rect('article').right);
-  expect(email.scrollWidth).toBeLessThanOrEqual(email.clientWidth);
-});
-== hint
-The email has no spaces, so the browser finds nowhere to break it. Look for the CSS property `overflow-wrap`.
-== hint
-`overflow-wrap: anywhere;` on the card lets long words break.
-== why
-320px is the width WCAG uses to check that content reflows without sideways scrolling. Test with the longest names, the biggest numbers and a translated language, which often runs longer than English.
 @end
 
 @inspect Four states nobody designed
@@ -530,18 +397,16 @@ button { font: inherit; padding: 10px 18px; border: 0; border-radius: 8px; backg
 Each of these is one sentence of work. Someone has to know the state exists before they can write it.
 @end
 
-@why Why native controls first
-A real `<button>`, `<input type="checkbox">`, `<select>` or `<dialog>` comes with keyboard operation, a role that screen readers announce and several of the states above, built and tested by browser makers. A `<div>` styled to look like one has none of it until you write it all. The cost is that native controls are harder to restyle. That's usually a small price.
-@end
-
 @ask
-? Skeleton bars or a spinner?
+? Skeleton bars or a spinning circle?
 A spinner says "wait". Skeleton bars also show the shape of what's coming and stop the page jumping when it arrives. For a wait under a second, showing neither avoids a flicker.
 ? Who writes all these messages?
-Whoever designs the screen, with the developer, who knows what can actually go wrong. If nobody is asked, the developer writes them on a Friday afternoon.
+Whoever designs the screen, with the developer, who knows what can go wrong. If nobody is asked, the developer writes them on a Friday afternoon.
+? An interviewer asks what you check in a mock-up. What do I say?
+Name the states: first run, no results, loading, partial, error, offline, success and too much. Then say which of them this mock-up is missing.
 @end
 
 @card Name the states a screen with data usually needs. :: First run, no results, loading, partial, error, offline, success and too much, besides the normal view.
 @card Switch or checkbox? :: A switch acts at once. A checkbox takes effect when the form is sent.
-@card What must a dialog do with focus? :: Move it inside, keep it there, close on Escape and return it to what opened the dialog.
+@card What must a dialog do with the keyboard's focus? :: Move it inside, keep it there, close on Escape and return it to what opened the dialog.
 @card What are the three response time limits? :: 0.1 s feels instant, 1 s keeps the flow of thought, 10 s is about the limit of attention.

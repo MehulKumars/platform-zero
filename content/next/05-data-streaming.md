@@ -1,25 +1,46 @@
 ---
 title: Data and streaming
 goal: Read data in server components, load independent parts in parallel, and show each as soon as it's ready.
-min: 30
+min: 20
+v: 2
 needs: next/two-worlds, js/async
 ---
-In a React app you fetch in an effect, keep the result in state and draw something for the gap. A server component can be `async`, so it asks for the data and draws it, with no effect and no state. `await fetch(url)` to another service works, and so does reading your own database.
+A shop's page has to list the bikes that are in today. In a React app you'd fetch in an effect, keep the result in state and draw something for the gap. A server component can be `async`, so it asks for the data and draws it, with no effect and no state.
 
-The exercises use a database that keeps rows in tables and is asked questions in a language called SQL. You need one sentence of it:
+@flow Who asks for the data
+== between Browser | Server | Database
+== steps
+1 > 2 I'd like `/`
+2 > 3 which bikes are in?
+3 > 2 the rows
+2 > 1 the finished list
+@end
 
-```sql
-select id, name from bikes where available = ? order by name
-```
+`await fetch(url)` to another service works, and so does reading your own database.
 
-It means: give me the columns `id` and `name`, from the table `bikes`, only for rows whose `available` column equals the value I'll pass, sorted by name. The `?` is a placeholder. The value is handed over separately, as in `.all(1)`, so text typed by a visitor can never be read as part of the command.
+### One sentence of SQL
+
+The exercises use a database that keeps rows in tables and is asked questions in a language called **SQL**. Each question is a **query**.
+
+@anatomy sql The query this lesson uses
+select id, name from bikes
+where available = ? order by name
+== part select id, name :: Columns | Which values you want from each row.
+== part from bikes :: Table | Where the rows are.
+== part where available = ? :: Filter | Only rows that match. The `?` stands for a value you pass in.
+== part order by name :: Order | Sorted by name.
+@end
+
+The value for `?` is handed over separately, as in `.all(1)`, so text typed by a visitor can never be read as part of the query.
 
 ```jsx
 const bikes = db.prepare('select id, name from bikes where available = ?').all(1);
 return <ul>{bikes.map((b) => <li key={b.id}>{b.name}</li>)}</ul>;
 ```
 
-That database, `node:sqlite`, is built into Node, and its queries return at once, without a promise. A real build would therefore run them once and freeze the result into the page. `await connection()`, from `next/server`, means "wait for a real request first".
+That database, `node:sqlite`, is built into Node, and its queries return at once, without a promise. A real build would run them once and freeze the result into the page. `await connection()`, from `next/server`, means "wait for a real request first".
+
+@word ~query, queries :: One question or instruction sent to a database, such as "give me the bikes that are in".
 
 @web next Show what's in stock
 Replace the typed-in list with the bikes that are available, taken from the database, in name order.
@@ -109,37 +130,34 @@ The query runs on the server and only the finished list is sent. To hand rows to
 
 ## Don't queue what could run together
 
-@predict js Both requests run at once. What order do the lines print in?
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function get(name, ms) {
-  console.log('start ' + name);
-  await wait(ms);
-  console.log('got ' + name);
-}
-await Promise.all([get('bikes', 30), get('weather', 10)]);
-== options
-start bikes\nstart weather\ngot weather\ngot bikes
-start bikes\ngot bikes\nstart weather\ngot weather
-start bikes\nstart weather\ngot bikes\ngot weather
-== output
-start bikes
-start weather
-got weather
-got bikes
-== why
-Both start before either finishes, so the total is the slowest one, not the sum. Two `await`s in a row, where the second doesn't need the first, is called a **waterfall**.
+Two `await`s in a row make the second wait for the first. When the second didn't need the first, the time is wasted. That's called a **waterfall**.
+
+@pic Two calls of 300 ms
+<svg viewBox="0 0 460 190">
+  <text class="start soft" x="10" y="20">one await after the other: 600 ms</text>
+  <rect class="box" x="10" y="32" width="220" height="30" rx="6"/>
+  <text x="120" y="53">bikes</text>
+  <rect class="box" x="230" y="66" width="220" height="30" rx="6"/>
+  <text x="340" y="87">weather</text>
+  <text class="start soft" x="10" y="128">Promise.all: 300 ms</text>
+  <rect class="main" x="10" y="140" width="220" height="22" rx="6"/>
+  <rect class="main" x="10" y="166" width="220" height="22" rx="6"/>
+  <text x="120" y="156">bikes</text>
+  <text x="120" y="182">weather</text>
+</svg>
+== alt
+In a waterfall the weather starts when the bikes are done, 600 ms in all. With Promise.all both start at once and take 300 ms.
 @end
 
-Two `await`s in a row make the second wait for the first. When the second didn't need the first, that's a **waterfall**, and the time is wasted. `Promise.all` starts both and waits for the slower one.
-
 ```js
-const bikes = await getBikes();   // 300 ms
-const weather = await getWeather(); // then 300 more
-
-const [b, w] = await Promise.all([getBikes(), getWeather()]); // 300 in all
+const [bikes, weather] = await Promise.all([getBikes(), getWeather()]);
 ```
 
-Sometimes one call really does need another's result. You can't ask for a user's orders before you know the user. Then start everything independent first, and await it later.
+@word ~waterfall, waterfalls :: Requests that run one after another although they didn't need to.
+
+### When one really needs another
+
+You can't ask for a user's orders before you know the user. Then start everything independent first, and await it later.
 
 @predict js How many milliseconds does this take, to the nearest 200?
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -164,7 +182,11 @@ A promise you start and await later has nobody listening for a while. If it can 
 
 ## Show the fast part first
 
-Even in parallel, `Promise.all` shows nothing until the slowest call ends. **Suspense** removes that rule. A component that is still waiting **suspends**: React can't draw it yet, so it shows the `fallback` of the nearest `<Suspense>` above, and carries on with everything else. A `loading.jsx` file is such a boundary around a whole page.
+Even in parallel, `Promise.all` shows nothing until the slowest call ends. **Suspense** removes that rule.
+
+A component that is still waiting **suspends**: React can't draw it yet. So it shows the `fallback` of the nearest `<Suspense>` above, and carries on with everything else. A `loading.jsx` file is such a boundary around a whole page.
+
+@word ~suspend, suspends :: To say "I can't be drawn yet", so that React shows a fallback in that place.
 
 @viz Three queries, three ways to wait
 Totals take 100 ms, a chart 300 ms and reviews 900 ms. Each bar is one query, on a line of time in milliseconds.
@@ -192,45 +214,9 @@ show(spans(fast + [saved], ok=[0, 1, 2], dim=3, name="a Suspense boundary each")
      note="**Streaming.** The heading and three fallbacks can go out at once, and each part follows when its own query ends. The last part is no sooner than before.")
 @end
 
-So Suspense makes nothing faster. It changes what people can see while they wait. Here's one request with a boundary in it.
+So Suspense makes nothing faster. It changes what people can see while they wait.
 
-@walk jsx One response, sent in two parts
-== code
-export default function Page() {
-  return (
-    <main>
-      <h1>Sea cave tour</h1>
-      <Suspense fallback={<p>Loading reviews...</p>}>
-        <Reviews />
-      </Suspense>
-    </main>
-  );
-}
-== step 1
-| row Browser has:
-The request arrives and the server starts rendering `Page`.
-== step 6
-| row Server: started Reviews
-`Reviews` begins its query, which will take a while. It suspends.
-== step 5
-| row Server: started Reviews | used the fallback
-The nearest boundary above gives its fallback in place of the reviews.
-== step 3 4 5
-| row Browser has: status 200 | heading | fallback
-**Sent now**: the status code, then HTML with the heading and the fallback. The response stays open. The browser paints what it has.
-== step 6
-| row Browser has: status 200 | heading | fallback | JavaScript
-The browser loads JavaScript and can begin hydrating, so buttons elsewhere on the page work already.
-== step 6
-| row Server: started Reviews | used the fallback | query done
-| ask: The query now finds that this tour doesn't exist, and Reviews calls notFound(). What status code does the response have? :: 200, because it has already been sent | 404, set when notFound() runs | 500
-The status code is the first thing in a response. Once it has gone, it can't be changed, so the "not found" content arrives inside a 200.
-== step 5 6
-| row Browser has: status 200 | heading | reviews | JavaScript
-Normally the reviews are found. **In the same response** the server sends their HTML and payload, with a tiny script that swaps them in where the fallback was.
-@end
-
-Next.js adds a tag that tells search engines not to list such a page. If you need a true 404 status, the check has to happen before the response starts, for example in the proxy file of lesson 9.
+In this one, `getReviews()` asks a slow service.
 
 @web next Stop the reviews holding up the tour
 Open **Sea cave tour**: nothing changes for two seconds, because of the reviews. Make the heading and price appear at once, with **Loading reviews...** where the reviews will be.
@@ -327,28 +313,87 @@ In the page: `<Suspense fallback={<p>Loading reviews...</p>}><Reviews /></Suspen
 A boundary can only cover waiting that happens **inside** it. Awaiting in the page and wrapping the result is too late.
 @end
 
-## Sharing one request, and one promise
+## One response, two parts
 
-Two components that need the current user can each ask for it. Wrap the function in `cache` from `react`, and calls with the same arguments during **one request** share one result. The next request starts empty.
+How can a page arrive in pieces? The server keeps one response open and writes to it more than once. This is called **streaming**.
 
-```js
-import { cache } from 'react';
-export const getUser = cache(async (id) => readUser(id));
-```
+The **status code** is a number at the very start of a response. 200 means "here it is" and 404 means "there's no such thing".
 
-A promise can also cross to a client component. Don't await it in the server component. Pass it as a prop, and let the client component read it with `use`, inside a boundary. The page doesn't wait, and the value streams when it's ready.
+@pic What's in the one response
+<svg viewBox="0 0 460 190">
+  <path d="M10 160h430"/>
+  <path class="solid" d="M440 152l12 8-12 8z"/>
+  <rect class="main" x="10" y="30" width="200" height="100" rx="10"/>
+  <text x="110" y="62">status 200</text>
+  <text x="110" y="88">heading</text>
+  <text x="110" y="114">fallback</text>
+  <rect class="box" x="290" y="30" width="160" height="100" rx="10"/>
+  <text x="370" y="74">reviews</text>
+  <text x="370" y="100">+ swap script</text>
+  <text class="soft" x="110" y="185">sent at once</text>
+  <text class="soft" x="370" y="185">sent later</text>
+</svg>
+== alt
+The first piece holds the status 200, the heading and the fallback. A later piece in the same response holds the reviews and a small script that swaps them in.
+@end
 
-```jsx
-// page.jsx
-<Suspense fallback={<p>Loading sales...</p>}>
-  <Chart sales={getSales()} />
-</Suspense>
+@word ~streaming, stream, streams :: Sending a response in pieces, each as soon as it's ready.
 
-// chart.jsx, which starts with 'use client'
-const rows = use(sales);
-```
+@walk jsx One response, sent in two parts
+== code
+export default function Page() {
+  return (
+    <main>
+      <h1>Sea cave tour</h1>
+      <Suspense fallback={<p>Loading reviews...</p>}>
+        <Reviews />
+      </Suspense>
+    </main>
+  );
+}
+== step 1
+| row Browser has:
+The request arrives and the server starts rendering `Page`.
+== step 6
+| row Server: started Reviews
+`Reviews` begins its query, which will take a while. It suspends.
+== step 5
+| row Server: started Reviews | used the fallback
+The nearest boundary above gives its fallback in place of the reviews.
+== step 3 4 5
+| row Browser has: status 200 | heading | fallback
+**Sent now**: the status code, then HTML with the heading and the fallback. The response stays open. The browser paints what it has.
+== step 6
+| row Browser has: status 200 | heading | fallback | JavaScript
+The browser loads JavaScript and can begin hydrating, so buttons elsewhere on the page work already.
+== step 6
+| row Server: started Reviews | used the fallback | query done
+| ask: The query now finds that this tour doesn't exist, and Reviews calls notFound(). What status code does the response have? :: 200, because it has already been sent | 404, set when notFound() runs | 500
+The status code is the first thing in a response. Once it has gone, it can't be changed, so the "not found" content arrives inside a 200.
+== step 5 6
+| row Browser has: status 200 | heading | reviews | JavaScript
+Normally the reviews are found. **In the same response** the server sends their HTML and payload, with a tiny script that swaps them in where the fallback was.
+@end
+
+Next.js adds a tag that tells search engines not to list such a page. If you need a true 404 status, the check has to happen before the response starts, for example in the proxy file of lesson 9.
 
 ## Slow is one thing, broken is another
+
+An `error.jsx` file is a boundary for things that failed, as `loading.jsx` is one for things still on the way.
+
+@pic An error travels up to the next boundary
+<svg viewBox="0 0 460 220">
+  <rect class="box" x="10" y="10" width="440" height="200" rx="10"/>
+  <text class="code start" x="26" y="36">app/layout.jsx</text>
+  <rect class="good" x="40" y="52" width="380" height="140" rx="10"/>
+  <text class="code start" x="56" y="78">app/tides/error.jsx</text>
+  <rect class="bad" x="80" y="94" width="300" height="76" rx="10"/>
+  <text class="code" x="230" y="128">app/tides/page.jsx</text>
+  <text x="230" y="154">throws</text>
+</svg>
+== alt
+The page throws. The error.jsx around it catches that and draws in its place. The root layout outside stays on screen.
+@end
 
 @rule Where an error goes
 1. A problem you **expect**, such as a sold-out tour or a service that's often down, isn't thrown. Return a value and draw a message, or call `notFound()`.
@@ -358,7 +403,7 @@ const rows = use(sales);
 5. `app/global-error.jsx` catches what the root layout throws. It replaces that layout, so it has its own `<html>` and `<body>`.
 @end
 
-An `error.jsx` is a client component, and gets the `error` and a `retry` function that asks the server for that part again.
+An `error.jsx` is a client component. It gets the `error` and a `retry` function that asks the server for that part again.
 
 ```jsx
 'use client';
@@ -373,7 +418,7 @@ export default function Error({ error, retry }) {
 }
 ```
 
-For an error thrown on the server, a production build sends the browser a generic message and a `digest`, a code you can look up in your server logs. That way an internal address or a query doesn't leak.
+For an error thrown on the server, a production build sends the browser a generic message and a `digest`, a code that leads you to the full error on the server. That way an internal address doesn't leak.
 
 @web next Keep the menu when tides fail
 The tide service is down. Show your own message with `role="alert"` on that page, and keep the menu usable. A **Try again** button is welcome.
@@ -453,31 +498,40 @@ Your own words are the safe thing to show. The preview passes the real message t
 
 @end
 
-@sort What would you reach for?
-== buckets
-loading.jsx
-Suspense
-error.jsx
-== items
-1 A whole page waits for its one query | The file covers the page without touching it.
-2 A dashboard where the chart is slow and the totals are fast | Put a boundary around the chart only.
-3 A weather service that sometimes refuses the connection | Waiting UI doesn't help when the request fails.
-2 A product page whose reviews come from a slow third party | The product shows at once, the reviews stream in.
-== why
-Loading states are for slow. Error states are for broken. A good page plans for both.
+## A page that waits for nothing
+
+Two more tools, then you build a whole page. Two components that need the current user can each ask for it. Wrap the function in `cache` from `react`, and calls with the same arguments during **one request** share one result.
+
+@flow One request, one trip for the user
+== between Greeting | Orders | currentUser()
+== steps
+1 > 3 who is it?
+3 . asks the database once
+2 > 3 who is it?
+3 > 1 Noor
+3 > 2 the same Noor
 @end
 
-For a boundary around one component and not a whole folder, Next.js has `catchError` from `next/error`. It takes a function that draws the fallback and gives back a wrapper component. The preview doesn't have it, so this one is for your own machine:
+```js
+import { cache } from 'react';
+export const getUser = cache(async (id) => readUser(id));
+```
+
+### A promise can cross too
+
+Don't await it in the server component. Pass it as a prop, and let the client component read it with `use`, inside a boundary. The page doesn't wait.
 
 ```jsx
-'use client';
-import { catchError } from 'next/error';
+// page.jsx
+<Suspense fallback={<p>Loading sales...</p>}>
+  <Chart sales={getSales()} />
+</Suspense>
 
-function Fallback(props, { retry }) {
-  return <button onClick={() => retry()}>Reload {props.title}</button>;
-}
-export default catchError(Fallback);
+// chart.jsx, which starts with 'use client'
+const rows = use(sales);
 ```
+
+The dashboard's data comes from `getUser`, `getOrders`, `getWeather` and `getOffers`.
 
 @web next A dashboard that doesn't wait for itself
 Build `/dashboard`: a heading **Dashboard**, **Hello,** and the user's name, their orders, the weather, and the offers. The heading shows at once, and each part as soon as its data allows. Ask for the user only once. The offers service is down: show a message with `role="alert"` in its place and keep the rest.
@@ -702,14 +756,16 @@ In the offers component, `try` only the call to `getOffers`, and return the aler
 The only real dependency is user before orders, and it lives inside `Orders`. Everything else runs side by side. The offers failure is expected, so it's handled where it happens. Thrown, it would have reached an `error.jsx` and replaced the whole page.
 @end
 
+For a boundary around one component, Next.js also has `catchError` from `next/error`. The preview doesn't have it, so try it on your own machine.
+
 @why Why stream instead of waiting
-Without streaming, one slow query decides when anything appears, and the person looks at the old screen or a blank one. Sending the page in parts lets fast content arrive fast and tells people what's still coming. The cost is that the status code and the first HTML are committed before all the facts are in, so checks that could change them have to come first.
+Without streaming, one slow query decides when anything appears, and the person looks at the old screen or a blank one. Sending the page in parts lets fast content arrive fast and tells people what's still coming. The cost is that the status and the first HTML go out before all the facts are in, so checks that could change them have to come first.
 @end
 
 @ask
 ? `loading.jsx` or `<Suspense>`?
 `loading.jsx` when a whole page is on its way. `<Suspense>` when parts of one page arrive at different times. You can use both.
-? Should a server component fetch from my own route handler?
+? Should a server component fetch from an address of my own app?
 No. You're already on the server, so call the function. A request to yourself adds a trip, and at build time there's no server running to answer it.
 ? Does `cache` keep results for the next visitor?
 No. It lasts for one request. Keeping results longer is what the caching lesson is about.

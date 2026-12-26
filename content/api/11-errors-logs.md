@@ -1,16 +1,35 @@
 ---
 title: Errors, logs and staying up
 goal: Answer failures clearly, find their cause afterwards, and stop without dropping work.
-min: 30
+min: 20
+v: 2
 needs: api/express, api/structure
 ---
-A support team gets one message: "it didn't work at about three". The server log says `Error` forty times. What would you want written down?
+A support team gets one message: "it didn't work at about three". This is what the server wrote down that afternoon.
+
+@pic A log that can't help
+<svg viewBox="0 0 460 170">
+  <rect class="box" x="10" y="10" width="440" height="150" rx="10"/>
+  <text class="code start" x="30" y="42">Error</text>
+  <text class="code start" x="30" y="70">Error</text>
+  <text class="code start" x="30" y="98">Error</text>
+  <text class="code start" x="30" y="126">Error</text>
+  <text class="soft" x="290" y="70">when? which request?</text>
+  <text class="soft" x="290" y="98">whose? why?</text>
+</svg>
+== alt
+Four log lines that each say only Error. They don't say when, which request, whose or why.
+@end
 
 You can't pause a server yesterday afternoon and look at its variables. Whatever you'll need to know later, the program has to record while it runs.
 
-## Two kinds of failure
+### Two kinds of failure
 
-An **expected** error is part of normal life: a missing record, bad input, a sold-out item. An **unexpected** one is a bug or a broken dependency, meaning something your server relies on, such as its database. The first gets a clear 4xx reply. The second gets a plain 500, with the details kept for you.
+An **expected** error is part of normal life: a missing record, bad input, a sold-out item. An **unexpected** one is a bug or a broken **dependency**, something your server relies on, such as its database.
+
+The first gets a clear 4xx reply. The second gets a plain 500, with the details kept for you.
+
+The main detail is the **stack trace**: the list of which functions were running, and on which lines, when it broke.
 
 @sort Which kind is it?
 == buckets
@@ -28,17 +47,29 @@ Expected errors shouldn't wake anyone up. If they're logged like bugs, the real 
 
 ## Logs you can search
 
-A **log** is a record of one thing that happened, written as the program runs. A **structured log** is one JSON object per line, so tools can filter by field: every line with `status` 500, or every line for one user.
+A **log** is a record of one thing that happened, written as the program runs. A **structured log** is one JSON object per line, so tools can filter by field.
 
-A **request id** is a random string made for each request, written on each of its log lines and sent back in a response header. It ties a user's report to those lines. When your server calls another service, send the id along, usually in an `x-request-id` header, and have that service log it too. An id used this way is called a **correlation id**.
+@anatomy json One structured log line
+{"level":"error","requestId":"b41c","path":"/pay","status":502}
+== part "level":"error" :: How bad | So you can show only the failures.
+== part "requestId":"b41c" :: Which request | The same on every line it wrote.
+== part "status":502 :: What happened | A field you can count and filter.
+@end
+
+A **request id** is a random string made for each request, written on each of its log lines and sent back in a response header. It ties a user's report to those lines.
+
+@word ~log, logs :: A record of events that a program writes while it runs, one line each.
+@word request id :: A random string that marks every log line of one request, so they can be found together.
 
 @rule What goes into a log
 1. Each line has a time, a level, a message or event name, and the request id.
 2. Levels say how much it matters. `error`: something failed and someone should look. `warn`: odd, but handled. `info`: normal events worth keeping, such as one line per request. `debug`: detail you switch on while hunting a fault.
-3. Never write passwords, session ids, tokens, API keys or card numbers. Don't log whole requests or whole user records, because those contain them. Choose the fields, or replace the sensitive ones, which is called **redaction**.
+3. Never write passwords, API keys, card numbers or anything else that lets someone in. Don't log whole requests or whole user records, because those contain them. Choose the fields, or replace the sensitive ones, which is called **redaction**.
 4. Log an unexpected error once, with its stack trace, at the place that handles it.
 5. Don't catch an error and do nothing. Handle it, or let it reach the handler that logs it.
 @end
+
+In this exercise `findOrder` stands for a database read, and `randomUUID` makes the ids.
 
 @web api One handler, one trail
 Give every request an id (`randomUUID`), in an `x-request-id` header. When it finishes, log one JSON line with `requestId`, `method`, `path`, `status` and `ms`. Errors reply `{error, requestId}`: an `AppError` keeps its status and message, other 4xx errors keep their status, the rest are `500` with `"Something went wrong"`. For each 500, also log a JSON line with its `requestId` and `stack`.
@@ -170,19 +201,17 @@ Now the user can quote an id, and you can find that exact request and its stack.
 
 @end
 
-## Metrics and traces
+## Numbers and timelines
 
-Logs answer "what happened to this request". Two other questions need other tools, and the three together are often called the three **signals**.
+Logs answer "what happened to this request". Two other questions need other tools, and the three are often called the three **signals**.
 
 | Signal | What it is | Answers |
 |---|---|---|
 | Logs | records of single events | What happened to order 812? |
-| Metrics | numbers counted or timed over a period | How many requests are failing right now? |
-| Traces | the path of one request, as timed steps | Which of the six things we did was slow? |
+| Metrics | numbers counted or timed over a period | How many requests are failing now? |
+| Traces | one request, as timed steps | Which of six things was slow? |
 
-Each timed step in a trace is a **span**: "database query, 12 ms". A span knows which span it happened inside, so a tool can draw the whole request as bars, across several services. OpenTelemetry is the common open standard for producing all three.
-
-For a web service, start with three metrics per endpoint: request **rate**, **errors**, and **duration**.
+Each timed step in a trace is a **span**. OpenTelemetry is the common open standard for producing all three. For a web service, start with three metrics per endpoint: request **rate**, **errors** and **duration**.
 
 @walk text From "it failed" to the slow step
 A customer sends a screenshot showing an error with the id `b41c`.
@@ -204,64 +233,45 @@ Now ask whether this is one unlucky customer. The error metric shows a jump, so 
 You know which dependency, since when, and how widely. That took three lookups and no new code.
 @end
 
-## Averages hide the slow ones
+### Averages hide the slow ones
 
-Nineteen requests take 100 ms and one takes 8 seconds. The average is 495 ms, a time that no request took. The **95th percentile**, written p95, is a time that 95% of requests are at or under. With p50 (the middle one), p95 and p99 you see both the usual experience and the bad one.
+The **95th percentile**, written p95, is a time that 95% of requests are at or under. p50 is the middle one.
 
-@code js Work out a percentile
-Use the **nearest rank** method: sort the times from small to large, take `p / 100 × count`, round **up**, and that's the position, counting from 1. Return `null` for an empty list, and leave the input as it was.
-== starter
-function percentile(times, p) {
-  let sum = 0;
-  for (const t of times) sum += t;
-  return sum / times.length;
-}
-== solution
-function percentile(times, p) {
-  if (times.length === 0) return null;
-  const sorted = [...times].sort((a, b) => a - b);
-  const rank = Math.ceil((p * sorted.length) / 100);
-  return sorted[Math.max(rank, 1) - 1];
-}
-== tests
-const ten = [40, 10, 100, 20, 90, 30, 80, 50, 70, 60];
-check("p50 of ten times", percentile(ten, 50), 50);
-check("p95 of ten times", percentile(ten, 95), 100);
-check("p90 of ten times", percentile(ten, 90), 90);
-check("numbers are compared as numbers", percentile([9, 80, 700], 100), 700);
-check("one time only", percentile([42], 99), 42);
-check("p0 is the smallest", percentile(ten, 0), 10);
-check("no times", percentile([], 95), null);
-check("the input is not reordered", ten[0], 40);
-const spiky = Array(99).fill(100).concat(8000);
-check("one slow request in 100 doesn't move p95", percentile(spiky, 95), 100);
-== wrong
-function percentile(times, p) {
-  if (times.length === 0) return null;
-  const sorted = [...times].sort();
-  return sorted[Math.max(Math.ceil((p * sorted.length) / 100), 1) - 1];
-}
-== wrong
-function percentile(times, p) {
-  if (times.length === 0) return null;
-  const sorted = [...times].sort((a, b) => a - b);
-  return sorted[Math.floor((p / 100) * (sorted.length - 1))];
-}
-== hint
-Copy before sorting: `[...times]`. Give `sort` a comparing function, or it compares the numbers as text.
-== hint
-The rank counts from 1 and array positions count from 0, so subtract 1.
-== hint
-`p` of 0 gives rank 0. Use at least 1.
+Below, `Array(19).fill(100)` makes nineteen times of 100 ms, and `Math.ceil` rounds up.
+
+@predict js Nineteen quick requests and one very slow one. What prints?
+const times = [...Array(19).fill(100), 8000]; // sorted, in ms
+const average = times.reduce((sum, t) => sum + t, 0) / times.length;
+const at = (p) => times[Math.ceil((p * times.length) / 100) - 1];
+console.log(average, at(95), at(99));
+== options
+495 8000 8000
+495 100 8000
+100 100 100
+== output
+495 100 8000
 == why
-`sort()` with no argument puts 100 before 20, because it compares text. A percentile has a limit too: a single bad request in a hundred is invisible at p95, so also watch p99 or the slowest.
+No request took 495 ms. p95 is the 19th of 20 times, still 100, so one slow request in twenty doesn't show there. p99 catches it. Look at more than one.
 @end
 
-An **alert** is a message that calls a person. Alert on **symptoms** that users feel, such as "over 2% of checkouts are failing" or "p95 is above 2 seconds for ten minutes". High CPU with happy users can wait until morning.
+An **alert** is a message that calls a person. Alert on **symptoms** that users feel, such as "over 2% of checkouts are failing". High CPU with happy users can wait until morning.
 
-## Don't wait forever, and retry with care
+## Don't wait forever
 
-A call to another service can hang for minutes, and every waiting request holds memory and connections. Give each call a limit. `AbortSignal.timeout(ms)` makes a signal that cancels the call after that long.
+A call to another service can hang for minutes, and every waiting request holds memory and connections. So give each call a time limit, called a **timeout**. `AbortSignal.timeout(ms)` makes a signal that cancels the call after that long.
+
+@flow A limit on the call
+== between Caller | Your server | Supplier
+== steps
+1 > 2 GET /stock/tea
+2 > 3 ask, with a 300 ms limit
+2 . 300 ms pass, the call is cancelled
+2 > 1 504 Gateway Timeout
+@end
+
+Your server is passing along here, so a supplier that's too slow is `504` and one that fails is `502`. Send your request id along too, in an `x-request-id` header. Then one search finds both services' logs. Used that way it's called a **correlation id**.
+
+The supplier below is a function, `getStock`, that takes the signal and the headers.
 
 @web api The slow supplier
 `GET /stock/:sku` asks the supplier with a limit of 300 ms. Too slow gets `504`. Any other supplier failure gets `502`. Success replies with what it sent. Send the supplier an `x-request-id` header: the caller's own if it arrived with one, otherwise a new one, and put the same id on your reply.
@@ -380,28 +390,36 @@ A timed out signal rejects with an error whose `name` is `'TimeoutError'`.
 The caller gets an answer in a third of a second, and can show something useful or try later. The id travels with the outgoing call, so one search finds both sides.
 @end
 
-When a call fails you may be tempted to try again. After a timeout you **don't know** whether the other side did the work. Retrying is safe for an **idempotent** call, one where doing it twice has the same effect as once, such as a `GET`. Retrying a payment `POST` can charge twice, unless the other service accepts an idempotency key that lets it spot the repeat. Where you do retry, do it a few times, waiting longer each time.
+### Retry with care
 
-## Health checks and stopping politely
+After a timeout you **don't know** whether the other side did the work. Retrying is safe for an **idempotent** call, one where doing it twice has the same effect as once, such as a `GET`.
 
-A host asks your server questions over HTTP to decide what to do with it.
+Retrying a payment `POST` can charge twice, unless the other service accepts an idempotency key that lets it spot the repeat. Where you do retry, do it a few times, waiting longer each time.
 
-| Check | Question | If it fails | Should it test the database? |
-|---|---|---|---|
-| Liveness | Is this process working at all? | restart it | No. A database outage would restart every server, which fixes nothing. |
-| Readiness | Can it take requests now? | stop sending it traffic | Yes, if requests can't be served without it. |
+## Health checks and stopping
 
-Hosts also stop your server on every deploy, usually by sending it the `SIGTERM` signal, a message from the operating system asking a program to end. A **graceful shutdown** stops taking new work, finishes what's in progress, closes the database and exits.
+A host asks your server questions over HTTP to decide what to do with it. These are **health checks**.
 
-```js
+| Check | Question | If it fails |
+|---|---|---|
+| Liveness | Is this process working at all? | restart it |
+| Readiness | Can it take requests now? | stop sending it traffic |
+
+Readiness may test the database, if requests can't be served without it. Liveness shouldn't: a database outage would restart every server, which fixes nothing.
+
+### Stopping on a deploy
+
+A host stops your server on each deploy, usually by sending the `SIGTERM` signal, a request from the operating system to end. A **graceful shutdown** stops taking new work, finishes what's in progress, then exits.
+
+@anatomy js Shutting down politely
 const server = app.listen(3000);
-process.on('SIGTERM', () => {
-  server.close(() => { db.close(); process.exit(0); });
-  setTimeout(() => process.exit(1), 10_000).unref(); // don't wait forever
-});
-```
+process.on('SIGTERM', () => server.close(() => db.close()));
+== part 'SIGTERM' :: The signal | Sent when the host wants you gone.
+== part server.close :: No new work | Calls you back when open requests are done.
+== part db.close() :: Tidy up | Only after the last request.
+@end
 
-`server.close` stops accepting new connections and calls you back when the open requests are done. In this workspace no host sends the signal, but `process.emit('SIGTERM')` fires the handler.
+A real server also gives itself a deadline, in case a request never ends.
 
 @predict js A model of a shutdown. What does this print?
 let stopping = false;
@@ -425,31 +443,6 @@ finished A
 exit
 == why
 A was already in progress, so it completes. B arrives after the stop and is turned away. Only then does the program leave.
-@end
-
-@open Read these lines from one afternoon. Say what went wrong, what made it worse, and what you would change.
-```text
-14:00 info  deploy version=42 change="retry payment calls 3 times, timeout 2s"
-14:05 info  metric /pay p95_ms=1900 errors=0.2%
-14:20 warn  requestId=7f2 POST /pay attempt=1 cause="bank timeout"
-14:20 warn  requestId=7f2 POST /pay attempt=2 cause="bank timeout"
-14:20 info  requestId=7f2 POST /pay attempt=3 status=200 ms=4300
-14:25 error requestId=9aa cause="health check: database slow" action="host restarted all servers"
-14:26 info  metric /pay p95_ms=6100 errors=11%
-14:31 info  support "I was charged three times"
-```
-== model
-The bank became slow. Version 42 retried a payment `POST` after a timeout, but a timeout doesn't say whether the bank took the money, so one request could charge up to three times. Request `7f2` made three attempts, and that customer should be checked with the bank and refunded.
-
-The retries also added load to a service that was already slow. Separately, the health check that triggers restarts tested the database, so a slow database restarted every server, cutting off requests in progress and probably adding errors.
-
-Changes: roll back to 41. Retry payments only with an idempotency key the bank honours, and otherwise record the payment as unknown and check its state. Split liveness from readiness. Alert on `/pay` error rate and p95, which would have called someone before a customer did.
-== rubric
-- Says the retries caused the repeated charges, because a timeout doesn't mean nothing happened
-- Proposes an idempotency key, or not retrying the payment and checking its state
-- Says restarting all servers over a slow database made things worse, and separates liveness from readiness
-- Says what to do now: roll back, and find and refund affected customers
-- Names an alert on a symptom users feel
 @end
 
 @ask

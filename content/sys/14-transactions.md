@@ -1,81 +1,64 @@
 ---
 title: Transactions, here and across services
 goal: Stop concurrent updates corrupting data, inside one database and across several services.
-min: 30
-needs: sys/consensus
+min: 20
+v: 2
+needs: sys/consensus, sql/transactions
 ---
-A **transaction** is a group of reads and writes that the database treats as one unit. It's **atomic**: all of its writes happen or none do. It's **durable**: once committed, they survive a crash. It's **isolated**: other transactions are kept from interfering, to a degree you choose.
+One seat is left for tonight's show. Noor and Kai press "Buy" in the same second, on two different app servers. Both are told the seat is theirs.
 
-That last part, "to a degree", is where bugs live.
+@flow Both looked before either wrote
+== between Noor's server | Database | Kai's server
+== steps
+1 > 2 seats left?
+3 > 2 seats left?
+2 > 1 1
+2 > 3 1
+1 > 2 set seats to 0
+3 > 2 set seats to 0
+== note
+Each write was correct for what its server had read.
+@end
 
-@predict py Two buyers, both inside transactions
-stock = 1
-sold = []
+You know transactions: all of the writes happen or none do. How far one is kept apart from the others is a setting, and that's where this bug lives. Here it is in a few lines of JavaScript.
 
-def buyer(name):
-    global stock
-    seen = stock          # select stock
-    yield
-    if seen > 0:
-        stock = seen - 1  # update
-        sold.append(name)
+@predict js Two buyers, one seat
+let seats = 1;
+const sold = [];
 
-noor, kai = buyer("Noor"), buyer("Kai")
-next(noor)
-next(kai)
-next(noor, None)
-next(kai, None)
-print(sold, stock)
+async function buy(name) {
+  const seen = seats; // read
+  await null; // the other request runs now
+  if (seen > 0) {
+    seats = seen - 1; // write
+    sold.push(name);
+  }
+}
+
+await Promise.all([buy("Noor"), buy("Kai")]);
+console.log(sold.join(" and "), seats);
 == options
-['Noor'] 0
-['Noor', 'Kai'] 0
-['Noor', 'Kai'] -1
+Noor 0
+Noor and Kai 0
+Noor and Kai -1
 == output
-['Noor', 'Kai'] 0
+Noor and Kai 0
 == why
-`yield` pauses a buyer, which lets you choose the order of the steps. Both read 1 before either writes, so both sell, and the stock says 0, not -1. This is a **lost update**: the second write covered the first.
-== step 13
-| seen (Noor) = 1
-`next(noor)` runs Noor up to her `yield`. She has read the stock.
-== step 14
-| seen (Kai) = 1
-Kai reads before Noor has written.
-== step 15
-| stock = 0
-| row sold: Noor
-Noor writes 1 - 1.
-== step 16
-| row sold: Noor | Kai
-Kai's `seen` is still 1, so he writes 0 too.
-== step 17
-| out: ['Noor', 'Kai'] 0
-Two tickets sold, one seat.
+Both read 1 before either writes, so both sell. The count says 0, not -1, because the second write covered the first. This is a **lost update**, and reading, deciding and then writing is called **check-then-act**.
 @end
 
-## What the default allows
+## Close the gap in the database
 
-PostgreSQL's default isolation level is **Read Committed**: each statement sees only committed data, as of when the statement starts. The two buyers above can happen under it, because their two `select`s ran before either `update`.
-
-@spot sql Two requests book the last seat with these statements. Which line makes the oversell possible?
-== code
-begin;
-select seats from shows where id = 4;  --!!
--- the app checks that seats > 0, then:
-update shows set seats = 0 where id = 4;  ~~ it writes what the app told it to. The mistake is in what the app believed
-insert into tickets (show_id, buyer) values (4, 'kai');  ~~ a new row for the ticket, correct if the seat really was free
-commit;  ~~ committing is right, and the transaction is atomic
-== why
-A plain `select` doesn't stop anyone else reading or changing the row. Between it and the `update`, the answer can go stale. This pattern is **check-then-act**.
-@end
+PostgreSQL's default level, read committed, lets this happen. Each statement sees committed data as of when it starts, and both `select`s ran before either `update`.
 
 @rule Four ways to close the gap
-1. **One statement.** `update shows set seats = seats - 1 where id = 4 and seats > 0`. Check the number of rows changed. If it's 0, the seat was gone.
-2. **Lock the row you read.** `select ... for update` makes others who want to update or lock that row wait until you commit.
-3. **Version column.** Read `version`, then `update ... set ..., version = version + 1 where id = 4 and version = 7`. 0 rows changed means someone got there first: read again. This is **optimistic** locking.
+1. **One statement.** `update shows set seats = seats - 1 where id = 4 and seats > 0`. 0 rows changed means the seat was gone.
+2. **Lock the row you read.** `select ... for update` makes others who want that row wait until you commit.
+3. **Version column.** `update ... set version = version + 1 where id = 4 and version = 7`. 0 rows changed means someone got there first: read again. This is **optimistic** locking.
 4. **A unique constraint.** `unique (show_id, seat_no)` makes the second insert fail.
 @end
 
-The first works in Read Committed because a second `update` of the same row waits for the first to commit, then **checks its `where` again** against the new row.
+The first works because a second `update` of the same row waits for the first to commit, then **checks its `where` again** against the new row.
 
 @walk sql The last seat, with one conditional update
 Two sessions, both in Read Committed. The row has `seats = 1`.
@@ -96,12 +79,6 @@ Kai wants the same row, so his statement pauses.
 | Kai = changed 0 rows
 Noor commits. Kai's `where` is tested against her version, `seats = 0`, and fails. His app sees 0 rows and says "sold out".
 @end
-
-## Write skew
-
-Some rules span several rows. A pool needs at least one lifeguard on duty, and two are on. Each asks to leave. Each transaction counts 2, and each updates **its own** row. Neither update touches the other's row, so nothing waits, and nobody is on duty. This is **write skew**.
-
-Fix it by locking the rows you counted (`for update`), or use **Serializable** isolation, which makes the outcome equal to some one-at-a-time order. PostgreSQL does that by aborting one of the transactions with error code `40001`. Repeatable Read can abort with it too, on two updates of one row, but it lets write skew through. In both cases your code must **retry the whole transaction**, reads included, because what it read is what went stale.
 
 @web api Sell each seat once
 `POST /buy` sells one seat of show 4, which has 3 seats. It charges first with `await charge()`, and it oversells when many people buy at once. Fix it so that only 3 requests get `201` and the rest get `409`. Reserve the seat **before** charging.
@@ -179,16 +156,73 @@ Which two statements have an `await` between them, so that other requests run in
 == hint
 Make one `update` do both the check and the change, and look at `.changes` in what `.run()` returns.
 == why
-The single statement leaves no gap for another request. A real system also needs to give the seat back if the charge fails, which is where the next part goes.
+The single statement leaves no gap for another request. A real system also needs to give the seat back if the charge fails, which is what a saga does, further down.
 @end
 
-## Across services there's no shared transaction
+## Rules that span several rows
 
-Suppose orders, payments and stock are three services with three databases. `commit` in one does nothing to the others.
+A pool needs at least one lifeguard on duty, and two are on. Each asks to leave. Each transaction counts 2, and each updates **its own** row. Nothing waits, and nobody is on duty.
 
-**Two-phase commit** asks everyone to **prepare** (do the work, hold the locks, promise you can commit) and then, if all said yes, tells them to commit. If the coordinator dies between the two, the participants have promised and can't decide alone. They hold their locks and wait.
+@pic Two updates that never touch
+<svg viewBox="0 0 460 210">
+  <rect class="box" x="10" y="20" width="160" height="60" rx="10"/>
+  <text x="90" y="46">Ana counts 2</text>
+  <text class="soft" x="90" y="68">"I can go"</text>
+  <rect class="box" x="10" y="130" width="160" height="60" rx="10"/>
+  <text x="90" y="156">Raj counts 2</text>
+  <text class="soft" x="90" y="178">"I can go"</text>
+  <path d="M170 50h116M170 160h116"/>
+  <path class="solid" d="M286 42l12 8-12 8zM286 152l12 8-12 8z"/>
+  <rect class="mark" x="304" y="28" width="146" height="44" rx="8"/>
+  <text x="377" y="56">Ana: off</text>
+  <rect class="mark" x="304" y="138" width="146" height="44" rx="8"/>
+  <text x="377" y="166">Raj: off</text>
+  <text class="soft" x="377" y="111">nobody on duty</text>
+</svg>
+== alt
+Two transactions each count two lifeguards, then each changes only its own row to off. Afterwards nobody is on duty.
+@end
 
-A **saga** instead runs a chain of local transactions, each committed at once. For each step you write a **compensating action** that makes up for it. It's run by one **orchestrator** that calls each step, or by **choreography**, where each service reacts to the previous one's event.
+This is **write skew**. A conditional update on your own row can't see it, because the rule is about other rows.
+
+@word ~write skew :: Two transactions read the same rows, then change different ones, and together break a rule.
+
+@quiz Which of these stops both lifeguards leaving?
+- Repeatable read in PostgreSQL | It aborts two updates of one row. These are two different rows, so both commit.
+- `update staff set on_duty = false where id = 7 and on_duty` | It checks only Ana's row, which is still on. Raj's version touches another row.
++ Serializable, retrying the transaction that's aborted | Right. The outcome has to equal some one-at-a-time order, so one of the two is refused with error `40001`.
+== why
+Locking the rows you counted, with `select ... for update`, works too. After a `40001`, retry the **whole** transaction, reads included, because what it read is what went stale.
+@end
+
+## Across several services
+
+Suppose orders, payments and stock are three services with three databases. A `commit` in one does nothing to the others.
+
+### Ask everyone first
+
+**Two-phase commit** asks each one to **prepare**: do the work, hold the locks, promise you can commit. If all say yes, it tells them to commit.
+
+@flow Two-phase commit
+== between Coordinator | Payments | Stock
+== steps
+1 > 2 prepare
+1 > 3 prepare
+2 > 1 yes
+3 > 1 yes
+1 > 2 commit
+1 > 3 commit
+@end
+
+If the coordinator dies between the two rounds, the others have promised and can't decide alone. They hold their locks and wait.
+
+@word two-phase commit :: A protocol where every participant first promises it can commit, and is then told to.
+
+### Or commit each step, and make up for it
+
+A **saga** runs a chain of local transactions, each committed at once. For each step you write a **compensating action** that makes up for it. One **orchestrator** can call the steps, or each service can react to the previous one's event.
+
+@word saga, sagas :: A chain of separate transactions, where a failure is handled by further actions that make up for the earlier ones.
 
 @viz An order whose payment fails
 An orchestrator runs three steps. Watch what is already visible before anything fails.
@@ -208,63 +242,85 @@ state["orders"] = "cancelled"
 show(g("orders", ok=["orders", "stock"], bad=["payments"]), note="Compensate step 1: mark the order cancelled. It isn't deleted, because it happened.")
 @end
 
-A compensation isn't an undo. A refund shows on the statement, and a sent email can only be followed by another. A saga gives no isolation, so mark half-done things as **pending** and let other code treat them that way.
+A compensation isn't an undo. A refund shows on the statement, and a sent email can only be followed by another. Others saw the half-done state, so mark it **pending** and treat it that way.
 
-@code py Run a saga
-`steps` is a list of `(do, undo)` functions. Run each `do` in order. If one raises, run the `undo` of every step that **completed**, newest first, and return `False`. Return `True` if all succeed.
+@code js Run a saga
+`steps` is an array of `{ run, undo }`, all async functions. Await each `run` in order. If one throws, await the `undo` of every step that **completed**, newest first, and return `false`. Return `true` if all succeed.
 == starter
-def run_saga(steps):
-    for do, undo in steps:
-        do()
-    return True
+async function runSaga(steps) {
+  for (const step of steps) {
+    await step.run();
+  }
+  return true;
+}
 == solution
-def run_saga(steps):
-    done = []
-    for do, undo in steps:
-        try:
-            do()
-        except Exception:
-            for compensate in reversed(done):
-                compensate()
-            return False
-        done.append(undo)
-    return True
+async function runSaga(steps) {
+  const done = [];
+  for (const step of steps) {
+    try {
+      await step.run();
+    } catch {
+      for (const earlier of done.toReversed()) await earlier.undo();
+      return false;
+    }
+    done.push(step);
+  }
+  return true;
+}
 == tests
-log = []
-def step(n, fail=False):
-    def do():
-        if fail: raise ValueError(n)
-        log.append("do " + n)
-    return (do, lambda: log.append("undo " + n))
-check("all succeed", (run_saga([step("a"), step("b")]), log), (True, ["do a", "do b"]))
-log.clear()
-check("third fails", run_saga([step("a"), step("b"), step("c", True), step("d")]), False)
-check("undone newest first, not the failed one", log, ["do a", "do b", "undo b", "undo a"])
-log.clear()
-check("first fails", (run_saga([step("a", True)]), log), (False, []))
+const log = [];
+const step = (name, fail = false) => ({
+  run: async () => {
+    if (fail) throw new Error(name);
+    log.push("do " + name);
+  },
+  undo: async () => log.push("undo " + name),
+});
+check("all succeed", [await runSaga([step("a"), step("b")]), [...log]], [true, ["do a", "do b"]]);
+log.length = 0;
+check("third fails", await runSaga([step("a"), step("b"), step("c", true), step("d")]), false);
+check("undone newest first, not the failed one", [...log], ["do a", "do b", "undo b", "undo a"]);
+log.length = 0;
+check("first fails", [await runSaga([step("a", true)]), [...log]], [false, []]);
 == wrong
-def run_saga(steps):
-    done = []
-    for do, undo in steps:
-        done.append(undo)
-        try: do()
-        except Exception:
-            for u in reversed(done): u()
-            return False
-    return True
+async function runSaga(steps) {
+  const done = [];
+  for (const step of steps) {
+    done.push(step);
+    try {
+      await step.run();
+    } catch {
+      for (const earlier of done.toReversed()) await earlier.undo();
+      return false;
+    }
+  }
+  return true;
+}
 == hint
-Add an `undo` to your list only after its `do` has returned.
+Add a step to your list of finished ones only after its `run` has returned.
 == hint
-`reversed(done)` gives the newest first.
+`done.toReversed()` gives the newest first.
 == why
 A real orchestrator also saves its progress to a database, so that after a crash it can carry on, and each step must be safe to run twice.
 @end
 
-## The dual write
+## Save it and send it
 
-A service often has to change its database **and** tell others. Write to the database, then send a message, and a crash in between loses the message. Send first, and a failed database write leaves a message about something that didn't happen. No ordering fixes it.
+A service often has to change its database **and** tell others, by sending a message to a **broker**, a server that passes messages on. Doing both, one after the other, is a **dual write**.
 
-The **outbox** pattern writes the change and the message to the same database in one local transaction. A separate relay reads unsent messages, publishes them and marks them sent. It may publish one twice if it dies before marking, so receivers must cope with repeats.
+@flow A crash between the two
+== between Orders service | Its database | Broker
+== steps
+1 > 2 save order 81
+2 > 1 saved
+1 . crashes
+== note
+The message is never sent. Sending first only moves the problem: the save can fail after the message has gone.
+@end
+
+The **outbox** pattern writes the change and the message into the same database, in one local transaction. A separate **relay**, a small job, reads unsent messages, sends them and marks them sent.
+
+@word ~outbox :: A table where a service saves the messages it means to send, in the same transaction as its data.
 
 @web api Put the message in the outbox
 `POST /orders` saves the order, then calls `publish` directly, which fails for the item `"flaky"`, and then the message is lost. Change it so the handler only writes the order and an outbox row **in one transaction**. Finish `POST /relay`: publish every unsent row and mark it sent. A failed publish must stay unsent.
@@ -394,10 +450,6 @@ In the relay, mark a row sent only after `publish` has returned.
 The order and the intention to announce it are now saved together or not at all. The relay keeps trying, which gives delivery **at least once**. The next lessons deal with the repeats.
 @end
 
-@why Why not one big transaction over everything
-A transaction holds locks until it ends. Across services that would mean payments holding locks while it waits for stock, and any slow or dead service freezing the others. Sagas and outboxes keep each commit local and short. The price is that in between, others can see half-finished work, and you write the compensations yourself.
-@end
-
 @open A travel site books a hotel and a flight, run by two outside companies, and charges the customer. Two-phase commit or a saga? Give the order of the steps and what happens if the last one fails.
 == model
 A saga. The outside companies won't hold locks for your coordinator. Create the booking as pending, hold the hotel (free to cancel), hold the flight, then charge, then confirm both. Put the steps that are hard to undo, charging or issuing a ticket, as late as possible.
@@ -410,19 +462,23 @@ If the charge fails, release the flight, then the hotel, and mark the booking fa
 - Handles a pending state or a failing compensation
 @end
 
+@why Why not one big transaction over everything
+A transaction holds locks until it ends. Across services that would mean payments holding locks while it waits for stock, and any slow service freezing the others. Sagas and outboxes keep each commit local and short. The price is that others can see half-finished work, and you write the compensations yourself.
+@end
+
 @deep Where two-phase commit is used
 Inside one product, such as a distributed database, two-phase commit works well, because the coordinator's decision can itself be stored by a consensus group. Then a dead coordinator is replaced and the participants get their answer.
 @end
 
 @ask
-? Does a transaction prevent all races?
-No. It depends on the isolation level and on what you lock. Under Read Committed, a `select` followed by an `update` can still act on old data.
-? Should I set everything to Serializable?
+? Should I set everything to serializable?
 It's a reasonable choice for correctness if you retry on `40001` everywhere. Under heavy contention many transactions abort and repeat, so measure.
 ? What if a compensation is impossible?
 Then that step goes last, after everything that can still fail. A parcel that has left the building can't be called back reliably.
+? An interviewer asks "how do you avoid selling the last seat twice?"
+Name the race first. Then make the check and the change one statement, or lock the row. Say what happens when payment fails afterwards: the seat is released.
 @end
 
-@card Why can two Read Committed transactions oversell? :: Each reads before the other writes, so both act on the same old value.
+@card Why can two read committed transactions oversell? :: Each reads before the other writes, so both act on the same old value.
 @card What is a compensating action? :: A new local transaction that makes up for a committed saga step. It doesn't erase that anyone saw it.
 @card What problem does the outbox solve? :: Saving a change and sending a message can't be done atomically, so the message is saved with the change and sent later.

@@ -1,10 +1,21 @@
 ---
 title: Building in steps, and views
 goal: Break a hard question into named steps, and say what each row means.
-min: 24
+min: 20
+v: 2
 needs: sql/subqueries
 ---
-This query is correct. Try to say what it returns before reading on.
+A sales manager has one row per sale, and wants the reps who sold more than the average rep.
+
+| rep | amount |
+|---|---|
+| A | 100 |
+| A | 200 |
+| B | 50 |
+| C | 400 |
+| C | 10 |
+
+This query gets it right. See how far in you have to go before you can read it.
 
 ```sql
 select rep, total
@@ -15,7 +26,28 @@ where total > (select avg(total)
                      from sales group by rep) u);
 ```
 
-It finds the sales reps whose total beats the average total. You had to start in the middle and work outward, and the same subquery is written twice. Here's the same question with each step named.
+@quiz What is the innermost, repeated piece of that query working out?
++ Each rep's total | Right. It's written twice, once to list the reps and once to average them.
+- The average sale | `avg` sits one level further out, and it averages totals, not sales.
+- The largest sale of each rep | The inner query uses `sum`, so it adds a rep's sales up.
+@end
+
+## Name each step
+
+Here is the same question, written from the top down.
+
+@anatomy sql The shape of a with query
+with totals as (select rep, sum(amount) as total from sales group by rep)
+select rep from totals;
+== part with :: Start | Written once, at the front.
+== part totals :: Name | What this step is called.
+== part (select rep, sum(amount) as total from sales group by rep) :: Step | An ordinary query in brackets.
+== part select rep from totals :: Final query | It reads the step like a table.
+@end
+
+A step written this way is a **common table expression**, or **CTE**.
+
+@word CTE, CTEs, common table expression :: A named step written after `with`, which the rest of the statement can read like a table.
 
 @walk sql Above-average reps in three steps
 == code
@@ -45,8 +77,6 @@ The stored table. One row is one sale.
 The final query. `from totals, average` pairs every rep with the one average row, so each row can see `mean`. B's 50 is below it.
 @end
 
-A step written this way is a **common table expression**, or **CTE**. It gives a name to the result of a query, so later parts can use it like a table.
-
 @rule How `with` works
 1. Start with `with`, once. Then `name as ( query )`, and more of them separated by **commas**.
 2. A step may use the tables and every step written **before** it. SQLite also tolerates a name defined further down, PostgreSQL doesn't, so always define first.
@@ -60,11 +90,24 @@ A nested query has to be read inside out, and the reader must hold every outer l
 The names cost a few extra lines. For a two-line question a subquery is shorter, and that's fine.
 @end
 
-## Write down what one row means
+## Say what one row is
 
 Before writing a step, finish this sentence: "one row of this step is one ...". One rep. One customer and day. One order, with its total.
 
-Most wrong answers in long queries come from a step whose row isn't what its author thought. The method also tells you what to group by: if a row is one customer per month, you group by customer and month.
+@pic Each step changes what a row is
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="30" width="130" height="50" rx="8"/><text class="code" x="75" y="60">sales</text><text class="soft" x="75" y="106">one sale</text>
+  <path d="M142 55H158"/><path class="solid" d="M166 55l-10-6v12z"/>
+  <rect class="main" x="166" y="30" width="130" height="50" rx="8"/><text class="code" x="231" y="60">totals</text><text class="soft" x="231" y="106">one rep</text>
+  <path d="M298 55H312"/><path class="solid" d="M320 55l-10-6v12z"/>
+  <rect class="main" x="320" y="30" width="130" height="50" rx="8"/><text class="code" x="385" y="60">average</text><text class="soft" x="385" y="106">one company</text>
+  <text class="soft" x="230" y="138">5 rows, then 3, then 1</text>
+</svg>
+== alt
+The sales table has a row per sale, totals has a row per rep, and average has a single row.
+@end
+
+Most wrong answers in long queries come from a step whose row isn't what its author thought. The sentence also tells you what to group by.
 
 To check a step, **select from it**. Replace the final query with `select * from totals`, run it, and count the rows against your sentence.
 
@@ -85,10 +128,25 @@ The first line makes a small table out of a list of rows, which is a handy way t
 
 ## The latest row per group
 
-"Show each customer's most recent order" comes up all the time. `group by` can give you the latest day per customer, but the amount on that day is a different column of a particular row. So do it in two steps: find the day, then join back to fetch the whole row.
+"Show each customer's most recent order" comes up all the time. `group by` can find each customer's latest day. The amount belongs to one particular row, though, so it takes two steps.
+
+@pic Find the day, then fetch the row
+<svg viewBox="0 0 460 170">
+  <text class="code" x="80" y="20">orders</text>
+  <rect class="box" x="10" y="30" width="140" height="30" rx="6"/><text x="80" y="50">Ben, 5 Jan, 40</text>
+  <rect class="mark" x="10" y="66" width="140" height="30" rx="6"/><text x="80" y="86">Ben, 9 Jan, 99</text>
+  <rect class="mark" x="10" y="102" width="140" height="30" rx="6"/><text x="80" y="122">Ben, 9 Jan, 5</text>
+  <path d="M152 81H206"/><path class="solid" d="M214 81l-10-6v12z"/>
+  <text class="code" x="330" y="20">latest</text>
+  <rect class="main" x="220" y="66" width="220" height="30" rx="6"/><text x="330" y="86">Ben, 9 Jan</text>
+  <text class="soft" x="230" y="158">joining back on name and day keeps both marked rows</text>
+</svg>
+== alt
+The latest step holds Ben's last day, 9 Jan. Joining it back to the orders on customer and day returns both orders of that day.
+@end
 
 @code sql Latest order per customer
-From `orders(id, customer, day, amount)`, show each customer's most recent order: `customer`, `day`, `amount`. If a customer has several orders on their latest day, show all of them. Sort by customer, then id.
+From `orders(id, customer, day, amount)`, show each customer's most recent order: `customer`, `day`, `amount`. If a customer has several orders on their latest day, show all of them. Sort by customer, then `id`.
 == seed
 create table orders(id integer primary key, customer text, day text, amount integer);
 insert into orders values (1,'Asha','2026-01-05',10),(2,'Asha','2026-02-01',7),(3,'Ben','2026-01-09',99),(4,'Ben','2026-01-09',5),(5,'Ben','2025-12-30',40);
@@ -122,7 +180,7 @@ Join `orders` to that step on **both** the customer and the day.
 `max(day), max(amount)` builds a row that may never have existed: the latest day with the largest amount from any day. Joining on the day alone lets one customer's latest day pull in another customer's order. Ties come out naturally, since both rows match.
 @end
 
-## Views: a query with a name that stays
+## A view is a saved query
 
 A CTE lasts for one statement. If many queries need the same step, save it as a **view**.
 
@@ -133,7 +191,15 @@ create view paid_orders as
 select sum(amount) from paid_orders;
 ```
 
-A view stores the **query**, not its rows. Each time you select from it, the query runs again on the data as it is now. `drop view paid_orders` removes the name and no data.
+@flow A view stores the question, not the answer
+== between Your query | View | Table
+== steps
+1 > 2 read paid_orders
+2 > 3 run the saved query
+3 > 1 the rows as they are now
+@end
+
+Each time you select from it, the query runs again on the data as it is now. `drop view paid_orders` removes the name and no data.
 
 @predict sql The row is added after the view is made
 create table stock(item text, qty integer);
@@ -190,6 +256,21 @@ After your statement, the check adds a new paid order and then reads `spend`. A 
 @end
 
 PostgreSQL also has **materialized** views, which do store the rows and show old data until you refresh them. SQLite has no such thing.
+
+### A longer one
+
+A **funnel** counts how many people got through each stage of something, one stage after another.
+
+@pic Fewer people at every stage
+<svg viewBox="0 0 460 190">
+  <rect class="main" x="30" y="10" width="400" height="36" rx="7"/><text x="230" y="33">visit</text>
+  <rect class="main" x="80" y="54" width="300" height="36" rx="7"/><text x="230" y="77">signup</text>
+  <rect class="main" x="130" y="98" width="200" height="36" rx="7"/><text x="230" y="121">trial</text>
+  <rect class="main" x="180" y="142" width="100" height="36" rx="7"/><text x="230" y="165">pay</text>
+</svg>
+== alt
+Four bars, each narrower than the one above: visit, signup, trial and pay.
+@end
 
 @code sql A four-step funnel
 `events(user_id, step)` records what visitors did: `visit`, `signup`, `trial`, `pay`, possibly many times each. A user counts at a step only if they also reached **every earlier step**. Return four rows, `step` and `users`, in funnel order. A step nobody reached shows 0.

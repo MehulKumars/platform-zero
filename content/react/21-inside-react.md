@@ -1,14 +1,52 @@
 ---
 title: Inside React
 goal: Build a small React, and use it to explain keys, renders and the rules of hooks.
-min: 30
+min: 20
+v: 2
 needs: react/rendering, react/own-hooks, react/lists
 ---
-You've used state, keys and effects, and been asked to trust some odd rules about them. Why can't a hook go in an `if`? Why does an index as a key move your text into the wrong row? You can answer both by building the thing that makes the rules, one small piece at a time.
+You've been asked to trust some odd rules. Why can't a hook go in an `if`? Why does an index used as a key move your text into the wrong row? You can answer both by building the thing that makes the rules.
 
-`<li id="a">Tea</li>` looks like HTML inside your JavaScript. The build step turns it into a function call. The classic form is `createElement(type, props, ...children)`, often shortened to `h`, and today's build tools call a similar function named `jsx`. The call returns a plain object called an **element**, a description of what should be on screen. Making one changes nothing on the page.
+@pic The small React you're going to build
+<svg viewBox="0 0 460 130">
+  <rect class="main" x="10" y="40" width="96" height="50" rx="8"/>
+  <text x="58" y="71">describe</text>
+  <rect class="box" x="128" y="40" width="96" height="50" rx="8"/>
+  <text x="176" y="71">compare</text>
+  <rect class="box" x="246" y="40" width="96" height="50" rx="8"/>
+  <text x="294" y="71">patch</text>
+  <rect class="box" x="364" y="40" width="86" height="50" rx="8"/>
+  <text x="407" y="71">effects</text>
+  <path d="M106 65h22M224 65h22M342 65h22"/>
+  <text class="soft" x="230" y="116">state starts the next round</text>
+</svg>
+== alt
+Four steps in a row: describe, compare, patch and effects.
+@end
+
+`<li id="a">Tea</li>` looks like HTML. The build step turns it into a function call. The classic one is `createElement(type, props, ...children)`, often shortened to `h`, and today's build tools call a similar one named `jsx`.
+
+@predict js What does h give back?
+function h(type, props, ...children) {
+  return { type, props: props ?? {}, children };
+}
+const item = h('li', null, 'Tea');
+console.log(item.type, item.children.length);
+== options
+li 1
+<li>Tea</li> 1
+li 0
+== output
+li 1
+== why
+The call returns a plain object, called an **element**. It describes what should be on screen. Making it changes nothing on the page.
+@end
 
 ## Describe, then draw
+
+### Tidy up the children
+
+`map` puts arrays inside the children, and `&&` leaves `false` behind. Your `h` should deal with both.
 
 @code js Build the description
 Improve `h`. Children can arrive inside arrays, as they do from `map`. Drop `null`, `undefined`, `true` and `false`, and turn text and numbers into `{ type: '#text', text }`.
@@ -44,10 +82,40 @@ function h(type, props, ...children) {
 This is why `{count && <Badge />}` shows a stray `0`: zero is a value to draw, and `false` isn't.
 @end
 
-Now something has to turn the description into real DOM nodes. A component is a function inside the tree, so to draw it you call it and draw what comes back.
+### Turn description into DOM
+
+A component is a function inside the tree. To draw it, you call it and draw what comes back.
+
+@pic From objects to nodes
+<svg viewBox="0 0 460 210">
+  <text class="soft" x="110" y="20">description</text>
+  <rect class="box" x="60" y="32" width="100" height="40" rx="8"/>
+  <text x="110" y="57">main</text>
+  <path d="M90 72l-30 40M130 72l30 40"/>
+  <rect class="box" x="10" y="112" width="100" height="40" rx="8"/>
+  <text x="60" y="137">h1</text>
+  <rect class="mark" x="120" y="112" width="100" height="40" rx="8"/>
+  <text x="170" y="137">Price</text>
+  <path d="M170 152v18"/>
+  <rect class="box" x="120" y="170" width="100" height="32" rx="8"/>
+  <text x="170" y="191">p</text>
+  <path d="M225 92h20"/>
+  <path class="solid" d="M245 84l12 8-12 8z"/>
+  <text class="soft" x="355" y="20">DOM</text>
+  <rect class="good" x="305" y="32" width="100" height="40" rx="8"/>
+  <text x="355" y="57">main</text>
+  <path d="M335 72l-30 40M375 72l30 40"/>
+  <rect class="good" x="255" y="112" width="90" height="40" rx="8"/>
+  <text x="300" y="137">h1</text>
+  <rect class="good" x="365" y="112" width="90" height="40" rx="8"/>
+  <text x="410" y="137">p</text>
+</svg>
+== alt
+The description has main, an h1 and a Price component that returns a p. The DOM has main, h1 and p. The component itself leaves no node.
+@end
 
 @web html Put it on the page
-Write `render(node, parent)`. A string `type` becomes a DOM element, `#text` becomes text, and a function `type` is a component, so call it with its props and render what it returns. Props starting with `on` are event listeners. Others, such as `className`, are element properties.
+Write `render(node, parent)`. A string `type` becomes a DOM element, `#text` becomes text, and a function `type` is a component, so call it with its props and render what it returns. Props starting with `on` are event listeners (`name.startsWith('on')` tells you). Others, such as `className`, are element properties.
 == file app.js
 function h(type, props, ...children) {
   return {
@@ -181,7 +249,7 @@ Under fifty lines, and JSX-shaped trees now appear on screen. A component is a f
 
 ## Updating is the hard part
 
-The shortest way to write an update is to throw the page away and draw it again. Try it.
+The shortest way to update is to throw the page away and draw it again. Type your name here, one letter after another.
 
 @demo html Redraw everything
 Type your name, one letter after another.
@@ -242,6 +310,8 @@ The second letter has nowhere to go. The input you were typing into was removed 
 
 So React compares the new description with the old one and changes only what differs. This comparison is called **reconciliation**.
 
+@word reconciliation :: Comparing the new description of the screen with the last one, to decide what to change.
+
 @rule How two trees are compared
 1. A different `type` in the same place: remove the old node and everything inside it, and build the new one. Nothing inside is compared.
 2. The same `type`: keep the DOM node, and change only the props that differ. Then compare the children.
@@ -250,66 +320,40 @@ So React compares the new description with the old one and changes only what dif
 5. Old children that nothing was paired with are removed. New children with no partner are created.
 @end
 
-@why Why React guesses instead of finding the smallest change
-Finding the fewest edits that turn any tree into any other is possible, but the time it takes grows very fast with the number of elements, far too slowly for something that runs on every key press. So React assumes two things that are nearly always true of screens: a different type means a different thing, and a key names the same thing from one render to the next. One pass over the tree is then enough. The price is rule 1: wrap a form in one extra `div` and React rebuilds the whole form.
+@pic A row added at the front, two ways
+<svg viewBox="0 0 460 210">
+  <text class="soft" x="110" y="20">by position</text>
+  <rect class="box" x="10" y="34" width="80" height="34" rx="6"/>
+  <text x="50" y="56">Tea</text>
+  <rect class="box" x="10" y="80" width="80" height="34" rx="6"/>
+  <text x="50" y="102">Jam</text>
+  <rect class="bad" x="130" y="34" width="80" height="34" rx="6"/>
+  <text x="170" y="56">Egg</text>
+  <rect class="bad" x="130" y="80" width="80" height="34" rx="6"/>
+  <text x="170" y="102">Tea</text>
+  <rect class="box" x="130" y="126" width="80" height="34" rx="6"/>
+  <text x="170" y="148">Jam</text>
+  <path d="M90 51h40M90 97h40"/>
+  <text class="soft" x="110" y="198">every row changes</text>
+  <text class="soft" x="350" y="20">by key</text>
+  <rect class="box" x="250" y="34" width="80" height="34" rx="6"/>
+  <text x="290" y="56">Tea</text>
+  <rect class="box" x="250" y="80" width="80" height="34" rx="6"/>
+  <text x="290" y="102">Jam</text>
+  <rect class="good" x="370" y="34" width="80" height="34" rx="6"/>
+  <text x="410" y="56">Egg</text>
+  <rect class="box" x="370" y="80" width="80" height="34" rx="6"/>
+  <text x="410" y="102">Tea</text>
+  <rect class="box" x="370" y="126" width="80" height="34" rx="6"/>
+  <text x="410" y="148">Jam</text>
+  <path d="M330 51l40 46M330 97l40 46"/>
+  <text class="soft" x="350" y="198">one row is new</text>
+</svg>
+== alt
+Adding Egg at the front. Matched by position, Tea's node becomes Egg and Jam's becomes Tea. Matched by key, Tea and Jam keep their nodes and only Egg is new.
 @end
 
-@code js Compare two trees
-Write `diff(before, after, path)` returning a list of changes. A missing `before` gives `add path`, a missing `after` gives `remove path`, a different type gives `replace path`, and different text gives `text path`. Otherwise compare children by position, with paths like `root.0`.
-== starter
-function h(type, props, ...children) {
-  return {
-    type,
-    props: props ?? {},
-    children: children
-      .flat()
-      .filter((c) => c !== null && c !== undefined && c !== false && c !== true)
-      .map((c) => (typeof c === 'object' ? c : { type: '#text', text: String(c) })),
-  };
-}
-
-function diff(before, after, path = 'root') {
-  return [`replace ${path}`];
-}
-== solution
-function h(type, props, ...children) {
-  return {
-    type,
-    props: props ?? {},
-    children: children
-      .flat()
-      .filter((c) => c !== null && c !== undefined && c !== false && c !== true)
-      .map((c) => (typeof c === 'object' ? c : { type: '#text', text: String(c) })),
-  };
-}
-
-function diff(before, after, path = 'root') {
-  if (!before) return [`add ${path}`];
-  if (!after) return [`remove ${path}`];
-  if (before.type !== after.type) return [`replace ${path}`];
-  if (before.type === '#text') return before.text === after.text ? [] : [`text ${path}`];
-
-  const changes = [];
-  const length = Math.max(before.children.length, after.children.length);
-  for (let i = 0; i < length; i++) {
-    changes.push(...diff(before.children[i], after.children[i], `${path}.${i}`));
-  }
-  return changes;
-}
-== tests
-const list = (...names) => h("ul", null, names.map((n) => h("li", null, n)));
-check("same trees, no changes", diff(list("Ana"), list("Ana")), []);
-check("changed text", diff(list("Ana"), list("Ben")), ["text root.0.0"]);
-check("added and removed", [diff(list("Ana"), list("Ana", "Ben")), diff(list("Ana", "Ben"), list("Ana"))], [["add root.1"], ["remove root.1"]]);
-check("a new type replaces the lot", diff(h("p", null, "x"), h("div", null, "x")), ["replace root"]);
-check("adding at the front", diff(list("Ana", "Ben"), list("Cy", "Ana", "Ben")), ["text root.0.0", "text root.1.0", "add root.2"]);
-== hint
-Deal with the four simple cases first and return early. What's left is two elements of the same type.
-== hint
-Loop up to the longer of the two child lists and call `diff` on each pair.
-== why
-Put one new name at the front of a list and this reports every row as changed, because rows are matched by position.
-@end
+### Pair up the children
 
 Rules 3 and 4 decide which pairs get compared. Write them.
 
@@ -366,9 +410,24 @@ function match(before, after) {
 This is where an index used as a key goes wrong. With `key={i}`, a row inserted at the front gets key 0 and is paired with the old first row, taking over its DOM node and everything typed into it.
 @end
 
+@why Why React guesses instead of finding the smallest change
+Finding the fewest edits that turn any tree into any other is possible, but the time it takes grows very fast with the number of elements, far too slowly for something that runs on every key press.
+
+So React assumes two things that are nearly always true of screens: a different type means a different thing, and a key names the same thing from one render to the next. One pass over the tree is then enough. The price is rule 1: wrap a form in one extra `div` and React rebuilds the whole form.
+@end
+
 ## State is a list and a counter
 
-Your components run again on every render, and their local variables start fresh each time. A value that survives has to live outside them: in an array, with a counter that says which `useState` call is asking.
+Your components run again on every render, and their local variables start fresh. A value that survives has to live outside them: in an array, with a counter that says which `useState` call is asking.
+
+@flow Two calls, two slots
+== between Component | Slot list
+== steps
+1 . render begins: counter back to 0
+1 > 2 first `useState`: slot 0
+1 > 2 second `useState`: slot 1
+2 . keeps both until the next render
+@end
 
 @code js Write useState
 Make two pieces of state work. `mount(component)` runs the component and returns a function that gives its latest result. Each `useState` call takes the next slot, and a setter updates its own slot and renders again. A setter also accepts a function of the old value.
@@ -453,162 +512,59 @@ function mount(component) {
 Slot numbers come from call order. Put a `useState` inside an `if`, and when the condition changes, every later call gets the wrong slot, which is the whole reason for the rules of hooks.
 @end
 
-Your setter renders at once, so three calls in one click draw three times, twice for nothing. React waits for your handler to finish. To copy that, a setter only **notes down** the update and asks for one render later.
+### One render for many setters
 
-`queueMicrotask(fn)` runs `fn` as soon as the code now running has finished, in the same queue that promise callbacks use. That's "later, but before the browser handles another event or redraws the page".
+Your setter renders at once, so three calls in one click draw three times. React waits for your handler to finish. To copy that, a setter only notes down the update in a **queue** and asks for one render later.
 
-@code js Batch the updates
-Make each setter add to its slot's `queue` and schedule **one** render with `queueMicrotask`, however many setters were called. Apply the queued updates, in order, when `useState` is next called for that slot.
-== starter
-let slots = [];
-let cursor = 0;
-let component;
-let result;
-let queued = false;
+`queueMicrotask(fn)` runs `fn` as soon as the code now running has finished, before the browser handles another event or redraws.
 
-function useState(initial) {
-  const i = cursor++;
-  if (!(i in slots)) slots[i] = { value: initial, queue: [] };
-  const slot = slots[i];
-  const set = (next) => {
-    slot.value = typeof next === 'function' ? next(slot.value) : next;
-    render();
-  };
-  return [slot.value, set];
-}
-
-function render() {
-  cursor = 0;
-  result = component();
-}
-
-function mount(fn) {
-  slots = [];
-  queued = false;
-  component = fn;
-  render();
-  return () => result;
-}
-== solution
-let slots = [];
-let cursor = 0;
-let component;
-let result;
-let queued = false;
-
-function useState(initial) {
-  const i = cursor++;
-  if (!(i in slots)) slots[i] = { value: initial, queue: [] };
-  const slot = slots[i];
-  for (const next of slot.queue) {
-    slot.value = typeof next === 'function' ? next(slot.value) : next;
-  }
-  slot.queue = [];
-  const set = (next) => {
-    slot.queue.push(next);
-    schedule();
-  };
-  return [slot.value, set];
-}
-
-function schedule() {
-  if (queued) return;
+```js
+const set = (next) => {
+  slot.queue.push(next);
+  if (queued) return;            // a render is already on its way
   queued = true;
-  queueMicrotask(() => {
-    queued = false;
-    render();
-  });
+  queueMicrotask(() => { queued = false; render(); });
+};
+// in useState, before returning, apply the queue in order
+for (const next of slot.queue) {
+  slot.value = typeof next === 'function' ? next(slot.value) : next;
 }
+slot.queue = [];
+```
 
-function render() {
-  cursor = 0;
-  result = component();
-}
-
-function mount(fn) {
-  slots = [];
-  queued = false;
-  component = fn;
-  render();
-  return () => result;
-}
-== tests
-let renders = 0;
-const app = mount(() => {
-  renders++;
-  const [n, setN] = useState(0);
-  const [label, setLabel] = useState('a');
-  return { n, label, setN, setLabel };
-});
-app().setN((n) => n + 1);
-app().setN((n) => n + 1);
-app().setLabel('b');
-check("nothing is drawn while the handler runs", [app().n, renders], [0, 1]);
-await Promise.resolve();
-check("three updates, one render", renders, 2);
-check("updater functions build on each other", [app().n, app().label], [2, 'b']);
-app().setN(5);
-app().setN((n) => n + 1);
-app().setN(42);
-await Promise.resolve();
-check("a plain value replaces what was queued", [app().n, renders], [42, 3]);
-== hint
-The setter becomes two lines: `slot.queue.push(next)` and `schedule()`.
-== hint
-`schedule` returns at once if `queued` is already true. Otherwise it sets it, and inside the microtask sets it back and calls `render`.
-== hint
-In `useState`, loop over `slot.queue` before returning, applying functions to the value and replacing it with anything else. Then empty the queue.
-== wrong
-let slots = [];
-let cursor = 0;
-let component;
-let result;
-let queued = false;
-
-function useState(initial) {
-  const i = cursor++;
-  if (!(i in slots)) slots[i] = { value: initial, queue: [] };
-  const slot = slots[i];
-  for (const next of slot.queue) {
-    slot.value = typeof next === 'function' ? next(slot.value) : next;
-  }
-  slot.queue = [];
-  const set = (next) => {
-    slot.queue.push(next);
-    schedule();
-  };
-  return [slot.value, set];
-}
-
-function schedule() {
-  queueMicrotask(() => {
-    queued = false;
-    render();
-  });
-}
-
-function render() {
-  cursor = 0;
-  result = component();
-}
-
-function mount(fn) {
-  slots = [];
-  queued = false;
-  component = fn;
-  render();
-  return () => result;
-}
-== why
-The queue explains a result you met in the rendering lesson: `5`, then `n => n + 1`, then `42` ends at 42, because the updates are applied one after another at the start of the next render.
-@end
+That's why `5`, then `n => n + 1`, then `42` ends at 42.
 
 ## Effects wait for the DOM
 
 An effect uses a slot too. It stores the dependency list and the cleanup function. During the render it only compares and takes a note. The note is carried out **after** the screen has been updated.
 
+@walk text One press of "Add milk"
+A counter shows 1, and an effect copies the count into the page title.
+== step
+| row slots: count 1 | effect with deps [1]
+| screen = "Milk: 1"
+The slots are what React remembers for this component, in call order.
+== step
+| row queue: c => c + 1
+**Set.** The update is queued and a render is scheduled. `count` in the running handler is still 1.
+== step
+| row slots: count 2 | effect with deps [1]
+| row queue:
+| ask: Has the screen changed yet? :: no, only a new description is being made | yes, the DOM updates with the state
+**Render.** `useState` applies the queue and returns 2. `useEffect` sees that 2 differs from 1 and takes a note.
+== step
+**Compare.** Every type matches, and one text differs.
+== step
+| screen = "Milk: 2"
+**Patch.** That one text node gets its new value.
+== step
+| row slots: count 2 | effect with deps [2]
+| title = "Milk: 2"
+**Effect.** With the screen up to date, the old cleanup runs if there is one, then the noted effect.
+@end
+
 @code js Write useEffect
-Run an effect after the render, only the first time or when a dependency fails `Object.is`. With no list, run it after every render. Before running it again, call the cleanup it returned last time.
+`effect()` is the function to run. Call it after the render, only the first time or when a dependency fails `Object.is`. With no list, run it after every render. Before running it again, call the cleanup it returned last time.
 == starter
 let slots = [];
 let cursor = 0;
@@ -804,35 +760,21 @@ function mount(fn) {
 `[room]` is a new array on every render, so comparing the arrays themselves would always say "changed". The items are compared one at a time. And the cleanup was returned during an earlier render, so it still sees that render's `room`, which is why it leaves the old room.
 @end
 
-Now put one click through the whole machine.
+## Put the machine together
 
-@walk text One press of "Add milk"
-A counter shows 1, and an effect copies the count into the page title.
-== step
-| row slots: count 1 | effect with deps [1]
-| screen = "Milk: 1"
-Before the click. The slots are what React remembers for this component, in call order.
-== step
-| row queue: c => c + 1
-**Set.** The handler calls the setter. The update is queued and a render is scheduled. `count` in the running handler is still 1.
-== step
-| row slots: count 2 | effect with deps [1]
-| row queue:
-| ask: Has the screen changed yet? :: no, only a new description is being made | yes, the DOM updates with the state
-**Render.** The component runs again. `useState` applies the queue and returns 2, and `useEffect` sees that 2 differs from 1 and takes a note.
-== step
-**Diff.** The new tree is compared with the old one. Every type matches, and one text differs.
-== step
-| screen = "Milk: 2"
-**Patch.** That one text node gets its new value. No other node is touched.
-== step
-| row slots: count 2 | effect with deps [2]
-| title = "Milk: 2"
-**Effect.** With the screen up to date, the old cleanup runs if there is one, then the noted effect.
-@end
+The last exercise has everything you built in one file. Only the patching is left. These are the DOM tools it needs.
+
+| Tool | What it does |
+|---|---|
+| `document.createTextNode(text)` | makes a new text node |
+| `dom.nodeValue = text` | changes the words of a text node |
+| `dom.childNodes` | the nodes inside `dom`, in order |
+| `node.remove()` | takes a node off the page |
+| `old.replaceWith(node)` | puts one node where another was |
+| `dom.insertBefore(node, other)` | puts or moves `node` in front of `other`, or at the end if `other` is `null` |
 
 @web html Assemble it, and keep the cursor where it was
-Everything from the steps above is in `app.js`, plus a shopping list that uses it. `patch` still throws the page away, so typing loses focus. Rewrite `patch` to change only what differs. Reuse DOM nodes, use `match` for children, and remember that event handlers are props too.
+Everything from the steps above is in `app.js`, plus a shopping list that uses it. One helper is new: `expand` calls every component first, so only elements and text are left to compare. `patch` still throws the page away, so typing loses focus. Rewrite `patch` to change only what differs. Reuse DOM nodes, use `match` for children, and remember that event handlers are props too.
 == file app.js
 // ---------- everything you built before ----------
 function h(type, props, ...children) {
@@ -1519,7 +1461,29 @@ That's a working, small React: describe, compare, patch, then run effects. The i
 
 ## What the real one adds
 
-React follows the same outline, render and then commit, with much more care inside. It keeps a tree with one record per element, called a **fiber**, and each component's fiber holds its own list of hooks, so every component has its own state, where yours has one list for the whole app. Because the work is split into these records, React can pause a render in the middle, let a key press through, and carry on or start over. That's what makes transitions possible.
+React follows the same outline, render and then commit, with much more care. It keeps a tree with one record per element, called a **fiber**, and each component's fiber holds its own list of hooks. Yours has one list for the whole app.
+
+@word fiber, fibers :: React's internal record for one element in the tree, which holds that component's hooks.
+
+### Why rendering can pause
+
+Because the work is split into these records, React can pause a render in the middle, let a key press through, and carry on or start over. That's what makes transitions possible.
+
+@pic Render can stop, commit can't
+<svg viewBox="0 0 460 120">
+  <text class="soft" x="140" y="24">render: in pieces</text>
+  <rect class="box" x="10" y="38" width="70" height="44" rx="6"/>
+  <rect class="box" x="90" y="38" width="70" height="44" rx="6"/>
+  <rect class="mark" x="170" y="38" width="90" height="44" rx="6"/>
+  <text x="215" y="65">key</text>
+  <rect class="box" x="270" y="38" width="50" height="44" rx="6"/>
+  <text class="soft" x="375" y="24">commit: in one go</text>
+  <rect class="main" x="330" y="38" width="100" height="44" rx="6"/>
+  <text class="soft" x="215" y="106">a key press gets in</text>
+</svg>
+== alt
+Rendering happens in small pieces with room for a key press between them. The commit is one unbroken block.
+@end
 
 The commit is never paused. React applies all the DOM changes in one go, so you don't see half an update.
 
@@ -1530,10 +1494,12 @@ The commit is never paused. React applies all the DOM changes in one go, so you 
 @end
 
 @ask
+? An interviewer asks: "What are keys for?"
+They tell React which new child is which old one. Then say what goes wrong without them: matched by position, a row inserted at the front takes over the old first row's DOM node, with its typed text and ticks. An index as key does the same.
+? An interviewer asks: "Why can't a hook go in an if?"
+React finds a component's state by the order of the hook calls. Skip one and every later call reads the wrong slot.
 ? Why can't each component in my tiny React have its own state?
-There's one list of slots. Give each component instance its own list and counter, found by its place in the tree and its key, and you have what React does. It also explains why a new type or key loses state: it gets a new list.
-? Does React really call my component again for every update?
-It calls the component whose state changed and, by default, everything below it. It can skip one when the element is the very same object as last time, or with `memo`.
+There's one list of slots. Give each component instance its own list and counter, found by its place in the tree and its key, and you have what React does. That's also why a new type or key loses state.
 ? How do other libraries differ?
 Vue, Svelte and Angular's signals record which values are read while drawing, so a change updates only what read it. React calls the component and those below it again and compares the results.
 @end

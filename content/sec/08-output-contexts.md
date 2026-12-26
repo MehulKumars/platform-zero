@@ -1,10 +1,11 @@
 ---
 title: Why one escape function isn't enough
 goal: Choose the right encoding for the place a value lands in a page.
-min: 28
+min: 20
+v: 2
 needs: sec/xss
 ---
-A Toolshed page puts a tool's name into a form field, and the developer has been careful: every name goes through `escapeHtml`, which replaces `& < > " '` with their codes.
+A Toolshed page puts a tool's name into a form field. The developer has been careful: every name goes through `escapeHtml`, which swaps the characters `& < > " '` for their codes.
 
 @predict js What HTML does this print?
 const escapeHtml = (s) =>
@@ -23,7 +24,31 @@ console.log(`<input value=${escapeHtml(name)}>`);
 The name holds none of the five characters, so nothing changes. There are no quotes around the value, and in HTML an unquoted value ends at the first space. The browser reads three attributes: `value`, an `onfocus` handler that runs code, and `autofocus`, which gives the field focus as the page opens.
 @end
 
-The escaping was correct for text between tags. The value landed somewhere else, with different rules. That "somewhere" is called the **context**.
+The escaping was right for text between tags. This value landed somewhere else, inside a tag, where the rules differ. The place a value lands is its **context**.
+
+@pic One value, four places it can land
+<svg viewBox="0 0 460 252">
+  <rect class="mark" x="10" y="104" width="100" height="48" rx="8"/>
+  <text x="60" y="133">a value</text>
+  <path d="M114 128h38M152 128V35h24M152 128V97h24M152 128v31h24M152 128v93h24"/>
+  <rect class="box" x="182" y="14" width="268" height="42" rx="8"/>
+  <text x="316" y="40">text between tags</text>
+  <rect class="box" x="182" y="76" width="268" height="42" rx="8"/>
+  <text x="316" y="102">inside an attribute</text>
+  <rect class="box" x="182" y="138" width="268" height="42" rx="8"/>
+  <text x="316" y="164">inside an address</text>
+  <rect class="box" x="182" y="200" width="268" height="42" rx="8"/>
+  <text x="316" y="226">inside a script</text>
+</svg>
+== alt
+One value with four arrows: to text between tags, to an attribute, to an address and to a script.
+@end
+
+@word ~context, contexts :: The place a value lands in a page, such as between two tags or inside an attribute. Each has its own rules.
+
+## Quotes hold an attribute together
+
+The same value behaves very differently with quotes around it. Step through both lines.
 
 @walk html The same value, without quotes and with them
 == code
@@ -42,45 +67,50 @@ Without quotes, a space means "this attribute is finished, here comes the next o
 Inside quotes, spaces and `=` are ordinary characters. Only a `"` can end the value, and `escapeHtml` turns every `"` from the data into `&quot;`.
 @end
 
-So an attribute value needs both things: the quotes in your template and the escaping of the data. Either one alone leaves a way out.
+So an attribute value needs both things: quotes in your template **and** escaping of the data. Either one alone leaves a way out.
 
-## Each context has its own rules
+@anatomy html A safe attribute has two halves
+<input value="Drill &quot;Pro&quot;">
+== part "Drill :: Your quote | You write it in the template. It says where the value starts.
+== part &quot;Pro :: The data's quote | Escaped, so it can't end the value.
+@end
 
-A page is read by several parsers. The **HTML parser** builds elements. The **URL parser** reads addresses in `href` and `src`. The **JavaScript parser** reads scripts, and CSS has another. Each one has its own special characters, so each place needs its own method.
+A code such as `&quot;` is called an **entity**. The browser shows it as the character and never treats it as markup.
+
+@word entity, entities :: HTML's way of writing a character as a code, such as `&lt;` for `<`.
+
+## Every place has its own parser
+
+A page is read by several parsers, and a parser is the part of the browser that reads text and works out what it means.
+
+@flow Who reads what
+== between HTML parser | URL parser | JavaScript parser
+== steps
+1 . builds elements from tags
+1 > 2 hands over an `href` or `src`
+1 > 3 hands over a script
+== note
+CSS has a parser of its own too.
+@end
+
+Each one has its own special characters. So each place needs its own method.
+
+### Which method goes where
 
 @rule Where the value lands decides what you do
 | Context | Method |
 |---|---|
 | Text between tags | Encode `&` `<` `>` `"` `'` as entities, `&` first |
-| Attribute value | The same, and always put quotes round the value |
-| One part of a URL, such as a query value | `encodeURIComponent`, and in an attribute use double quotes (it leaves `'` alone) |
-| A whole URL from outside | Parse it, allow only `http:` and `https:`, then attribute encode |
-| Data for your script | Put it in a `data-` attribute or a JSON block. Don't build code with it |
-| JSON inside a `<script>` element | `JSON.stringify`, then write every `<` as `\u003c` |
+| Attribute value | The same, and always quote the value |
+| One part of a URL, such as a search word | `encodeURIComponent`, in a double-quoted attribute (it leaves `'` alone) |
+| A whole URL from outside | Parse it, allow only `http:` and `https:`, then encode as an attribute |
+| Data for your script | A `data-` attribute or a JSON block. Don't build code from it |
 | A style | Set one property you named, with a value from your list |
 
-Never put outside data in a tag name, an attribute name, an event handler such as `onclick`, an HTML comment or inside `<style>`. HTML escaping can't make those safe.
+Never put outside data in a tag name, an attribute name, an `onclick` or other handler, an HTML comment or a `<style>` block. Escaping can't make those safe.
 @end
 
-An **entity** is HTML's way of writing a character as a code, such as `&lt;` for `<`.
-
-@why Why the handler attribute can't be saved
-An `onclick` attribute is read twice. First the HTML parser reads the attribute and **decodes its entities**. Then it hands the result to the JavaScript parser.
-
-So if you escape a quote as `&#39;`, the HTML parser turns it back into `'` before the code is ever read. The JavaScript parser receives the raw character, and your escaping did nothing. Nested contexts are decoded from the outside in, so if you must nest them, you encode from the inside out. It's far simpler not to nest code and data at all.
-@end
-
-@spot js A staff page has a button per member. Which line can run a member's name as code, even though the name is HTML escaped?
-== code
-const safe = escapeHtml(member.name);  ~~ Correct escaping for text and quoted attributes.
-const id = Number(member.id);  ~~ A number can't carry code.
-const row = `<td>${safe}</td>`;  ~~ Text between tags, the context this escaping is for.
-const label = `<span title="${safe}">?</span>`;  ~~ A quoted attribute. Escaping the quotes keeps it closed.
-const button = `<button onclick="greet('${safe}')">Greet</button>`;  //!!
-const link = `<a href="/members/${id}">Open</a>`;  ~~ Only a number is inserted into the address.
-== why
-The browser decodes the entities in `onclick` before running it, so a `'` in the name ends the JavaScript string. Write `<button data-name="${safe}">` and add the listener from your own script file with `addEventListener`, reading `button.dataset.name`.
-@end
+`encodeURIComponent` writes characters such as `&`, `?` and spaces as `%` codes, so they stay part of one value in an address.
 
 @sort Which method for each spot?
 == buckets
@@ -99,15 +129,55 @@ Refuse to put it there
 Look at the characters around the gap in your template. They tell you the context.
 @end
 
+## A handler is read twice
+
+An `onclick` attribute looks like any other attribute. It isn't, because two parsers read it, one after the other.
+
+@pic What happens to an escaped quote
+<svg viewBox="0 0 460 262">
+  <text class="soft" x="230" y="22">in your HTML</text>
+  <rect class="box" x="80" y="32" width="300" height="40" rx="8"/>
+  <text class="code" x="230" y="57">greet('D&amp;#39;Arcy')</text>
+  <path d="M230 78v34"/>
+  <path class="solid" d="M223 110l7 10 7-10z"/>
+  <text class="soft start" x="246" y="100">HTML decodes</text>
+  <rect class="bad" x="80" y="124" width="300" height="40" rx="8"/>
+  <text class="code" x="230" y="149">greet('D'Arcy')</text>
+  <path d="M230 170v34"/>
+  <path class="solid" d="M223 202l7 10 7-10z"/>
+  <text class="soft start" x="246" y="192">JavaScript reads</text>
+  <rect class="box" x="80" y="216" width="300" height="40" rx="8"/>
+  <text x="230" y="241">the string ends after D</text>
+</svg>
+== alt
+The HTML parser turns the entity back into a quote mark before JavaScript reads the code, so the quote ends the string early.
+@end
+
+The HTML parser decodes entities **first**. JavaScript receives the raw quote, and your escaping has done nothing.
+
+@spot js A staff page has a button per member. Which line can run a member's name as code, even though the name is HTML escaped?
+== code
+const safe = escapeHtml(member.name);  ~~ Correct escaping for text and quoted attributes.
+const id = Number(member.id);  ~~ A number can't carry code.
+const row = `<td>${safe}</td>`;  ~~ Text between tags, the context this escaping is for.
+const label = `<span title="${safe}">?</span>`;  ~~ A quoted attribute. Escaping the quotes keeps it closed.
+const button = `<button onclick="greet('${safe}')">Greet</button>`;  //!!
+const link = `<a href="/members/${id}">Open</a>`;  ~~ Only a number is inserted into the address.
+== why
+The browser decodes the entities in `onclick` before running it, so a `'` in the name ends the JavaScript string. Write `<button data-name="${safe}">` and add the listener from your own script file with `addEventListener`, reading `button.dataset.name`.
+@end
+
+The fix is to keep code and data apart: the name goes in a `data-` attribute, and your own script file reads it.
+
 ## JSON inside a script
 
-A server often hands data to the page's own script by writing it into the HTML:
+A server often hands data to the page's script by writing it into the HTML.
 
 ```html
 <script type="application/json" id="data">{"note":"..."}</script>
 ```
 
-A `script` element with this type isn't run. Your code reads its text and calls `JSON.parse`. The trouble is that the data is inside HTML first.
+A `script` element with this type isn't run. Your code reads its text and calls `JSON.parse`. But the data sits inside HTML first.
 
 @predict js Is this output safe to put inside a script element?
 const note = 'Back soon</script><img src=x onerror=hi()>';
@@ -121,6 +191,8 @@ console.log(JSON.stringify({ note }));
 == why
 `JSON.stringify` makes valid JSON. It knows nothing about HTML, so `<` and `/` stay as they are. It isn't safe to paste into a `script` element.
 @end
+
+`JSON.stringify` makes valid JSON and knows nothing about HTML. Now watch the HTML parser read that output.
 
 @walk html What the HTML parser makes of it
 == code
@@ -171,7 +243,31 @@ In JavaScript source, `'\\u003c'` is the six characters `\u003c`. With one backs
 Replacing every `<` covers `</script`, its capital spellings and `<!--`, which also changes how the parser reads a script. In JSON, `<` can only appear inside a string, and `\u003c` is a valid way to write it there.
 @end
 
-## One page, four contexts
+## One page, four places
+
+Now all of it on one page. The value is the same tool record every time.
+
+@pic The tool page you're about to fix
+<svg viewBox="0 0 460 222">
+  <rect class="dash" x="10" y="10" width="440" height="202" rx="12"/>
+  <rect class="box" x="28" y="28" width="196" height="76" rx="8"/>
+  <text x="126" y="60">heading</text>
+  <text class="soft" x="126" y="86">entities</text>
+  <rect class="box" x="236" y="28" width="196" height="76" rx="8"/>
+  <text x="334" y="60">picture's alt</text>
+  <text class="soft" x="334" y="86">quotes, entities</text>
+  <rect class="box" x="28" y="118" width="196" height="76" rx="8"/>
+  <text x="126" y="150">two links</text>
+  <text class="soft" x="126" y="176">URL rules</text>
+  <rect class="box" x="236" y="118" width="196" height="76" rx="8"/>
+  <text x="334" y="150">JSON block</text>
+  <text class="soft" x="334" y="176">no &lt; inside</text>
+</svg>
+== alt
+A page with four places: a heading, a picture's alt text, two links and a JSON block, each with its own method.
+@end
+
+The server code below uses `URL.canParse(text)`, which says whether a string is a full address. A parsed address has a `protocol`, such as `https:`.
 
 @web api The tool page
 `GET /tools/1` puts values from the database into four places. Fix each for its context:
@@ -293,101 +389,17 @@ The script needs `JSON.stringify(tool).replaceAll('<', '\\u003c')` and no entity
 One value, four treatments. That's why one `escape()` applied on the way into the database can't work: it would be right for at most one of these places.
 @end
 
-## Make escaping the default
-
-Remembering to call a function every time fails sooner or later. Template tools turn it round: everything is escaped unless you say otherwise. A **tagged template** can do that in a few lines. When you write `` tag`a ${x} b` ``, JavaScript calls `tag(strings, x)`, where `strings` is `['a ', ' b']`.
-
-@code js An html tag with a safe link
-Write two functions.
-
-- `html` is a template tag. It escapes `& < > " '` in every value, except values made by `html` itself. An array is handled item by item and joined with nothing. It returns an object whose `toString()` gives the markup.
-- `link(url)` returns `url` if it starts with `http:`, `https:` or a single `/`, and `'#'` otherwise. Use `new URL(url, 'https://toolshed.example')` to read the scheme. A path such as `//other.example` leaves the site and gives `'#'`.
-== starter
-function html(strings, ...values) {
-  return strings.reduce((out, s, i) => out + values[i - 1] + s);
-}
-
-function link(url) {
-  return url;
-}
-== solution
-const CODES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-
-class Safe {
-  constructor(text) { this.text = text; }
-  toString() { return this.text; }
-}
-
-function part(v) {
-  if (Array.isArray(v)) return v.map(part).join('');
-  if (v instanceof Safe) return v.text;
-  return String(v).replace(/[&<>"']/g, (c) => CODES[c]);
-}
-
-function html(strings, ...values) {
-  return new Safe(strings.reduce((out, s, i) => out + part(values[i - 1]) + s));
-}
-
-function link(url) {
-  const base = 'https://toolshed.example';
-  if (!URL.canParse(url, base)) return '#';
-  const full = new URL(url, base);
-  if (!['http:', 'https:'].includes(full.protocol)) return '#';
-  if (/^https?:/i.test(url)) return url;
-  return url.startsWith('/') && full.origin === base ? url : '#';
-}
-== tests
-check("values are escaped", String(html`<p>${'<b a="1">'}</p>`), "<p>&lt;b a=&quot;1&quot;&gt;</p>");
-check("nested html is not escaped twice", String(html`<ul>${html`<li>${'a&b'}</li>`}</ul>`), "<ul><li>a&amp;b</li></ul>");
-check("arrays are joined", String(html`<ul>${['<x>', 'y'].map((t) => html`<li>${t}</li>`)}</ul>`), "<ul><li>&lt;x&gt;</li><li>y</li></ul>");
-check("plain strings in arrays are escaped", String(html`${['<i>']}`), "&lt;i&gt;");
-check("zero is shown", String(html`<td>${0}</td>`), "<td>0</td>");
-check("an object that only looks safe is escaped", String(html`${{ text: '<i>', toString: () => '<i>' }}`), "&lt;i&gt;");
-check("web address kept", link("https://lena.example/a"), "https://lena.example/a");
-check("own path kept", link("/tools?q=saw"), "/tools?q=saw");
-check("script address refused", link(" JavaScript:hi()"), "#");
-check("another site without a scheme refused", link("//other.example/x"), "#");
-check("backslash spelling refused", link("/\\other.example"), "#");
-== wrong
-function html(strings, ...values) {
-  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  return strings.reduce((out, s, i) => out + esc(values[i - 1]) + s);
-}
-function link(url) {
-  return /^(https?:|\/(?!\/))/.test(url) ? url : '#';
-}
-== wrong
-class Safe { constructor(t) { this.t = t; } toString() { return this.t; } }
-const part = (v) => Array.isArray(v) ? v.map(part).join('') : v instanceof Safe ? v.t : String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-function html(strings, ...values) {
-  return new Safe(strings.reduce((out, s, i) => out + part(values[i - 1]) + s));
-}
-function link(url) {
-  return url.startsWith('javascript:') ? '#' : url;
-}
-== hint
-`html` needs a way to recognise its own results. A small class and `instanceof` does it, and outside data can't fake it.
-== hint
-Write a helper `part(v)` with three cases: array, your class, anything else.
-== hint
-For `link`, check `new URL(url, base).protocol` first. Then, for a value that doesn't start with `http`, require it to start with `/` and to have the base's origin.
-== why
-The class is the important idea: "already safe" is a fact about how a value was made, so it can't be a property anyone can set, and it can't be guessed from the text. The URL parser also treats `\` like `/` in web addresses, which is why comparing origins beats reading the first characters yourself.
-@end
-
-This tag escapes for text and quoted attributes. It can't know that you put a gap inside `onclick`, `<script>` or an unquoted value, so the rule table still applies to your template.
-
-@quiz A form handler runs `name = escapeHtml(name)` before saving, "so it's safe everywhere". What's the problem?
-- None, as long as every page is HTML | A page also holds URLs and scripts, and entity encoding is wrong or useless there.
-+ It fixes one context at the wrong time, and damages the stored name | Right. Emails and JSON would show `&amp;`, and a template that escapes would encode it twice.
-- It should use `encodeURIComponent` when saving instead | That's another single context. No encoding chosen at saving time fits them all.
+@deep Letting the template remember
+Calling an escape function by hand fails sooner or later. Template tools turn it round: every value is escaped unless you say otherwise, like the `html` tag in the last lesson. That tag covers text and quoted attributes only. It can't tell that you put a gap inside `onclick`, `<script>` or an unquoted value, so the table above still applies to your template.
 @end
 
 @ask
+? Why not escape everything once, when it's saved?
+No single encoding fits every context. Entity encoding is wrong in a URL and in a script, it shows up as `&amp;` in an email, and a template that escapes would encode it twice. Store what was written and encode when you output it.
 ? Do I need to escape numbers?
-A value that is really a number holds no special characters. The catch is "really": a value from a request is a string until you convert it, so escaping by default is the safer habit.
-? What about styles, such as a colour a user picks?
-Set one property from your script, `el.style.color = chosen`, after checking `chosen` against your own list or a strict pattern. Don't paste it into a `<style>` block.
+A real number holds no special characters. A value from a request is a string until you convert it, so escaping by default is the safer habit.
+? What about a colour a user picks?
+Set one property from your script, `el.style.color = chosen`, after checking `chosen` against your own list. Don't paste it into a `<style>` block.
 ? Does a framework handle all this?
 It handles text and most attribute values. URLs from data, raw HTML features and JSON you write into a page yourself are still your job.
 @end

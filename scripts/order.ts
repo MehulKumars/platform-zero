@@ -3,14 +3,15 @@
  *  node scripts/order.ts route:fullstack  every rewritten lesson of a route, in the order of the route
  *  Something counts as explained when an earlier lesson, or this one, names it in the text: `<nav>`, `gap`, `.map()`, **server**, or an @word. */
 import { pathToFileURL } from 'node:url';
-import type { Lesson, RouteDef, Step } from '../src/engine/types.ts';
+import type { Lesson, LineDef, LinkDef, RouteDef, Step } from '../src/engine/types.ts';
 import type { Files } from '../src/web/types.ts';
 import { stops } from '../src/engine/progress.ts';
+import { leans } from '../src/engine/route.ts';
 import { loadContent } from './load-content.ts';
 
 /** Words of the trade that a beginner has no reason to know. Words an earlier lesson teaches with @word are added to these. */
 const TRADE =
-  'server|client|request|response|HTTP|HTTPS|protocol|URL|domain name|DNS|IP address|port|API|endpoint|JSON|database|query|function|variable|argument|parameter|array|string|boolean|loop|condition|expression|operator|method|attribute|element|tag|selector|declaration|DOM|event listener|callback|promise|asynchronous|module|package|dependency|library|framework|component|hook|compiler|runtime|deploy|repository|commit|branch|pull request|terminal|command line|shell|cache|cookie|session|token|hash|encryption|viewport|breakpoint|media query|flexbox|grid container|margin|padding|cascade|specificity|inheritance|rem|responsive|screen reader|landmark|semantic|CSS|JavaScript|Node\\.js|npm|TypeScript|React|SQL|schema|index|transaction|middleware|authentication|authorization|hydration|closure|scope|recursion|stack trace|iterator|generator|prototype|mutable|immutable|side effect|pure function|regression|CI|container|Docker|load balancer|latency|throughput|replica|shard|queue|idempotent|debounce|throttle|memoize|garbage collector|Big O';
+  'regular expression|server|client|request|response|HTTP|HTTPS|protocol|URL|domain name|DNS|IP address|port|API|endpoint|JSON|database|query|function|variable|argument|parameter|array|string|boolean|loop|condition|expression|operator|method|attribute|element|tag|selector|declaration|DOM|event listener|callback|promise|asynchronous|module|package|dependency|library|framework|component|hook|compiler|runtime|deploy|repository|commit|branch|pull request|terminal|command line|shell|cache|cookie|session|token|hash|encryption|viewport|breakpoint|media query|flexbox|grid container|margin|padding|cascade|specificity|inheritance|rem|responsive|screen reader|landmark|semantic|CSS|JavaScript|Node\\.js|npm|TypeScript|React|SQL|schema|index|transaction|middleware|authentication|authorization|hydration|closure|scope|recursion|stack trace|iterator|generator|prototype|mutable|immutable|side effect|pure function|regression|CI|container|Docker|load balancer|latency|throughput|replica|shard|queue|idempotent|debounce|throttle|memoize|garbage collector|Big O';
 const KEYWORDS = 'const|let|var|if|else|for|of|in|while|do|switch|case|break|continue|return|function|class|extends|super|this|new|async|await|try|catch|finally|throw|import|export|typeof|instanceof|delete|yield|static|get|set|null|undefined|true|false'.split('|');
 const OPS = ['===', '!==', '==', '!=', '>=', '<=', '&&', '||', '??=', '??', '?.', '=>', '...', '**', '%', '+=', '-=', '++', '--', '!', '${'];
 const text = (h: string) => h.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -91,32 +92,35 @@ export function explains(l: Lesson) {
     let rest = c; for (const o of OPS) if (rest.includes(o)) { add(o); rest = rest.split(o).join(' '); } if (/\?.*:/.test(rest)) add('? :');
     for (const m of c.matchAll(/\.?([A-Za-z_$][\w$]*)\s*\(/g)) { add(`.${m[1]}()`); add(`${m[1]}()`); } for (const m of c.matchAll(/\.([A-Za-z_$][\w$]*)/g)) add(`.${m[1]}()`);
   }
-  const words = new Set([...text.matchAll(/<strong>([\s\S]*?)<\/strong>/g)].map((m) => strip(m[1]).trim().toLowerCase()));
+  const words = new Set([...text.matchAll(/<strong>([\s\S]*?)<\/strong>/g)].flatMap((m) => { const w = strip(m[1]).trim().toLowerCase(); return [w, ...w.split(/\s+/)]; }));
   return { code: out, words, text: strip(text.replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<code[\s\S]*?<\/code>/g, ' ')) };
 }
-const one = (w: string) => w.toLowerCase().replace(/ies$/, 'y').replace(/(?<=[^s])s$/, '');
+const one = (w: string) => w.toLowerCase().replace(/(?<!cook|mov)ies$/, 'y').replace(/(?<=[^s])s$/, '');
 
 /** What `l` uses that neither it nor anything in `before` explains. */
 export function unexplained(l: Lesson, before: Lesson[], taught: Map<string, Lesson>) {
   const mine = explains(l), known = before.map(explains), out: string[] = [];
   for (const [x, at] of uses(l)) if (!mine.code.has(x) && !known.some((k) => k.code.has(x))) out.push(`${at} uses ${x}`);
-  const words = new Set([mine, ...known].flatMap((k) => [...k.words].map(one))), later = [...taught].filter(([, t]) => t !== l && !before.includes(t)).map(([w]) => w);
+  const words = new Set([mine, ...known].flatMap((k) => [...k.words].map(one))), later = [...taught].filter(([w, t]) => t !== l && !before.includes(t) && /[ -]/.test(w)).map(([w]) => w);
   const re = new RegExp(`(?<![\\w-])(${[...later.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), TRADE].sort((a, b) => b.length - a.length).join('|')})(e?s)?(?![\\w-])`, 'gi'), told = new Set<string>();
-  for (const m of mine.text.matchAll(re)) { const w = one(m[1]); if (told.has(w) || words.has(w) || (/^[A-Z]{2,}/.test(m[1]) === false && /^(ci|sql|css|dom|api|url)$/.test(w))) continue; told.add(w); out.push(`${l.id} says "${m[0]}"${taught.has(w) ? `, which ${taught.get(w)!.id} explains` : ''}: …${mine.text.slice(Math.max(0, m.index - 25), m.index + 30).replace(/\s+/g, ' ')}…`); }
+  for (const m of mine.text.matchAll(re)) { const w = one(m[1]); if (told.has(w) || words.has(w) || (/^[A-Z]{2,}/.test(m[1]) === false && /^(ci|sql|css|dom|api|url|react|node\.js|npm)$/.test(w))) continue; told.add(w); out.push(`${l.id} says "${m[0]}"${taught.has(w) ? `, which ${taught.get(w)!.id} explains` : ''}: …${mine.text.slice(Math.max(0, m.index - 25), m.index + 30).replace(/\s+/g, ' ')}…`); }
   return out;
 }
 export function taughtBy(lessons: Lesson[]) { const t = new Map<string, Lesson>(); for (const l of lessons) for (const s of l.steps) if (s.t === 'words') for (const w of s.items) if (!w.common) for (const f of w.forms) if (!t.has(one(f))) t.set(one(f), l); return t; }
-/** Everything a learner has met when they reach a lesson: the course so far, and what it and those lessons need. */
-export function metBefore(l: Lesson, all: Lesson[]) {
-  const by = new Map(all.map((x) => [x.id, x])), seen = new Set<Lesson>();
+/** Everything a learner has met when they reach a lesson: the course so far, the courses the map puts in front of it, and what it says it needs. */
+export function metBefore(l: Lesson, all: Lesson[], up: (line: string) => Set<string>) {
+  const by = new Map(all.map((x) => [x.id, x])), front = up(l.line), seen = new Set<Lesson>(all.filter((x) => front.has(x.line)));
   const visit = (x: Lesson) => { for (const y of all) if (y.line === x.line && y.n < x.n && !seen.has(y)) { seen.add(y); visit(y); } for (const n of x.needs) { const y = by.get(n); if (y && !seen.has(y)) { seen.add(y); visit(y); } } };
   visit(l); seen.delete(l); return [...seen];
 }
-export function orderProblems(lessons: Lesson[], routes: RouteDef[], only: string[] = []) {
-  const taught = taughtBy(lessons), out: string[] = [];
-  const route = only.find((o) => o.startsWith('route:'))?.slice(6);
-  if (route) { const r = routes.find((x) => x.id === route)!, way = stops(r, { lessons } as never) as unknown as Lesson[]; way.forEach((l, i) => { if (l.v) out.push(...unexplained(l, way.slice(0, i), taught)); }); return out; }
-  for (const l of lessons) if (only.length ? only.some((o) => l.id.startsWith(o)) : l.v) out.push(...unexplained(l, metBefore(l, lessons), taught));
-  return out;
+interface Content { lessons: Lesson[]; lines: LineDef[]; links: LinkDef[]; routes: RouteDef[] }
+export function orderProblems({ lessons, lines, links, routes }: Content, only: string[] = []) {
+  const taught = taughtBy(lessons), out = new Set<string>(), tree = leans({ lines, links });
+  /* In a route nothing counts but its own order. */
+  const along = (id: string) => { const r = routes.find((x) => x.id === id); if (!r) return; const way = stops(r, { lessons } as never) as unknown as Lesson[]; way.forEach((l, i) => { if (l.v) for (const x of unexplained(l, way.slice(0, i), taught)) out.add(x); }); };
+  const route = only.find((o) => o.startsWith('route:'))?.slice(6); if (route) { along(route); return [...out]; }
+  for (const l of lessons) if (only.length ? only.some((o) => l.id.startsWith(o)) : l.v) for (const x of unexplained(l, metBefore(l, lessons, (id) => tree.up(id)), taught)) out.add(x);
+  if (!only.length) for (const r of routes) if (r.stages) along(r.id);
+  return [...out];
 }
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) { const c = loadContent(), out = orderProblems(c.lessons, c.routes, process.argv.slice(2)); for (const x of out) console.log(`  ✗ ${x}`); console.log(out.length ? `${out.length} things used before they're explained` : "Nothing is used before it's explained."); process.exit(out.length ? 1 : 0); }
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) { const c = loadContent(), out = orderProblems(c, process.argv.slice(2)); for (const x of out) console.log(`  ✗ ${x}`); console.log(out.length ? `${out.length} things used before they're explained` : "Nothing is used before it's explained."); process.exit(out.length ? 1 : 0); }

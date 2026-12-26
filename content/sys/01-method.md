@@ -1,11 +1,37 @@
 ---
 title: From a sentence to a design
 goal: Run a design from a vague request to stated trade-offs.
-min: 25
+min: 20
+v: 2
+needs: api/sql-from-code, sql/joins
 ---
 Your manager stops at your desk: "Can you let users share notes? Tell me on Thursday how you'd build it."
 
-That one sentence is all you've got. A **design** is your answer to it: what the system will do, which parts it has, how they talk to each other, and what you gave up to get there.
+You can already build a server with a database. What you haven't got is a way to get from that one sentence to a plan you can defend.
+
+@pic From one sentence to a plan
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="55" width="130" height="80" rx="10"/>
+  <text x="75" y="90">"Let users</text>
+  <text x="75" y="112">share notes"</text>
+  <path d="M148 95h22"/>
+  <path class="solid" d="M170 87l12 8-12 8z"/>
+  <rect class="mark" x="190" y="55" width="100" height="80" rx="10"/>
+  <text class="big" x="240" y="103">?</text>
+  <text class="soft" x="240" y="164">your work</text>
+  <path d="M298 95h22"/>
+  <path class="solid" d="M320 87l12 8-12 8z"/>
+  <rect class="main" x="340" y="20" width="110" height="150" rx="10"/>
+  <text x="395" y="52">does what</text>
+  <text x="395" y="82">how well</text>
+  <text x="395" y="112">which parts</text>
+  <text x="395" y="142">what cost</text>
+</svg>
+== alt
+One sentence on the left, a question mark in the middle, and on the right a plan that says what it does, how well, which parts and at what cost.
+@end
+
+A **design** is that plan: what the system will do, which parts it has, how they talk to each other, and what you gave up to get there.
 
 @quiz What's the most useful thing to say first?
 - "Which database are we using for this?" | A database is a part of the answer. Nobody has said yet what the parts must do.
@@ -17,16 +43,43 @@ That one sentence is all you've got. A **design** is your answer to it: what the
 
 ## What it does, and how well
 
-The things a system must **do** are its **functional requirements**: "the owner can share a note with one person", "that person can read it". A requirement is a sentence you could test by using the product.
+### Things you could try out
 
-How **well** it must do them are its **quality requirements** (you'll also hear "non-functional"). They only help when they carry a number:
+The things a system must **do** are its **functional requirements**: "the owner can share a note with one person", "that person can read it". Each is a sentence you could test by using the product.
 
-- **Latency**, the time one request takes: "opening a note takes under 300 ms for 99 requests out of 100".
-- **Availability**, the share of time it works: "99.9%", which allows about 43 minutes of failure in a month.
-- **Staleness**, how old the data you see may be: "a removed person loses access within 5 seconds".
-- **Durability**, what must never be lost: "once we say 'saved', the text survives a crashed machine".
+### Things you have to measure
 
-"Fast" and "reliable" can't be checked, so they can't settle an argument. "Under 300 ms" can.
+How **well** it must do them are its **quality requirements** (you'll also hear "non-functional"). They only help when they carry a number. "Fast" can't be checked, so it can't settle a disagreement. "Under 300 ms" can.
+
+@pic Four kinds of "how well"
+<svg viewBox="0 0 460 236">
+  <rect class="box" x="10" y="10" width="215" height="102" rx="10"/>
+  <text class="big" x="117" y="40">latency</text>
+  <text class="soft" x="117" y="66">time one request takes</text>
+  <text class="code" x="117" y="94">under 300 ms</text>
+  <rect class="box" x="235" y="10" width="215" height="102" rx="10"/>
+  <text class="big" x="342" y="40">availability</text>
+  <text class="soft" x="342" y="66">share of time it works</text>
+  <text class="code" x="342" y="94">99.9%</text>
+  <rect class="box" x="10" y="124" width="215" height="102" rx="10"/>
+  <text class="big" x="117" y="154">staleness</text>
+  <text class="soft" x="117" y="180">how old data may be</text>
+  <text class="code" x="117" y="208">within 5 s</text>
+  <rect class="box" x="235" y="124" width="215" height="102" rx="10"/>
+  <text class="big" x="342" y="154">durability</text>
+  <text class="soft" x="342" y="180">what is never lost</text>
+  <text class="code" x="342" y="208">every saved note</text>
+</svg>
+== alt
+Four cards. Latency: under 300 ms. Availability: 99.9 percent. Staleness: within 5 seconds. Durability: every saved note.
+== note
+99.9% of a month still leaves about 43 minutes when it may fail.
+@end
+
+@word functional requirement, functional requirements :: Something the system must do, that you could try out, such as "the owner can stop sharing a note".
+@word quality requirement, quality requirements :: How well the system must do something, with a number, such as "a note opens in under 300 ms".
+@word latency :: The time one request takes, from asking until the answer is back.
+@word availability :: The share of time a system works, such as 99.9%.
 
 @sort Is each sentence about what the system does, or about how well it does it?
 == buckets
@@ -43,85 +96,55 @@ Quality: how well
 The pairs show the difference: "can stop sharing" is a feature, and "within 5 seconds" is a promise about that feature. The second sentence changes the design. With 5 seconds you may keep permissions in memory for a short while. With "immediately", the simple way is to check them on every read.
 @end
 
-## The order
+## Numbers first, then calls
+
+### The order to work in
 
 Once you know the two kinds of requirement, the rest has an order. Each step uses the answers from the steps before it.
 
 @rule A design, in order
-1. **Functional requirements.** Pick the 2 or 3 that matter most. Write down what you're leaving out.
-2. **Quality requirements** with numbers: latency, availability, how stale, what must never be lost.
-3. **Estimate** how big it is: users, requests per second, bytes stored.
-4. **API.** The operations other code can call, each with its inputs, outputs and errors.
-5. **Data.** The things you store, and for every read, which **key** finds it (the value you already hold when you ask).
-6. **Simplest design** that does step 1.
-7. **Walk one request** through it, box by box.
-8. **Find what breaks first** at your numbers, and change that one thing. Repeat.
+1. **Functional requirements.** Pick the 2 or 3 that matter most.
+2. **Quality requirements**, with numbers.
+3. **Estimate** users, requests a second and bytes stored.
+4. **API**: the calls other code can make, with inputs, outputs and errors.
+5. **Data**: what you store, and which **key** (the value you already hold) finds it on each read.
+6. The **simplest design** that does step 1.
+7. **Walk one request** through it.
+8. **Find what breaks first** at your numbers, change that one thing, and repeat.
 9. **Say what each change costs.**
-
-Every box in the drawing must answer to a requirement. If you can't say which one, remove the box.
 @end
 
-@why Why requirements come before tools
-A tool is a bundle of trade-offs. A **queue**, for example, is a waiting line for work: it accepts a job now and lets another program do it later, so your caller gets a fast answer and can't see the result yet. Whether that's fine depends on a requirement, so if you pick the queue first, you've decided something without noticing.
+### The notes, steps 1 to 4
 
-The same feature changes completely with one promise. "Like" counts that **may lose one** can sit in memory and be written to disk now and then. Payments that must **never lose one** have to be on disk, on more than one machine, before you answer "done". The second costs more time on every request and more hardware.
-@end
-
-## The note-sharing request, all the way through
-
-You asked your questions, and here's what your manager said: share with named people, they can only read, you must be able to take access away, at most 50,000 people use the app.
+You asked your questions. Your manager says: share with named people, they can only read, you must be able to take access away, and at most 50,000 people use the app.
 
 @walk text From one sentence to three calls
 == step
 | row Does: share with a person | read a shared note | stop sharing
 | row Not now: editing by others | public links | comments
-**Step 1 of the rule.** Three things. The second list is as useful as the first: these are your **non-goals**, things you decided not to do, so nobody assumes you forgot them.
+**Step 1.** Three things. The second list is as useful as the first. These are your **non-goals**, things you decided not to do, so nobody assumes you forgot them.
 == step
-| open a note = under 300 ms for 99%
+| open a note = under 300 ms for 99 in 100
 | access removed = within 5 s
 | saved text = never lost
 **Step 2.** Numbers, agreed out loud. If your manager says "removal can take an hour", the design gets cheaper, so it's worth asking.
 == step
 | users = 50,000 at most
-| reads = 50,000 × 20 a day ≈ 12 per second
-**Step 3.** Assume each person opens 20 notes a day. A day has 86,400 seconds, so a million reads a day is about 12 a second. One server and one database handle that with a lot of room, and you now know not to build anything exotic.
+| reads = 50,000 × 20 a day ≈ 12 a second
+**Step 3.** Assume each person opens 20 notes a day. That's a million reads a day, and a day has 86,400 seconds. One server with one database has plenty of room for 12 a second.
 == step
 | row API: POST /notes/{id}/shares | GET /notes/{id} | DELETE /notes/{id}/shares/{userId}
-| ask: A person who was removed calls GET. What should the call answer? :: an error saying the note can't be found | 200 with an empty note | 200 with the last text they saw
-**Step 4.** One call for each thing in step 1. Each needs its errors: a removed or unknown reader gets `404 Not Found`, which also avoids confirming that the note exists. An empty note with `200` would tell them something false.
-== step
-| row Tables: notes(id, owner_id, text) | shares(note_id, user_id)
-| read by = (note_id, user_id)
-**Step 5.** `GET` holds a note id and the caller's user id, and needs to know "is there a share row for this pair?". So the key of `shares` is that pair, and the database can find the row without scanning the table.
-== step
-| row Boxes: app | server | database
-**Step 6.** The simplest thing that does step 1. No cache (a stored copy that makes repeat reads faster) and no queue, because no number from steps 2 and 3 asks for one.
+| ask: A removed person calls GET. What should the call answer? :: an error saying the note can't be found | 200 with an empty note | 200 with the last text they saw
+**Step 4.** One call for each thing in step 1, and each needs its errors. A removed or unknown reader gets `404 Not Found`, which also avoids confirming that the note exists. An empty note with `200` would say something false.
 @end
 
-Step 7 is the one people skip. A drawing of boxes looks finished long before anyone has checked that a request can get through it.
+@word non-goal, non-goals :: Something you decided not to build, written down so nobody assumes you forgot it.
 
-@viz Walking one request through the drawing
-Follow Lena opening a note that Omar shared with her. Watch which box does the work, and what it has to know.
-== draw
-at = {"Lena's app": (0, 0), "server": (1.6, 0), "database": (3.2, 0)}
-edges = [("Lena's app", "server"), ("server", "database")]
-def look(note, hi=None, path=None, extra=None):
-    show(graph(edges, at=at, directed=True, hi=hi, path=path), extra, note=note)
-look("Three boxes. An arrow means \"sends a request to\".", extra=table({}, name="what we know"))
-look("Lena's app sends `GET /notes/42` with her sign-in token, a value that proves who she is.", hi="Lena's app", path=[("Lena's app", "server")], extra=table({"note_id": 42}, name="what we know"))
-look("The server checks the token and learns that the caller is user 7. It must get this from the token. A user id typed into the address could be anyone's.", hi="server", extra=table({"note_id": 42, "user_id": 7}, name="what we know"))
-show(graph(edges, at=at, directed=True, path=[("server", "database")], hi="database"), table({"note_id": 42, "user_id": 7}, name="what we know"), note="The server asks: is user 7 the owner of note 42, or is there a share row (42, 7)? This is the read by key from step 5.", ask=("The row (42, 7) was deleted a second ago. What happens to this request?", ["no row is found, so the server answers 404", "the text is returned, because Lena had access before"]))
-look("The row is there, so the database returns the text.", hi="database", extra=table({"note_id": 42, "user_id": 7, "allowed": "yes"}, name="what we know"))
-look("The server answers `200` with the text. Every check happened on this read, so a removal takes effect on the next request, well inside 5 seconds.", hi="Lena's app", extra=table({"note_id": 42, "user_id": 7, "allowed": "yes"}, name="what we know"))
-@end
+### Calls that survive real use
 
-Walking the request turns up questions that boxes hide: where the user id comes from, what happens when the row is missing, and whether the removal promise holds.
+Two problems hide in calls that work in a demo. A list that returns **everything** grows until it's too slow to send. So a list call takes a `limit` and a **cursor**, a marker that says "continue after this item".
 
-## An API has to survive real use
-
-Step 4 deserves a second look, because two problems hide in calls that work in a demo. A list that returns **everything** grows with the data until it's too slow to send. So a list call takes a `limit` and a **cursor**, a marker that says "continue after this item".
-
-And networks lose replies. When a caller hears nothing back, it can't tell whether the work was done, so it tries again, and a good API makes that second try harmless.
+And networks lose replies. A caller that hears nothing back can't tell whether the work was done, so it tries again. A good API makes that second try harmless.
 
 @spot http One of these calls will get slower every month until it fails. Which line?
 == code
@@ -134,9 +157,93 @@ DELETE /notes/42/shares/7  ~~ removing something already removed changes nothing
 `shared-with-me` returns every note anyone ever shared with that person. With 5 notes it's instant. With 5,000 it's a huge reply that the server builds, sends, and the phone has to draw. Write it as `GET /users/7/shared-with-me?limit=50&cursor=...`, and have the reply carry the next cursor.
 @end
 
-## Break it at your numbers, then pay for the fix
+## Draw it, then walk one request
 
-At 12 reads a second nothing breaks, and saying so is a complete answer to step 8. Suppose instead that the company sells the app to schools and reads grow to 5,000 a second, and assume your database manages about 3,000 simple reads a second. Now you know **what** breaks (database reads) and can change that one thing, for example by keeping popular notes in memory. Step 9 then asks for the price: a removed reader might still be served from memory, so you must either delete the stored copy on removal or accept a delay you've written down.
+### The smallest thing that works
+
+Step 5 is the data. `GET` holds a note id and the caller's user id, and asks: is there a share row for this pair? So the pair is the key of `shares`, and the database finds the row without reading the whole table. Step 6 is the simplest drawing that does step 1.
+
+@pic Steps 5 and 6 on one page
+<svg viewBox="0 0 460 210">
+  <rect class="box" x="10" y="20" width="100" height="60" rx="10"/>
+  <text x="60" y="56">app</text>
+  <path d="M110 50h42"/>
+  <path class="solid" d="M152 42l12 8-12 8z"/>
+  <rect class="main" x="180" y="20" width="100" height="60" rx="10"/>
+  <text x="230" y="56">server</text>
+  <path d="M280 50h42"/>
+  <path class="solid" d="M322 42l12 8-12 8z"/>
+  <rect class="main" x="350" y="20" width="100" height="60" rx="10"/>
+  <text x="400" y="56">database</text>
+  <path class="open dash" d="M400 80v26"/>
+  <rect class="box" x="10" y="106" width="215" height="90" rx="10"/>
+  <text class="code" x="117" y="136">notes</text>
+  <text class="code" x="117" y="162">id, owner_id,</text>
+  <text class="code" x="117" y="184">text</text>
+  <rect class="mark" x="235" y="106" width="215" height="90" rx="10"/>
+  <text class="code" x="342" y="136">shares</text>
+  <text class="code" x="342" y="162">note_id, user_id</text>
+  <text class="soft" x="342" y="184">the key is the pair</text>
+</svg>
+== alt
+The app calls the server, which asks the database. The database holds a table of notes and a table of shares, whose key is note id and user id together.
+@end
+
+No **cache** (a stored copy that makes repeat reads faster) and no **queue** (a waiting line for work to be done later), because no number from steps 2 and 3 asks for one. Every box must answer to a requirement. If you can't say which one, remove it.
+
+### Step 7, the one people skip
+
+A drawing looks finished long before anyone has checked that a request can get through it. Follow Lena opening a note that Omar shared with her.
+
+@viz Walking one request through the drawing
+Follow Lena opening a note that Omar shared with her. Watch which box does the work, and what it has to know.
+== draw
+at = {"Lena's app": (0, 0), "server": (1.6, 0), "database": (3.2, 0)}
+edges = [("Lena's app", "server"), ("server", "database")]
+def look(note, hi=None, path=None, extra=None):
+    show(graph(edges, at=at, directed=True, hi=hi, path=path), extra, note=note)
+look("Three boxes. An arrow means \"sends a request to\".", extra=table({}, name="what we know"))
+look("Lena's app sends `GET /notes/42` with something that proves who she is, sent when she signed in.", hi="Lena's app", path=[("Lena's app", "server")], extra=table({"note_id": 42}, name="what we know"))
+look("The server checks that proof and learns that the caller is user 7. It must get this from the proof. A user id typed into the address could be anyone's.", hi="server", extra=table({"note_id": 42, "user_id": 7}, name="what we know"))
+show(graph(edges, at=at, directed=True, path=[("server", "database")], hi="database"), table({"note_id": 42, "user_id": 7}, name="what we know"), note="The server asks: is user 7 the owner of note 42, or is there a share row (42, 7)? This is the read by key from step 5.", ask=("The row (42, 7) was deleted a second ago. What happens to this request?", ["no row is found, so the server answers 404", "the text is returned, because Lena had access before"]))
+look("The row is there, so the database returns the text.", hi="database", extra=table({"note_id": 42, "user_id": 7, "allowed": "yes"}, name="what we know"))
+look("The server answers `200` with the text. Every check happened on this read, so a removal takes effect on the next request, well inside 5 seconds.", hi="Lena's app", extra=table({"note_id": 42, "user_id": 7, "allowed": "yes"}, name="what we know"))
+@end
+
+Walking it turned up what boxes hide: where the user id comes from, what happens when the row is missing, and whether the removal promise holds.
+
+## Break it, and say what it costs
+
+### Nothing breaks, so say that
+
+At 12 reads a second nothing breaks, and saying so is a complete answer to step 8. Now suppose the company sells the app to schools. Reads grow to 5,000 a second, and assume your database manages about 3,000 simple reads a second.
+
+@pic One change, and its price
+<svg viewBox="0 0 460 200">
+  <rect class="box" x="10" y="20" width="110" height="60" rx="10"/>
+  <text x="65" y="56">server</text>
+  <path d="M120 50h192"/>
+  <path class="solid" d="M312 42l12 8-12 8z"/>
+  <text class="soft" x="222" y="38">5,000 a second</text>
+  <rect class="bad" x="340" y="20" width="110" height="60" rx="10"/>
+  <text x="395" y="48">database</text>
+  <text class="soft" x="395" y="70">3,000</text>
+  <path d="M65 80v40"/>
+  <path class="solid" d="M57 120l8 12 8-12z"/>
+  <rect class="main" x="10" y="132" width="190" height="56" rx="10"/>
+  <text x="105" y="166">copies in memory</text>
+  <text class="start" x="220" y="155">price: an old copy may</text>
+  <text class="start" x="220" y="180">let a removed reader in</text>
+</svg>
+== alt
+The database can do 3,000 reads a second and gets 5,000. Keeping copies of popular notes in memory takes reads away from it, at the price that an old copy may still be served to a removed reader.
+@end
+
+You change the one thing that broke: keep popular notes in memory. Step 9 asks for the price. A removed reader might still be served from memory, so you either delete the stored copy on removal or accept a delay you've written down.
+
+### When the requirement moves
+
+In an interview, and at work, somebody changes a requirement halfway. Practise it here.
 
 @chat The requirements move
 You're presenting your design to an interviewer. Midway, the requirements change, as they do. Say what changes.
@@ -172,11 +279,38 @@ END Go again, and each time ask which requirement your change answers to.
 When a requirement changes, don't start with boxes. Ask what exactly is now promised, make the smallest change that keeps the promise, and say what it costs.
 @end
 
-## In an interview and at work
+## In the interview, and at work
 
-In an interview, say the scope out loud and get a yes: "I'll cover sharing, reading and removing, and leave editing out." Spend a few minutes there, not twenty, because the depth at steps 7 to 9 is what shows your judgement.
+### What the interviewer is watching
 
-At work, the same steps become a short **design doc**: the requirements and non-goals, the design, the options you **rejected** and why, how you'll roll it out in stages, and what happens when each part fails. The rejected options save the most time later, when someone asks "why didn't you use X?".
+A **system design interview** is this same exercise, out loud, in about 45 minutes. Say the scope and get a yes: "I'll cover sharing, reading and removing, and leave editing out." Spend a few minutes there, not twenty. Steps 7 to 9 show your judgement.
+
+@pic Where the time goes, roughly
+<svg viewBox="0 0 460 100">
+  <rect class="box" x="10" y="20" width="80" height="50" rx="6"/>
+  <text x="50" y="50">1 and 2</text>
+  <rect class="box" x="92" y="20" width="90" height="50" rx="6"/>
+  <text x="137" y="50">3 to 5</text>
+  <rect class="box" x="184" y="20" width="60" height="50" rx="6"/>
+  <text x="214" y="50">6, 7</text>
+  <rect class="main" x="246" y="20" width="204" height="50" rx="6"/>
+  <text x="348" y="50">8 and 9: depth</text>
+  <text class="soft" x="50" y="92">ask</text>
+  <text class="soft" x="348" y="92">most of your time</text>
+</svg>
+== alt
+A bar of one interview. The questions take a short piece, numbers and data a little more, and finding what breaks and naming the cost takes the largest piece.
+@end
+
+### The same steps at work
+
+They become a short **design doc**: requirements and non-goals, the design, the options you **rejected** and why, how you'll roll it out in stages, and what happens when each part fails. The rejected options save the most time later, when someone asks "why didn't you use X?".
+
+@why Why requirements come before tools
+A tool is a bundle of **trade-offs**: you gain one thing by giving up another. A queue answers the caller fast, and the caller can't see the result yet. Whether that's fine depends on a requirement.
+
+The same feature changes with one promise. "Like" counts that **may lose one** can sit in memory and be written now and then. Payments that must **never lose one** have to be on disk, on more than one machine, before you answer "done".
+@end
 
 @open Your team wants a "typing..." indicator in a chat app: while one person types, the other sees that they are. Write the functional requirements, the quality requirements with numbers, and the non-goals. Then say which answer shapes the design most.
 == model

@@ -1,32 +1,60 @@
 ---
 title: Branches and merges
 goal: Work on two things at once, merge them, and settle a conflict.
-min: 30
+min: 20
+v: 2
 needs: work/git-basics
 ---
-Your café's menu app is live. You're halfway through a new ordering screen when someone reports a wrong price. You want to fix the price now, without shipping half a screen with it.
+Lucía looks after the ordering page of a café. She's halfway through a new order screen when a customer reports a wrong price. The price must be fixed today, and the half-built screen mustn't go out with it.
 
-@quiz You create a branch called `fix-price` in a project with 2 GB of files. What does git have to do?
-- Copy the 2 GB into a new folder | Many people picture this. You'd notice the wait and the disk space, and there's neither.
-- Copy only the files you're likely to edit | Git can't know what you'll edit, and it doesn't need to.
-+ Write down one commit id under the new name | Right. That's the whole job, so it's instant for any size of project.
+@pic One project, two lines of work
+<svg viewBox="0 0 460 230">
+<path d="M116 76L140 76"/>
+<path d="M236 76L260 76"/>
+<path d="M188 96L260 152"/>
+<rect class="box" x="20" y="56" width="96" height="40" rx="8"/>
+<text class="code" x="68" y="82">menu</text>
+<rect class="box" x="140" y="56" width="96" height="40" rx="8"/>
+<text class="code" x="188" y="82">screen</text>
+<rect class="main" x="260" y="56" width="96" height="40" rx="8"/>
+<text class="code" x="308" y="82">half</text>
+<rect class="good" x="260" y="132" width="96" height="40" rx="8"/>
+<text class="code" x="308" y="158">price fix</text>
+<rect class="mark" x="278" y="12" width="61" height="28" rx="6"/><text class="code" x="308" y="31">order</text>
+<path d="M308 40v7"/><path class="solid" d="M302 47l6 9 6-9z"/>
+<path d="M308 181v7"/><path class="solid" d="M302 181l6-9 6 9z"/>
+<rect class="mark" x="260" y="188" width="97" height="28" rx="6"/><text class="code" x="308" y="207">fix-price</text>
+</svg>
+== alt
+Commits menu and screen are shared. Then the line splits: one commit of half-built work on order, and a price fix on fix-price.
 @end
 
-## A branch is a name that moves
+Git can keep those two lines of work apart, and join them when you're ready.
 
-From the first git lesson: each commit is a snapshot that points at its parent. A **branch** is a name holding the id of one commit, its **tip**. The history "on" a branch is the tip and everything reached by following parents from it.
+@quiz Your project holds 2 GB of files. You start a second line of work. What do you think git has to do?
+- Copy the 2 GB into a new folder | Many people picture this. You'd notice the wait and the disk space, and there's neither.
++ Note which commit the new name stands for | Right. That's the whole job, so it's instant for a project of any size.
+- Copy only the files you'll edit | Git can't know what you'll edit, and it doesn't need to.
+@end
 
-**HEAD** says where you are. Normally it holds the name of a branch. When you commit, git makes the new commit and writes its id into **that** branch. Other branches stay where they were.
+## A branch is a name
 
-`git switch -c fix-price` creates a branch here and moves HEAD to it. `git switch main` moves HEAD back and changes your files to match `main`'s tip.
+Each commit remembers the one before it, its **parent**. A **branch** is a name that holds one commit's **id**, the short code git gives it. The history "on" a branch is that commit and everything before it.
 
-@viz A branch, a commit and a merge
-Arrows go from a commit to its parent, and from a name to what it holds.
+`HEAD` says where you are. Normally it holds a branch name. When you commit, git moves **that** name to the new commit.
+
+@word ~branch, branches :: A name that holds one commit and moves forward when you commit on it, such as `main`.
+
+### Two commands
+
+`git switch -c fix-price` makes a branch here and moves you to it. `git switch main` moves you back, and your files change to match.
+
+@viz Make a branch, then commit on it
+Lines join a commit to the one before it. A name points at the commit it holds.
 == code
 git switch -c fix-price
 git commit -am "Fix price"
 git switch main
-git merge fix-price
 == draw
 at = {"a1": (0.4, 2), "b2": (1.6, 2), "c3": (2.8, 3)}
 def pic(commits, main, fix, head, hi=None):
@@ -41,77 +69,58 @@ def pic(commits, main, fix, head, hi=None):
 two = ["a1", "b2"]; three = two + ["c3"]
 show(1, pic(two, "b2", None, "main"), note="Before. `HEAD` points at `main`, and `main` holds `b2`.")
 show(1, pic(two, "b2", "b2", "fix-price", hi=["fix-price"]), note="After `switch -c`. A new name holds `b2` too, and `HEAD` points at it. No commit and no file changed.")
-show(2, pic(three, "b2", "c3", "fix-price", hi=["c3"]), note="After the commit. `c3` has `b2` as its parent. `fix-price` moved to it because `HEAD` points at `fix-price`. `main` didn't move.")
+show(2, pic(three, "b2", "c3", "fix-price", hi=["c3"]), note="After the commit. `c3` follows `b2`. `fix-price` moved to it because `HEAD` points at `fix-price`. `main` didn't move.", ask=("Where will main point after this commit?", ["still at b2", "at c3 too", "nowhere"]))
 show(3, pic(three, "b2", "c3", "main", hi=["HEAD"]), note="After `switch main`. `HEAD` points at `main` again, so your files are back to how `b2` has them. The fix is safe in `c3`.")
-show(4, pic(three, "c3", "c3", "main", hi=["main"]), note="After the merge. `b2` is on the way back from `c3`, so `main` has nothing of its own to combine. Git moves the name forward to `c3`. This is a **fast-forward**.", ask=("How many new commits did that merge make?", ["none", "one", "two"]))
 @end
 
-If you switch to a **commit** instead of a branch, HEAD holds that commit's id directly. This is a **detached HEAD**, useful for looking at old code. Commits you make there belong to no branch and are easy to lose when you switch away. To keep them, give them a name with `git switch -c some-name` before you leave.
-
-## When both sides have moved
-
-Suppose someone commits to `main` after `fix-price` started. Now neither tip is an ancestor of the other. An **ancestor** of a commit is its parent, its parent's parent, and so on. Git can't slide a name forward without dropping work.
-
-@viz A merge of two lines of work
-`main` and `fix-price` each have one commit the other lacks.
-== code
-git merge fix-price
-== draw
-at = {"a1": (0.4, 2), "b2": (1.6, 2), "c3": (2.8, 3), "d4": (2.8, 2), "m5": (4.0, 2)}
-def pic(commits, parents, main, hi=None, ok=None):
-    pos = dict(at); pos["main"] = (at[main][0], 1); pos["HEAD"] = (at[main][0], 0); pos["fix-price"] = (2.8, 4)
-    edges = parents + [("main", main), ("HEAD", "main"), ("fix-price", "c3")]
-    return graph(edges, nodes=commits + ["main", "HEAD", "fix-price"], at=pos, directed=True, hi=hi, ok=ok)
-four = ["a1", "b2", "c3", "d4"]; links = [("b2", "a1"), ("c3", "b2"), ("d4", "b2")]
-show(1, pic(four, links, "d4"), note="Before. You're on `main`, at `d4`. The fix is `c3`. Both grew from `b2`.")
-show(1, pic(four, links, "d4", hi=["d4", "c3"], ok=["b2"]), note="Git finds the latest **common ancestor** of the two tips, `b2`. It compares three snapshots: `b2`, `d4` and `c3`.")
-show(1, pic(four + ["m5"], links + [("m5", "d4"), ("m5", "c3")], "m5", hi=["m5"]), note="After. Git commits the combined result as `m5`, a **merge commit** with two parents. `main` moves to it. `fix-price` stays on `c3`.")
+@quiz You're on `fix-price` and commit. Then you run `git switch main`. What happens to the price in your file?
++ It's the old price again | Right. `main` never moved, so your files match its commit. The fix is safe on the other branch.
+- It stays fixed | The files follow the branch you switch to.
+- Git deletes the fix | The commit is still there, and `fix-price` points at it.
 @end
 
-@rule How git merges two tips
-Let "ours" be the branch you're on, and "theirs" the branch you name.
+## Merge, when one side moved
 
-1. If theirs is already an ancestor of ours, there's nothing to do.
-2. If ours is an ancestor of theirs, move ours forward: a fast-forward.
-3. Otherwise compare both tips with the common ancestor, piece by piece.
-   - Changed on one side only: take the change.
-   - Changed the same way on both: take it once.
-   - Changed differently on both: a **conflict**. You decide.
-4. With no conflicts, commit the result with both tips as parents.
+`git merge fix-price` brings that branch into the one you're **on**. If `main` hasn't moved since the split, git has nothing to combine. It slides `main` forward. This is called a **fast-forward**.
+
+@word fast-forward, fast-forwards :: A merge that only moves a name forward to newer commits.
+
+@pic Before git merge fix-price
+<svg viewBox="0 0 330 200">
+<path d="M84 80L130 80"/>
+<path d="M194 80L240 80"/>
+<rect class="box" x="20" y="60" width="64" height="40" rx="8"/>
+<text class="code" x="52" y="86">a1</text>
+<rect class="box" x="130" y="60" width="64" height="40" rx="8"/>
+<text class="code" x="162" y="86">b2</text>
+<rect class="good" x="240" y="60" width="64" height="40" rx="8"/>
+<text class="code" x="272" y="86">c3</text>
+<rect class="mark" x="136" y="16" width="52" height="28" rx="6"/><text class="code" x="162" y="35">main</text>
+<path d="M162 44v7"/><path class="solid" d="M156 51l6 9 6-9z"/>
+<path d="M272 109v7"/><path class="solid" d="M266 109l6-9 6 9z"/>
+<rect class="mark" x="224" y="116" width="97" height="28" rx="6"/><text class="code" x="272" y="135">fix-price</text>
+</svg>
+== alt
+main points at b2, and fix-price at c3, one commit ahead.
 @end
 
-Which change is newer makes no difference. Dates aren't consulted.
-
-@predict py Name the kind of merge. Each commit maps to its parent.
-parent = {"a": None, "b": "a", "c": "b", "d": "b"}
-
-def ancestors(x):
-    found = []
-    while x:
-        found.append(x)
-        x = parent[x]
-    return found
-
-def merge(ours, theirs):
-    if theirs in ancestors(ours):
-        return "up to date"
-    if ours in ancestors(theirs):
-        return "fast-forward"
-    return "merge commit"
-
-print(merge("b", "d"))
-print(merge("c", "d"))
-print(merge("c", "a"))
-== options
-fast-forward\nmerge commit\nup to date
-merge commit\nmerge commit\nup to date
-fast-forward\nmerge commit\nfast-forward
-== output
-fast-forward
-merge commit
-up to date
-== why
-`b` is an ancestor of `d`, so the name can slide. `c` and `d` are siblings, so their work has to be combined. `a` is already part of `c`'s history, so merging it brings nothing.
+@pic After: main slid forward
+<svg viewBox="0 0 330 200">
+<path d="M84 80L130 80"/>
+<path d="M194 80L240 80"/>
+<rect class="box" x="20" y="60" width="64" height="40" rx="8"/>
+<text class="code" x="52" y="86">a1</text>
+<rect class="box" x="130" y="60" width="64" height="40" rx="8"/>
+<text class="code" x="162" y="86">b2</text>
+<rect class="good" x="240" y="60" width="64" height="40" rx="8"/>
+<text class="code" x="272" y="86">c3</text>
+<rect class="mark" x="246" y="16" width="52" height="28" rx="6"/><text class="code" x="272" y="35">main</text>
+<path d="M272 44v7"/><path class="solid" d="M266 51l6 9 6-9z"/>
+<path d="M272 109v7"/><path class="solid" d="M266 109l6-9 6 9z"/>
+<rect class="mark" x="224" y="116" width="97" height="28" rx="6"/><text class="code" x="272" y="135">fix-price</text>
+</svg>
+== alt
+main and fix-price both point at c3. No new commit was made.
 @end
 
 @term Branch, fix, merge
@@ -138,20 +147,42 @@ git merge fix-typo
 == hint
 Go back to `main` before merging. You merge **into** the branch you're on.
 == why
-`main` hadn't moved, so this was a fast-forward. `git commit -am` stages changes to tracked files and commits in one step.
+`main` hadn't moved, so git only slid the name forward. `git commit -am` stages changes to tracked files and commits in one step.
 @end
 
-## Why it takes three versions
+## Merge, when both moved
 
-Git compares text line by line. Looking only at the two tips, it would see that a line differs and have no way to tell who changed it. The ancestor answers that.
+Now suppose someone commits to `main` after `fix-price` started. Each side has work the other lacks, so sliding a name would drop some.
+
+@viz A merge of two lines of work
+`main` and `fix-price` each have one commit the other lacks.
+== code
+git merge fix-price
+== draw
+at = {"a1": (0.4, 2), "b2": (1.6, 2), "c3": (2.8, 3), "d4": (2.8, 2), "m5": (4.0, 2)}
+def pic(commits, parents, main, hi=None, ok=None):
+    pos = dict(at); pos["main"] = (at[main][0], 1); pos["HEAD"] = (at[main][0], 0); pos["fix-price"] = (2.8, 4)
+    edges = parents + [("main", main), ("HEAD", "main"), ("fix-price", "c3")]
+    return graph(edges, nodes=commits + ["main", "HEAD", "fix-price"], at=pos, directed=True, hi=hi, ok=ok)
+four = ["a1", "b2", "c3", "d4"]; links = [("b2", "a1"), ("c3", "b2"), ("d4", "b2")]
+show(1, pic(four, links, "d4"), note="Before. You're on `main`, at `d4`. The fix is `c3`. Both grew from `b2`.")
+show(1, pic(four, links, "d4", hi=["d4", "c3"], ok=["b2"]), note="Git finds the newest commit both lines share, `b2`. It's their **common ancestor**. Git compares three versions: `b2`, `d4` and `c3`.")
+show(1, pic(four + ["m5"], links + [("m5", "d4"), ("m5", "c3")], "m5", hi=["m5"]), note="After. Git records the combined result as `m5`, a **merge commit** that follows both. `main` moves to it. `fix-price` stays on `c3`.", ask=("Which names moved?", ["only main", "only fix-price", "both"]))
+@end
+
+@word merge commit, merge commits :: A commit that joins two lines of work, so it follows two commits.
+
+### Why three versions
+
+Comparing only the two newest versions, git would see that a line differs, with no way to tell who changed it. The common ancestor answers that.
 
 @walk text One menu file, three versions
-The base is the common ancestor. Unchanged lines sit between the changed ones.
+**Base** is the common ancestor, **ours** is the branch you're on, and **theirs** the branch you name.
 == step
 | row base: soup 4 | (bread) | tea 1 | (cake) | juice 3
 | row ours: soup 5 | (bread) | tea 1 | (cake) | juice 4
 | row theirs: soup 4 | (bread) | tea 2 | (cake) | juice 5
-Three snapshots of the prices. Git will build the result from left to right.
+Three versions of the prices. Brackets mark lines nobody changed. Git will build the result from left to right.
 == step
 | row result: soup 5
 **soup**: ours differs from the base, theirs matches it. Only we changed it, so take ours. The unchanged bread line follows.
@@ -164,91 +195,47 @@ Three snapshots of the prices. Git will build the result from left to right.
 **juice**: the base says 3, ours says 4, theirs says 5. Both changed it, differently. Git writes both into the file and stops.
 @end
 
-Real git is a little stricter than this: when the two sides change lines that **touch**, with no unchanged line between them, it reports one conflict covering both.
-
-@code js Merge three versions
-Write `merge(base, ours, theirs)`. All three are arrays of lines with the same length, and each position is decided on its own. Return `{ lines, conflicts }`. `lines` is the merged array. For a conflicting position put `"CONFLICT"` in `lines` and add its index to `conflicts`.
-== starter
-function merge(base, ours, theirs) {
-  const lines = [];
-  const conflicts = [];
-  for (let i = 0; i < base.length; i++) {
-    lines.push(ours[i]);
-  }
-  return { lines, conflicts };
-}
-== solution
-function merge(base, ours, theirs) {
-  const lines = [];
-  const conflicts = [];
-  for (let i = 0; i < base.length; i++) {
-    if (ours[i] === theirs[i]) {
-      lines.push(ours[i]);
-    } else if (ours[i] === base[i]) {
-      lines.push(theirs[i]);
-    } else if (theirs[i] === base[i]) {
-      lines.push(ours[i]);
-    } else {
-      lines.push("CONFLICT");
-      conflicts.push(i);
-    }
-  }
-  return { lines, conflicts };
-}
-== tests
-check("only ours changed", merge(["a"], ["b"], ["a"]), { lines: ["b"], conflicts: [] });
-check("only theirs changed", merge(["a"], ["a"], ["c"]), { lines: ["c"], conflicts: [] });
-check("both made the same change", merge(["a"], ["b"], ["b"]), { lines: ["b"], conflicts: [] });
-check("different changes conflict", merge(["a"], ["b"], ["c"]), { lines: ["CONFLICT"], conflicts: [0] });
-check("a mix of all cases", merge(["1", "2", "3", "4"], ["x", "2", "y", "4"], ["1", "z", "w", "4"]), { lines: ["x", "z", "CONFLICT", "4"], conflicts: [2] });
-== wrong
-function merge(base, ours, theirs) {
-  const lines = [];
-  const conflicts = [];
-  for (let i = 0; i < base.length; i++) {
-    if (theirs[i] !== base[i]) {
-      lines.push(theirs[i]);
-    } else {
-      lines.push(ours[i]);
-    }
-  }
-  return { lines, conflicts };
-}
-== wrong
-function merge(base, ours, theirs) {
-  const lines = [];
-  const conflicts = [];
-  for (let i = 0; i < base.length; i++) {
-    if (ours[i] === theirs[i]) {
-      lines.push(ours[i]);
-    } else {
-      lines.push("CONFLICT");
-      conflicts.push(i);
-    }
-  }
-  return { lines, conflicts };
-}
-== hint
-There are four cases at each position. Start with the one where `ours[i]` and `theirs[i]` agree.
-== hint
-If they differ and one of them equals `base[i]`, that side didn't change, so take the other.
+@sort Base says `tea 1`. What does git take?
+== buckets
+Ours
+Theirs
+Conflict
+== items
+1 ours `tea 2`, theirs `tea 1` | Only ours differs from the base, so ours wins.
+2 ours `tea 1`, theirs `tea 3` | Only theirs changed it.
+3 ours `tea 2`, theirs `tea 3` | Both changed it, differently. Git can't choose.
+1 ours `tea 6`, theirs `tea 1` | Theirs is the same as the base, so only ours changed it.
 == why
-The order of the checks matters. When both made the same change, neither equals the base, so that case has to be caught before it reaches the conflict.
+Compare each side with the base, not the two sides with each other. Which change is newer makes no difference.
 @end
 
-## Settling a conflict
+## When git asks you
 
-A conflicted file holds both versions between markers:
+If both sides changed the same lines differently, git stops. It writes both versions into the file, between marker lines. That's a **conflict**.
 
-```
-<<<<<<< HEAD
-juice 4
-=======
-juice 5
->>>>>>> summer-prices
-```
+@word ~conflict, conflicts :: Two changes to the same lines that git can't combine, so a person decides.
 
-Above `=======` is your branch. Below it is the branch you're merging. Edit that block into what the file **should** say, which may be either side or something new, and delete all three marker lines. Then `git add` the file and `git commit`. To give up and return to how things were before the merge, run `git merge --abort`.
+@pic A conflicted file
+<svg viewBox="0 0 460 240">
+<rect class="main" x="10" y="10" width="270" height="116" rx="8"/>
+<text class="start code" x="26" y="36">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</text>
+<text class="start code" x="26" y="72">juice 4</text>
+<text class="start code" x="26" y="110">=======</text>
+<rect class="mark" x="10" y="128" width="270" height="102" rx="8"/>
+<text class="start code" x="26" y="164">juice 5</text>
+<text class="start code" x="26" y="208">&gt;&gt;&gt;&gt;&gt;&gt;&gt; summer-prices</text>
+<text x="375" y="66">yours, on the</text>
+<text x="375" y="88">branch you're on</text>
+<text x="375" y="168">the branch</text>
+<text x="375" y="190">coming in</text>
+</svg>
+== alt
+Between the first marker and the line of equals signs is your version. Below it is the incoming one.
+@end
+
+### Settle it
+
+Edit the whole block into what the file **should** say: either side or something new. Delete all three marker lines. Then `git add` the file and `git commit`. To give up and return to before the merge, run `git merge --abort`.
 
 @term Settle a conflict
 Merging `new-theme` conflicts. The team agreed on the green colour **and** the larger size. Fix the file, then finish the merge.
@@ -283,9 +270,35 @@ Run `git merge new-theme`, then `edit theme.txt`. Delete the marker lines, and l
 The size line was inside the conflict although only one side changed it, because it touches the colour line. Read the whole block, not only the line you expected.
 @end
 
-## A clean merge can still be broken
+## Tidy up, and test
 
-Git compares text. It doesn't know what your program means. If one branch renames a function and another adds a new call using the old name, in a different file, the merge succeeds and the program fails. Run your tests after merging.
+A merged branch has done its job. `git branch -d fix-price` removes the name, and refuses if its commits aren't merged yet.
+
+@quiz You merged `fix-price` into `main` and deleted the branch. What happens to its commits?
++ They stay, because `main` leads to them | Right. Only the name was removed. `-d` refuses to delete a branch whose commits aren't merged.
+- They're deleted with the branch | A branch never contained commits. It held one id.
+- They're copied into `main` and the originals deleted | Nothing is copied. The merge made `main` point at, or through, the same commits.
+@end
+
+### A clean merge can still break
+
+Git compares text. It doesn't know what your program means. Run your tests after merging.
+
+@pic No conflict, still broken
+<svg viewBox="0 0 460 190">
+<rect class="box" x="10" y="14" width="210" height="100" rx="10"/>
+<text x="115" y="42">One branch</text>
+<text class="code" x="115" y="74">renames total()</text>
+<text class="code" x="115" y="98">to sum()</text>
+<rect class="box" x="240" y="14" width="210" height="100" rx="10"/>
+<text x="345" y="42">Other branch</text>
+<text class="code" x="345" y="86">calls total()</text>
+<rect class="bad" x="70" y="134" width="320" height="44" rx="10"/>
+<text x="230" y="162">merges cleanly, then fails</text>
+</svg>
+== alt
+One branch renames total to sum. Another adds a new use of total in a different place. Git merges both without complaint, and the program fails.
+@end
 
 @term Two branches, one conflict
 Two finished branches need to go into `main`: `footer` and `summer-prices`. One of them will conflict with a change already on `main`. For that file, juice should end up costing 5, and the note about ice must stay. Merge both and delete neither.
@@ -325,28 +338,26 @@ In the conflicted file, neither side is right on its own. Write the line that ha
 `main` gained the merge of `footer` first, and that didn't stop the second merge: each merge compares the current tip, the other tip and their common ancestor.
 @end
 
-@quiz You merged `fix-price` into `main`, then ran `git branch -d fix-price`. What happens to its commits?
-+ They stay, because `main` leads to them | Right. Only the name was removed. `-d` refuses to delete a branch whose commits aren't merged.
-- They're deleted with the branch | A branch never contained commits. It held one id.
-- They're copied into `main` and the originals deleted | Nothing is copied. The merge made `main` point at, or through, the same commits.
-@end
-
 @why Why branches are only names
 If a branch were a copy of the files, making one would be slow and comparing two would mean reading everything. Because commits already link to their parents, a name is enough to describe a whole line of work.
 
 The cost is that a branch doesn't remember which commits were made on it. Once merged and deleted, the history shows the commits and any merge commit, and the name survives only if a message mentions it.
 @end
 
+@deep Looking at an old commit
+If you switch to a commit instead of a branch, `HEAD` holds that commit directly. This is a **detached HEAD**, useful for reading old code. Commits made there belong to no branch and are easy to lose. To keep them, run `git switch -c some-name` before you leave.
+@end
+
 @ask
 ? How long should a branch live?
 Days, where you can. The longer two lines of work run apart, the more places they can collide.
-? Which branch should I be on when I merge?
-The one that should receive the work. `git merge fix-price` changes the branch you're on and leaves `fix-price` alone.
 ? I switched branches and my uncommitted edit came with me. Why?
-An edit that isn't committed belongs to no branch. Git carries it over if it can, and refuses to switch if the switch would overwrite it.
+An edit that isn't committed belongs to no branch. Git carries it over if it can, and refuses to switch if that would overwrite it.
+? How would you explain a fast-forward in an interview?
+The branch you're on has nothing the other lacks, so git moves its name forward. No new commit is needed.
 @end
 
-@card What is a branch? :: A name that holds one commit's id, and moves when you commit while on it.
-@card When can git fast-forward? :: When your tip is an ancestor of the other one, so the name can move forward.
+@card What is a branch? :: A name that holds one commit, and moves when you commit on it.
+@card When can git fast-forward? :: When your branch has no commits the other one lacks.
 @card Why does a merge need the common ancestor? :: It shows which side changed each line.
-@card How do you finish a conflicted merge? :: Edit the file, remove the markers, <code>git add</code> it, then <code>git commit</code>. <code>git merge --abort</code> backs out.
+@card How do you finish a conflicted merge? :: Edit the file, remove the markers, <code>git add</code> it, then <code>git commit</code>.

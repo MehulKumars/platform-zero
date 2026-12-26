@@ -1,13 +1,31 @@
 ---
-title: Tests
+title: Testing React
 goal: Test what a person can do, so a test fails only when something is broken.
-min: 30
-needs: react/server-data, react/accessibility
+min: 35
+v: 2
+needs: react/server-data, react/accessibility, js/testing
 checkpoint: yes
 ---
 A teammate renames a CSS class and forty tests fail, though the app works. The next week a checkout button breaks and every test passes. Both happen when tests check how code is built instead of what a person can do.
 
-The usual tools for React are **Vitest**, which runs the tests, and **Testing Library**, which draws a component and finds things on it the way a person would. A **query** is one of its functions for finding something.
+@pic Two ways to test one button
+<svg viewBox="0 0 460 170">
+  <text x="115" y="22">how it's built</text>
+  <rect class="bad" x="20" y="36" width="190" height="50" rx="8"/>
+  <text class="code" x="115" y="66">.btn-primary</text>
+  <text class="soft" x="115" y="112">breaks on restyling</text>
+  <text x="345" y="22">what a person sees</text>
+  <rect class="good" x="250" y="36" width="190" height="50" rx="8"/>
+  <text x="345" y="66">button "Apply"</text>
+  <text class="soft" x="345" y="112">breaks only if it's gone</text>
+</svg>
+== alt
+Left, a test that finds a CSS class breaks when styling changes. Right, a test that finds a button named Apply breaks only when the button is gone.
+@end
+
+The usual tools are **Vitest**, which runs the tests, and **Testing Library**, which draws a component and finds things on it the way a person would. You've already written tests with assertions in plain JavaScript. These work on what's drawn on screen.
+
+@word ~query, queries :: In Testing Library, a function that finds something on the screen, such as `getByRole`.
 
 @quiz A form has a button that says **Apply**. Which way of finding it is best?
 - `container.querySelector('.btn-primary')` | It breaks when the styling changes, and still passes if the text is wrong.
@@ -15,12 +33,19 @@ The usual tools for React are **Vitest**, which runs the tests, and **Testing Li
 - `screen.getByTestId('apply-button')` | It works, and tells you nothing about what people get. Keep test ids for things with no role or text.
 @end
 
-## Which query, and what it does when it fails
+## Which query, and how it fails
 
 The names have two halves. The end says **what** you search by. The start says what happens when there's nothing, or too much.
 
+@anatomy js One query, two halves
+screen.getByRole('button', { name: 'Apply' })
+== part getBy :: The start | What to do when it isn't there: throw.
+== part Role :: The end | What to search by.
+== part name :: Which one | The words a screen reader says for it.
+@end
+
 @rule Picking a query
-Search by the first of these that fits: **role** with a name, **label** text, **placeholder**, visible **text**, a field's current **value**, **alt** text, **title**, and last of all a **test id**.
+Search by the first of these that fits: **role** with a name, **label** text, **placeholder**, visible **text**, a field's current **value**, **alt** text, **title**, and last a **test id**.
 
 | Starts with | No match | One match | Several | Waits? |
 |---|---|---|---|---|
@@ -28,10 +53,10 @@ Search by the first of these that fits: **role** with a name, **label** text, **
 | `queryBy` | `null` | the element | throws | no |
 | `findBy` | rejects in the end | resolves with it | rejects | yes, up to 1,000 ms |
 
-Each has an `All` form, such as `getAllByRole`, which returns a list and is happy with several.
+Each has an `All` form, such as `getAllByRole`, which returns a list.
 @end
 
-So use `getBy` for what should be there now, `findBy` for what should appear soon, and `queryBy` to check that something is **absent**, since it's the one that can say "nothing" without throwing.
+So: `getBy` for what should be there now, `findBy` for what should appear soon, and `queryBy` to check that something is **absent**.
 
 @fill js This small model behaves like the three kinds of query. Choose which to call on each line.
 == code
@@ -65,12 +90,20 @@ many
 Zed isn't there and only `queryBy` answers that with `null`. Two Bens need an `All` query. Both single forms refuse to pick one of two, which protects you from a test that quietly clicks the wrong button.
 @end
 
-## The shape of one test
-
-A test has three parts, often called **arrange, act, assert**: set the screen up, do what a person would do, then check what they'd see. `userEvent.setup()` gives you a `user` whose `click` and `type` fire the whole chain of events a real press causes, including focus and key events. Every call is awaited.
-
-
 ## A failing test is a bug report
+
+A test has the three parts you know: arrange, act, assert. Here `render()` arranges, and a `user` acts.
+
+@anatomy js A test for a coupon box
+const user = userEvent.setup();
+render(<Coupon />);
+await user.click(screen.getByRole('button', { name: 'Apply' }));
+expect(screen.getByRole('alert')).toBeVisible();
+== part userEvent.setup() :: A person | Its `click` and `type` fire the events a real press causes.
+== part render(<Coupon />) :: Arrange | Draw the component into a pretend page.
+== part await :: Act | Every `user` call is awaited.
+== part expect :: Assert | Check what the person sees.
+@end
 
 @web react Read the test, fix the coupon box
 `Coupon.test.jsx` is what a colleague wrote. It fails. Read it and change `Coupon.jsx` until a person could do what it describes. Nothing runs that file here; the checks under the preview do the same steps.
@@ -193,62 +226,11 @@ Compare `code.trim().toUpperCase()`. The refusal needs `role="alert"` and the su
 Each query that failed pointed at something real: a person using a keyboard or a screen reader couldn't have used this either.
 @end
 
-## Pick the cases that could break
+## Waiting and faking the network
 
-A test is only as good as its inputs. Bugs gather at limits: the last free minute, the first paid one, the maximum.
+Most **flaky** tests, the ones that pass and fail with no code change, are about time.
 
-@code js Catch three bugs
-A late bike costs nothing up to and including 10 minutes. After that it's 2 for every started half hour, counted from the due time, never more than 20. Write `cases`, a list of `[minutesLate, expectedFee]` pairs, that the right code passes and each of three broken versions fails.
-== starter
-const cases = [
-  [0, 0],
-];
-== solution
-const cases = [
-  [0, 0],
-  [10, 0],
-  [11, 2],
-  [31, 4],
-  [600, 20],
-];
-== tests
-const right = (m) => (m <= 10 ? 0 : Math.min(20, Math.ceil(m / 30) * 2));
-const passes = (fee) => cases.length > 0 && cases.every(([minutes, want]) => fee(minutes) === want);
-check("your cases agree with the rules", passes(right), true);
-check("catches a wrong grace limit", passes((m) => (m < 10 ? 0 : Math.min(20, Math.ceil(m / 30) * 2))), false);
-check("catches rounding down", passes((m) => (m <= 10 ? 0 : Math.min(20, Math.floor(m / 30) * 2))), false);
-check("catches a missing maximum", passes((m) => (m <= 10 ? 0 : Math.ceil(m / 30) * 2)), false);
-== hint
-Try the exact minute where "free" ends.
-== hint
-31 minutes has started a second half hour. And what about someone who's ten hours late?
-== wrong
-const cases = [
-  [0, 0],
-  [20, 2],
-  [60, 4],
-];
-== why
-Values in the middle of a range rarely find anything. Test each side of every limit.
-@end
-
-@sort Worth a test of its own?
-== buckets
-Test it
-Leave it
-== items
-1 A refused payment shows a message and keeps the basket | Money, and a path you rarely click by hand.
-2 The footer's year is inside a `span` | A detail of the markup that no one depends on.
-1 A date range that crosses the end of a month | Limits are where the bugs are.
-2 That `useState` was called with `0` | It checks how the code is written, not what it does.
-1 A bug someone reported last week | A test stops it coming back.
-== why
-Test what would hurt if it broke. A number for how much code is covered doesn't tell you that.
-@end
-
-## Waiting
-
-Most flaky tests, the ones that pass and fail with no code change, are about time. Follow one being repaired.
+@word ~flaky :: Passing on one run and failing on the next, with no change to the code.
 
 @walk jsx A test that passes only on a fast machine
 Pressing **Book** sends a request, then shows "Booked".
@@ -274,32 +256,37 @@ The repair is `expect(await screen.findByText('Booked'))`, which looks again and
 This line now means something. Run it **before** the answer has arrived and there's no alert yet either way, so it could never fail. Check for absence only after you've waited for the thing that proves the work is done.
 @end
 
-A fixed pause such as "sleep 500 ms" is a worse repair: it stays flaky on a slow machine and makes every run slower.
+A fixed pause such as "sleep 500 ms" is a worse repair: it stays flaky on a slow machine and slows every run.
 
-Sometimes a test prints a warning that an update "was not wrapped in `act(...)`". `act` is React's way of saying "apply the updates this causes before moving on", and Testing Library already calls it for you inside `user` actions and `findBy`. The warning usually means that state changed after your test had stopped watching, so wait for the thing that change puts on screen.
+### The act warning
 
-## Fake the network, keep your components
+A warning that an update "was not wrapped in `act(...)`" means state changed after your test stopped watching. Testing Library calls `act` for you inside `user` actions and `findBy`, so wait for what the change puts on screen.
 
-Tests shouldn't call your real server. Replace the **network**, and leave your own components and hooks as they are, so the test still covers how they fit together. A library called **MSW** answers requests inside the test, so you can ask for failures on demand. You'd run this on your own machine:
+### Fake the network, not your code
+
+Replace the **network**, and leave your own components and hooks as they are, so the test still covers how they fit together. A library called **MSW** answers requests inside the test.
+
+@flow Who answers in a test
+== between Your component | MSW | Real server
+== steps
+1 > 2 fetch('/api/rides')
+2 . your handler answers
+2 > 1 an empty list, or a 500
+3 . never hears a thing
+@end
 
 ```js
-import { http, HttpResponse } from 'msw';
-import { setupServer } from 'msw/node';
-// plus render, screen, cleanup, the Vitest functions and Rides
-
 const server = setupServer(
   http.get('/api/rides', () => HttpResponse.json([]))
 );
 beforeAll(() => server.listen());
 afterEach(() => { server.resetHandlers(); cleanup(); });
 afterAll(() => server.close());
-
-test('says when the server fails', async () => {
-  server.use(http.get('/api/rides', () => new HttpResponse(null, { status: 500 })));
-  render(<Rides />);
-  expect(await screen.findByRole('alert')).toBeVisible();
-});
 ```
+
+Inside one test, `server.use(...)` swaps in a failure, and you assert that a `role="alert"` appears. You'd run this on your own machine.
+
+In the next one, a `failed` flag and `Array.isArray()`, which says whether a value is an array, may both be useful.
 
 @web react Survive the bad days
 The checks switch a practice server between three moods: normal, no rides and broken. Make the page show "No rides today", or a `role="alert"` on failure, and recover when **Refresh** works again.
@@ -453,17 +440,9 @@ When a later request succeeds, set `failed` back to `false`.
 Failure and empty are states you rarely see while building, so a test is the cheapest way to see them.
 @end
 
-@quiz Which of these make a test fail now and then with no code change? Choose all.
-+ It depends on today's date | Right. Fix the clock in the test.
-+ It uses data left behind by an earlier test | Right. Each test should set up what it needs.
-- It finds a button by its role and name | That's stable as long as the button behaves the same.
-+ It calls a real service over the network | Right. Services are slow or down at times.
+## Other kinds of test
 
-@end
-
-## Hooks, reducers and whole journeys
-
-A reducer is a plain function, so call it: give it a state and an action, and compare what comes back. A custom hook needs a component to run in, and `renderHook` makes one:
+A reducer is a plain function, so call it with a state and an action. A custom hook needs a component to run in, and `renderHook` makes one:
 
 ```js
 const { result } = renderHook(() => useToggle());
@@ -471,18 +450,30 @@ act(() => result.current[1]());
 expect(result.current[0]).toBe(true);
 ```
 
-Here you call `act` yourself, because you're changing state without going through `user`. Test a hook this way when many components share it. Otherwise test it through the component that uses it.
+Here you call `act` yourself, because nothing goes through `user`. Test a hook this way when many components share it.
 
-A **snapshot test** saves the drawn markup and fails whenever it differs.
+### Snapshots and journeys
+
+A **snapshot test** saves the drawn markup and fails whenever it differs. **Playwright** drives your running app in real browsers, so keep it for the few journeys that must never break, such as signing in and paying.
+
+@pic How many of each
+<svg viewBox="0 0 460 180">
+  <rect class="mark" x="160" y="10" width="140" height="42" rx="6"/>
+  <text x="230" y="37">journeys</text>
+  <rect class="main" x="100" y="62" width="260" height="46" rx="6"/>
+  <text x="230" y="91">components</text>
+  <rect class="box" x="30" y="118" width="400" height="50" rx="6"/>
+  <text x="230" y="149">functions and reducers</text>
+</svg>
+== alt
+Many tests of plain functions at the bottom, fewer component tests in the middle, and only a few whole journeys at the top.
+@end
 
 @quiz A project snapshots every screen. A developer changes one margin class and 60 snapshots fail. What's the likely result over a few months?
 + People accept the new snapshots without reading them, so a real break slips through | Right. A check that fails for harmless changes teaches its readers to ignore it.
 - The team learns to read 60 diffs carefully each time | It's possible for a week. Nothing about the diff says which line matters.
 - Nothing, since snapshots only fail when behaviour changes | They compare markup, not behaviour. A renamed class fails them, and a broken click handler doesn't.
 @end
-
-Component tests can't show that the real server, router and browser work together. **Playwright** drives your running app in real browsers. Keep it for the few journeys that must never break, such as signing in and paying.
-
 
 @open A password reset form takes an email address, sends it to the server and says "Check your inbox". Which tests would you write? List them by what a person sees.
 == model
@@ -500,6 +491,10 @@ I'd find things by role and label, fake the server at the network, and leave sty
 @end
 
 ## Checkpoint: four tests are failing
+
+A colleague left you a page and four tests. Read the test file first. It's a list of demands.
+
+For addresses, `encodeURIComponent()` makes a name safe to put after a slash.
 
 @web react The seed swap waiting list
 A colleague wrote four tests in `App.test.jsx` and left. The page fails all of them. Change `App.jsx` until a person could do everything the tests describe. Nothing runs that file here. The checks under the preview do the same steps.
@@ -813,5 +808,4 @@ It tells you which lines never ran during tests, which is a useful list to look 
 
 @card Which Testing Library query should you try first? :: <code>getByRole</code> with a name. It matches what people and screen readers perceive.
 @card <code>getBy</code>, <code>queryBy</code>, <code>findBy</code>: which one waits, and which can say nothing is there? :: <code>findBy</code> waits. <code>queryBy</code> returns null when there's no match.
-@card Where should test inputs sit? :: On both sides of every limit, and at the maximum and empty cases.
 @card What should a component test replace with a fake? :: The network, not your own components or hooks.

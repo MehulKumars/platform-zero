@@ -1,10 +1,11 @@
 ---
 title: Permissions
-goal: Write the rules for who may do what in one place, apply them to every route, and prove the refusals.
-min: 30
+goal: Write the rules for who may do what, apply them to every route, and prove the refusals.
+min: 20
+v: 2
 needs: api/sessions
 ---
-**Authentication** asks who you are. **Authorisation** asks whether you may do this particular thing. Sessions and tokens answer the first question and say nothing about the second. You're customer 1 of a bike repair shop.
+A bike repair shop has an online account for each customer. You're customer 1, looking at your invoice at `/invoices/1`. What happens if you change that 1 to a 2?
 
 @demo api Change the number
 Send `GET /invoices/1` with the header `x-user: 1`. Then ask for invoice 2.
@@ -35,19 +36,63 @@ test('customer 1 can read the invoice of customer 2', async () => {
 The server checked that somebody was logged in, and never whose invoice it was. This is **broken object level authorisation**, part of the first item on the OWASP Top 10. Hiding the link to invoice 2 changes nothing, because anyone can type a number.
 @end
 
-## Three places to check
+The server knew who you were. It never asked whether that invoice was yours.
 
-A request can be forbidden in three different ways, and passing one check says nothing about the others.
-
-@rule The three checks
-| Level | The question | Forgetting it looks like |
-|---|---|---|
-| Function | may this person use this operation at all? | a customer calls `POST /refunds` |
-| Object | may they use it on **this** record? | customer 1 reads invoice 2 |
-| Field | may they read or change **this part** of it? | a customer sets `total` to 0, or sees the mechanic's private note |
+@pic Two different questions
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="60" width="110" height="60" rx="10"/>
+  <text x="65" y="96">request</text>
+  <path d="M120 90h28"/>
+  <path class="solid" d="M148 82l12 8-12 8z"/>
+  <rect class="good" x="162" y="50" width="120" height="80" rx="10"/>
+  <text x="222" y="86">who are</text>
+  <text x="222" y="108">you?</text>
+  <path d="M282 90h28"/>
+  <path class="solid" d="M310 82l12 8-12 8z"/>
+  <rect class="bad" x="324" y="50" width="126" height="80" rx="10"/>
+  <text x="387" y="86">may you do</text>
+  <text x="387" y="108">this?</text>
+  <text class="soft" x="222" y="158">authentication</text>
+  <text class="soft" x="387" y="158">authorisation</text>
+  <text class="soft" x="387" y="30">missing above</text>
+</svg>
+== alt
+A request passes a check for who you are, then needs a second check for whether you may do this. The demo had only the first.
 @end
 
-The demo was a missing object check. The reliable fix is to put the owner into the query. Then a row that isn't yours is never loaded, so nothing later can leak it.
+**Authentication** is the first question, and sessions and tokens answer it. **Authorisation** is the second, and they say nothing about it.
+
+@word ~authorisation, authorization :: Deciding whether this particular person may do this particular thing, such as open invoice 2.
+
+## Three places to check
+
+A request can be forbidden in three ways, and passing one check says nothing about the others.
+
+@pic Three gates on one request
+<svg viewBox="0 0 460 210">
+  <rect class="box" x="10" y="14" width="440" height="50" rx="10"/>
+  <text class="start" x="28" y="45">function</text>
+  <text class="start soft" x="150" y="45">may you use this operation?</text>
+  <rect class="main" x="34" y="80" width="416" height="50" rx="10"/>
+  <text class="start" x="52" y="111">object</text>
+  <text class="start soft" x="150" y="111">on this record?</text>
+  <rect class="mark" x="58" y="146" width="392" height="50" rx="10"/>
+  <text class="start" x="76" y="177">field</text>
+  <text class="start soft" x="150" y="177">this part of it?</text>
+</svg>
+== alt
+Three checks, each narrower than the one before: the operation, then the record, then a single field.
+@end
+
+| Level | Forgetting it looks like |
+|---|---|
+| Function | a customer calls `POST /refunds` |
+| Object | customer 1 reads invoice 2 |
+| Field | a customer sets `total` to 0, or sees the mechanic's private note |
+
+### Put the owner in the query
+
+The demo was a missing object check. The reliable fix is to ask for the row and its owner together. A row that isn't yours is never loaded, so nothing later can leak it.
 
 @web api Only your own notes
 A physiotherapist must only see, open and delete her own notes. Someone else's note should answer exactly like a note that doesn't exist: `404`.
@@ -211,9 +256,9 @@ test('you can delete your own', async () => {
 `403` would confirm that note 2 exists. Answering `404` for both tells an outsider nothing. Some apps do prefer `403` for people who are allowed to know the thing exists.
 @end
 
-## Roles, permissions and tenants
+## Roles and tenants
 
-Ownership answers "is it yours?". A **role**, such as manager or assistant, answers "what is your job?". Write what each role may do as data, in one table, and ask that table. A **permission** is one allowed thing, such as `invoice:refund`.
+Ownership answers "is it yours?". A **role**, such as manager or assistant, answers "what is your job?". A **permission** is one allowed thing, such as `invoice:refund`. Write what each role may do as data.
 
 ```js
 const PERMISSIONS = {
@@ -222,7 +267,31 @@ const PERMISSIONS = {
 };
 ```
 
-Many apps also serve several separate organisations from one database. Each is a **tenant**: two clinics, two shops. A manager is a manager **in one tenant**, so every row carries a `tenant_id` and every query filters on it, counts and searches included.
+@word ~role, roles :: A named job, such as manager, that decides which actions a person may take.
+@word ~tenant, tenants :: One of several separate organisations that share the same app and database, such as two clinics.
+
+### Many organisations, one database
+
+Each organisation is a **tenant**. A manager is a manager **in one tenant**, so every row carries a `tenant_id` and every query filters on it, counts and searches included.
+
+@pic One table, two tenants
+<svg viewBox="0 0 460 170">
+  <rect class="box" x="120" y="10" width="220" height="150" rx="10"/>
+  <text class="soft" x="230" y="36">jobs table</text>
+  <rect class="main" x="136" y="50" width="188" height="44" rx="8"/>
+  <text x="230" y="77">tenant_id = north</text>
+  <rect class="mark" x="136" y="104" width="188" height="44" rx="8"/>
+  <text x="230" y="131">tenant_id = south</text>
+  <text x="44" y="77">north</text>
+  <path d="M74 72h62"/>
+  <text x="416" y="131">south</text>
+  <path d="M324 126h62"/>
+</svg>
+== alt
+One table holds rows for two tenants. Each tenant reaches only the rows carrying its own tenant id.
+@end
+
+### No rule means no
 
 Where no rule says yes, the answer is no. That's **default deny**.
 
@@ -240,6 +309,8 @@ true false true true
 The rule lists who is refused, so anyone it hasn't heard of is let in. `role === 'manager'` fails closed: a new role, a typo or a missing value gets nothing.
 @end
 
+## One request, every rule
+
 @walk text One request against four rules
 Priya is an assistant at the North shop. She sends `PATCH /invoices/8` with `{"status":"refunded"}`. Invoice 8 belongs to the North shop.
 == step
@@ -255,6 +326,32 @@ Editing is allowed for her role. Setting `status` isn't, and that's the field ch
 == step
 | row Reply: 403 | nothing written
 The whole request is refused. Saving the allowed fields and silently dropping the others would leave the caller believing it worked.
+@end
+
+The order matters. An outsider should learn nothing, so the tenant comes first and the role table after it.
+
+@pic Which answer the caller gets
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="20" width="170" height="54" rx="10"/>
+  <text x="95" y="52">your tenant?</text>
+  <path d="M180 47h88"/>
+  <path class="solid" d="M268 39l12 8-12 8z"/>
+  <text class="soft" x="228" y="36">no</text>
+  <rect class="bad" x="282" y="20" width="168" height="54" rx="10"/>
+  <text x="366" y="52">404 hidden</text>
+  <path d="M95 74v34"/>
+  <path class="solid" d="M87 108l8 12 8-12z"/>
+  <text class="soft" x="122" y="100">yes</text>
+  <rect class="box" x="10" y="122" width="170" height="54" rx="10"/>
+  <text x="95" y="154">role allows it?</text>
+  <path d="M180 149h88"/>
+  <path class="solid" d="M268 141l12 8-12 8z"/>
+  <text class="soft" x="228" y="138">no</text>
+  <rect class="mark" x="282" y="122" width="168" height="54" rx="10"/>
+  <text x="366" y="154">403 forbidden</text>
+</svg>
+== alt
+First the tenant: another tenant's record is hidden with 404. Then the role: an action the role lacks is forbidden with 403.
 @end
 
 @code js A decision table
@@ -312,89 +409,16 @@ function decide(user, action, invoice) {
 The order matters. Asking about the action first tells an outsider "forbidden" for a record they shouldn't know about, so the two answers differ. Tenant and ownership come first, then the role table, and the last line refuses whatever the table doesn't name.
 @end
 
-@web api One function that decides
-Two clinics share this system. Write `can(user, action, note)` in `policy.js`. Anyone at the note's clinic may `read` it. Its author, or a manager at that clinic, may `edit` it. Only a manager at that clinic may `delete` it. Everything else is `false`, including an author who has moved to the other clinic.
-== file policy.js
-export function can(user, action, note) {
-  if (action === 'delete') return user.role === 'manager';
-  return true;
-}
-== lock server.js
-import express from 'express';
-import { can } from './policy.js';
-
-const users = { meera: { id: 1, clinic: 'north', role: 'physio' }, olu: { id: 2, clinic: 'south', role: 'manager' } };
-const note = { authorId: 1, clinic: 'north', text: 'Knee: two sets of step-ups' };
-const app = express();
-
-app.get('/note', (req, res) => {
-  const user = users[req.get('x-user')];
-  if (!user) return res.status(401).json({ error: 'Log in first' });
-  if (!can(user, 'read', note)) return res.status(404).json({ error: 'Not found' });
-  res.json(note);
-});
-
-app.listen(3000);
-== solve policy.js
-export function can(user, action, note) {
-  if (!user || user.clinic !== note.clinic) return false;
-  if (action === 'read') return true;
-  if (action === 'edit') return user.id === note.authorId || user.role === 'manager';
-  if (action === 'delete') return user.role === 'manager';
-  return false;
-}
-== wrong policy.js | a manager role that works in every clinic
-export function can(user, action, note) {
-  if (action === 'read') return user.clinic === note.clinic;
-  if (action === 'edit') return user.role === 'manager' || (user.id === note.authorId && user.clinic === note.clinic);
-  if (action === 'delete') return user.role === 'manager';
-  return false;
-}
-== wrong policy.js | allowing anything the rules don't mention
-export function can(user, action, note) {
-  if (user.clinic !== note.clinic) return false;
-  if (action === 'edit') return user.id === note.authorId || user.role === 'manager';
-  if (action === 'delete') return user.role === 'manager';
-  return true;
-}
-== tests
-const note = { authorId: 1, clinic: 'north' };
-const author = { id: 1, clinic: 'north', role: 'physio' };
-const colleague = { id: 3, clinic: 'north', role: 'physio' };
-const manager = { id: 4, clinic: 'north', role: 'manager' };
-const outsider = { id: 2, clinic: 'south', role: 'manager' };
-const ask = (user, action) => load('policy.js').can(user, action, note);
-
-test('everyone at the clinic can read', () => {
-  expect([author, colleague, manager].map((u) => ask(u, 'read'))).toEqual([true, true, true]);
-});
-test('the author and the manager can edit, a colleague cannot', () => {
-  expect([author, manager, colleague].map((u) => ask(u, 'edit'))).toEqual([true, true, false]);
-});
-test('only the manager can delete', () => {
-  expect([manager, author, colleague].map((u) => ask(u, 'delete'))).toEqual([true, false, false]);
-});
-test('the other clinic can do nothing, even as manager', () => {
-  expect(['read', 'edit', 'delete'].map((a) => ask(outsider, a))).toEqual([false, false, false]);
-});
-test('an author who has moved away loses access', () => {
-  const moved = { id: 1, clinic: 'south', role: 'physio' };
-  expect(['read', 'edit'].map((a) => ask(moved, a))).toEqual([false, false]);
-});
-test('an action nobody listed is refused', () => {
-  expect(ask(manager, 'export')).toBe(false);
-});
-== hint
-One check applies to every action. Put it first, so you can't forget it in a branch.
-== hint
-End the function with `return false`, and write one `if` for each thing that is allowed.
-== why
-Rules in one function can be read in one sitting and tested without a server. Good tests for rules like these are mostly refusals. A test that only checks that the right people get in would pass for `return true`.
-@end
-
 ## Writes have their own way in
 
-Checks on reading are half the job.
+Checks on reading are half the job. A request that creates or changes something carries a body, and the caller writes all of it.
+
+@anatomy js Take identity from the session, never the body
+const owner = req.user.id;
+const { text, done } = req.body;
+== part req.user.id :: Who | Set by your own login check.
+== part { text, done } :: Which fields | Picked by name. Everything else in the body is ignored.
+@end
 
 @spot js Which line lets one person create data as another?
 == code
@@ -409,12 +433,31 @@ app.post('/notes', requireUser, (req, res) => {
 The caller chooses `ownerId`. Take identity from the session only. The same goes for spreading `req.body` into an update, which lets a caller set fields such as `role` or `paid`. Pick the fields you accept, by name.
 @end
 
+Spreading all of `req.body` into an update has the same flaw: the caller could set `role` or `paid`.
+
 @quiz The "Delete" button only shows for managers. Is deleting protected?
 - Yes, others can't see the button | They can send the request without it. The developer tools or one `fetch` is enough.
 + Only if the server checks the role on the delete request | Right. Hiding the button is good manners for the interface, and no protection.
 - Yes, if the page also checks the role before sending | That check runs on the caller's machine, where they can change it.
 
 @end
+
+## Find every leak
+
+Two repair shops share a server, and it was written by someone in a hurry. One new table helps you here: an **audit** table records who changed what, so "who changed this price?" has an answer a month later.
+
+@flow What a safe change does, in order
+== between Caller | Server | Database
+== steps
+1 > 2 `PATCH /jobs/1` with `price`
+2 > 3 find job 1 **in your shop**
+2 . checks every field against your role
+2 > 3 write the change
+2 > 3 write an `audit` row
+2 > 1 `204`
+@end
+
+`Object.entries(req.body)` gives each field with its value, and `.every()` asks whether all of them pass a test.
 
 @web api Find every leak
 Two repair shops share this server. Each person may see and change only their own shop's jobs. Only a `manager` may change a `price`, anyone in the shop may change `status`, and no other field can be changed (`403` for a change they may not make, and nothing is saved). Another shop's job is `404`. Every successful change adds a row to `audit` with who did it and which job. There are several holes. Find them all.
@@ -616,18 +659,22 @@ Find the job with `id` and `shop_id` together before anything else. Then check e
 == hint
 A small table such as `{ status: [...], price: [...] }` decides fields. A field that isn't in it is refused, which also protects `shop_id`.
 == why
-The holes were a tenant taken from the address, a lookup by id alone, a total with no filter, and a loop that wrote any column the caller named. The column name is pasted into SQL, so the table of allowed fields also closes an injection.
+The holes were a tenant taken from the address, a lookup by id alone, a total with no filter, and a loop that wrote any column the caller named. The column name is pasted into SQL, so the table of allowed fields also closes a way into your SQL.
 @end
 
-The `audit` table answers "who changed this price?" a month later. Record who, what, which record and when, send refused attempts to your logs, and don't let the application's ordinary routes edit or delete it.
+@deep Auditing, and a second layer in the database
+Record who, what, which record and when. Send refused attempts to your logs, and don't let the application's ordinary routes edit or delete the audit table.
+
+PostgreSQL has **row level security**, which filters rows by rules inside the database. It's a strong second layer. SQLite doesn't have it.
+@end
 
 @ask
 ? Where should checks live?
 As close to the data as you can: in the query, or in one function that every route calls before touching the row. A check in route middleware alone gets forgotten when someone adds a second route to the same table.
 ? Aren't long random ids enough?
 They make guessing hard, but ids leak through shared links, logs and screenshots. Check anyway.
-? Can the database enforce this?
-PostgreSQL has row level security, which filters rows by rules inside the database. It's a strong second layer. SQLite doesn't have it.
+? An interviewer asks how you stop one user reading another's data. What do you say?
+"Every query filters on the owner or tenant taken from the session, and there are tests that try it as the wrong user." Naming the refusal tests is what sets the answer apart.
 @end
 
 @card What three levels of permission check are there? :: The operation, the particular record, and the individual fields.

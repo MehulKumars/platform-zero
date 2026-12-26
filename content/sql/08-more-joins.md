@@ -1,10 +1,11 @@
 ---
 title: Self joins, full joins and fan-out
 goal: Choose the right shape of join and keep rows from being counted twice.
-min: 26
+min: 20
+v: 2
 needs: sql/joins
 ---
-Sometimes both halves of a pair come from the same table. Here is a table of hikers, and a query meant to list who could share a tent.
+A walking club wants to list every possible pair of hikers who could share a tent. There's only one table, so both halves of a pair come out of it.
 
 @predict sql How many rows come back?
 create table hikers(id integer primary key, name text);
@@ -23,11 +24,39 @@ join hikers b on a.id <> b.id;
 Six rows: 9 pairs, minus the 3 where a hiker is next to themselves. But Ira with Jon and Jon with Ira are the same tent. Writing `a.id < b.id` instead keeps each pair once, giving 3 rows.
 @end
 
+@pic Six pairs, three tents
+<svg viewBox="0 0 460 178">
+  <rect class="main" x="20" y="24" width="130" height="34" rx="7"/><text x="85" y="46">Ira + Jon</text>
+  <rect class="main" x="165" y="24" width="130" height="34" rx="7"/><text x="230" y="46">Ira + Kim</text>
+  <rect class="main" x="310" y="24" width="130" height="34" rx="7"/><text x="375" y="46">Jon + Kim</text>
+  <rect class="dash" x="20" y="94" width="130" height="34" rx="7"/><text x="85" y="116">Jon + Ira</text>
+  <rect class="dash" x="165" y="94" width="130" height="34" rx="7"/><text x="230" y="116">Kim + Ira</text>
+  <rect class="dash" x="310" y="94" width="130" height="34" rx="7"/><text x="375" y="116">Kim + Jon</text>
+  <text class="soft" x="230" y="160">the lower row is the same three tents again</text>
+</svg>
+== alt
+Three hikers make six ordered pairs, but only three different tents: the lower three are the upper three the other way round.
+@end
+
 ## A table joined to itself
 
-This is a **self join**. There's still only one stored table. You read it twice under two aliases, and then the usual rule applies: every pair of an `a` row and a `b` row, keep those where `on` is true. The aliases are required, or `name` could mean either copy.
+This is a **self join**. There's still only one stored table. You read it twice under two aliases, and the usual rule applies: every pair of an `a` row and a `b` row, keep those where `on` is true.
 
-The same idea follows a pointer that stays inside one table. In `staff(id, name, manager_id)`, `manager_id` holds the id of another staff row. Read the table once as "the person" and once as "their manager".
+@word self join, self joins :: Joining a table to itself, under two aliases, such as each person next to their manager.
+
+The aliases are required, or `name` could mean either copy. The same idea follows a pointer that stays inside one table.
+
+@pic manager_id points within the table
+<svg viewBox="0 0 460 178">
+  <text class="code" x="175" y="16">staff</text><text class="soft" x="70" y="36">id</text><text class="soft" x="150" y="36">name</text><text class="soft" x="255" y="36">manager_id</text><rect class="main" x="40" y="42" width="56" height="26" rx="5"/><text x="68" y="60.5">1</text><rect class="box" x="100" y="42" width="96" height="26" rx="5"/><text x="148" y="60.5">Meera</text><rect class="box" x="200" y="42" width="106" height="26" rx="5"/><text x="253" y="60.5">NULL</text><rect class="box" x="40" y="72" width="56" height="26" rx="5"/><text x="68" y="90.5">2</text><rect class="box" x="100" y="72" width="96" height="26" rx="5"/><text x="148" y="90.5">Omar</text><rect class="main" x="200" y="72" width="106" height="26" rx="5"/><text x="253" y="90.5">1</text><rect class="box" x="40" y="102" width="56" height="26" rx="5"/><text x="68" y="120.5">3</text><rect class="box" x="100" y="102" width="96" height="26" rx="5"/><text x="148" y="120.5">Lena</text><rect class="main" x="200" y="102" width="106" height="26" rx="5"/><text x="253" y="120.5">1</text><rect class="box" x="40" y="132" width="56" height="26" rx="5"/><text x="68" y="150.5">4</text><rect class="box" x="100" y="132" width="96" height="26" rx="5"/><text x="148" y="150.5">Tariq</text><rect class="box" x="200" y="132" width="106" height="26" rx="5"/><text x="253" y="150.5">2</text>
+  <path d="M316 87h40v-30h-34M346 87v30h-30"/>
+  <path class="solid" d="M312 57l10-6v12z"/>
+  <text class="soft" x="398" y="92">their</text>
+  <text class="soft" x="398" y="110">manager</text>
+</svg>
+== alt
+In the staff table, Omar's and Lena's manager_id is 1, which is the id of Meera in the same table. Meera has none.
+@end
 
 @code sql Who reports to whom
 Show each person's `name` and their manager's name as `manager`. People with no manager show `none`. Sort by the person's name.
@@ -58,9 +87,52 @@ The manager is the row whose `id` equals this person's `manager_id`. The person 
 `on m.id = p.manager_id` finds the manager. Swapping it to `m.manager_id = p.id` finds the people **below** each person, which is a different question with the same shape.
 @end
 
+### on isn't only for =
+
+Any condition works. Here each parcel finds its price band.
+
+@see sql A band for each parcel
+create table parcels (id integer, grams integer);
+create table bands (min_g integer, max_g integer, price integer);
+insert into parcels values (1, 200), (2, 500);
+insert into bands values (0, 500, 40), (500, 2000, 90);
+select p.id, p.grams, b.price
+from parcels p
+join bands b on p.grams >= b.min_g and p.grams < b.max_g
+order by p.id;
+== output
+1 | 200 | 40
+2 | 500 | 90
+== note
+`>=` on one end and `<` on the other put a parcel of exactly 500 grams in one band, not two. Bands that overlap would list a parcel twice.
+@end
+
 ## Keeping the other side, or both
 
-`right join` is `left join` seen from the other end: every row of the **right** table is kept. `full join` keeps unmatched rows from **both** sides.
+`right join` keeps every row of the **right** table, as `left join` does from the other end. `full join` keeps unmatched rows from **both**.
+
+@pic Which rows each join keeps
+<svg viewBox="0 0 460 188">
+  <text class="code" x="56" y="32">join</text>
+  <rect class="dash" x="120" y="10" width="106" height="34" rx="6"/><text class="soft" x="173" y="32">left only</text>
+  <rect class="main" x="232" y="10" width="106" height="34" rx="6"/><text x="285" y="32">matched</text>
+  <rect class="dash" x="344" y="10" width="106" height="34" rx="6"/><text class="soft" x="397" y="32">right only</text>
+  <text class="code" x="56" y="76">left</text>
+  <rect class="main" x="120" y="54" width="106" height="34" rx="6"/><text x="173" y="76">left only</text>
+  <rect class="main" x="232" y="54" width="106" height="34" rx="6"/><text x="285" y="76">matched</text>
+  <rect class="dash" x="344" y="54" width="106" height="34" rx="6"/><text class="soft" x="397" y="76">right only</text>
+  <text class="code" x="56" y="120">right</text>
+  <rect class="dash" x="120" y="98" width="106" height="34" rx="6"/><text class="soft" x="173" y="120">left only</text>
+  <rect class="main" x="232" y="98" width="106" height="34" rx="6"/><text x="285" y="120">matched</text>
+  <rect class="main" x="344" y="98" width="106" height="34" rx="6"/><text x="397" y="120">right only</text>
+  <text class="code" x="56" y="164">full</text>
+  <rect class="main" x="120" y="142" width="106" height="34" rx="6"/><text x="173" y="164">left only</text>
+  <rect class="main" x="232" y="142" width="106" height="34" rx="6"/><text x="285" y="164">matched</text>
+  <rect class="main" x="344" y="142" width="106" height="34" rx="6"/><text x="397" y="164">right only</text>
+</svg>
+== alt
+join keeps matched rows only. left join also keeps left only rows, right join also keeps right only rows, and full join keeps all three.
+@end
 
 @rule Which rows survive
 Each of these starts from the pairs where `on` is true.
@@ -74,9 +146,7 @@ Each of these starts from the pairs where `on` is true.
 | `cross join` | has no `on`: every pair is the result |
 @end
 
-A full join is how you compare two lists that should agree. A row that exists on one side only has NULL in all the other side's columns, **including the key**. So `a.ref` may be NULL, and so may `b.ref`. Write `coalesce(a.ref, b.ref)` to get whichever one exists.
-
-With `using (ref)`, the one `ref` column that comes out already does that for you.
+A full join compares two lists that should agree. A row found on one side only has NULL in all the other side's columns, **including the key**. So write `coalesce(a.ref, b.ref)` to get whichever exists.
 
 @fill sql Make every key show, and mark where each one was found
 == code
@@ -99,13 +169,15 @@ C3 | 0 | 1
 SQLite writes true as 1 and false as 0. `order by 1` sorts by the first column in the select list. A left join would have lost `C3`, which only the other list has.
 @end
 
-## Grids, and showing what didn't happen
+With `using (ref)`, the one `ref` column that comes out already does that for you.
 
-A join can only show rows that exist. If no one booked the Blue room on Tuesday, no amount of grouping the bookings will produce a "Blue, Tuesday, 0" line.
+## Rows for things that didn't happen
 
-So make the lines first. `cross join` gives every room with every day. Then `left join` the bookings onto that grid, and the empty cells stay, padded with NULL.
+A join can only show rows that exist. If no one booked the Blue room on Tuesday, grouping the bookings will never produce a "Blue, Tuesday, 0" line.
 
-@viz Build the grid, then attach the facts
+So make the lines first. `cross join` gives every room with every day. Then `left join` the bookings onto those lines.
+
+@viz Make every line, then attach the facts
 Two rooms, three days, three bookings.
 == draw
 rooms = ["Blue", "Red"]
@@ -122,10 +194,10 @@ for r, d in cells:
     joined += [[r, d, "found"] for _ in hits] or [[r, d, "NULL"]]
 empty = [(i, k) for i, row in enumerate(joined) if row[2] == "NULL" for k in range(3)]
 show(grid(joined, col_names=["room", "day", "booking"], hi=empty, name="left join bookings"),
-     note="Both conditions go in `on`: same room **and** same day. Blue on Monday matches twice, so it has two rows. The highlighted lines matched nothing and were padded.",
-     ask=("Grouping by room and day, what should the count count?", ["a column from bookings", "every row, with count(*)", "the room column of the grid"]))
+     note="Both conditions go in `on`: same room **and** same day. Blue on Monday matches twice, so it has two rows. The highlighted lines matched nothing and got NULL.",
+     ask=("Grouping by room and day, what should the count count?", ["a column from bookings", "every row, with count(*)", "the room column of the full list"]))
 show(grid([[r, d, sum(b == (r, d) for b in bookings)] for r, d in cells], col_names=["room", "day", "n"], name="after group by"),
-     note="Group by the grid's columns, not the booking's, and count something from `bookings`. The padded rows count as 0.")
+     note="Group by the room and day from the full list, not from the booking, and count something from `bookings`. Those rows count as 0.")
 @end
 
 @code sql A calendar with no holes
@@ -170,23 +242,26 @@ The `left join` needs two conditions, joined with `and`: the room and the day.
 With only the room in `on`, each booking is attached to every day of its room. The join then "works" and counts the whole week in each cell.
 @end
 
-## Matching on ranges
+### Has a match, or has none
 
-`on` takes any condition, not only `=`. Give each parcel its price band like this.
+"Which customers have ordered?" keeps left rows that have a match, each **once**. That's a **semi-join**. A plain join repeats a customer per order, so it needs `distinct`.
 
-```sql
-select p.id, p.grams, b.price
-from parcels p
-join bands b on p.grams >= b.min_g and p.grams < b.max_g;
-```
+"Which customers have never ordered?" keeps left rows with no match: an **anti-join**. Left join, then `where o.id is null`, testing a column that's never NULL in a real row.
 
-The rule is unchanged: every parcel next to every band, keep the pairs that are true. Using `>=` on one end and `<` on the other means a parcel of exactly 500 grams falls in one band, not two. If bands overlap, a parcel matches twice and appears twice.
-
-## Has a match, or has none
-
-Two questions come up all the time. "Which customers have ordered?" keeps left rows that have a match, each **once**. That's a **semi-join**, and a plain join gets it wrong by repeating a customer per order, so it needs `distinct` or the `exists` of the next lesson.
-
-"Which customers have never ordered?" keeps left rows with no match: an **anti-join**. Left join, then keep the padded rows with `where o.id is null`. Test a column that is never NULL in a real row, such as the primary key.
+@pic Semi-join and anti-join
+<svg viewBox="0 0 460 150">
+  <text class="soft" x="90" y="26">has orders</text>
+  <text class="soft" x="370" y="26">has none</text>
+  <rect class="good" x="44" y="40" width="92" height="34" rx="7"/><text x="90" y="62">Asha</text>
+  <rect class="good" x="44" y="84" width="92" height="34" rx="7"/><text x="90" y="106">Chen</text>
+  <rect class="mark" x="324" y="40" width="92" height="34" rx="7"/><text x="370" y="62">Ben</text>
+  <text class="code" x="90" y="140">semi-join</text>
+  <text class="code" x="370" y="140">anti-join</text>
+  <path class="dash" d="M230 16v126"/>
+</svg>
+== alt
+The customers split into those with orders, Asha and Chen, which a semi-join returns, and those with none, Ben, which an anti-join returns.
+@end
 
 @code sql Never ordered
 List the `name` of every customer without a single order, sorted by name.
@@ -223,7 +298,7 @@ After a left join, an unmatched customer has NULL in every order column.
 
 ## Fan-out
 
-One order can have several payments, and also several items. Join both and see what a row stands for.
+One order can have several payments, and also several items. Join both, and ask what one row stands for.
 
 @walk sql Payments times items
 Order 1 was paid in two parts of 50 and has three items.
@@ -249,7 +324,9 @@ Each of those two rows matches all three items. 2 times 3 is 6 rows. A row now s
 `sum` adds 50 six times and `count` sees six items. Each side was multiplied by the number of rows on the other side.
 @end
 
-This is **fan-out**: two "many" tables hanging off the same row multiply each other. The fix is to shrink each one to a single row per order **before** joining. A query in brackets can stand where a table name stands, with an alias after it.
+This is **fan-out**: two "many" tables hanging off the same row multiply each other. `sum(distinct p.amount)` doesn't repair it: two real payments of 50 would be added once. Shrink each table to one row per order **before** joining. A query in brackets can stand where a table name stands.
+
+@word fan-out :: When joining two "many" tables to one row multiplies them, so sums come out too big.
 
 ```sql
 join (select order_id, sum(amount) as paid
@@ -257,16 +334,8 @@ join (select order_id, sum(amount) as paid
       group by order_id) p on p.order_id = o.id
 ```
 
-The next lesson is about queries in brackets. Here it's enough that the inner one runs as written and gives a small table with one row per order.
-
-@quiz A query has fan-out and its total is three times too big. A colleague changes `sum(p.amount)` to `sum(distinct p.amount)`. What happens?
-+ It's right only until two payments of one order have the same amount | Yes. `distinct` removes equal **values**. It can't tell a repeated row from two real payments of 50.
-- It's now correct, since the copies are removed | It removes the copies, and also every real duplicate. Two payments of 50 become one.
-- It makes no difference to a sum | It does: equal values are added once.
-@end
-
 @code sql Avoid the double count
-For each order, show `id`, the total paid as `paid` and the number of items as `items`. An order without payments or items shows 0 there. Sort by id.
+For each order, show `id`, the total paid as `paid` and the number of items as `items`. An order without payments or items shows 0 there. Sort by `id`.
 == seed
 create table orders(id integer primary key);
 create table payments(order_id integer, amount integer);
@@ -306,6 +375,10 @@ Left join both of them to `orders`, then use `coalesce` for the missing ones. No
 == why
 Each bracketed query has at most one row per order, so neither join can multiply anything.
 @end
+
+### Two books that should agree
+
+The last job stacks three ideas: aggregate first, keep both sides, and treat "missing" as different.
 
 @code sql Reconcile two sets of books
 `bank(ref, amount)` can list one reference several times, because a payment may arrive in parts. `ledger(ref, amount)` has one row per reference. Show each reference where they **disagree**: `ref`, the bank's total as `bank` and the ledger's amount as `ledger`, with NULL where a side has nothing. Sort by ref.

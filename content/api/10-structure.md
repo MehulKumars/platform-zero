@@ -1,16 +1,35 @@
 ---
 title: Structure and configuration
 goal: Split a server by job and by feature, and keep settings and secrets out of the code.
-min: 28
+min: 20
+v: 2
 needs: api/sql-from-code
 ---
-A new teammate is asked to change how late fees are worked out. In one project that means reading a 900-line `server.js`, where the fee sits between an SQL query and a status code. In another it means opening `loans/service.js`, which is twenty lines long and only about lending.
+A new teammate is asked to change how late fees are worked out at a library. In one project that means reading a 900-line `server.js`, where the fee sits between an SQL query and a status code.
 
-The second project is split **by job**. Each part has one reason to change.
+In another they open `loans/service.js`, which is twenty lines long and only about lending. That project is split **by job**.
 
-- **Routes** turn an HTTP request into a function call, and the result back into an HTTP reply.
-- A **service** holds the rules: who may borrow, what a fee is.
-- A **repository** is the only place that writes SQL. Some teams call it the data access layer.
+@pic Three jobs, one direction
+<svg viewBox="0 0 460 250">
+  <rect class="box" x="90" y="10" width="280" height="54" rx="10"/>
+  <text x="230" y="42">routes: speak HTTP</text>
+  <path d="M230 64v24"/>
+  <path class="solid" d="M222 84l8 12 8-12z"/>
+  <rect class="main" x="90" y="98" width="280" height="54" rx="10"/>
+  <text x="230" y="130">service: holds the rules</text>
+  <path d="M230 152v24"/>
+  <path class="solid" d="M222 172l8 12 8-12z"/>
+  <rect class="box" x="90" y="186" width="280" height="54" rx="10"/>
+  <text x="230" y="218">repository: writes the SQL</text>
+</svg>
+== alt
+Routes call the service, and the service calls the repository.
+@end
+
+A **route** file turns a request into a function call and the result into a reply. A **service** holds rules, such as who may borrow. A **repository** is the only place that writes SQL.
+
+@word ~service, services :: The part of a server that holds its rules, with no knowledge of HTTP or SQL.
+@word ~repository, repositories :: The part of a server that holds its SQL, behind functions with names such as <code>findOpen</code>.
 
 @sort A library server. Where does each line belong?
 == buckets
@@ -59,6 +78,8 @@ These two lines are the rules of the library. They move to `lend(bookId, member)
 The service has no `res`, so it can't send `409`. It throws or returns something that means "taken", and the route translates that into a status.
 @end
 
+### Who may know about whom
+
 @rule Who may know about whom
 1. Calls go one way: routes call the service, and the service calls the repository.
 2. Nothing calls back up. A repository never imports a service, and a service never touches `req` or `res`.
@@ -75,120 +96,55 @@ With this direction, you can read the service without knowing any HTTP, and use 
 
 @end
 
-## Pass in what a service depends on
+A service function that only passes its arguments on to the repository does no work. Leave it out until there's a rule to put in it.
 
-If the service imports the database and calls `new Date()` itself, testing "three weeks late" means building a database and waiting three weeks. Hand those things in as arguments. This is **dependency injection**, and it needs no library: a function that takes an object.
+## Hand things in
 
-```js
-export function createLoanService({ repo, today }) { /* ... */ }
-```
+Say the service imports the database and calls `new Date()` itself. Testing "three weeks late" then means building a database and waiting three weeks.
 
-The real server passes the real repository and the real clock. A test passes a fake repository, which is a few lines that remember calls, and a `today` that always gives the same date.
+So hand those things in as arguments. This is **dependency injection**, and it needs no library: a function that takes an object.
 
-@web api Pull the rules out
-Write `createLoanService({ repo, today })` so that `lend(bookId, member)` returns `{ error: 'taken' }` if `repo.findOpen(bookId)` finds a loan. Otherwise it calls `repo.add(bookId, member, due)`, where `due` is 14 days after `today()`, and returns `{ due }`. Dates are `YYYY-MM-DD` text.
-== file loans/service.js
-export function createLoanService({ repo, today }) {
-  return {
-    lend(bookId, member) {
-      // the rules go here
-    },
-  };
-}
-== lock loans/repo.js
-const loans = [];
-export const repo = {
-  findOpen: (bookId) => loans.find((l) => l.bookId === bookId),
-  add: (bookId, member, due) => loans.push({ bookId, member, due }),
-};
-== lock loans/routes.js
-import express from 'express';
-
-export function loanRoutes(service) {
-  const router = express.Router();
-  router.post('/', (req, res) => {
-    const result = service.lend(req.body.bookId, req.body.member);
-    res.status(result.error ? 409 : 201).json(result);
-  });
-  return router;
-}
-== lock server.js
-import express from 'express';
-import { repo } from './loans/repo.js';
-import { createLoanService } from './loans/service.js';
-import { loanRoutes } from './loans/routes.js';
-
-const today = () => new Date().toISOString().slice(0, 10);
-const app = express();
-app.use(express.json());
-app.use('/loans', loanRoutes(createLoanService({ repo, today })));
-app.listen(3000);
-== solve loans/service.js
-const addDays = (date, days) => {
-  const d = new Date(date);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
-
-export function createLoanService({ repo, today }) {
-  return {
-    lend(bookId, member) {
-      if (repo.findOpen(bookId)) return { error: 'taken' };
-      const due = addDays(today(), 14);
-      repo.add(bookId, member, due);
-      return { due };
-    },
-  };
-}
-== wrong loans/service.js | reading the real clock instead of the today() that was passed in
-export function createLoanService({ repo }) {
-  return {
-    lend(bookId, member) {
-      if (repo.findOpen(bookId)) return { error: 'taken' };
-      const d = new Date();
-      d.setUTCDate(d.getUTCDate() + 14);
-      const due = d.toISOString().slice(0, 10);
-      repo.add(bookId, member, due);
-      return { due };
-    },
-  };
-}
-== tests
-test('due 14 days after the day it is given, across a month end', () => {
-  const added = [];
-  const fake = { findOpen: () => undefined, add: (...a) => added.push(a) };
-  const service = load('loans/service.js').createLoanService({ repo: fake, today: () => '2027-01-25' });
-  expect(service.lend(4, 'Asha')).toEqual({ due: '2027-02-08' });
-  expect(added).toEqual([[4, 'Asha', '2027-02-08']]);
-});
-test('a book that is out is not lent again', () => {
-  const added = [];
-  const fake = { findOpen: () => ({ bookId: 4 }), add: (...a) => added.push(a) };
-  const service = load('loans/service.js').createLoanService({ repo: fake, today: () => '2027-01-25' });
-  expect(service.lend(4, 'Ben')).toEqual({ error: 'taken' });
-  expect(added).toHaveLength(0);
-});
-test('over HTTP: 201 the first time, 409 the second', async () => {
-  expect((await api.post('/loans', { bookId: 1, member: 'Asha' })).status).toBe(201);
-  expect((await api.post('/loans', { bookId: 1, member: 'Ben' })).status).toBe(409);
-});
-== hint
-Ask the repository first: `if (repo.findOpen(bookId)) return { error: 'taken' };`.
-== hint
-`const d = new Date(today()); d.setUTCDate(d.getUTCDate() + 14);` then `d.toISOString().slice(0, 10)`.
-== why
-The tests ran your rules with a fake repository and a fixed day. No database, no waiting, and the month end is checked on purpose.
+@anatomy js A service that is given what it needs
+export function createLoanService({ repo, today }) { return { lend(bookId, member) {} }; }
+== part createLoanService :: A factory | A function that builds the service.
+== part repo :: The database side | Real in the server, a fake in a test.
+== part today :: The clock | A function, so a test can fix the date.
+== part lend :: A rule | Uses only what was handed in.
 @end
 
-The same move works one level up. Put the code that **builds** the app in a function, `createApp(deps)`, and the line that **starts** it, `app.listen`, in another file. A test can then build an app with fake parts and run it on a port of its own, and importing the file doesn't open a port by surprise.
+The real server passes the real repository and clock. A test passes a fake repository, a few lines that remember calls, and a `today` that always gives the same date.
 
-Group files **by feature**, `loans/routes.js` and `loans/service.js`, more than by kind. A change usually touches one feature, and its files sit together. A tiny app can stay in one or two files. A service function that only passes its arguments to the repository is doing no work, and you can leave it out until there's a rule to put in it.
+@predict js A fee service with a made-up today, counted in days. What prints?
+function createFees({ today }) {
+  return { fee: (dueDay) => Math.min(Math.max(today() - dueDay, 0) * 2, 200) };
+}
+const fees = createFees({ today: () => 30 });
+console.log(fees.fee(27), fees.fee(40));
+console.log(createFees({ today: () => 500 }).fee(1));
+== options
+6 0\n200
+6 -20\n998
+3 0\n200
+== output
+6 0
+200
+== why
+Day 30 is 3 days after day 27, at 2 rupees a day. A book due on day 40 isn't late, so 0. The last one hits the limit of 200. No calendar and no waiting were needed.
+@end
 
-## Settings and secrets
+### Building the app, starting the app
 
-The port, the database address and API keys differ between your laptop and production, the real system people use. They shouldn't be written in the code. They come from **environment variables**, named values that the operating system or host gives to a program, which Node exposes as `process.env`.
+Put the code that **builds** the app in a function, `createApp(deps)`, and `app.listen` in another file. A test can then build an app with fake parts, and importing the file doesn't open a port by surprise.
+
+Group files **by feature** as well: `loans/routes.js`, `loans/service.js`. A change usually touches one feature, and its files sit together.
+
+## Settings from outside
+
+The port, the database address and API keys differ between your laptop and the live system. They come from **environment variables**, which the operating system or host gives a program. Node shows them as `process.env`.
 
 Locally you can list them in a file called `.env` and start with `node --env-file=.env server.js`. This workspace reads `.env` for you.
+
+@word environment variable, environment variables :: A named setting given to a program from outside, such as <code>PORT=3000</code>.
 
 @rule Where a setting's value comes from
 1. A variable already set in the real environment wins over the same name in the `.env` file.
@@ -230,7 +186,7 @@ The variable is set, to nothing. `??` accepts the empty string, so no number app
 `""` counts as false for `||`, so the default is used.
 @end
 
-So read the settings in **one place**, when the program starts. Convert each to the type you need, and throw if a required one is missing or wrong. A server that refuses to start is noticed by whoever is deploying it. A missing payment key that's first noticed at midnight is noticed by a customer.
+So read the settings in **one place**, at the start. Convert each one, and throw if a required one is missing. A server that refuses to start is noticed by whoever deploys it, before a customer meets the problem.
 
 @web api Fail at start, not at midnight
 Write `loadConfig(env)`. It returns `{ port, payKey }`, with `port` a number (3000 if unset). If `PAY_KEY` is missing, it throws an error that names it. `GET /config-check` answers `{"payments": true}` and never shows the key.
@@ -292,6 +248,10 @@ Everything in `env` is text or `undefined`. Use `Number(...)` for the port.
 Read the settings once, check them, and pass the result around. A deploy with a missing key then fails straight away, where you're watching.
 @end
 
+## Secrets
+
+A **secret** is a setting that gives access to something: an API key, a database password. List `.env` in `.gitignore`, and commit a `.env.example` with the names and dummy values.
+
 @spot js Which line must never be committed?
 == code
 const PORT = process.env.PORT ?? 3000;  ~~ A default port is harmless.
@@ -302,14 +262,39 @@ const app = express();
 Anyone who can read the repository now holds the key, and it stays in Git history after you delete the line. Read it from `process.env`, and if it was ever committed, replace the key.
 @end
 
-A **secret** is a setting that gives access to something: an API key, a database password. Keep `.env` out of Git by listing it in `.gitignore`, and commit a `.env.example` with the names and dummy values.
+@flow A key that got out
+== between You | Git history | Key's issuer
+== steps
+1 > 2 commit with the key
+1 > 2 delete the line
+2 . old commit still has it
+1 > 3 revoke it, ask for a new one
+@end
 
-If a secret is committed or logged, assume someone has it. Deleting the line doesn't remove it from Git's history, or from copies others have made. **Revoke** it, which means telling the service that issued it to stop accepting it, and issue a new one. Changing secrets now and then, even without a leak, is called **rotation**, and it's painless only if the key comes from configuration.
+If a secret is committed or logged, assume someone has it. **Revoke** it, which means telling the service that issued it to stop accepting it.
 
-@why Why split things this way
-Code that changes for different reasons is easier to change when it lives apart. HTTP details change when the API does, rules change when the business does, and queries change with the database. The same is true of settings, which change from machine to machine while the code stays the same.
+Changing secrets now and then, even without a leak, is called **rotation**. It's painless only if the key comes from configuration.
 
-The cost is more files and more passing of arguments. In a 50-line script that cost buys nothing, so split when a file has become hard to find your way around, or a rule has become hard to test.
+## Put it together
+
+Here's one route that does everything: checks, a rule, SQL and a setting. Changing how code is arranged without changing what it does is called **refactoring**.
+
+@pic server.js puts the real parts together
+<svg viewBox="0 0 460 200">
+  <rect class="dash" x="10" y="10" width="440" height="180" rx="10"/>
+  <text class="code" x="230" y="36">server.js</text>
+  <rect class="box" x="30" y="56" width="120" height="70" rx="8"/>
+  <text class="code" x="90" y="96">app.js</text>
+  <rect class="main" x="170" y="56" width="120" height="70" rx="8"/>
+  <text class="code" x="230" y="96">service.js</text>
+  <rect class="box" x="310" y="56" width="120" height="70" rx="8"/>
+  <text class="code" x="370" y="96">repo.js</text>
+  <text x="90" y="160">routes</text>
+  <text x="230" y="160">limit rule</text>
+  <text x="370" y="160">SQL</text>
+</svg>
+== alt
+Inside server.js are three parts: app.js with the routes, service.js with the limit rule and repo.js with the SQL.
 @end
 
 @web api Refactor without changing behaviour
@@ -462,13 +447,19 @@ The service gets `repo` and `limit` as arguments and uses nothing else. It never
 The replies were right before you changed anything, and still are: that's how you know a refactor kept the behaviour. Testing the parts on their own is only possible now that they can be given fakes.
 @end
 
+@why Why split things this way
+Code that changes for different reasons is easier to change when it lives apart. HTTP details change when the API does, rules change when the business does, and queries change with the database. The same is true of settings, which change from machine to machine while the code stays the same.
+
+The cost is more files and more passing of arguments. In a 50-line script that cost buys nothing, so split when a file has become hard to find your way around, or a rule has become hard to test.
+@end
+
 @ask
 ? Do I need these layers for a weekend project?
-No. Start with one file. Keeping SQL and rules out of the handlers when it costs nothing makes splitting later much less work.
+No. Start with one file. Split when a file has become hard to find your way around, or a rule has become hard to test.
 ? Where do production secrets live?
 In your host's settings or a secret manager, which puts them into the environment when the app starts.
 ? Where does validation go?
-Checking the shape of a request belongs with the routes, as it did in the validation lesson. Rules that need the database or your business knowledge belong in the service.
+Checking the shape of a request belongs with the routes. Rules that need the database or your business knowledge belong in the service.
 @end
 
 @card What does each layer do: routes, service, repository? :: Routes speak HTTP, the service holds the rules, the repository runs the SQL.

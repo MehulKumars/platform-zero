@@ -1,9 +1,10 @@
 ---
 title: Writing well at work
 goal: Write messages, bug reports and updates that people act on.
-min: 26
+min: 20
+v: 2
 ---
-Here's a message a developer sent to a busy teammate at 5 in the afternoon:
+It's 5 in the afternoon and a developer sends this to a busy teammate:
 
 > "Hey, so I was looking at the export thing from yesterday, and I tried a couple of things, and it's still weird. I think it might be the date stuff? Anyway the client call is tomorrow. Let me know what you think."
 
@@ -11,28 +12,46 @@ Here's a message a developer sent to a busy teammate at 5 in the afternoon:
 - Join the client call | It's mentioned, but nothing asks the reader to be there.
 - Fix the export tonight | Perhaps that's the hope. The message never says so.
 + There's no way to tell | Right. There's no request, no error, and no way to find "the export thing" without asking.
-- Check the date settings | "Might be the date stuff?" is a guess, not a request.
-
 @end
 
-When you explain something across a table, the other person stops you: "Which export?" A reader can't. Every question they can't ask either costs a round of messages or gets answered by a guess.
+Across a table, the other person would stop you: "Which export?" A reader can't. Every question they can't ask costs a round of messages, or gets a guess.
 
-@rule Before you send
-1. **Who** reads this, and what do they already know?
-2. **What** should they do or know when they finish? Put that first.
-3. Give what they need to do it: exact error text, links, names, numbers, a deadline.
-4. Short sentences that say who does what. "Ravi restarted the server", not "the server was restarted".
-5. One word for one thing. Don't call it "export", "report" and "download" in turn.
-6. Point "this" and "it" at a noun: "this timeout", not "this".
-7. One topic per paragraph. Numbered lists for steps in order, bullets for items with no order.
+@flow What a vague message costs
+== between You | Teammate
+== steps
+1 > 2 the export thing is still weird
+2 > 1 which export?
+1 > 2 the March one, it's empty
+2 > 1 what do you need from me?
+== note
+Two rounds before anyone has started helping.
 @end
 
-The hardest part is rule 1. Once you know something, it's hard to imagine not knowing it, so you skip steps and use names only you use. This is called the **curse of knowledge**. Read your draft as the reader: someone on another task, on a phone, who wasn't there yesterday.
+## Put the point first
 
-## One message, two passes
+Before you send, ask who reads this and what they already know. Then put what you want from them at the top.
+
+@pic The shape of a message that gets acted on
+<svg viewBox="0 0 460 220">
+<rect class="main" x="10" y="14" width="440" height="50" rx="8"/><text x="230" y="44">What you want them to do</text>
+<rect class="box" x="10" y="78" width="440" height="50" rx="8"/><text x="230" y="108">Why now</text>
+<rect class="box" x="10" y="142" width="440" height="68" rx="8"/><text x="230" y="170">What they need to do it</text>
+<text class="soft" x="230" y="194">exact error, links, numbers, deadline</text>
+</svg>
+== alt
+At the top what you want them to do, then why now, then what they need to do it.
+@end
+
+### Write for someone who wasn't there
+
+- Say who does what: "Ravi restarted the server", not "the server was restarted".
+- Use one word for one thing. Don't call it "export", then "report", then "download".
+- Point "this" at a noun: "this timeout", not "this".
+
+Once you know something, it's hard to imagine not knowing it. That's the **curse of knowledge**, and it's why you skip steps and use names only you use.
 
 @walk text Rewriting the export message
-Each line of the first draft is one sentence, so you can see where each one goes.
+The first draft, one sentence to a line. Watch each find its place.
 == code
 I was looking at the export thing from yesterday.
 I tried a couple of things and it's still weird.
@@ -63,7 +82,7 @@ The result:
 >
 > The CSV export of March orders comes out empty, with no error. April works. I've cleared the cache and tried two browsers. My guess is dates, since the clocks changed in March, but I haven't checked.
 
-It's longer than the first draft, and faster to act on. The aim is to include what the reader needs and nothing else. A long message with the history of your afternoon is as hard to use as a vague one.
+It's longer than the draft and faster to act on. Include what the reader needs and nothing else.
 
 @quiz Which subject line or first line works best?
 - "Question" | It could be about anything, so it waits.
@@ -75,14 +94,19 @@ It's longer than the first draft, and faster to act on. The aim is to include wh
 
 ## Bug reports
 
-A bug report is used by someone who has to make the problem happen again. It needs a title that says what fails where, then:
+Whoever gets a bug report has to make the problem happen again. Give a title that says what fails where, then these four.
 
-1. **Steps** to reproduce, numbered.
-2. **Expected** result.
-3. **Actual** result, with the exact error copied as text.
-4. **Environment:** app version, browser or system, account type.
+@anatomy text A report someone can use
+Steps: open Profile, type a number, press Save
+Expected: the number stays. Actual: empty field
+== part Steps :: Numbered actions | With the values you typed.
+== part Expected :: What should happen | So the difference is plain.
+== part Actual :: What did happen | With the exact error.
+@end
 
-"It doesn't work" gives none of these. Screenshots help you show a layout, but copy error messages as text, so people can search for them.
+Add the **environment**: app version, browser or system, account type. Copy error messages as text, so people can search for them.
+
+@word ~environment :: In a bug report, where it happened: app version, browser or system, account type.
 
 @inspect What would slow down the person fixing this?
 Click the parts of this bug report you'd change.
@@ -107,34 +131,52 @@ p { margin: 6px 0; }
 The environment line was fine as it stood: browser, system and app version.
 @end
 
-@order js A bug report as a program. Choose the lines that belong, in the order a reader needs them
-== lines
-console.log("Title: Saving a profile loses the phone number");
-console.log("Steps: 1. Open Profile 2. Type a phone number 3. Press Save 4. Reload");
-console.log("Expected: the number is still there");
-console.log("Actual: the field is empty, no error");
-console.log("Environment: web app 4.2.0, Firefox");
-== extra
-console.log("Title: Profile problem");
-console.log("Actual: it's broken");
-console.log("I think the database is bad");
-== output
-Title: Saving a profile loses the phone number
-Steps: 1. Open Profile 2. Type a phone number 3. Press Save 4. Reload
-Expected: the number is still there
-Actual: the field is empty, no error
-Environment: web app 4.2.0, Firefox
-== why
-The title says what's lost and when. Expected sits before actual so the difference is plain. A theory about the database can go in a comment, marked as a theory.
+## Updates and records
+
+A status update answers four things. "Still working on search" answers none of them.
+
+@pic A status update
+<svg viewBox="0 0 460 180">
+<rect class="good" x="10" y="14" width="210" height="70" rx="8"/><text x="115" y="44">Done</text><text class="soft" x="115" y="68">what's finished</text>
+<rect class="box" x="240" y="14" width="210" height="70" rx="8"/><text x="345" y="44">Next</text><text class="soft" x="345" y="68">what, and when</text>
+<rect class="bad" x="10" y="98" width="210" height="70" rx="8"/><text x="115" y="128">Blocked</text><text class="soft" x="115" y="152">by what, or who</text>
+<rect class="mark" x="240" y="98" width="210" height="70" rx="8"/><text x="345" y="128">Ask</text><text class="soft" x="345" y="152">what you need</text>
+</svg>
+== alt
+Four boxes: done, next, blocked and ask.
 @end
 
-## Updates, changes and notes
+### For readers months later
 
-A status update answers four things: what's **done**, what's **next**, what's **blocked**, and what you **ask** of the reader. "Still working on search" answers none of them.
-
-Commit messages and pull request descriptions are for someone asking "why?" months later. The diff already shows what changed. Write the reason: "Retry payment once, because the bank often times out on the first call."
+A commit message or a pull request description answers "why?". The diff already shows what changed. Write the reason: "Retry payment once, because the bank often times out on the first call."
 
 A **README** says what a project is and how to run it. A **decision note** records a choice, the options you turned down and why, so the team doesn't argue it again from nothing.
+
+@open Rewrite this standup message: *"Yesterday was mostly search again, lots of stuff going on with it, had some meetings too, will carry on today."* Invent the missing facts.
+== model
+"Done: search now finds product names with accents (merged). Next: search by category, ready for review Wednesday. Blocked: I need the category list from Omar. Ask: Omar, can you send it today?"
+== rubric
+- Says what is finished, in terms a teammate can check
+- Says what's next, with a time if there is one
+- Names the blocker and the person who can remove it
+- Drops what nobody needs to act on
+@end
+
+## Get someone unstuck
+
+A new teammate's message is often short on facts. Ask for exact text, explain any word she may not know, give steps in order and say what to report back.
+
+@pic A reply that moves things on
+<svg viewBox="0 0 460 190">
+<rect class="box" x="10" y="14" width="240" height="44" rx="10"/><text x="130" y="42">setup doesn't work</text>
+<rect class="main" x="130" y="74" width="320" height="100" rx="10"/>
+<text x="290" y="102">Which step fails?</text>
+<text x="290" y="130">Paste the command and</text>
+<text x="290" y="156">the whole error as text.</text>
+</svg>
+== alt
+A vague message, and a reply asking which step fails and for the exact command and error.
+@end
 
 @chat Get a teammate unstuck
 Nia is new. Her message arrives while you're busy: "setup doesn't work :(". Write replies that get her moving.
@@ -165,14 +207,19 @@ END Nia is working, and you spent five minutes.
 Ask for exact text, explain any word the reader may not know, give steps in order and say what to report back. Then fix the document so the question doesn't return.
 @end
 
-@open Rewrite this standup message: *"Yesterday was mostly search again, lots of stuff going on with it, had some meetings too, will carry on today."* Invent the missing facts.
-== model
-"Done: search now finds product names with accents (merged). Next: search by category, ready for review Wednesday. Blocked: I need the category list from Omar. Ask: Omar, can you send it today?"
-== rubric
-- Says what is finished, in terms a teammate can check
-- Says what's next, with a time if there is one
-- Names the blocker and the person who can remove it
-- Drops what nobody needs to act on
+## Tell them it's late
+
+Bad news has a shape too. The reader wants to know what changes for them, before they know why.
+
+@pic A delay, in order
+<svg viewBox="0 0 460 200">
+<rect class="main" x="10" y="14" width="440" height="44" rx="8"/><text class="start" x="28" y="42">1. The new date</text>
+<rect class="box" x="10" y="68" width="440" height="44" rx="8"/><text class="start" x="28" y="96">2. The reason, in their words</text>
+<rect class="box" x="10" y="122" width="440" height="44" rx="8"/><text class="start" x="28" y="150">3. What they still get, or can choose</text>
+<text class="soft" x="230" y="190">no long apology, no blaming</text>
+</svg>
+== alt
+The new date first, then the reason, then what they still get or can choose.
 @end
 
 @open A client expects a feature on Friday. It will be ready next Wednesday, because the payment company's test system was down for two days. Write them the message.
@@ -189,11 +236,11 @@ Ask for exact text, explain any word the reader may not know, give steps in orde
 ? Won't short sentences sound rude?
 A request can be short and polite: "Can you check this by 3? Thanks." What reads as rude is a demand with no reason. Give the reason.
 ? Should I use AI to write my messages?
-It can tidy wording. It doesn't know what your reader knows or what you need from them, which is the part that decides whether the message works.
+It can tidy wording. It doesn't know what your reader knows or what you need from them, which decides whether the message works.
 ? Call or write?
 Write when the reader needs to come back to it or isn't free. Talk when you're going round in circles or someone is upset, then write down what was agreed.
 @end
 
 @card What goes first in a work message? :: What you want the reader to do or know.
-@card What are the parts of a bug report? :: A clear title, steps to reproduce, expected result, actual result with the exact error, and the environment.
+@card What are the parts of a bug report? :: A clear title, steps, expected result, actual result with the exact error, and the environment.
 @card What should a commit message add that the diff can't show? :: Why the change was made.

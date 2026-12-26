@@ -13,21 +13,61 @@
 **Compared with:** [javascript.info][jsinfo] covers code structure, debugging, recursion, `var`, property flags, mixins, currying, BigInt, Unicode. [Eloquent JavaScript 4th ed.][eloq] starts from values and program structure and has whole-program projects (a robot, a language interpreter), higher-order functions as a chapter. [The Odin Project][odin] adds testing, linting, recursion, time and space complexity, JSON. [MDN][mdn-exec] and the [specification][spec-abs] give the exact algorithms we were missing. Testing belongs to `work/testing`, DOM to `dom`, complexity to `dsa`.
 
 ## Units
-1. Your first programs | run code, name things, know what kind of value you have | first-program, variables, values, numbers, strings
-2. How JavaScript decides | the full rules for conversion, operators, comparison and choice | conversion, operators, equality, decisions, loops, basics-checkpoint
-3. Functions and data | write functions, hold data, know what gets copied | functions, scope, arrays, objects, references, collections, destructuring, data-checkpoint
-4. What functions and objects really do | memory, `this`, prototypes, classes | closures, this, prototypes, objects-classes
-5. Programs that hold up | text, failure, files, the other collections | text-numbers-dates, errors, modules, maps-sets, iterators
-6. Things that take time | what runs when, and how to wait | event-loop, promises, async
-7. Mastery | under the surface, then build the classics | memory, metaprogramming, interview, reactive-store
-
-35 lessons. That is above "about 30" because each listed topic is one idea.
-
-**Moves (tell the integrator):** `js/types` to `ts/types`, `js/unions` to `ts/unions`, `js/generics` to `ts/generics`. `js/reactive-store` stays as the JavaScript capstone, with its typed step rewritten in JavaScript and `needs` changed to `js/closures, js/maps-sets`. In `content/map.json`: the js "about" line should drop "with a first look at types"; the `design` route should read `js/values, js/variables, js/functions, js/arrays, js/objects` (it now says values, functions, collections). `ts/*` needs that point at js types must change (see ts plan).
+1. Your first programs | Show things, name things, choose, repeat. | first-program, variables, values, comparisons, decisions, logic, loops, basics-checkpoint
+2. Functions and lists | Write your own instructions and handle real data. | functions, returning, arrays, arrows, collections, objects, records, strings, numbers, scope, references, destructuring, data-checkpoint
+3. The exact rules | What JavaScript really does with mixed values, text, dates and collections. | conversion, operators, equality, array-methods, text-numbers-dates, maps-sets
+4. What functions and objects really do | Closures, `this`, prototypes, classes. | closures, this, prototypes, objects-classes
+5. Programs that hold up | Errors, many files, and handing out values one by one. | errors, stack-traces, debugging, debugger, modules, testing, iterators
+6. Things that take time | What runs when, and how to wait. | event-loop, promises, async
+7. Mastery | Memory, then build the classics that interviews ask for. | memory, metaprogramming, interview, reactive-store
 
 **Writer notes (runner, read from `src/run/runners.ts`):** `js` blocks run in strict mode inside an async function. No sloppy mode, no `import`/`export`, no DOM, no `prompt`. An uncaught error is not a good `@predict` output: catch it and print `err.name`. `console.log` prints nested strings in double quotes. Show multi-file code with `@web html` or `@demo html`. For sloppy-mode behaviour use a fence or a `@demo html` classic script (verify it). Do not call `Map.getOrInsert` or `Temporal` in runnable code without checking the learner's browser has it. There is no step-through visualiser, so draw stacks, references and queues as text tables in fences and have learners `@order` or `@sort` the steps.
 
 ## Lessons
+
+Units 1 and 2 are for people who have never programmed. The old lessons gave them the full rules of conversion, five kinds of nothing and `??` before the first `if`. Now they learn what they need to build something, and the exact rules come in unit 3, when they've met the problems those rules solve.
+
+"Teaches" is the complete list of what may be new. "From" names the old lesson with material worth keeping. The old outlines below hold checked facts and sources.
+
+### Unit 1: Your first programs
+- **first-program** (done) `console.log`, strings in quotes, `+ - * /` on numbers, comma in `console.log`, order of lines, error messages, console, string.
+- **variables** Give a value a name. Teaches `const`, `let`, `=` means "becomes", changing a value (`count = count + 1`, `count += 1`), good names, camelCase, comments `//`. Goes wrong: changing a `const`; a name used before it exists; a name in quotes. `@walk` that shows the value change. From: variables.
+- **values** Text and numbers. Teaches joining text with template literals (`` `Table ${n}` ``), `+` joins when one side is text (one example, no rule table), number and string are different kinds of value, `typeof` in passing, `true` and `false` are coming next (don't). `Number("12")` for text that holds a number. Goes wrong: `"2" + 3`. From: values.
+- **comparisons** Ask a yes-or-no question. Teaches `===`, `!==`, `<`, `>`, `<=`, `>=`, boolean, `true`, `false`, storing an answer in a variable, `=` against `===`. "Some old code uses `==`; use three" is enough.
+- **decisions** Do this, or do that. Teaches `if`, `else`, `else if`, braces and what's inside them, the first match wins, indentation. `@walk` through an `else if` chain with two different values. Goes wrong: order of the tests (`> 10` before `> 100`), `=` inside `if`. From: decisions.
+- **logic** And, or, not. Teaches `&&`, `||`, `!`, brackets, turning a sentence from a real rule into a condition ("free under 6 and over 65"). Goes wrong: `age > 6 && < 12`. From: decisions.
+- **loops** Do it again. Teaches `for (let i = 0; i < 5; i++)` taken apart with `@anatomy`, `while` in one part, off by one, an endless loop (ours are stopped). `@walk` with the value of `i`. Counting up a total. From: loops.
+- **basics-checkpoint** (checkpoint) A till for a small shop: total, discount, delivery, a receipt. Three or four steps on one growing program. From: basics-checkpoint.
+
+### Unit 2: Functions and lists
+- **functions** Your own instructions. Teaches `function name(parameter) {}`, calling, parameter and argument, several parameters, why: write once, use often, one name for an idea. Functions here only `console.log`. `@walk` that jumps into the function and back. From: functions.
+- **returning** Get an answer back. Teaches `return`, using the result in an expression or variable, showing is not returning (the big misunderstanding, meet it on purpose), code after `return` doesn't run, `undefined` when nothing comes back, default value for a parameter. From: functions.
+- **arrays** Many values, one name. Teaches `[ ]`, index from 0, `.length`, `.push()`, changing an entry, `for (const x of list)`, `undefined` past the end, `.includes()`. From: arrays.
+- **arrows** Short functions, and handing one over. Teaches `(x) => x * 2`, a function is a value, passing a function to another (callback), `list.forEach(...)`. Only one form per part. Goes wrong: calling it instead of passing it.
+- **collections** Change, pick, find. Teaches `.map()`, `.filter()`, `.find()`, chaining two of them, the original stays as it is, which one for which question. `@walk` or `@viz` that shows items going through. From: collections (leave `reduce`, `sort` and the table for array-methods).
+- **objects** Things with properties. Teaches `{ name: "..." }`, `.name`, `["name"]` with a variable, changing and adding a property, an object in an object, `undefined` for a missing one, a function as a property (method) in one part. From: objects.
+- **records** Lists of objects, the shape of real data. Teaches working with `[{...}, {...}]`: loop, find one, filter, map to text, count, a total with a loop; `?.` for something that may be missing. Real-looking data (orders, bookings). It adds almost no syntax: it's practice of the most common thing in web work.
+- **strings** Work with text. Teaches `.length`, `.trim()`, `.toLowerCase()`, `.includes()`, `.slice()`, `.split()`, `.join()`, `.replaceAll()`, strings never change (a new one comes back). From: strings.
+- **numbers** Rounding, money and "not a number". Teaches `%`, `Math.round()`, `Math.floor()`, `Math.max()`, `.toFixed()` gives text, `0.1 + 0.2`, count money in cents, `NaN` and `Number.isNaN()`. From: numbers.
+- **scope** Where a name can be used. Teaches a variable lives inside its braces, inner code sees outer names, same name twice (shadowing), why not to put everything at the top, reading "is not defined". Hoisting, `var` and the call stack go in one part at the end or `@deep`. From: scope.
+- **references** Two names for one thing. Teaches objects and arrays aren't copied by `=`, a function can change what you give it, `[...list]` and `{ ...user, city: "Oslo" }`, a copy is one level deep, `structuredClone()`, `===` on objects. `@walk` with rows that show who points where. From: references.
+- **destructuring** Unpack what you need. Teaches `const { name, city } = user`, `const [first, second] = list`, in parameters, default values, `...rest`. From: destructuring.
+- **data-checkpoint** (checkpoint) The desk of a small library: who has which book, what's late, a summary. Steps on one growing program. From: data-checkpoint.
+
+### Unit 3: The exact rules
+Now the reader has written real programs. These lessons may go deep, in small parts.
+- **conversion**, **operators**, **equality** Keep their facts and best exercises, cut to the cases that happen in real code, exact tables in `@deep`. `??` and `||` belong in operators, truthy and falsy in conversion.
+- **array-methods** (new) Sort, add up, ask about a list. Teaches `.toSorted()` and `.sort()` with a compare function, why numbers sort as text by default, `.reduce()`, `.some()`, `.every()`, `.flat()`, `.flatMap()`, which methods change the array, `Object.groupBy()`. From: collections.
+- **text-numbers-dates**, **maps-sets** Same treatment.
+
+### Unit 5
+`stack-traces`, `debugging`, `debugger` and `testing` are the JavaScript versions of the lessons in `work`, which other routes use with Python.
+
+### Units 4 to 7
+Same facts, new form: small parts, pictures, `v: 2`, 20 minutes at most. `closures` is the model.
+
+## Old outlines (checked facts and sources)
+
 
 ### 01 first-program (new) Your first program
 - **Goal:** Run code, read its output and read an error.

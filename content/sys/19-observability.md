@@ -1,56 +1,96 @@
 ---
 title: SLOs and seeing inside
 goal: Set a target, and build the signals that show when and why it's missed.
-min: 28
+min: 20
+v: 2
 needs: sys/reliability
 ---
 Monday morning. A customer writes: "Checkout was broken all weekend." Your dashboard shows that the servers were up the whole time.
 
+@pic What you saw, and what she saw
+<svg viewBox="0 0 460 150">
+  <rect class="good" x="10" y="20" width="215" height="90" rx="10"/>
+  <text x="117" y="56">your dashboard</text>
+  <text class="soft" x="117" y="86">servers: up</text>
+  <rect class="bad" x="235" y="20" width="215" height="90" rx="10"/>
+  <text x="342" y="56">her screen</text>
+  <text class="soft" x="342" y="86">checkout: error</text>
+  <text class="soft" x="230" y="138">both are true at once</text>
+</svg>
+== alt
+The dashboard says the servers are up. The customer's screen says the checkout failed. Both are true.
+@end
+
 @quiz Which of these would have told you?
-- The share of time each server was running | It was running, and that's the problem: a running server can answer every checkout with an error.
+- The share of time each server was running | It was running, and that's the trouble: a running server can answer every checkout with an error.
 - The servers' average processor use | A failing request often uses very little processor, so this may even have looked better than usual.
 + The share of checkout requests that succeeded | Right. It measures what the customer was trying to do.
 @end
 
-## Indicator, objective, agreement
+## Set a target
 
 @rule Three words that get mixed up
 | Word | What it is | Example |
 |---|---|---|
-| **SLI**, service level indicator | a measurement of how good the service is, as users see it | share of checkouts that succeed |
+| **SLI**, service level indicator | a measure of how good the service is, as users see it | share of checkouts that succeed |
 | **SLO**, objective | the target for an SLI over a stated window | at least 99.9% over 30 days |
-| **SLA**, agreement | a contract with a customer, with consequences if missed | below 99.5%, you refund part of the bill |
-
-The SLA is usually looser than the SLO, so that you react well before money is owed.
+| **SLA**, agreement | a contract with a customer, with consequences | below 99.5%, you refund part of the bill |
 @end
 
-An SLO of 99.9% leaves 0.1% that's allowed to fail. That remainder, `1 - SLO`, is the **error budget**. Over 30 days, 99.9% allows 43 minutes of total outage. Counted in requests, it allows 1 failure in every 1,000.
+The SLA is usually looser than the SLO, so that you react well before money is owed.
 
-@fill py How long may you be down?
+@word SLI, SLIs :: A measurement of how good a service is as its users see it, such as the share of requests that succeed.
+@word SLO, SLOs :: The target for an SLI over a stated time, such as 99.9% over 30 days.
+@word error budget :: The share of requests or time that is allowed to fail: 1 minus the SLO.
+
+### The part you're allowed to lose
+
+An SLO of 99.9% leaves 0.1% that may fail. That remainder, `1 - SLO`, is the **error budget**. Over 30 days it's 43 minutes of total outage, or 1 failed request in every 1,000.
+
+@pic Thirty days, and the 43 minutes
+<svg viewBox="0 0 460 110">
+  <rect class="good" x="10" y="30" width="400" height="40" rx="6"/>
+  <text x="210" y="56">must work: 99.9%</text>
+  <rect class="bad" x="420" y="30" width="30" height="40" rx="4"/>
+  <text class="end soft" x="450" y="98">budget: 0.1%, about 43 minutes</text>
+</svg>
+== alt
+A bar of 30 days. Nearly all of it must work. A thin slice at the end, about 43 minutes, may fail. The slice is drawn larger than to scale.
+== note
+The thin slice is drawn wider than it is, so you can see it.
+@end
+
+@fill js How long may you be down?
 == code
-def budget_minutes(slo_percent, days):
-    minutes = days * 24 * [[60]]
-    return round(minutes * (100 - [[slo_percent]]) / 100, 1)
+function budgetMinutes(sloPercent, days) {
+  const minutes = days * 24 * [[60]];
+  return ((minutes * (100 - [[sloPercent]])) / 100).toFixed(1);
+}
 
-print(budget_minutes(99, 30), budget_minutes(99.9, 30), budget_minutes(99.99, 30))
+console.log(budgetMinutes(99, 30), budgetMinutes(99.9, 30), budgetMinutes(99.99, 30));
 == output
 432.0 43.2 4.3
 == why
-Each extra nine divides the budget by ten. At 99.99% there are about four minutes a month, which is less than a person needs to wake up and open a laptop, so recovery has to be automatic.
+Each extra nine divides the budget by ten. At 99.99% there are about four minutes a month, less than a person needs to wake up and open a laptop, so recovery has to be automatic.
 @end
 
 @why Why not aim for 100%
-Users reach you through their own phone and network, which fail more often than a good service does, so they can't tell 100% from 99.999%. Getting closer to 100 costs more at every step and forbids change, because changes cause most risk. With a budget, the argument between "ship it" and "make it safer" has a number. Budget left: release. Budget spent: fix reliability first.
+Users reach you through their own phone and network, which fail more often than a good service does, so they can't tell 100% from 99.999%. Each step closer costs more and forbids change, because changes cause most risk. With a budget, "ship it" against "make it safer" has a number. Budget left: release. Budget spent: fix reliability first.
 @end
 
 ## Three kinds of evidence
 
+A target tells you something is wrong. To find out what, the system has to record what it does.
+
 @rule Metrics, logs and traces
-1. A **metric** is a number over time, such as requests per second or errors. Cheap to store and to alert on. It says **that** something is wrong.
-2. A **log** is a record of one event, with details. It says **what happened** to that one.
-3. A **trace** is the timed path of one request through all the services it touched. Each timed piece is a **span**. It says **where** the time or the error was.
-4. A **request id** (or trace id), created at the front door and passed with every call, lets you join all three.
+1. A **metric** is a number over time, such as errors per second. Cheap to store and alert on. It says **that** something is wrong.
+2. A **log** is a record of one event, with details. It says **what happened**.
+3. A **trace** is the timed path of one request through every service it touched. Each timed piece is a **span**. It says **where** the time or error was.
+4. A **request id**, created at the front door and passed with every call, lets you join all three.
 @end
+
+@word ~metric, metrics :: A number measured over time, such as errors per second.
+@word ~trace, traces :: The timed record of one request's path through all the services it touched.
 
 @viz One slow checkout, as a trace
 Each bar is a span, in milliseconds. All carry the same request id.
@@ -79,32 +119,56 @@ Start from a metric that says something is wrong, use a trace to find where, the
 
 ## What to measure
 
-For a service that answers requests, Google's SRE book names four **golden signals**:
+### Four signals
 
-1. **Latency:** how long requests take. Measure successes and failures apart, since a quick error would make the numbers look good.
-2. **Traffic:** how much is being asked, such as requests per second.
-3. **Errors:** the share that fail.
-4. **Saturation:** how full the service is: threads, connections, disk, queue age.
+For a service that answers requests, Google's SRE book names four **golden signals**.
 
-Latency is given as percentiles, such as p99. And percentiles from several servers **can't be averaged**.
+@pic The four golden signals
+<svg viewBox="0 0 460 210">
+  <rect class="box" x="10" y="10" width="215" height="90" rx="10"/>
+  <text class="big" x="117" y="46">latency</text>
+  <text class="soft" x="117" y="76">how long it takes</text>
+  <rect class="box" x="235" y="10" width="215" height="90" rx="10"/>
+  <text class="big" x="342" y="46">traffic</text>
+  <text class="soft" x="342" y="76">how much is asked</text>
+  <rect class="box" x="10" y="110" width="215" height="90" rx="10"/>
+  <text class="big" x="117" y="146">errors</text>
+  <text class="soft" x="117" y="176">share that fail</text>
+  <rect class="box" x="235" y="110" width="215" height="90" rx="10"/>
+  <text class="big" x="342" y="146">saturation</text>
+  <text class="soft" x="342" y="176">how full it is</text>
+</svg>
+== alt
+Latency is how long requests take. Traffic is how much is asked. Errors are the share that fail. Saturation is how full the service is.
+== note
+Time successes and failures apart: a quick error would make latency look good.
+@end
 
-@predict py Two servers report their p99
-def p99(times):
-    ordered = sorted(times)
-    return ordered[int(len(ordered) * 0.99) - 1]
+### Percentiles don't average
 
-busy = [100] * 9800 + [2000] * 200
-quiet = [100] * 100
+Latency is reported as percentiles, such as p99, the time that 99% of requests beat. Averaging the p99 of several servers gives a wrong number.
 
-print((p99(busy) + p99(quiet)) / 2)
-print(p99(busy + quiet))
+@predict js Two servers report their p99. What prints?
+function p99(times) {
+  const sorted = times.toSorted((a, b) => a - b);
+  return sorted[Math.floor(sorted.length * 0.99) - 1];
+}
+const busy = [...Array(9800).fill(100), ...Array(200).fill(2000)];
+const quiet = Array(100).fill(100);
+
+console.log((p99(busy) + p99(quiet)) / 2);
+console.log(p99([...busy, ...quiet]));
+== options
+1050\n2000
+1050\n1050
+2000\n2000
 == output
-1050.0
+1050
 2000
 == why
-The average gives the quiet server, with 100 requests, the same weight as the busy one with 10,000. And the middle of two percentiles isn't a percentile of anything. Of all 10,100 requests, about 2% took 2,000 ms, so the true p99 is 2,000.
+The average gives the quiet server, with 100 requests, the same weight as the busy one with 10,000. Of all 10,100 requests about 2% took 2,000 ms, so the true p99 is 2,000.
 == step 8
-| expr~: (2000 + 100) / 2 = 1050.0
+| expr~: (2000 + 100) / 2 is 1050
 A number that no request took and that describes neither server.
 == step 9
 | expr~: 200 slow out of 10100 is just under 2%
@@ -113,64 +177,71 @@ More than 1% are slow, so the 99th percentile lands among them.
 
 So servers send **histograms**: counts of requests in buckets such as "under 100 ms" and "100 to 250 ms". Counts can be added across servers, and the percentile is read from the total.
 
-@code py A percentile from buckets
+@word histogram, histograms :: Counts of values sorted into ranges, such as how many requests took 100 to 250 ms.
+
+@code js A percentile from buckets
 Each server sends a list of counts, one per bucket. `bounds` gives each bucket's upper edge in ms. Return the upper edge of the bucket that holds the `q` percentile over all servers: the first bucket where the running total reaches `q` percent of all requests.
 == starter
-def percentile(servers, bounds, q):
-    return bounds[0]
+function percentile(servers, bounds, q) {
+  return bounds[0];
+}
 == solution
-def percentile(servers, bounds, q):
-    totals = [sum(column) for column in zip(*servers)]
-    need = sum(totals) * q / 100
-    running = 0
-    for bound, count in zip(bounds, totals):
-        running += count
-        if running >= need:
-            return bound
+function percentile(servers, bounds, q) {
+  const totals = bounds.map((_, i) => servers.reduce((sum, counts) => sum + counts[i], 0));
+  const need = (totals.reduce((a, b) => a + b, 0) * q) / 100;
+  let running = 0;
+  for (let i = 0; i < bounds.length; i++) {
+    running += totals[i];
+    if (running >= need) return bounds[i];
+  }
+}
 == tests
-bounds = [50, 100, 250, 1000]
-check("one server", percentile([[50, 40, 9, 1]], bounds, 50), 50)
-check("its p99", percentile([[50, 40, 9, 1]], bounds, 99), 250)
-check("a busy server outweighs a quiet one", percentile([[900, 90, 10, 0], [0, 0, 0, 10]], bounds, 50), 50)
-check("the slow tail of the whole fleet", percentile([[900, 90, 0, 0], [0, 0, 0, 20]], bounds, 99), 1000)
+const bounds = [50, 100, 250, 1000];
+check("one server", percentile([[50, 40, 9, 1]], bounds, 50), 50);
+check("its p99", percentile([[50, 40, 9, 1]], bounds, 99), 250);
+check("a busy server outweighs a quiet one", percentile([[900, 90, 10, 0], [0, 0, 0, 10]], bounds, 50), 50);
+check("the slow tail of the whole fleet", percentile([[900, 90, 0, 0], [0, 0, 0, 20]], bounds, 99), 1000);
 == hint
-First add the lists position by position. `zip(*servers)` gives you one column per bucket.
+First add the lists position by position, giving one total per bucket.
 == hint
 Walk through the buckets, keeping a running total, until it reaches `q / 100` of everything.
 == wrong
-def percentile(servers, bounds, q):
-    each = []
-    for counts in servers:
-        running = 0
-        for bound, count in zip(bounds, counts):
-            running += count
-            if running >= sum(counts) * q / 100:
-                each.append(bound); break
-    return sum(each) / len(each)
+function percentile(servers, bounds, q) {
+  const each = servers.map((counts) => {
+    const all = counts.reduce((a, b) => a + b, 0);
+    let running = 0;
+    for (let i = 0; i < bounds.length; i++) {
+      running += counts[i];
+      if (running >= (all * q) / 100) return bounds[i];
+    }
+  });
+  return each.reduce((a, b) => a + b, 0) / each.length;
+}
 == why
 The answer is only as fine as the buckets: "somewhere up to 250 ms". So put bucket edges near the targets you care about.
 @end
 
-One more cost to watch. A metric with **labels** is stored once per combination of label values. `requests{route, status}` with 20 routes and 5 statuses is 100 series. Add `user_id` with 100,000 users and it's up to 10 million. Ids belong in logs and traces.
+A metric with **labels** is stored once per combination of values. 20 routes and 5 statuses make 100 series. Add `user_id` with 100,000 users and it's up to 10 million. Ids belong in logs and traces.
 
-## Alert on what users feel, at a speed that matters
+## Alert on what users feel
 
 "Processor above 80%" wakes someone while every customer is being served. Alert on **symptoms**, the SLIs, and keep causes on dashboards.
 
-But how bad is "bad enough to wake someone"? Compare how fast you're using the budget with how fast you're allowed to.
+How bad is bad enough to wake someone? Compare how fast you're using the budget with how fast you may.
 
 @rule Burn rate
-1. `burn rate = error ratio now / (1 - SLO)`.
-2. A burn rate of 1 uses up the budget exactly at the end of the window.
-3. Share of the budget used = burn rate × time / window.
-4. An alert fires only if a **long** and a **short** window are both over the threshold.
+`burn rate = error ratio now / (1 - SLO)`. At 1, the budget runs out exactly at the end of the window.
 
 | Action | Long window | Short window | Burn rate | Budget used when it fires |
 |---|---|---|---|---|
 | Page someone | 1 hour | 5 minutes | 14.4 | 2% |
 | Page someone | 6 hours | 30 minutes | 6 | 5% |
 | Open a ticket | 3 days | 6 hours | 1 | 10% |
+
+An alert fires only if **both** its windows are over the burn rate.
 @end
+
+@word burn rate :: How many times faster than allowed the error budget is being used.
 
 @walk text Where 14.4 comes from, with an SLO of 99.9%
 == step
@@ -197,41 +268,49 @@ The table's first row.
 Left alone, the month's budget would last about two days. That's worth getting up for.
 @end
 
-The long window shows the problem is big enough to matter. The short one shows it's **still happening**, so the alert stops soon after you've fixed it, instead of ringing until the hour's average recovers.
+The long window shows the problem is big enough to matter. The short one shows it's **still happening**, so the alert stops soon after you've fixed it.
 
-@code py Should this page?
-`should_page(minutes, slo)` gets a list of `(total, failed)` counts, one per minute, oldest first, at least 60 of them. Page when the burn rate over the last 60 minutes **and** over the last 5 is above 14.4. `slo` is a fraction such as `0.999`.
+@code js Should this page?
+`shouldPage(minutes, slo)` gets a list of `[total, failed]` counts, one per minute, oldest first, at least 60 of them. Page when the burn rate over the last 60 minutes **and** over the last 5 is above 14.4. `slo` is a fraction such as `0.999`.
 == starter
-def should_page(minutes, slo):
-    total, failed = minutes[-1]
-    return failed > 0
+function shouldPage(minutes, slo) {
+  const [total, failed] = minutes.at(-1);
+  return failed > 0;
+}
 == solution
-def should_page(minutes, slo):
-    def burn(recent):
-        total = sum(t for t, f in recent)
-        failed = sum(f for t, f in recent)
-        return (failed / total) / (1 - slo) if total else 0
-    return burn(minutes[-60:]) > 14.4 and burn(minutes[-5:]) > 14.4
+function shouldPage(minutes, slo) {
+  const burn = (recent) => {
+    const total = recent.reduce((sum, [t]) => sum + t, 0);
+    const failed = recent.reduce((sum, [, f]) => sum + f, 0);
+    return total ? failed / total / (1 - slo) : 0;
+  };
+  return burn(minutes.slice(-60)) > 14.4 && burn(minutes.slice(-5)) > 14.4;
+}
 == tests
-good, bad = (1000, 0), (1000, 100)
-check("all healthy", should_page([good] * 60, 0.999), False)
-check("one bad minute is not enough", should_page([good] * 59 + [bad], 0.999), False)
-check("ten bad minutes page", should_page([good] * 50 + [bad] * 10, 0.999), True)
-check("fixed five minutes ago: stop", should_page([good] * 30 + [bad] * 25 + [good] * 5, 0.999), False)
-check("a looser SLO tolerates it", should_page([good] * 50 + [bad] * 10, 0.99), False)
-check("quiet minutes count by requests, not by minute", should_page([(10000, 0)] * 55 + [(10, 9)] * 5, 0.999), False)
+const good = [1000, 0], bad = [1000, 100];
+const run = (...parts) => parts.flatMap(([n, m]) => Array(n).fill(m));
+check("all healthy", shouldPage(run([60, good]), 0.999), false);
+check("one bad minute is not enough", shouldPage(run([59, good], [1, bad]), 0.999), false);
+check("ten bad minutes page", shouldPage(run([50, good], [10, bad]), 0.999), true);
+check("fixed five minutes ago: stop", shouldPage(run([30, good], [25, bad], [5, good]), 0.999), false);
+check("a looser SLO tolerates it", shouldPage(run([50, good], [10, bad]), 0.99), false);
+check("quiet minutes count by requests, not by minute", shouldPage(run([55, [10000, 0]], [5, [10, 9]]), 0.999), false);
 == hint
 Write one function that gives the burn rate of any list of minutes, and use it twice.
 == hint
 Add up all the failures and all the requests first, then divide once. Don't average per-minute ratios.
 == wrong
-def should_page(minutes, slo):
-    def burn(recent): return sum(f / t for t, f in recent) / len(recent) / (1 - slo)
-    return burn(minutes[-60:]) > 14.4 and burn(minutes[-5:]) > 14.4
+function shouldPage(minutes, slo) {
+  const burn = (r) => r.reduce((s, [t, f]) => s + f / t, 0) / r.length / (1 - slo);
+  return burn(minutes.slice(-60)) > 14.4 && burn(minutes.slice(-5)) > 14.4;
+}
 == wrong
-def should_page(minutes, slo):
-    total = sum(t for t, f in minutes[-60:]); failed = sum(f for t, f in minutes[-60:])
-    return (failed / total) / (1 - slo) > 14.4
+function shouldPage(minutes, slo) {
+  const r = minutes.slice(-60);
+  const t = r.reduce((s, [a]) => s + a, 0);
+  const f = r.reduce((s, [, b]) => s + b, 0);
+  return f / t / (1 - slo) > 14.4;
+}
 == why
 With only the long window, it would keep paging after the fix.
 @end

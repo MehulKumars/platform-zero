@@ -1,22 +1,31 @@
 ---
 title: Live updates
 goal: Push updates to open pages, and build a channel that catches up after it drops.
-min: 30
+min: 20
+v: 2
 needs: api/express, js/async
 ---
-A café's kitchen screen must show each new order. In ordinary HTTP the page asks and the server answers. The server can't speak first. The oldest way round that is to keep asking, which is called **polling**.
+A café's kitchen screen must show each new order. In ordinary HTTP the page asks and the server answers. The server can't speak first.
+
+@flow The server waits to be asked
+== between Kitchen screen | Server | Till
+== steps
+3 > 2 new order: soup
+2 . knows, but can't tell the screen
+1 > 2 anything new?
+2 > 1 yes, soup
+@end
+
+The oldest way round that is to keep asking, which is called **polling**.
+
+@word polling :: Asking the server again and again at a steady pace to find out whether anything has changed.
+
+The demo asks twice a second and stops after ten seconds, using `clearInterval()`. Watch the network panel. No order is ever placed.
 
 @demo html Asking again and again
-Watch the network panel. No order is ever placed.
 == file index.html
-<!doctype html>
-<html lang="en">
-  <head><title>Kitchen</title></head>
-  <body>
-    <p id="status">Checking...</p>
-    <script src="app.js"></script>
-  </body>
-</html>
+<p id="status">Checking...</p>
+<script src="app.js"></script>
 == file app.js
 const status = document.querySelector('#status');
 
@@ -44,37 +53,33 @@ test('the page keeps asking although nothing changes', async () => {
   expect(logs()).toContain('request 3');
 });
 == why
-Polling is simple, and fine for something that may be a minute old. For a kitchen it's a choice between late orders and a stream of requests that mostly say "nothing new". With 50 screens asking twice a second, that's 100 requests every second.
+Polling is simple, and fine for something that may be a minute old. For a kitchen it's a choice between late orders and a stream of requests that mostly say "nothing new".
 @end
 
-**Long polling** wastes less. The server doesn't answer straight away. It holds the request until there's news, or until a time limit such as 30 seconds, then replies, and the page immediately asks again. News arrives at once, but every message costs a whole request.
+@quiz 50 screens each ask twice a second. How many requests does the server answer every second, when nothing is happening?
++ 100 | Right. 50 screens times 2. Each one costs work to say "nothing new".
+- 50 | That would be once a second each.
+- 0, because there are no orders | The server can't know that the screen has nothing to learn until it has answered.
+@end
 
-## One response that never ends
+A gentler kind is **long polling**. The server holds the request until there's news, or about 30 seconds pass, then replies, and the page asks again. News arrives at once, but every message still costs a whole request.
 
-**Server-sent events** (SSE) go a step further: the server sends one response with the content type `text/event-stream`, keeps it open, and writes to it whenever there's news. The body is plain text.
+## One reply that never ends
 
-```
+**Server-sent events** (SSE) go a step further. The server sends one response, keeps it open, and writes into it whenever there's news. Its content type is `text/event-stream`, and the body is plain text.
+
+@word server-sent events, SSE :: One HTTP response that stays open, into which the server writes a message whenever something happens.
+
+@anatomy text One event in the stream
 id: 7
 event: order
 data: {"item": "Soup"}
-
-retry: 10000
-: still here
-
-```
-
-@rule The lines of an event stream
-| Line | Meaning |
-|---|---|
-| `data: text` | the message. Several `data` lines are joined with newlines |
-| `id: 7` | remembered by the browser as the last event it got |
-| `event: order` | a name for this event. Without it the name is `message`, which is what `onmessage` hears |
-| `retry: 10000` | wait this many milliseconds before reconnecting |
-| `: anything` | a comment, ignored |
-| empty line | **the end of an event**. Only now is it delivered |
+== part id: 7 :: The id | The browser remembers the last one it got.
+== part event: order :: A name | Without it the name is `message`, which `onmessage` hears.
+== part data: {"item": "Soup"} :: The message | Several `data` lines are joined with newlines.
 @end
 
-In the browser, `new EventSource('/events')` reads this. If the connection drops, the browser reconnects by itself and sends the last `id` it saw in a `Last-Event-ID` header, so you can send what was missed.
+An **empty line** ends the event, and only then is it delivered. Two other lines exist: `retry: 10000` sets the milliseconds to wait before reconnecting, and a line starting with `:` is a comment, ignored.
 
 @quiz The server writes `data: Soup\ndata: Toast\n\ndata: Cake\n` and then nothing more. What has `onmessage` received?
 + One message: `Soup`, a newline, `Toast` | Right. The empty line ends the first event. `Cake` has none after it yet, so it's still waiting.
@@ -83,8 +88,27 @@ In the browser, `new EventSource('/events')` reads this. If the connection drops
 
 @end
 
+In the browser, `new EventSource('/events')` reads the stream. If the connection drops, it reconnects by itself and sends the last `id` it saw in a `Last-Event-ID` header, so you can send what was missed.
+
+@walk text A screen loses the network for a moment
+== step
+| row Server has: 1 | 2
+| row Screen has: 1 | 2
+The screen is connected and up to date.
+== step
+| row Server has: 1 | 2 | 3
+| row Screen has: 1 | 2
+The connection drops, and order 3 arrives meanwhile.
+== step
+| ask: What does the browser send when it reconnects? :: Last-Event-ID: 2 | Last-Event-ID: 3 | nothing, the server remembers
+The browser reconnects with `Last-Event-ID: 2`.
+== step
+| row Screen has: 1 | 2 | 3
+The server sends only what's newer than 2.
+@end
+
 @web html Send orders to every screen
-`GET /events` must stay open. It sends the orders newer than `Last-Event-ID` (all of them without it), then each new one as it arrives, with `id` and JSON `data`. Forget a screen when its response closes. `GET /screens` answers `{"open": 2}`, the number of screens connected now.
+`GET /events` must stay open. It sends the orders newer than `Last-Event-ID` (all of them without it), then each new one as it arrives, with `id` and JSON `data`. `res.write(text)` sends a piece and leaves the response open. Forget a screen when its response closes. `GET /screens` answers `{"open": 2}`, the number of screens connected now.
 == file server.js
 import express from 'express';
 
@@ -298,170 +322,53 @@ Keep a `Set` of open responses. A new order is written to every one of them.
 Without the cleanup, every page ever opened stays in the set and you keep writing to dead connections. `flushHeaders` sends the headers at once, so a screen with nothing to catch up on still knows it's connected. Writing each new order to every open response is called **broadcasting**.
 @end
 
-A proxy between you and the browser may cut a connection that stays quiet, and a phone that leaves the network may never say goodbye. So servers send a **heartbeat**, a tiny message at a steady pace, such as the comment `: ping` every 15 seconds. A failed or unanswered heartbeat shows that the connection is dead.
-
 ## Both directions
 
-SSE goes one way. A **WebSocket** is a single connection where both sides can send at any time, which suits chat, shared editing and games. It starts as an HTTP request asking to change protocol.
+SSE goes one way. A **WebSocket** is one connection where both sides can send at any time, which suits chat, shared editing and games. It starts as an HTTP request asking to change protocol.
 
-```http
-GET /kitchen HTTP/1.1
-Host: cafe.example
-Upgrade: websocket
-Connection: Upgrade
-Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
-Sec-WebSocket-Version: 13
-Origin: https://cafe.example
+@word ~WebSocket, WebSockets :: A connection that stays open, on which the browser and the server can both send at any time.
 
-HTTP/1.1 101 Switching Protocols
-Upgrade: websocket
-Connection: Upgrade
-Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
-```
-
-`101` means "agreed, we now speak something else". The `Accept` value is worked out from the key, which shows the server understood the request. After the empty line, the same connection carries **messages** both ways, with no headers on each.
-
-The server groups connections into **rooms** so that a message reaches the right people.
-
-@web html Two rooms
-The path picks the room: `/kitchen` or `/bar`. A message `{"text": "..."}` goes to everyone in the sender's room, sender included, in the same shape. Ignore anything that isn't that.
-== file server.js
-import express from 'express';
-import { WebSocketServer } from 'ws';
-
-const server = express().listen(3000);
-const wss = new WebSocketServer({ server });
-
-wss.on('connection', (socket, req) => {
-  socket.on('message', (data) => {
-    const { text } = JSON.parse(data);
-    for (const client of wss.clients) client.send(JSON.stringify({ text }));
-  });
-});
-== lock index.html
-<!doctype html>
-<html lang="en">
-  <head><title>Staff chat</title></head>
-  <body>
-    <p>You're in the kitchen.</p>
-    <form><label>Message <input name="text" required></label> <button>Send</button></form>
-    <ul id="messages"></ul>
-    <script src="app.js"></script>
-  </body>
-</html>
-== lock app.js
-const socket = new WebSocket('ws://localhost:3000/kitchen');
-
-socket.onmessage = (event) => {
-  const line = document.createElement('li');
-  line.textContent = JSON.parse(event.data).text;
-  document.querySelector('#messages').append(line);
-};
-
-document.querySelector('form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  socket.send(JSON.stringify({ text: event.target.elements.text.value }));
-  event.target.reset();
-});
-== solve server.js
-import express from 'express';
-import { WebSocketServer } from 'ws';
-
-const server = express().listen(3000);
-const wss = new WebSocketServer({ server });
-
-wss.on('connection', (socket, req) => {
-  socket.room = req.url;
-  socket.on('message', (data) => {
-    let message;
-    try {
-      message = JSON.parse(data);
-    } catch {
-      return;
-    }
-    if (typeof message?.text !== 'string') return;
-
-    for (const client of wss.clients) {
-      if (client.room === socket.room && client.readyState === client.OPEN) {
-        client.send(JSON.stringify({ text: message.text }));
-      }
-    }
-  });
-});
-== wrong server.js | sending every message to every connection
-import express from 'express';
-import { WebSocketServer } from 'ws';
-
-const server = express().listen(3000);
-const wss = new WebSocketServer({ server });
-
-wss.on('connection', (socket) => {
-  socket.on('message', (data) => {
-    let message;
-    try { message = JSON.parse(data); } catch { return; }
-    if (typeof message?.text !== 'string') return;
-    for (const client of wss.clients) client.send(JSON.stringify({ text: message.text }));
-  });
-});
-== wrong server.js | trusting every message to be good JSON
-import express from 'express';
-import { WebSocketServer } from 'ws';
-
-const server = express().listen(3000);
-const wss = new WebSocketServer({ server });
-
-wss.on('connection', (socket, req) => {
-  socket.on('message', (data) => {
-    const { text } = JSON.parse(data);
-    socket.room = req.url;
-    for (const client of wss.clients) client.send(JSON.stringify({ text }));
-  });
-});
-== tests
-const join = async (room) => {
-  const socket = new WebSocket('ws://localhost:3000/' + room);
-  const got = [];
-  socket.onmessage = (e) => got.push(JSON.parse(e.data).text);
-  await new Promise((open) => (socket.onopen = open));
-  return { socket, got };
-};
-const say = (who, text) => who.socket.send(JSON.stringify({ text }));
-
-test('everyone in a room hears it, the sender too', async () => {
-  const a = await join('bar');
-  const b = await join('bar');
-  say(a, 'Two teas');
-  await waitFor(() => expect([a.got, b.got]).toEqual([['Two teas'], ['Two teas']]));
-});
-test('the other room hears nothing', async () => {
-  const bar = await join('bar');
-  const kitchen = await join('kitchen');
-  say(bar, 'Out of ice');
-  await wait(50);
-  expect(kitchen.got).toEqual([]);
-  expect(bar.got).toEqual(['Out of ice']);
-});
-test('a broken message is ignored without an error', async () => {
-  const a = await join('bar');
-  a.socket.send('not json');
-  a.socket.send('{"text": 5}');
-  say(a, 'Still here');
-  await waitFor(() => expect(a.got).toEqual(['Still here']));
-  expect(errors()).toEqual([]);
-});
-== hint
-`req.url` is the path the socket connected with. Remember it on the socket, as `socket.room`.
-== hint
-Put `JSON.parse` in `try`, and check that `text` is a string before sending it on.
-== why
-A real Node server crashes on an error thrown in a message handler, so one bad message would disconnect everyone. On your own server, also listen for each socket's `error` event, and set `maxPayload`, because `ws` accepts very large messages by default. A `Set` per room saves looping over all clients once there are many.
+@flow The upgrade
+== between Browser | Server
+== steps
+1 > 2 `GET /kitchen`, `Upgrade: websocket`
+2 > 1 `101 Switching Protocols`
+1 > 2 a message
+2 > 1 a message
+2 > 1 another, unasked
 @end
 
-## Who is on the line?
+After `101`, the same connection carries **messages** both ways, with no headers on each. With Node's `ws` package, `new WebSocketServer({ server })` accepts them.
 
-The first request is the moment to check identity. A browser sends your site's cookies with it, so read the session there and close the connection if there's none.
+### Rooms, and more than one server
 
-It also sends `Origin`, the site the page came from. **CORS does not apply to WebSockets**: a page on another site can open one to your server and read everything that comes back. If your cookie goes along, that page is acting as your user. Compare `Origin` with your own addresses and refuse the rest.
+A server groups its connections into **rooms**, so a message reaches the right people: keep the path, such as `/bar`, on each socket, and send only to matching ones.
+
+Each server knows only its own connections. With two, they need a shared go-between that they **publish** to and **subscribe** to, such as Redis. It doesn't keep messages, so a server that's away misses them.
+
+@pic An order on server A reaches a screen on B
+<svg viewBox="0 0 460 170">
+  <rect class="box" x="10" y="100" width="130" height="50" rx="8"/>
+  <text x="75" y="130">till</text>
+  <rect class="box" x="10" y="14" width="130" height="50" rx="8"/>
+  <text x="75" y="44">server A</text>
+  <rect class="main" x="170" y="14" width="120" height="50" rx="8"/>
+  <text x="230" y="44">go-between</text>
+  <rect class="box" x="320" y="14" width="130" height="50" rx="8"/>
+  <text x="385" y="44">server B</text>
+  <rect class="box" x="320" y="100" width="130" height="50" rx="8"/>
+  <text x="385" y="130">screen</text>
+  <path d="M75 100V64M140 39h30M290 39h30M385 64v36"/>
+</svg>
+== alt
+The till talks to server A, which publishes to a go-between. Server B hears it and passes it to its screen.
+@end
+
+### Who is on the line?
+
+The first request is the moment to check identity. The browser sends your cookies with it, so read the session there and close the connection if there's none.
+
+It also sends `Origin`, the site the page came from. **CORS does not apply to WebSockets.** A page on another site can open one to you, and if your cookie goes along, it acts as your user. Compare `Origin` with your own addresses and refuse the rest. `SameSite` cookies help, but don't separate subdomains, so keep this check.
 
 @quiz Your socket server checks the session cookie and nothing else. You've set strict CORS headers on every route. A page on `evil.example` opens a WebSocket to you in a victim's browser, and the cookie is sent. What happens?
 + It's accepted, and the page can send and read as the victim | Right. The cookie is valid and nobody looked at `Origin`.
@@ -470,11 +377,29 @@ It also sends `Origin`, the site the page came from. **CORS does not apply to We
 
 @end
 
-Whether a cookie goes along depends on its `SameSite` setting, from the sessions lesson. It's a second defence, and it doesn't separate subdomains of one site, so keep the `Origin` check.
-
 ## Staying connected
 
-Connections drop: phones change networks and servers restart for each deploy. `EventSource` reconnects for you. A `WebSocket` doesn't.
+Phones change networks and servers restart for each deploy. `EventSource` reconnects for you. A `WebSocket` doesn't, so you write it: on `close`, wait and open a new one.
+
+@pic Wait longer each time
+<svg viewBox="0 0 460 130">
+  <rect class="mark" x="10" y="40" width="34" height="40" rx="5"/>
+  <text class="soft" x="27" y="102">0.5 s</text>
+  <rect class="mark" x="70" y="40" width="50" height="40" rx="5"/>
+  <text class="soft" x="95" y="102">1 s</text>
+  <rect class="mark" x="146" y="40" width="72" height="40" rx="5"/>
+  <text class="soft" x="182" y="102">2 s</text>
+  <rect class="mark" x="244" y="40" width="96" height="40" rx="5"/>
+  <text class="soft" x="292" y="102">4 s</text>
+  <rect class="mark" x="366" y="40" width="84" height="40" rx="5"/>
+  <text class="soft" x="408" y="102">8 s, the most</text>
+  <text class="soft" x="230" y="20">the wait before each new try</text>
+</svg>
+== alt
+The waits double from half a second up to a maximum of eight seconds.
+@end
+
+In the exercise's form handler, `event.preventDefault()` stops the form reloading the page.
 
 @web html Come back after a restart
 When the connection closes, show `Reconnecting` and open a new one: after half a second, then twice as long each time, at most 8 seconds. Once connected, start again from half a second. After **Leave**, stay away and show `Left`.
@@ -661,77 +586,19 @@ In `onclose`, call `setTimeout(connect, delay)` and then double `delay`. A flag 
 Waiting longer each time spares a server that's struggling to come back. Messages sent while you were away are gone unless the server keeps them and you ask for them after reconnecting.
 @end
 
-A silent cut may not fire `close` at all. The `ws` package's heartbeat is a **ping** frame that the other end answers automatically with a **pong**. On your own server, ping every 30 seconds, and `terminate()` any socket that hasn't answered the previous one. Here the preview has no ping.
+### Silent and slow connections
 
-The opposite problem is a connection that's alive but slow. `send` doesn't wait: what can't go out yet piles up in your server's memory. This is **backpressure**. Check `socket.bufferedAmount`, the bytes still waiting, and when it grows large, drop updates that a newer one replaces, or close that connection and let it catch up later.
+A cut connection may never say goodbye. So servers send a **heartbeat**, a tiny message at a steady pace. With `ws` that's a **ping** which the other end answers with a **pong**. Ping every 30 seconds, and terminate a socket that hasn't answered. The preview here has no ping.
 
-## More than one server
+A slow connection is the other risk. `send` doesn't wait, so what can't go out piles up in your server's memory. This is **backpressure**. Watch `socket.bufferedAmount`, and drop updates a newer one replaces, or close and let it catch up.
 
-Each server knows only its own connections. If an order arrives at server A, a screen connected to server B hears nothing. The servers need a shared go-between that they **publish** messages to and **subscribe** to, such as Redis publish and subscribe.
-
-@code js Write a publish and subscribe hub
-`createHub()` returns `subscribe(topic, fn)`, which returns a function that unsubscribes, and `publish(topic, message)`, which calls every subscriber of that topic and returns how many succeeded. A subscriber that throws must not stop the others. Unsubscribing twice does no harm.
-== starter
-function createHub() {
-  const topics = new Map();
-  return {
-    subscribe(topic, fn) {
-      topics.set(topic, fn);
-      return () => topics.delete(topic);
-    },
-    publish(topic, message) {
-      topics.get(topic)?.(message);
-      return 1;
-    },
-  };
-}
-== solution
-function createHub() {
-  const topics = new Map();
-  return {
-    subscribe(topic, fn) {
-      if (!topics.has(topic)) topics.set(topic, new Set());
-      topics.get(topic).add(fn);
-      return () => topics.get(topic).delete(fn);
-    },
-    publish(topic, message) {
-      let delivered = 0;
-      for (const fn of topics.get(topic) ?? []) {
-        try {
-          fn(message);
-          delivered++;
-        } catch {
-          // One broken subscriber is its own problem.
-        }
-      }
-      return delivered;
-    },
-  };
-}
-== tests
-const hub = createHub();
-const a = [];
-const b = [];
-const leaveA = hub.subscribe("orders", (m) => a.push(m));
-hub.subscribe("orders", () => { throw new Error("closed socket"); });
-hub.subscribe("orders", (m) => b.push(m));
-check("everyone on the topic hears it", [hub.publish("orders", "Soup"), a, b], [2, ["Soup"], ["Soup"]]);
-check("another topic has no one", hub.publish("bar", "Tea"), 0);
-leaveA();
-leaveA();
-hub.publish("orders", "Cake");
-check("after leaving, no more messages", [a, b], [["Soup"], ["Soup", "Cake"]]);
-== hint
-One topic has many subscribers, so the map's values need to be collections. A `Set` makes removing one straightforward.
-== hint
-Put the `try` inside the loop, around a single call.
-== why
-A shared hub works the same way across a network: each server subscribes once and passes what it hears to its own sockets. Redis publish and subscribe doesn't keep messages, so a server that's away misses them.
-@end
+@word heartbeat, heartbeats :: A tiny message sent at a steady pace so that both ends can tell the connection is still alive.
 
 ## Catching up
 
-No channel here promises delivery. A message written just as the network drops is gone, and `send` doesn't tell you. What saves you is numbering: give every change a **sequence number** that counts up, keep the recent ones, and let a returning client say where it got to.
+No channel here promises delivery. A message written just as the network drops is gone, and `send` doesn't tell you. What saves you is numbering each change with a **sequence number** and keeping the recent ones.
+
+@word sequence number, sequence numbers :: A number that counts up with each change, so a client can say which one it saw last.
 
 @walk text Three events missed
 == step
@@ -759,6 +626,10 @@ After a long absence, events 8 to 15 are gone. Replaying 16 to 20 would leave a 
 | client = replaced with the current list, at 20
 So the server sends a **snapshot**, the whole current state with its sequence number, and the client replaces what it had.
 @end
+
+@word ~snapshot, snapshots :: The whole current state sent at once, to replace what the client had.
+
+In the exercise, `history.shift()` drops the oldest of the five events kept.
 
 @web api Resume where you left off
 A client connects to `ws://localhost:3000/?lastSeen=4`. If every event after 4 is still in `history`, send each one as `{"type":"event","seq":5,"item":"..."}`, and nothing if it missed none. Otherwise send `{"type":"snapshot","seq":7,"items":[...]}`: when events are gone, when there's no `lastSeen`, or when it's higher than your own `seq` (the server restarted). After that, every client gets new events.
@@ -957,7 +828,9 @@ Take the simplest one that's fast enough. SSE is ordinary HTTP, so your cookies,
 @end
 
 @why Why there are several ways
-HTTP was built so that the client asks and the server replies, and caches, proxies and logs all understand that shape. SSE stays inside it: one long reply, so your usual tools keep working, at the price of one direction. A WebSocket leaves HTTP after the first exchange, which buys cheap messages both ways, and you take on reconnecting, authentication of the channel and catching up yourself.
+HTTP was built so that the client asks and the server replies, and caches, proxies and logs all understand that shape. SSE stays inside it: one long reply, so your usual tools keep working, at the price of one direction. 
+
+A WebSocket leaves HTTP after the first exchange, which buys cheap messages both ways, and you take on reconnecting, authentication of the channel and catching up yourself.
 @end
 
 @ask

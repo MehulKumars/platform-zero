@@ -3,7 +3,7 @@ import json, os, numpy as np, soundfile as sf, tinysoundfont
 from scipy.signal import butter, sosfilt, sosfiltfilt, fftconvolve, resample_poly
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../.film'))
 SR = 48000; B = .5; rng = np.random.default_rng(3)
-SCENES = ['01-hook', '02-name', '03-touch', '04-path', '05-code', '06-design', '07-keep', '08-work', '09-end']
+SCENES = ['01-hook', '02-lesson', '03-run', '04-code', '05-path', '06-work', '07-kinds', '08-end']
 info = {k: json.load(open(k + '.json')) for k in SCENES}; at, t = {}, 0
 for k in SCENES: at[k] = t; t += info[k]['len']
 TOTAL = t; N = int(TOTAL * SR); T = lambda d: np.arange(int(d * SR)) / SR
@@ -35,40 +35,39 @@ def band(notes, bank, preset, drums=False, vol=1.):
         run(max(pos, min(N, int(a * SR)))); s.noteon(0, k, int(max(1, min(127, v * 127)))) if on else s.noteoff(0, k)
     run(N); return np.concatenate(out)[:N].astype(float) * vol
 h = lambda v, a=.006: max(0, a * rng.normal()) # nobody plays exactly on the beat
-# A, E/G#, F#m7, Dadd9: one a bar
-CH = [(33, [57, 61, 64, 69]), (32, [56, 59, 64, 71]), (30, [57, 61, 64, 66]), (26, [57, 62, 64, 66])]
+# One chord a bar, eighteen bars of two seconds. The last two before the name lead home.
+A, E, F, D = (33, [57, 61, 64, 69]), (32, [56, 59, 64, 71]), (30, [57, 61, 64, 66]), (26, [57, 62, 64, 66])
+CH = [A, E, F, D, A, E, F, D, F, D, A, E, F, D, D, (28, [56, 59, 62, 64]), A, A]
 ARP = [0, 2, 1, 3, 2, 3, 1, 2]
 def level(t):   # how much is playing: 0 nearly nothing, 1 light, 2 groove, 3 full
-    for a, b, l in [(0, 3, .5), (3, 7, 1), (7, 11, 2), (11, 23, 2), (23, 31, 2), (31, 44, 3), (44, 52, 2), (52, 62, 1), (62, 68.5, 3), (68.5, 99, 1)]:
+    for a, b, l in [(0, 4, 1), (4, 16, 2), (16, 31.4, 3), (31.4, 32, 0), (32, 99, .5)]:
         if a <= t < b: return l
 pluck, ep, piano, bass, pad, strings, bell, kit = [], [], [], [], [], [], [], []
-for b in range(int(TOTAL / 2) + 1):
-    t0 = b * 2; root, ch = CH[b % 4]; l = level(t0 + .01); end = t0 >= 76
-    if t0 >= TOTAL: break
-    if end: root, ch = CH[0]
-    pad += [(t0, 2.1, k, .34) for k in ch] + [(t0, 2.1, root + 12, .3)]
-    if t0 >= 62 and not end: strings += [(t0, 2.05, k + 12, .42) for k in ch[1:]] + [(t0, 2.05, root + 24, .4)]
+for b in range(18):
+    t0 = b * 2; root, ch = CH[b]; l = level(t0 + .01); end = t0 >= 32
+    pad += [(t0, 2.1, k, .32) for k in ch] + [(t0, 2.1, root + 12, .28)]
+    if 20 <= t0 < 32: strings += [(t0, 2.0 if t0 < 30 else 1.35, k + 12, .40) for k in ch[1:]] + [(t0, 2.0 if t0 < 30 else 1.35, root + 24, .38)]
     for i in range(8):                                  # the pulse: short plucks on every half beat
         t = t0 + i * .25; q = level(t + .01)
-        if end or (2.6 < t < 3): continue
-        k = ch[ARP[(i + b) % 8]] + 12; pluck.append((t + h(1), .2, k, (.62 if i % 2 == 0 else .44) * (.8 if q < 1 else 1)))
-        if q >= 3 and i % 2: bell.append((t + .125, .4, ch[(i + b) % 4] + 24, .30))
-    if l >= 1:
-        for o, v in ([(0, .62), (.75, .42), (1.25, .5)] if l >= 2 else [(0, .55)]):
-            if not end or o == 0: ep += [(t0 + o + j * .008 + h(1), .7 if l >= 2 else 1.9, k, v) for j, k in enumerate(ch)]
-        for o, d, a, v in ([(0, .62, 0, .8), (.75, .22, 0, .62), (1., .4, 12, .55), (1.5, .4, 7, .66)] if l >= 2 else [(0, 1.8, 0, .66)]):
-            if not end or o == 0: bass.append((t0 + o, d, root + a, v))
+        if q == 0 or t >= 34: continue
+        k = ch[ARP[(i + b) % 8]] + 12; pluck.append((t + h(1), .2, k, (.60 if i % 2 == 0 else .42) * (.62 if end else 1)))
+        if q >= 3 and i % 2: bell.append((t + .125, .4, ch[(i + b) % 4] + 24, .26))
+    if not end:
+        for o, v in ([(0, .60), (.75, .40), (1.25, .48)] if l >= 2 else [(0, .52)]):
+            if level(t0 + o + .01): ep += [(t0 + o + j * .008 + h(1), .7 if l >= 2 else 1.9, k, v) for j, k in enumerate(ch)]
+        for o, d, a, v in ([(0, .62, 0, .8), (.75, .22, 0, .62), (1., .4, 12, .55), (1.5, .4, 7, .66)] if l >= 2 else [(0, 1.8, 0, .60)]):
+            if level(t0 + o + .01): bass.append((t0 + o, d, root + a, v))
     for i in range(16):
         t = t0 + i * .125; q = level(t + .01)
-        if t >= TOTAL or end or 2.55 < t < 2.98 or 68.5 <= t: continue
-        if q >= 1 and i % 4 == 0 and (q >= 2 or i % 8 == 0): kit.append((t, .2, 36, .86 if q >= 2 else .6))
-        if q >= 2 and i % 8 == 4: kit.append((t, .2, 39, .60)); kit.append((t + .004, .2, 40, .34))
-        if q >= 2: kit.append((t + h(1, .003), .1, 70, (.34 if i % 2 == 0 else .2) + (.1 if i % 4 == 2 else 0)))
-        if q >= 3 and i % 4 == 2: kit.append((t, .1, 42, .5))
-        if q >= 3 and i % 16 == 14: kit.append((t, .2, 46, .4))
-for s in (3, 7, 11, 31, 44, 62): kit.append((s, 2, 49 if s in (7, 31, 62) else 57, .34 if s in (7, 31, 62) else .2))
-for i, k in enumerate([81, 85, 88, 93]): piano.append((73.0 + i * .25, 2.6, k, .5 - i * .03))    # a small answer at the end
-piano += [(68.5 + j * .012, 3.4, k, .62) for j, k in enumerate([45, 57, 61, 64, 69])] + [(76 + j * .02, 2, k, .5) for j, k in enumerate([45, 52, 57, 61, 64, 69])]; bass += [(68.5, 2.6, 33, .8), (76, 2, 33, .62)]
+        if q < 1: continue
+        if t0 >= 2 and i % 4 == 0 and (q >= 2 or i % 8 == 0): kit.append((t, .2, 36, .84 if q >= 2 else .5))
+        if q >= 2 and i % 8 == 4: kit.append((t, .2, 39, .56)); kit.append((t + .004, .2, 40, .30))
+        if q >= 2: kit.append((t + h(1, .003), .1, 70, (.32 if i % 2 == 0 else .18) + (.1 if i % 4 == 2 else 0)))
+        if q >= 3 and i % 4 == 2: kit.append((t, .1, 42, .46))
+        if q >= 3 and i % 16 == 14: kit.append((t, .2, 46, .36))
+for s, v in ((4, .26), (16, .30), (24, .24), (27, .20), (32, .34)): kit.append((s, 2, 49 if s in (16, 32) else 57, v))
+piano += [(32.45 + j * .012, 3.4, k, .60) for j, k in enumerate([45, 57, 61, 64, 69])] + [(34.4 + i * .125, 1.6, k, .40 - i * .03) for i, k in enumerate([81, 85, 88, 93])]    # home, and a small answer at the end
+bass += [(32.45, 2.8, 33, .72)]
 M = {'pluck': band(pluck, 0, 45, vol=1.35) + band([(a, d, k, v * .7) for a, d, k, v in pluck], 0, 12, vol=.95), 'ep': band(ep, 0, 4, vol=1.05), 'piano': band(piano, 0, 0, vol=.95), 'bass': band(bass, 0, 33, vol=.55), 'pad': band(pad, 0, 89, vol=.26), 'strings': band(strings, 0, 48, vol=.95), 'bell': band(bell, 0, 11, vol=.62), 'kit': band(kit, 128, 0, True, vol=.52)}
 # a deep soft kick of our own under the sampled one
 low = np.zeros((N, 2)); tt = T(.32); thud = np.sin(2 * np.pi * (47 * tt + (95 / 30) * (1 - np.exp(-tt * 30)))) * np.exp(-tt * 12) * np.minimum(1, tt / .002)
@@ -95,10 +94,11 @@ for k in SCENES:
         elif w == 'pop': put(fx, s, pop(e[2] if len(e) > 2 else .5), .085, rng.uniform(-.5, .5))
         elif w == 'boom': put(fx, s, boom(), .34)
         elif w == 'swell': put(fx, s, swell(), .12)
+        elif w == 'swish': put(fx, s - .12, whoosh(.42, .5), .10)
         elif w == 'drop': put(fx, s, pop(.1), .14); put(fx, s, click(), .06)
         elif w == 'deal': [put(fx, s + .05 + i * .045, pop(.25 + i * .05), .045, -.5 + i * .12) for i in range(9)]
         elif w == 'alarm': [put(fx, s + i * .16, pop(.05), .06) for i in range(2)]
-        elif w == 'chime': chimes += [(s + .02 + i * .075, 1.3, q, .5) for i, q in enumerate([81, 85, 88, 93])]
+        elif w == 'chime': chimes += [(s + .02 + i * .07, 1.2, q, .42) for i, q in enumerate([81, 85, 88, 93])]
 fx += band(chimes, 0, 11, vol=.42)
 # ---------- the mix ----------
 L = int(1.7 * SR); q = np.arange(L) / SR; ir = np.stack([flt(rng.normal(size=L), 6000) * np.exp(-q * 4.2) for _ in range(2)], 1); ir[:int(.014 * SR)] = 0; ir /= np.sqrt((ir ** 2).sum(0)); wet = lambda x, g: np.stack([fftconvolve(x[:, c], ir[:, c])[:N] for c in (0, 1)], 1) * g
@@ -112,6 +112,6 @@ speech = np.zeros(N)
 for a, d, _ in said: speech[int((a - .12) * SR):int((a + d + .10) * SR)] = 1
 speech = sosfiltfilt(butter(1, 3.4, fs=SR, output='sos'), speech).clip(0, 1); mid = sosfilt(butter(1, [900, 3800], 'band', fs=SR, output='sos'), music, axis=0); music = (music - .42 * mid * speech[:, None]) * (1 - .76 * speech)[:, None]   # step back, and out of the way of the voice
 fx *= (1 - .45 * speech)[:, None]
-music *= .070 / np.sqrt((music[int(31 * SR):int(44 * SR)] ** 2).mean()); mix = music + fx + wet(fx, .12) + vo + wet(vo, .035); e = np.ones(N); z = int(1.6 * SR); e[-z:] = np.linspace(1, 0, z) ** 1.3; mix = flt(mix, 30, 'high') * e[:, None]
+music *= .070 / np.sqrt((music[int(16 * SR):int(27 * SR)] ** 2).mean()); mix = music + fx + wet(fx, .12) + vo + wet(vo, .035); e = np.ones(N); z = int(1.6 * SR); e[-z:] = np.linspace(1, 0, z) ** 1.3; mix = flt(mix, 30, 'high') * e[:, None]
 mix = np.tanh(mix * 1.15) / 1.15; sf.write('mix.wav', mix, SR); sf.write('music-only.wav', music, SR); sf.write('voice-only.wav', vo, SR)
 json.dump({'total': TOTAL, 'scenes': at, 'said': said}, open('timeline.json', 'w')); print('length', TOTAL, 's;', len(said), 'lines;', {k: round(float(np.sqrt((v ** 2).mean())), 4) for k, v in {**M, 'fx': fx, 'vo': vo, 'low': low}.items()})

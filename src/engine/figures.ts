@@ -18,9 +18,11 @@ export function see(raw: string, lang: string, title: string, s: Parts, md: Md, 
   const pane = (l: string, c: string) => ({ name: NAMES[l] ?? l, lang: l, code: c, html: hl(c, l) }), page = lang === 'html' || lang === 'css';
   if (!page) return { t: 'see', lang, title, panes: [pane(lang, code)], output: out, note: md(s.get('note')) };
   const html = lang === 'css' ? other : code, look = lang === 'css' ? code : css; if (!html) fail('@see css needs "== html"');
-  const pics = (x: string) => Object.entries(files).reduce((a, [n, v]) => a.replaceAll(n, `data:image/svg+xml;utf8,${encodeURIComponent(v.trim())}`), x), style = `<style>:root{color-scheme:light}${pics(hidden)}\n${pics(look)}</style>`;
+  /* A picture that isn't there should look like that, without the page asking our site for it. */
+  const pics = (y: string) => found(y).replace(/(<img\b[^>]*?\ssrc=")(?!data:|https?:)[^"]*"/gi, '$1data:image/svg+xml,"');
+  const found = (x: string) => Object.entries(files).reduce((a, [n, v]) => a.replaceAll(n, `data:image/svg+xml;utf8,${encodeURIComponent(v.trim())}`), x), style = `<style>:root{color-scheme:light}${pics(hidden)}\n${pics(look)}</style>`;
   const doc = /<html\b/i.test(html) ? pics(html).replace(/<\/head>/i, () => `${style}</head>`) : `<!doctype html><html lang="en"><head><meta charset="utf-8">${style}</head><body>${pics(html)}</body></html>`;
-  return { t: 'see', lang, title, panes: [...(lang === 'css' ? [pane('css', code)] : [pane('html', code), ...(css ? [pane('css', css)] : [])]), ...(lang === 'css' && !s.get('quiet') ? [pane('html', html)] : [])], doc, note: md(s.get('note')) };
+  return { t: 'see', lang, title, panes: [...(lang === 'css' ? [pane('css', code)] : [pane('html', code), ...(css ? [pane('css', css)] : [])]), ...(lang === 'css' && !/^== quiet\b/m.test(raw) ? [pane('html', html)] : [])], doc, note: md(s.get('note')) };
 }
 
 /** One line of code (or a few) with brackets under its pieces. "== part TEXT :: name | explanation"; write "#2" after TEXT for the second place it appears. */
@@ -46,7 +48,8 @@ export function flow(title: string, s: Parts, between: string[], md: Md, fail: F
   const steps = s.get('steps').split('\n').filter(Boolean).map((l) => {
     const m = /^(\d) (?:> (\d)|\.) (.+)$/.exec(l); if (!m) return fail(`expected "1 > 2 text" or "1 . text", got "${l}"`);
     if ([m[1], m[2]].some((x) => x && (+x < 1 || +x > between.length))) fail(`there is no number ${m[2] ?? m[1]} in "${l}"`);
-    return { from: +m[1], to: m[2] ? +m[2] : 0, html: line(md, m[3]) };
+    /* Asking yourself is a note in your own column: an arrow would run off the side. */
+    return { from: +m[1], to: m[2] && m[2] !== m[1] ? +m[2] : 0, html: line(md, m[3]) };
   });
   if (steps.length < 2) fail('@flow needs at least two steps'); return { t: 'flow', title, who: between.map((x) => line(md, x)), steps, note: md(s.get('note')) };
 }

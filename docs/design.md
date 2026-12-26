@@ -7,7 +7,7 @@
 | Headings | Zero Display (Mona Sans at a fixed, slightly wide width) | `src/fonts/` |
 | Text | Onest | |
 | Code | JetBrains Mono, ligatures off, so beginners see `=>` as two characters | |
-| Colour | Written in OKLCH, so the 20 course colours share one lightness and strength. Amber means "go", or "you're here". Blue means chosen | `scripts/palette.py` writes `tokens.css` |
+| Colour | Written in OKLCH, so all course colours share one lightness and strength. Amber means "go", or "you're here". Blue means chosen | `scripts/palette.py` writes `tokens.css` |
 | Contrast | Every pair meets WCAG AA in both themes | `tests/tokens.test.ts` |
 | Symbols | One per course, drawn on a 48 px grid, each with one small movement | `src/ui/glyphs.tsx`, `glyphs.css` |
 

@@ -1,32 +1,63 @@
 ---
 title: Agreeing when machines fail
 goal: Explain how a majority elects a leader and keeps one log.
-min: 32
+min: 20
+v: 2
 needs: sys/consistency
 ---
-In the replication lesson a leader died and something had to promote a follower. If two parts of the system promote two different followers, you get split brain. **Consensus** is how several machines agree on a value, and then on a whole ordered list of values, even while some of them are crashed or out of reach.
+A leader goes quiet. One monitor promotes follower A. Another, which can't reach A, promotes follower B. Now two machines take writes and the data goes two ways. This is **split brain**.
 
-The idea underneath is the **majority**: more than half of the machines.
+@pic Two leaders, two histories
+<svg viewBox="0 0 460 200">
+  <rect class="box" x="10" y="20" width="120" height="50" rx="10"/>
+  <text x="70" y="51">app 1</text>
+  <rect class="box" x="10" y="130" width="120" height="50" rx="10"/>
+  <text x="70" y="161">app 2</text>
+  <path d="M130 45h170M130 155h170"/>
+  <rect class="bad" x="300" y="20" width="150" height="50" rx="10"/>
+  <text x="375" y="51">A: "I lead"</text>
+  <rect class="bad" x="300" y="130" width="150" height="50" rx="10"/>
+  <text x="375" y="161">B: "I lead"</text>
+  <text class="soft" x="215" y="34">seat 4 to Mia</text>
+  <text class="soft" x="215" y="176">seat 4 to Leo</text>
+</svg>
+== alt
+Two apps write to two different machines that each believe they are the leader, and both sell the same seat.
+@end
+
+**Consensus** is how several machines agree on a value, and then on a whole ordered list of values, while some of them are crashed or out of reach. The idea underneath is the **majority**: more than half.
+
+@word consensus :: Several machines agreeing on values, in order, even when some of them fail.
+@word majority :: More than half of the machines.
 
 @quiz A cluster has 4 machines, and a decision needs a majority. How many may fail while it can still decide?
 + 1 | A majority of 4 is 3, so only one may be missing.
 - 2 | The 2 left are exactly half. If half were enough, two separated halves could decide different things.
-- 3 | One machine is not a majority of four.
+- 3 | One machine isn't a majority of four.
 == why
 With 3 machines a majority is 2, so 1 may fail. With 4 it's 3, and still only 1 may fail. The fourth machine adds cost and no tolerance, which is why clusters usually have 3 or 5.
 @end
 
-@rule Majorities
-1. A majority of `n` machines is `n // 2 + 1`.
-2. To survive `f` failures you need `2f + 1` machines.
-3. Any two majorities share at least one machine.
+## Elect one leader
 
-The third line is the point. A decision made by one majority is known to at least one member of every later majority.
+**Raft** is a consensus algorithm used in etcd and many databases. Each machine, called a node, is a follower, a **candidate** or the leader.
+
+Time is cut into numbered **terms**, with at most one leader each. The leader sends regular **heartbeats**, small "still here" messages. A follower that hears none for its **election timeout** starts an election.
+
+@word ~term, terms :: In Raft, a numbered stretch of time with at most one leader.
+@word heartbeat, heartbeats :: A small message the leader sends regularly to show that it's still there.
+
+@flow One election
+== between S3 | S2 | S4
+== steps
+1 . no heartbeat: term 2, I vote for me
+1 > 2 term 2, vote for me?
+1 > 3 term 2, vote for me?
+2 > 1 yes
+3 > 1 yes
+1 > 2 heartbeat: I lead term 2
+1 > 3 heartbeat: I lead term 2
 @end
-
-## Raft: terms and votes
-
-**Raft** is a consensus algorithm used in etcd and many databases. Each node is a **follower**, a **candidate** or the **leader**. Time is cut into numbered **terms**, and each term has at most one leader. The leader sends regular **heartbeats**. A follower that hears none for its **election timeout** assumes there's no leader and starts an election.
 
 @walk text An election among five nodes
 All are followers in term 1, and the leader, S1, has just crashed.
@@ -46,94 +77,102 @@ Each node gives at most **one vote per term**, and writes it to disk before answ
 Three of five. S3 is leader and starts sending heartbeats, which stop the others from timing out.
 @end
 
-If two nodes time out together, they can split the votes so that neither gets a majority. The term ends with no leader and they try again. Random timeouts make a repeat unlikely.
+If two nodes time out together, they can split the votes so that neither gets a majority. They try again in a new term, and random timeouts make a repeat unlikely.
 
-@rule When a node grants its vote
-It says yes only if all of these hold.
+## Who may get a vote
 
-1. The candidate's term is at least the node's own term. (A higher term is adopted first, and the node becomes a follower that hasn't voted.)
-2. The node hasn't voted for someone else in this term.
-3. The candidate's log is **at least as up to date** as its own: compare the term of the last entry, and the higher wins. If those are equal, the longer log wins.
+A node that missed some entries mustn't become leader, or those entries would be lost. So voters check the candidate's log before saying yes.
+
+@rule A node says yes only if
+1. The candidate's term is at least its own. (A higher term is adopted first, and the node forgets its old vote.)
+2. It hasn't voted for someone else in this term.
+3. The candidate's log is **at least as up to date**: the higher term on the last entry wins. If equal, the longer log wins.
 @end
 
-@predict py Who can win?
-logs = {
-    "S1": [1, 1, 1, 1],
-    "S2": [1, 1, 2],
-    "S3": [1, 1],
-    "S4": [1, 1, 2],
-    "S5": [1],
+@predict js How many votes could each get?
+// each number is the term in which that log entry was written
+const logs = {
+  S1: [1, 1, 1, 1], S2: [1, 1, 2], S3: [1, 1], S4: [1, 1, 2], S5: [1],
+};
+const atLeast = (a, b) =>
+  a.at(-1) > b.at(-1) || (a.at(-1) === b.at(-1) && a.length >= b.length);
+
+for (const name of ["S1", "S3"]) {
+  const votes = Object.values(logs).filter((other) => atLeast(logs[name], other));
+  console.log(name, votes.length);
 }
-
-def up_to_date(log):
-    return (log[-1], len(log))
-
-for name in logs:
-    votes = sum(up_to_date(logs[name]) >= up_to_date(other) for other in logs.values())
-    print(name, votes)
+== options
+S1 3\nS3 2
+S1 5\nS3 2
+S1 1\nS3 3
 == output
 S1 3
-S2 5
 S3 2
-S4 5
-S5 1
 == why
-Each number is the term in which that entry was written. S2 and S4 end in term 2, which beats S1's longer log ending in term 1. S1 still has 3 possible votes, from itself, S3 and S5, so it could win if it asked first. S3 and S5 can't.
+S2 and S4 end in term 2, which beats S1's longer log ending in term 1. S1 can still get 3 votes, from itself, S3 and S5, so it could win. S3 gets only itself and S5.
 @end
 
-Rule 3 keeps a node with missing decisions from becoming leader.
-
-@code py Should I vote?
-`node` is a dictionary with `term`, `voted_for` and `log` (a list of entry terms). Implement `vote(node, term, candidate, last_term, length)`: update the node and return `True` or `False`.
+@code js Should I vote?
+`node` is `{ term, votedFor, log }`, where `log` is an array of entry terms. Write `vote(node, term, candidate, lastTerm, length)`: update the node and return `true` or `false`.
 == starter
-def vote(node, term, candidate, last_term, length):
-    node["voted_for"] = candidate
-    return True
+function vote(node, term, candidate, lastTerm, length) {
+  node.votedFor = candidate;
+  return true;
+}
 == solution
-def vote(node, term, candidate, last_term, length):
-    if term < node["term"]:
-        return False
-    if term > node["term"]:
-        node["term"], node["voted_for"] = term, None
-    mine = (node["log"][-1] if node["log"] else 0, len(node["log"]))
-    if node["voted_for"] not in (None, candidate) or (last_term, length) < mine:
-        return False
-    node["voted_for"] = candidate
-    return True
+function vote(node, term, candidate, lastTerm, length) {
+  if (term < node.term) return false;
+  if (term > node.term) {
+    node.term = term;
+    node.votedFor = null;
+  }
+  if (node.votedFor !== null && node.votedFor !== candidate) return false;
+  const myTerm = node.log.at(-1) ?? 0;
+  if (lastTerm < myTerm) return false;
+  if (lastTerm === myTerm && length < node.log.length) return false;
+  node.votedFor = candidate;
+  return true;
+}
 == tests
-n = {"term": 2, "voted_for": None, "log": [1, 2]}
-check("an old term is refused", vote(n, 1, "S9", 1, 9), False)
-check("a good candidate", vote(n, 3, "S2", 2, 2), True)
-check("asking twice is fine", vote(n, 3, "S2", 2, 2), True)
-check("one vote per term", vote(n, 3, "S4", 2, 5), False)
-check("a longer log with an older last term loses", vote(n, 4, "S1", 1, 7), False)
-check("but the term was still adopted", (n["term"], n["voted_for"]), (4, None))
-check("shorter log, same last term", vote(n, 4, "S3", 2, 1), False)
-check("newer last term wins", vote(n, 4, "S5", 3, 1), True)
+const n = { term: 2, votedFor: null, log: [1, 2] };
+check("an old term is refused", vote(n, 1, "S9", 1, 9), false);
+check("a good candidate", vote(n, 3, "S2", 2, 2), true);
+check("asking twice is fine", vote(n, 3, "S2", 2, 2), true);
+check("one vote per term", vote(n, 3, "S4", 2, 5), false);
+check("a longer log with an older last term loses", vote(n, 4, "S1", 1, 7), false);
+check("but the term was still adopted", [n.term, n.votedFor], [4, null]);
+check("shorter log, same last term", vote(n, 4, "S3", 2, 1), false);
+check("newer last term wins", vote(n, 4, "S5", 3, 1), true);
 == wrong
-def vote(node, term, candidate, last_term, length):
-    if term < node["term"]: return False
-    if term > node["term"]: node["term"], node["voted_for"] = term, None
-    if node["voted_for"] not in (None, candidate) or length < len(node["log"]): return False
-    node["voted_for"] = candidate
-    return True
+function vote(node, term, candidate, lastTerm, length) {
+  if (term < node.term) return false;
+  if (term > node.term) { node.term = term; node.votedFor = null; }
+  if ((node.votedFor !== null && node.votedFor !== candidate) || length < node.log.length) return false;
+  node.votedFor = candidate;
+  return true;
+}
 == wrong
-def vote(node, term, candidate, last_term, length):
-    mine = (node["log"][-1] if node["log"] else 0, len(node["log"]))
-    if term < node["term"] or (last_term, length) < mine or node["voted_for"] not in (None, candidate): return False
-    node["term"], node["voted_for"] = term, candidate
-    return True
+function vote(node, term, candidate, lastTerm, length) {
+  const myTerm = node.log.at(-1) ?? 0;
+  if (term < node.term || lastTerm < myTerm || (lastTerm === myTerm && length < node.log.length)) return false;
+  if (node.votedFor !== null && node.votedFor !== candidate) return false;
+  node.term = term;
+  node.votedFor = candidate;
+  return true;
+}
 == hint
 Handle the term first. A newer term clears the old vote even if you then refuse.
 == hint
-Comparing tuples `(last_term, length)` does the log rule in one step.
+Compare the last terms. Only when they're equal does the length matter.
 == why
 The vote belongs to a term. Once a higher term appears, the old vote no longer counts, and the node has moved on even when it turns this candidate down.
 @end
 
 ## One log, kept by a majority
 
-Clients send writes to the leader. It appends each to its log and sends it to the followers. An entry is **committed**, meaning it will never be lost or changed, once the leader has it stored on a majority. Only then does the leader apply it and answer the client.
+Clients send writes to the leader. It adds each one to its log and sends it to the followers. An entry is **committed**, so it will never be lost or changed, once a majority has stored it.
+
+Only then does the leader apply it and answer the client. Watch what that means when the network splits.
 
 @viz A leader is cut off with one follower
 Five nodes. Under each: its term, and how many log entries it holds.
@@ -161,38 +200,43 @@ show(g(to("S3", ["S1", "S2", "S4", "S5"]), ok=names), note="S3 makes their logs 
 
 One detail: a new leader commits by counting copies only for entries of **its own term**. Earlier entries become committed along with the first of those.
 
-@code py How far is it committed?
-`matches` lists, for every node including the leader, the highest log position it's known to hold. `log` is the leader's log of entry terms, position 1 first. Return the highest position that's on a majority **and** was written in `term`, the current one. If there's none, return `commit`, the old value.
+@code js How far is it committed?
+`matches` lists, for every node including the leader, the highest log position it's known to hold. `log` is the leader's array of entry terms, position 1 first. Return the highest position that's on a majority **and** was written in `term`. If there's none, return `commit`, the old value.
 == starter
-def commit_index(matches, log, term, commit):
-    return max(matches)
+function commitIndex(matches, log, term, commit) {
+  return Math.max(...matches);
+}
 == solution
-def commit_index(matches, log, term, commit):
-    need = len(matches) // 2 + 1
-    for pos in range(len(log), commit, -1):
-        if sum(m >= pos for m in matches) >= need and log[pos - 1] == term:
-            return pos
-    return commit
+function commitIndex(matches, log, term, commit) {
+  const need = Math.floor(matches.length / 2) + 1;
+  for (let pos = log.length; pos > commit; pos -= 1) {
+    const holders = matches.filter((m) => m >= pos).length;
+    if (holders >= need && log[pos - 1] === term) return pos;
+  }
+  return commit;
+}
 == tests
-check("three of five hold position 3", commit_index([4, 3, 3, 2, 1], [1, 1, 1, 1], 1, 0), 3)
-check("the leader alone commits nothing", commit_index([5, 1, 1], [1, 1, 1, 1, 1], 1, 1), 1)
-check("an old-term entry isn't counted by itself", commit_index([2, 2, 2, 0, 0], [1, 1], 2, 0), 0)
-check("a new entry carries the old ones with it", commit_index([3, 3, 3, 0, 0], [1, 1, 2], 2, 0), 3)
-check("four nodes need three", commit_index([2, 2, 1, 1], [1, 1], 1, 0), 1)
+check("three of five hold position 3", commitIndex([4, 3, 3, 2, 1], [1, 1, 1, 1], 1, 0), 3);
+check("the leader alone commits nothing", commitIndex([5, 1, 1], [1, 1, 1, 1, 1], 1, 1), 1);
+check("an old-term entry isn't counted by itself", commitIndex([2, 2, 2, 0, 0], [1, 1], 2, 0), 0);
+check("a new entry carries the old ones with it", commitIndex([3, 3, 3, 0, 0], [1, 1, 2], 2, 0), 3);
+check("four nodes need three", commitIndex([2, 2, 1, 1], [1, 1], 1, 0), 1);
 == wrong
-def commit_index(matches, log, term, commit):
-    return max(commit, sorted(matches, reverse=True)[len(matches) // 2])
+function commitIndex(matches, log, term, commit) {
+  const sorted = [...matches].sort((a, b) => b - a);
+  return Math.max(commit, sorted[Math.floor(matches.length / 2)]);
+}
 == hint
 Try positions from the end of the log downwards, and return the first that passes both tests.
 == hint
-A position `pos` is held by a node when its match is at least `pos`.
+A node holds position `pos` when its number in `matches` is at least `pos`.
 == why
 An entry from an old term can sit on a majority and still be overwritten by a later leader. Once an entry of the current term is on a majority, no node lacking it can win an election, and everything before it is safe too.
 @end
 
 ## Locks that expire
 
-Services use a consensus store to hand out locks, choose one worker as leader and hold configuration. A lock usually has an expiry time, so that a dead holder doesn't keep it forever. That creates a trap.
+Services use a consensus store to hand out locks, pick one worker as leader and hold settings. A lock usually expires, so a dead holder doesn't keep it forever. That makes a trap.
 
 @viz A lock that expired while its owner slept
 Times in seconds. The lock lasts 10.
@@ -207,52 +251,80 @@ show(spans([a, (16, 16.6, "A writes with 33"), b], bad=1, ok=2), note="The stora
 
 Checking the time first doesn't help, because the pause can come between the check and the write. The thing being protected has to check.
 
-@code py Storage that checks tokens
-`write(token, key, value)` stores the value and returns `True`, unless a higher token has written **anything** before. Then it returns `False` and changes nothing.
+@word fencing token, fencing tokens :: A number that grows with each lock grant, so the protected store can refuse an older holder.
+
+@code js Storage that checks tokens
+`write(token, key, value)` stores the value and returns `true`, unless a higher token has written **anything** before. Then it returns `false` and changes nothing.
 == starter
-class Storage:
-    def __init__(self):
-        self.data = {}
+class Storage {
+  data = new Map();
 
-    def write(self, token, key, value):
-        self.data[key] = value
-        return True
+  write(token, key, value) {
+    this.data.set(key, value);
+    return true;
+  }
+}
 == solution
-class Storage:
-    def __init__(self):
-        self.data = {}
-        self.highest = 0
+class Storage {
+  data = new Map();
+  highest = 0;
 
-    def write(self, token, key, value):
-        if token < self.highest:
-            return False
-        self.highest = token
-        self.data[key] = value
-        return True
+  write(token, key, value) {
+    if (token < this.highest) return false;
+    this.highest = token;
+    this.data.set(key, value);
+    return true;
+  }
+}
 == tests
-s = Storage()
-check("A writes", s.write(33, "file", "a1"), True)
-check("same holder writes again", s.write(33, "file", "a2"), True)
-check("B writes", s.write(34, "file", "b1"), True)
-check("A is too late", (s.write(33, "file", "a3"), s.data["file"]), (False, "b1"))
-check("on any key", s.write(33, "other", "x"), False)
+const s = new Storage();
+check("A writes", s.write(33, "file", "a1"), true);
+check("same holder writes again", s.write(33, "file", "a2"), true);
+check("B writes", s.write(34, "file", "b1"), true);
+check("A is too late", [s.write(33, "file", "a3"), s.data.get("file")], [false, "b1"]);
+check("on any key", s.write(33, "other", "x"), false);
 == wrong
-class Storage:
-    def __init__(self):
-        self.data, self.seen = {}, {}
-    def write(self, token, key, value):
-        if token < self.seen.get(key, 0): return False
-        self.seen[key], self.data[key] = token, value
-        return True
+class Storage {
+  data = new Map();
+  seen = new Map();
+  write(token, key, value) {
+    if (token < (this.seen.get(key) ?? 0)) return false;
+    this.seen.set(key, token);
+    this.data.set(key, value);
+    return true;
+  }
+}
 == hint
 Remember the highest token you've accepted, one number for the whole store.
 == why
-Tokens come from the lock service, and each grant gets a larger number. The storage doesn't need to know about locks or clocks, only to refuse going backwards.
+Each grant from the lock service gets a larger number. The storage doesn't need to know about locks or clocks, only to refuse going backwards.
 @end
 
-@why Why majorities, and only then timeouts
-A silent machine may be dead or merely slow, and no timeout can tell which. So Raft never relies on timing to be correct. Votes and commits need majorities, which overlap, so two sides can't both decide. Timeouts only affect **progress**: set badly, you get needless elections, but no lost decisions. Raft was also designed to be easier to understand than earlier algorithms, because people have to implement it.
+## Why two sides can't both decide
+
+A silent machine may be dead or only slow, and no timeout can tell which. So Raft's safety never depends on timing. Votes and commits need majorities, and any two majorities share a machine.
+
+@pic Any two groups of three share a node
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="20" y="60" width="64" height="56" rx="10"/>
+  <text x="52" y="94">S1</text>
+  <rect class="box" x="110" y="60" width="64" height="56" rx="10"/>
+  <text x="142" y="94">S2</text>
+  <rect class="mark" x="200" y="60" width="64" height="56" rx="10"/>
+  <text x="232" y="94">S3</text>
+  <rect class="box" x="290" y="60" width="64" height="56" rx="10"/>
+  <text x="322" y="94">S4</text>
+  <rect class="box" x="380" y="60" width="64" height="56" rx="10"/>
+  <text x="412" y="94">S5</text>
+  <path d="M20 48v-10h244v10M200 128v10h244v-10"/>
+  <text x="142" y="24">one majority</text>
+  <text x="322" y="170">another majority</text>
+</svg>
+== alt
+Five nodes in a row. A bracket above covers the first three and a bracket below covers the last three. Both include the middle node.
 @end
+
+Timeouts only affect **progress**: set badly, you get needless elections, but no lost decisions.
 
 @open A network fault splits five nodes into groups of 2 and 3. Explain why both sides can't elect a leader in the same term, and why the old leader on the small side does no harm.
 == model
@@ -267,7 +339,7 @@ The old leader can't get new entries onto 3 nodes, so it can't commit and can't 
 @end
 
 @deep What Raft assumes
-Raft assumes nodes crash, pause or lose messages, but never lie. A node that sends false messages, through a bug or an attacker, needs a different family of algorithms (Byzantine fault tolerance). It also assumes that what was written to disk (term, vote and log) is still there after a restart.
+Raft assumes machines crash, pause or lose messages, but never lie. A machine that sends false messages, through a bug or an attacker, needs a different family of algorithms (Byzantine fault tolerance). It also assumes that term, vote and log are still on disk after a restart.
 
 Don't write your own. Use a tested store such as etcd or ZooKeeper, or a database that has consensus built in.
 @end
@@ -279,6 +351,8 @@ No. Every write goes through one leader and waits for a majority. More nodes sur
 No leader, no new commits. The cluster waits. It gives up availability so that it never decides two different things.
 ? Is a Redis key with an expiry a safe lock?
 It's fine for avoiding duplicate work, where an occasional double run is harmless. If a double run corrupts data, you need fencing tokens checked by the thing being written.
+? An interviewer asks "explain Raft"?
+Say three things: one vote per node per term elects a leader by majority, the leader commits an entry once a majority has it, and voters refuse a candidate with an older log.
 @end
 
 @card How many failures can 5 nodes survive with majority decisions? :: 2. In general 2f + 1 nodes survive f.

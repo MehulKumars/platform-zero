@@ -1,118 +1,98 @@
-/** The film, scene by scene: node scripts/film/scenes.mjs hook. See make.sh for the whole of it. */
+/** The film, scene by scene: node scripts/film/scenes.mjs lesson. See make.sh for the whole of it.
+ *  Every scene has the same layout: one line at the top, one window under it. Nothing is ever tilted. */
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { io, inn, mix, out, rig, soft, spring } from './rig.mjs';
+import { DIST, io, out, rig, soft } from './rig.mjs';
 
-const DIST = process.env.PZ_DIST ?? fileURLToPath(new URL('../../dist', import.meta.url));
-const INK = [12, 14, 20], G = {
-  amber: [[250, 197, 74], [255, 228, 152], [241, 158, 48]], ink: [INK, [38, 54, 104], [30, 32, 56]], clay: [[126, 48, 42], [208, 98, 74], [66, 22, 34]], teal: [[13, 84, 80], [38, 150, 132], [6, 42, 50]],
-  paper: [[238, 241, 251], [214, 224, 255], [255, 240, 206]], sea: [[10, 70, 92], [28, 142, 160], [5, 34, 54]], plum: [[112, 48, 98], [196, 104, 160], [54, 20, 60]], leaf: [[28, 78, 52], [86, 152, 92], [10, 36, 28]], sun: [[255, 238, 196], [255, 214, 120], [255, 250, 232]],
-};
-const DARK = '#1d1503';
-/** Something that never quite stops: a slow drift, so no frame is ever still. */
-const float = (r, o, a = 1, ph = 0) => { const b = { ...o }; let last = { rx: 0, ry: 0, y: 0 }; r.always((t) => { const q = { rx: Math.sin(t * 0.9 + ph) * 1.1 * a, ry: Math.cos(t * 0.7 + ph) * 1.5 * a, y: Math.sin(t * 1.1 + ph) * 5 * a }; for (const k of Object.keys(q)) o[k] += q[k] - last[k]; last = q; }); return b; };
-const slider = (site, n) => site.getByRole('slider', { name: n }), tab = (site, n) => site.getByRole('tab', { name: n });
+const AMBER = [252, 197, 63], BLUE = [37, 89, 191], INK = [16, 19, 28], GREEN = [10, 105, 60], DARK = '#1d1503';
+const slider = (site, n) => site.getByRole('slider', { name: n });
 
 const scenes = {
+  /* One number, and the page answers. The first picture is already complete, because it's also the poster. */
   async hook() {
-    const r = await rig('01-hook', 7), { S } = r; r.ground(G.amber);
-    const b = await r.card('bench', { path: '/', fresh: true, theme: 'light', cut: '.bench', r: 20 }, { y: 640, z: -260, rx: 42, s: 1.5 }), c = S.cards.bench; console.log('bench', b.w, b.h);
-    await r.words('a', "You don't learn to build\nsoftware by watching.", { size: 128, color: DARK, mid: true }, { y: -236 }); await r.words('b', 'You learn by building it.', { size: 104, color: DARK, mid: true }, { y: -424 });
-    r.say('a', -0.32, 2.75); r.say('b', 3.15, 4.95); r.note('vo:l1', 0.35); r.note('vo:l2', 3.3); r.move(c, { y: 432, rx: 34 }, 1.9, out); r.move(S.cam, { z: 60 }, 2.8, soft);
-    await r.until(2.75); r.move(c, { y: 92, z: 0, rx: 0, s: 1.94 }, 0.95); r.move(S.cam, { z: 0 }, 0.9); S.m = { x: 1500, y: 1180, k: 1, o: 1 };
-    await r.until(3.0); const rd = slider(b.site, 'Corner radius'), hue = slider(b.site, 'Hue'); await r.to(() => r.spot('bench', rd, 0.4, 0.55), 0.8); await r.roll(rd, 15, 0.95); await r.wait(0.05); await r.to(() => r.spot('bench', hue, 0.4, 0.55), 0.35); r.move(c, { s: 2.3, y: 6 }, 1.1); await r.roll(hue, 11, 0.72);
-    const play = b.site.locator('.pv-card button'); await r.to(() => r.spot('bench', play), 0.42); await r.click(); const q = await r.spot('bench', play); r.note('whoosh', r.t + 0.05); r.wipe(q.x, q.y, `rgb(${INK})`, 0.6, { from: 8, to: 2100, ease: (k) => k ** 3 }); r.go(0.2, (k) => { S.m.o = 1 - k; }, 0.1); await r.done();
+    const r = await rig('01-hook', 4, AMBER), { S } = r;
+    await r.words('a', 'Learn to build software by building it.', { size: 88, color: DARK }); r.say('a', -2);
+    const site = await r.win('bench', { path: '/', W: 1440, H: 1000, fresh: true }); let calm = 0; await r.hidden(async () => calm++ > 150); const box = await site.evaluate(() => { [...document.querySelectorAll('.bench a')].at(-1).parentElement.style.visibility = 'hidden'; const b = document.querySelector('.bench').getBoundingClientRect(), t = document.querySelector('.bench [role=tablist]').getBoundingClientRect(), f = [...document.querySelectorAll('.bench a')].at(-1).getBoundingClientRect(); return [b.x, b.width, t.bottom, f.top]; });
+    const top = box[2] + 17, end = box[3] - 2; Object.assign(S.wins.bench, { s: 1600 / box[1], cx: box[0] + box[1] / 2, cy: (top + end) / 2 }); console.log('needs', Math.round((end - top) * S.wins.bench.s), 'high');
+    S.m = { x: 1180, y: 1010, k: 1, o: 1 }; r.note('vo:a', 0.35); const rd = slider(site, 'Corner radius'), hue = slider(site, 'Hue');
+    await r.until(0.25); await r.to(() => r.spot('bench', rd, 0.45, 0.6), 0.6); await r.roll(rd, 14, 0.95); await r.wait(0.15); await r.to(() => r.spot('bench', hue, 0.45, 0.6), 0.4); await r.roll(hue, 11, 0.9); await r.done();
   },
-  async name() {
-    const r = await rig('02-name', 4), { S, p } = r; r.ground(G.ink); S.g = [INK, INK, INK]; r.ground(G.ink, 0.9);
-    /* The course symbols, taken from the site with the colours they have there. */
-    const t = await r.card('src', { path: '/courses', theme: 'dark' }, { o: 0, y: 4000 });
-    const tiles = await t.site.evaluate(() => [...document.querySelectorAll('.coursecard')].map((c) => { const t = c.querySelector('svg').parentElement, s = getComputedStyle(t), svg = t.querySelector('svg'), k = svg.cloneNode(true), a = [svg, ...svg.querySelectorAll('*')], b = [k, ...k.querySelectorAll('*')]; a.forEach((e, i) => { const q = getComputedStyle(e); for (const n of ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'opacity', 'fill-opacity', 'color']) b[i].style.setProperty(n, q.getPropertyValue(n)); b[i].removeAttribute('class'); }); k.style.cssText += ';width:88px;height:88px;display:block'; return { svg: k.outerHTML, c: s.color, line: s.getPropertyValue('--line') }; }));
-    const spots = tiles.map((q, i) => { const a = (i / tiles.length) * Math.PI * 2 + 0.16, ring = i % 2, y = Math.sin(a) * (ring ? 520 : 390); return { x: Math.cos(a) * (ring ? 1130 : 830), y: Math.abs(y) < 215 && Math.abs(Math.cos(a) * 830) < 760 ? Math.sign(y || 1) * 250 : y, z: [-240, 60, -90, 180][i % 4], rz: [-7, 5, -3, 8][i % 4] }; });
-    for (const [i, q] of tiles.entries()) await r.plain(`t${i}`, `<div style="position:absolute;inset:0;border-radius:36px;background:color-mix(in srgb, ${q.line} 30%, #171b26);box-shadow:inset 0 0 0 2px color-mix(in srgb, ${q.line} 45%, transparent);display:grid;place-items:center;color:${q.c}">${q.svg}</div>`, 150, 150, { s: 0.01, o: 0 }, 36);
-    await r.plain('zero', '<div style="position:absolute;inset:0;background:#fcc955;color:#1d1503;display:grid;place-items:center;font:800 124px/1 ZD;letter-spacing:-.04em;padding-bottom:5px">0</div>', 176, 176, { s: 0.01, o: 1 }, 48);
-    const nm = await r.words('n', 'Platform Zero', { size: 158, weight: 780 }, { x: 0, y: 0 }), gap = 44, W = 176 + gap + nm.w; r.say('n', 0.62); S.words.n.x = -W / 2 + 176 + gap; S.words.n.y = -4; S.words.n.z = 60; S.cards.zero.z = 60;
-    r.note('vo:l3', 0.42); r.note('boom', 0.12); r.go(0.75, (k) => { S.cards.zero.s = Math.max(0.01, spring(k * 1.15)); S.cards.zero.rz = (1 - out(k)) * -38; }, 0.08); r.move(S.cards.zero, { x: -W / 2 + 88 }, 0.7, io, 0.4);
-    spots.forEach((q, i) => { const c = S.cards[`t${i}`], d = 0.5 + (i % 5) * 0.05 + i * 0.012; r.go(1.15, (k) => { const e = out(k); Object.assign(c, { x: q.x * e, y: q.y * e, z: mix(-700, q.z, e), rz: q.rz * e + (1 - e) * 50, s: mix(0.2, 1, e), o: Math.min(1, k * 6) }); }, d); if (i % 4 === 0) r.note('pop', d, i / 20); });
-    r.always((t) => { S.cam.ry = Math.sin(t * 0.8) * 3.2; S.cam.rx = Math.cos(t * 0.7) * 1.6; }); r.move(S.cam, { z: 110 }, 3.3, soft);
-    /* Forward, through the name, into the first lesson. */
-    r.note('whoosh', 3.25); r.go(0.66, (k) => { S.cam.z = mix(110, 2700, k ** 3.4); }, 3.3); r.ground(G.clay, 0.55, soft, 3.42); await r.done();
+  /* A real lesson: a picture, then your turn, then the check. */
+  async lesson() {
+    const r = await rig('02-lesson', 8, BLUE, '01-hook'), { S, p } = r, size = 88, L = { 'web/box-model': '2026-12-27' }; await r.start();
+    const w1 = await r.words('a', 'See it.', { size }), w2 = await r.words('b', 'Change it.', { size }, { x: 160 + w1.w + 34 }); await r.words('c', 'Check it.', { size }, { x: 160 + w1.w + w2.w + 68 });
+    r.note('vo:b1', 0.4); r.say('a', 1.0); r.note('vo:b2', 2.3); r.say('b', 2.4); r.note('vo:b3', 5.9); r.say('c', 6.05);
+    const one = await r.win('one', { path: '/learn/web/box-model/1', W: 1240, state: { lessons: L } }); Object.assign(S.wins.one, await one.evaluate(() => { const b = document.querySelector('figure.fig.pic svg').getBoundingClientRect(), f = document.querySelector('figure.fig.pic').getBoundingClientRect(); return { s: 1600 / (f.width - 8), cx: f.x + f.width / 2, cy: b.y + b.height / 2 }; }));
+    const code = '.card {\n  background-color: #fffaf3;\n  box-sizing: border-box;\n  width: 280px;\n  border: 2px solid #e0c9a8;\n  margin-bottom: 24px;\n\n}\n.tag {\n  padding: 8px 16px;\n  background-color: #ffe9a8;\n}\nbody {\n  font-family: system-ui, sans-serif;\n  line-height: 1.5;\n  color: #3b2a1c;\n}\n';
+    const site = await r.win('w', { path: '/learn/web/box-model/6', W: 1240, state: { lessons: L, code: { [`web/box-model#3web${process.env.STEP ?? 3}/style.css`]: code } } }, { o: 0 });
+    const w = S.wins.w, ws = site.locator('.ws').first(); await site.locator('.cm-content').first().waitFor();
+    /** Lets the page rebuild the preview, without filming the wait. */
+    const built = async () => { await new Promise((q) => setTimeout(q, 700)); for (let i = 0; i < 30; i++) await p.clock.runFor(30); await new Promise((q) => setTimeout(q, 700)); await r.hidden(async () => true); };
+    await built(); await built(); const v = await r.view(ws, { id: 'w', pad: 14, s: 1600 / 866 }); Object.assign(w, v, { cy: v.cy }); const box = await ws.evaluate((e) => { const b = e.getBoundingClientRect(); return [b.top, b.bottom]; }); w.cy = box[0] - 8 + 400 / w.s;
+    await r.until(2.2); r.go(0.22, (k) => { w.o = soft(k); }); S.m = { x: 1500, y: 1180, k: 1, o: 1 }; const line = site.locator('.cm-line').nth(6); await r.to(() => r.spot('w', line, 0.14), 0.6); await r.click(); r.go(0.25, (k) => { S.m.o = 1 - k; }, 0.1);
+    for (const [i, t] of ['  padding: 20px;', '  border-radius: 16px;', '  text-align: center;'].entries()) { if (i) await p.keyboard.press('Enter'); await r.type(i ? t.trim() : t, 34); await built(); r.note('pop', undefined, 0.3 + i * 0.2); await r.wait(0.16); }
+    const go = site.getByRole('button', { name: 'Check it', exact: true }).first(); await r.until(5.5); const low = await site.locator('.checks').first().evaluate((e) => e.getBoundingClientRect().bottom); r.move(w, { cy: low + 14 - 400 / w.s }, 0.75); S.m.x = 1100; S.m.y = 1100; r.go(0.2, (k) => { S.m.o = k; }); await r.to(() => r.spot('w', go), 0.85); await r.wait(0.06); await r.click(); await r.hidden(async () => (await site.locator('.checks li.ok, .why.right').count()) > 0); r.note('chime'); await r.done();
   },
-  async touch() {
-    const r = await rig('03-touch', 12), { S } = r; r.ground(G.clay);
-    const b = await r.card('bench', { path: '/', fresh: true, theme: 'dark', cut: '.bench', r: 20, before: async (s) => { await s.getByRole('tab', { name: 'Algorithm' }).click(); } }, { x: 414, y: 0, z: -2600, ry: -13, rx: 4, s: 1.5 }), c = S.cards.bench, L = { x: -890, y: 0 };
-    await r.words('a', 'Every lesson\nis something\nyou can touch.', { size: 100 }, L); await r.words('b', 'Watch an\nalgorithm think.', { size: 96 }, L); await r.words('c', 'Send a crowd\nat a server.', { size: 100 }, L); await r.words('d', 'Keep it\nstanding.', { size: 100 }, L);
-    r.note('vo:l4', 0.4); r.note('vo:l5', 3.1); r.note('vo:l6', 6.4); r.note('vo:l6b', 9.05); r.say('a', 0.3, 2.85); r.say('b', 3.0, 5.95); r.say('c', 6.35, 8.9); r.say('d', 9.0, 11.2); r.move(c, { z: 0 }, 0.95, out); float(r, c);
-    S.m = { x: 1250, y: 1200, k: 1, o: 1 }; const w = slider(b.site, 'Number to find'); await r.until(1.25); r.move(c, { ry: -5, s: 1.54 }, 1.2); await r.to(() => r.spot('bench', w, 0.4, 0.55), 0.75); await r.roll(w, -11, 0.7); await r.until(2.92); await r.roll(w, -3, 0.28);
-    await r.until(5.8); const sv = tab(b.site, 'Server'); await r.to(() => r.spot('bench', sv), 0.5); r.ground(G.teal, 0.8); await r.click(); r.note('swell'); r.move(c, { ry: -9 }, 0.9);
-    const v = slider(b.site, 'Visitors a second'), n = slider(b.site, 'Servers'), ch = slider(b.site, 'Answered from the cache'); await r.to(() => r.spot('bench', v, 0.4, 0.55), 0.55); r.move(c, { ry: -4, s: 1.56 }, 1.4); await r.roll(v, 19, 1.0); r.note('alarm'); await r.until(8.95); await r.to(() => r.spot('bench', n, 0.4, 0.55), 0.35); await r.roll(n, 3, 0.5); await r.to(() => r.spot('bench', ch, 0.4, 0.55), 0.32); await r.roll(ch, 9, 0.6); r.note('chime');
-    await r.until(11.0); r.go(0.2, (k) => { S.m.o = 1 - k; }); r.note('whoosh', 11.3); r.go(0.55, (k) => { S.cam.x = 3000 * inn(k); }, 11.45 - r.t); r.ground(G.paper, 0.5, soft, 11.5 - r.t); await r.done();
+  /* The same lesson page, stepping through a program. */
+  async run() {
+    const r = await rig('03-run', 4, BLUE, '02-lesson'), { S } = r; await r.start();
+    await r.words('a', 'Watch your code run, line by line.', { size: 88 }); r.say('a', 0.3); r.note('vo:c', 0.4);
+    const site = await r.win('w', { path: '/learn/js/event-loop/2', W: 1360, state: { lessons: { 'js/event-loop': '2026-12-27' } } }), card = site.locator('main section:has(.withcode)').first(), next = site.getByRole('button', { name: 'Next step' }).first(); await card.evaluate((e) => { const b = e.getBoundingClientRect(); for (const x of document.querySelectorAll('main *')) { const q = x.getBoundingClientRect(); if (!e.contains(x) && !x.contains(e) && (q.top >= b.bottom || q.right <= b.left)) x.style.visibility = 'hidden'; } });
+    Object.assign(S.wins.w, await card.evaluate((e) => { const b = e.getBoundingClientRect(), s = 1600 / (b.width + 74); return { s, cx: b.x + b.width / 2, cy: b.top - 18 + 400 / s }; })); S.m = { x: 1500, y: 1180, k: 1, o: 1 };
+    await r.until(0.45); await r.to(() => r.spot('w', next), 0.6); await r.click(); r.note('tick', undefined, 5); await r.until(1.75); await r.click(); r.note('tick', undefined, 9);
+    const ans = site.getByRole('button', { name: 'waiting under it' }); await r.until(2.3); await r.to(() => r.spot('w', ans), 0.55); await r.click(); r.note('chime'); await r.done();
   },
-  async path() {
-    const r = await rig('04-path', 8), { S } = r; r.ground(G.paper); S.cam.x = -3000; r.go(0.7, (k) => { S.cam.x = -3000 * (1 - out(k)); });
-    const b = await r.card('goal', { path: '/', fresh: true, theme: 'light', r: 30, cut: async (s) => s.evaluate(() => { const g = document.querySelector('.goalbox'); scrollTo(0, scrollY + g.getBoundingClientRect().top - 110); const a = g.getBoundingClientRect(), b = document.querySelector('.goalmap').getBoundingClientRect(); return { x: a.x - 26, y: a.y - 26, w: a.width + 52, h: b.height + 52 }; }) }, { y: 104, s: 1.17, rx: 7 }), c = S.cards.goal; console.log('goal', b.w, b.h); r.move(c, { rx: 0 }, 1.4, out); float(r, c, 0.5);
-    await r.words('a', 'Pick a goal.', { size: 116, color: '#141826', mid: true }, { y: -424 }); await r.words('b', 'Get one clear path.', { size: 116, color: '#141826', mid: true }, { y: -424 }); r.say('a', 0.25, 2.15); r.say('b', 2.35, 4.9); r.note('vo:l7', 0.35);
-    S.m = { x: 1500, y: 1180, k: 1, o: 1 }; const goal = (n) => b.site.getByRole('radio', { name: n }), node = (l) => b.site.locator(`.node.l-${l}`);
-    await r.until(0.5); await r.to(() => r.spot('goal', goal('AI engineer'), 0.55), 0.65); await r.click(); r.note('deal'); await r.until(2.35); await r.to(() => r.spot('goal', goal('Full-stack web developer'), 0.6), 0.35); await r.click(); r.note('deal');
-    /* Along the path, course by course. */
-    await r.until(4.7); r.move(c, { s: 1.75, x: -40, y: 560 }, 1.1); await r.to(() => r.spot('goal', node('web'), 0.5, 0.6), 0.8); r.move(c, { x: -420, y: 500 }, 1.0, io, 0.1); for (const l of ['js', 'dom', 'ts']) { await r.to(() => r.spot('goal', node(l), 0.5, 0.6), 0.32); r.note('tick', undefined, 1); } r.move(c, { x: -420, y: 170, s: 1.9 }, 0.9); await r.to(() => r.spot('goal', node('react'), 0.3, 0.42), 0.7); await r.wait(0.1); const q = await r.spot('goal', node('react'), 0.2, 0.35); await r.tap(); r.note('whoosh', r.t); r.wipe(q.x, q.y, `rgb(${G.sea[0]})`, 0.55, { from: 8, to: 2100, ease: (k) => k ** 3 }); r.go(0.2, (k) => { S.m.o = 1 - k; }, 0.1); await r.done();
-  },
+  /* One window, three languages. Each program really runs. */
   async code() {
-    const r = await rig('05-code', 13), { S, p } = r; S.g = [G.sea[0], G.sea[0], G.sea[0]]; r.ground(G.sea, 0.8);
-    const RUN = [['py', 'def fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n\nprint(fib(90))\n'], ['go', 'package main\n\nimport "fmt"\n\nfunc main() {\n\tch := make(chan string)\n\tgo func() { ch <- "a goroutine" }()\n\tfmt.Println("Hello from", <-ch)\n}\n'], ['cpp', '#include <iostream>\n#include <vector>\n\nint main() {\n  std::vector<int> v{3, 1, 4, 1, 5};\n  int sum = 0;\n  for (int x : v) sum += x;\n  std::cout << "Sum: " << sum << "\\n";\n}\n']];
-    const at = [{ x: -606, ry: 13, z: -60 }, { x: 0, ry: 0, z: 40 }, { x: 606, ry: -13, z: -60 }], w = []; for (const [i, [lang, code]] of RUN.entries()) w.push(await r.card(lang, { path: '/labs/code', W: 470, H: 1000, r: 20, state: { code: { [`play@${lang}`]: code }, settings: { lang } }, cut: async (s) => s.evaluate(() => { const b = document.querySelector('main .editor').getBoundingClientRect(); return { x: 0, y: b.top - 16, w: 470, h: 404 }; }) }, { ...at[i], y: 1300, s: 1.27 }));
-    const names = ['Python', 'Go', 'C++']; for (const i of [0, 1, 2]) { await r.words(`l${i}`, names[i], { size: 46, mid: true, weight: 650 }, { x: [-606, 0, 606][i], y: -262, z: [-60, 40, -60][i] }); r.say(`l${i}`, 0.7 + i * 0.09, 4.95); }
-    for (const x of w) { const go = x.site.getByRole('button', { name: 'Run', exact: true }); await go.evaluate((e) => e.click()); await r.hidden(async () => (await x.site.locator('.stdout').count()) > 0); await x.site.evaluate(() => document.querySelectorAll('.stdout').forEach((e) => { e.style.visibility = 'hidden'; })); }
-    await r.words('a', 'Real code.', { size: 128, mid: true }, { y: -408 }); await r.words('b', 'Real compilers.', { size: 128, mid: true }, { y: -408 }); await r.words('c', 'Right in your browser.', { size: 128, mid: true }, { y: -408 }); r.note('vo:l8', 0.4); r.say('a', 0.45, 1.75); r.say('b', 1.88, 3.1); r.say('c', 3.22, 5.1);
-    RUN.forEach(([l], i) => { r.move(S.cards[l], { y: 88 }, 0.95, out, 0.12 + i * 0.09); float(r, S.cards[l], 0.6, i); r.go(0.02, () => { w[i].site.evaluate(() => document.querySelectorAll('.stdout').forEach((e) => { e.style.visibility = ''; e.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); })); }, 1.95 + i * 0.3); r.note('pop', 1.97 + i * 0.3, 0.5 + i * 0.15); r.move(S.cards[l], { y: -1300 }, 0.7, inn, 4.95 + i * 0.05); });
-    /* A React component with one hole in it. */
-    const P = JSON.parse(readFileSync(join(DIST, 'content/j/star-rating.json'), 'utf8')), sol = P.milestones[0].solution['src/Rating.jsx'].replace('const shown = hover || value;', 'const shown = ;');
-    const b = await r.card('ws', { path: '/project/star-rating', r: 20, cut: '.ws', pad: [0, 26, 10, 26], state: { code: { 'j:star-rating/src/Rating.jsx': sol }, projects: { 'star-rating': { step: 0, at: '2026-12-24T10:00:00Z' } } }, before: async (s) => { await s.locator('.cm-content').waitFor(); await new Promise((q) => setTimeout(q, 2500)); } }, { y: 1500, s: 1.9 }), c = S.cards.ws; console.log('ws', b.w, b.h);
-    const pointAt = async () => b.site.locator('.cm-line', { hasText: 'const shown' }).evaluate((e) => { const t = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n, last; while ((n = t.nextNode())) if (n.textContent.includes(';')) last = n; const q = document.createRange(), i = last.textContent.indexOf(';'); q.setStart(last, i); q.setEnd(last, i); const c = q.getBoundingClientRect(); return [c.x, c.y + c.height / 2]; });
-    await r.until(5.3); r.note('whoosh', 5.25); r.move(c, { x: 560, y: 420 }, 0.8, out); S.m = { x: 1300, y: 1180, k: 1, o: 1 }; await r.wait(0.45); const xy = await pointAt(); await r.to(async () => r.project('ws', xy[0] - 1, xy[1]), 0.6); await r.click(); r.move(c, { x: 500, y: 400, s: 1.98 }, 1.2, soft); await r.type('hover || value', 19); await r.wait(0.08);
-    await new Promise((q) => setTimeout(q, 1200)); for (let i = 0; i < 40; i++) await p.clock.runFor(30); await new Promise((q) => setTimeout(q, 900)); const frame = b.site.locator('.slot iframe').first(), inner = await (await frame.elementHandle()).contentFrame(); await inner.waitForSelector('.star');
-    const star = (n) => async () => { const f = await frame.evaluate((e) => { const q = e.getBoundingClientRect(); return [q.x, q.y, q.width]; }), i = await inner.evaluate((n) => { const q = document.querySelectorAll('.star')[n].getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height * 0.6, innerWidth]; }, n), k = f[2] / i[2]; return r.project('ws', f[0] + i[0] * k, f[1] + i[1] * k); };
-    r.move(c, { x: -560, y: 380, s: 1.9 }, 0.95); await r.wait(0.35); await r.to(star(0), 0.55); r.note('tick', undefined, 1); for (const i of [1, 2, 3, 4]) { await r.to(star(i), 0.13); r.note('tick', undefined, 1 + i); } await r.to(star(3), 0.18); await r.click(); await r.wait(0.2);
-    const go = b.site.getByRole('button', { name: 'Check it', exact: true }); await r.words('d', 'Every answer\nis checked.', { size: 98 }, { x: -892, y: 20 }); r.move(c, { x: 668, y: -150, s: 1.22, ry: -8, rx: 2 }, 0.95); r.say('d', r.t + 0.45, 12.35); r.note('vo:l9', r.t + 0.5); await r.wait(0.35); await r.to(() => r.spot('ws', go), 0.65); await r.click(); await r.hidden(async () => (await b.site.locator('.why.right').count()) > 0); r.note('chime'); r.go(0.3, (k) => { S.m.o = 1 - k; }, 0.5); r.move(c, { s: 1.26, ry: -5, x: 690, y: -170 }, 2.6, soft);
-    await r.until(12.3); r.note('whoosh', 12.3); r.go(0.55, (k) => { S.cam.x = 3000 * inn(k); }, 12.45 - r.t); r.ground(G.plum, 0.5, soft, 12.5 - r.t); await r.done();
+    const r = await rig('04-code', 4, INK, '03-run'), { S } = r; await r.start();
+    const RUN = [['py', 'Python.', 'def fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n\nprint("fib(90) is", fib(90))'], ['go', 'Go.', 'package main\n\nimport "fmt"\n\nfunc main() {\n\tch := make(chan string)\n\tgo func() { ch <- "a goroutine" }()\n\tfmt.Println("Hello from", <-ch)\n}'], ['cpp', 'C++.', '#include <iostream>\n#include <vector>\n\nint main() {\n  std::vector<int> v{3, 1, 4, 1, 5};\n  int sum = 0;\n  for (int x : v) sum += x;\n  std::cout << "Sum: " << sum << "\\n";\n}']];
+    const a = await r.words('a', 'Right in your browser: real', { size: 88 }); r.say('a', 0.3); r.note('vo:d', 0.3); const at = [0, 1.55, 2.75, 9], sites = [];
+    for (const [i, [lang, name, code]] of RUN.entries()) {
+      await r.words(lang, name, { size: 88, color: '#fcc53f' }, { x: 160 + a.w + 26 }); r.say(lang, i ? at[i] : 0.5, i < 2 ? at[i + 1] - 0.16 : 1e6);
+      const site = await r.win(lang, { path: '/labs/code', W: 810, state: { code: { [`play@${lang}`]: code }, settings: { lang, theme: 'dark' } } }, { o: i ? 0 : 1 }); sites.push(site); await site.getByRole('button', { name: 'Run', exact: true }).evaluate((e) => e.click()); await r.hidden(async () => (await site.locator('.stdout').count()) > 0);
+      Object.assign(S.wins[lang], await site.evaluate(() => { const b = document.querySelector('main .editor').getBoundingClientRect(); const s = 1600 / (b.width + 32); return { cx: b.x + b.width / 2, cy: b.top - 28 + 400 / s, s }; })); await site.evaluate(() => document.querySelectorAll('.stdout').forEach((e) => { e.style.visibility = 'hidden'; }));
+      r.go(0.02, () => { for (const [k] of RUN) S.wins[k].o = k === lang ? 1 : 0; }, at[i]); if (i) r.note('swish', at[i]); const show = at[i] + (i ? 0.42 : 0.85); r.go(0.02, () => { site.evaluate(() => document.querySelectorAll('.stdout').forEach((e) => { e.style.visibility = ''; e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 }); })); }, show); r.note('pop', show, 0.4 + i * 0.2);
+    }
+    await r.done();
   },
-  async design() {
-    const r = await rig('06-design', 8), { S } = r; r.ground(G.plum); S.cam.x = -3000; r.go(0.7, (k) => { S.cam.x = -3000 * (1 - out(k)); });
-    const b = await r.card('st', { path: '/labs/studio', theme: 'light', cut: '.studio', r: 20, before: async (s) => { await s.getByRole('button', { name: 'Restaurant' }).evaluate((e) => e.click()); } }, { y: 214, s: 1.24, rx: 6 }), c = S.cards.st; console.log('studio', b.w, b.h); r.move(c, { rx: 0 }, 1.2, out); float(r, c, 0.4);
-    await r.words('a', 'Drag a page together.', { size: 116, mid: true }, { y: -426 }); await r.words('b', 'Read the code behind it.', { size: 116, mid: true }, { y: -426 }); r.say('a', 0.3, 4.55); r.say('b', 4.75, 7.4); r.note('vo:l10', 0.4); r.note('vo:l10b', 4.8);
-    const pal = (t) => b.site.locator('.palette button', { hasText: t }).first(), on = (q, o) => b.site.locator('.canvas').locator(`[data-kind=${q}]`, o).first(); S.m = { x: 900, y: 1200, k: 1, o: 1 };
-    await r.until(0.45); await r.to(() => r.spot('st', pal('Badge')), 0.6); await r.down(); await r.to(() => r.spot('st', on('heading'), 0.24, 0.93), 0.7); await r.wait(0.06); await r.up(); r.note('drop'); await r.wait(0.12);
-    await r.to(() => r.spot('st', pal('Button')), 0.55); await r.down(); await r.to(() => r.spot('st', on('text', { hasText: 'Fresh fish' }), 0.2, 0.9), 0.7); await r.wait(0.06); await r.up(); r.note('drop'); await r.wait(0.1); const f = b.site.locator('.inspector input[type=text], .inspector input:not([type]), .inspector textarea').first(); await f.evaluate((e) => { e.focus(); e.select(); }); r.move(c, { s: 1.3 }, 1.2, soft); await r.type('See the menu', 24);
-    await r.until(4.75); await r.to(() => r.spot('st', tab(b.site, 'Code')), 0.45); await r.click(); r.note('swell'); r.move(c, { s: 1.52, x: 150, y: 372 }, 1.5); r.go(0.3, (k) => { S.m.o = 1 - k; }, 0.4);
-    await r.until(7.3); r.note('whoosh', 7.3); r.go(0.55, (k) => { S.cam.y = 1900 * inn(k); }, 0.15); r.ground(G.leaf, 0.5, soft, 0.2); await r.done();
+  /* The route, from the first stage to the last. */
+  async path() {
+    const r = await rig('05-path', 4, GREEN, '04-code'), { S } = r; await r.start();
+    await r.words('a', 'One clear path, from first page to senior work.', { size: 74 }, { y: 88 }); r.say('a', 0.3); r.note('vo:e', 0.35);
+    const site = await r.win('w', { path: '/route/fullstack', W: 1060, state: { settings: { route: 'fullstack' } }, prepare: async (s) => { await s.evaluate(() => document.querySelectorAll('main details[open]').forEach((d) => { d.open = false; })); } }), w = S.wins.w, rows = await site.evaluate(() => { const l = [...document.querySelectorAll('main details.stage')].map((e) => e.getBoundingClientRect()); return [l[0].top, l[10].top]; });
+    const half = 400 / w.s; w.cy = rows[0] - 12 + half; r.note('swell', 0.9); r.move(w, { cy: rows[1] - 12 + half }, 2.3, soft, 0.85); await r.done();
   },
-  async keep() {
-    const r = await rig('07-keep', 10), { S, p } = r; r.ground(G.leaf); S.cam.y = -1900; r.go(0.7, (k) => { S.cam.y = -1900 * (1 - out(k)); }); const L = { x: -892, y: 0 };
-    const t = await r.card('git', { path: '/labs/terminal', theme: 'dark', W: 760, H: 1000, r: 22, before: async (s) => { const i = s.locator('main input').last(); for (const c of ['cd project', 'git switch -c dessert', 'echo pie >> menu.txt', 'clear']) { await i.focus(); await p.keyboard.type(c); await p.keyboard.press('Enter'); await r.hidden(async () => true); for (let k = 0; k < 8; k++) await p.clock.runFor(40); } }, cut: async (s) => s.evaluate(() => { for (const e of document.querySelectorAll('main p')) if (/project in/.test(e.textContent)) e.style.visibility = 'hidden'; const i = [...document.querySelectorAll('main input')].at(-1), b = i.getBoundingClientRect(); return { x: 0, y: b.top - 190, w: 760, h: 384 }; }) }, { x: 440, y: 0, s: 1.3, ry: -12, rx: 4 }), c = S.cards.git; float(r, c); r.move(c, { ry: -6 }, 4, soft);
-    await r.words('a', 'Practise git\nwhere nothing\ncan break.', { size: 100 }, L); r.say('a', 0.25, 4.0); r.note('vo:l11', 0.35); await t.site.locator('main input').last().evaluate((e) => e.focus()); await r.until(0.6); await r.type('git commit -am "Add pie"', 30); await r.wait(0.06); await p.keyboard.press('Enter'); r.note('down'); r.note('pop', undefined, 0.6); await r.wait(0.5); await r.type('git switch main && git merge dessert', 40); await p.keyboard.press('Enter'); r.note('down'); r.note('chime');
-    /* The camera rises to the next one: spaced review. */
-    const due = { due: '2026-12-23T00:00:00Z', stability: 3, difficulty: 5, elapsed_days: 1, scheduled_days: 2, reps: 2, lapses: 0, state: 2, last_review: '2026-12-21T00:00:00Z' };
-    const v = await r.card('rev', { path: '/review', theme: 'light', W: 720, H: 900, r: 24, state: { lessons: { 'web/first-page': '2026-12-20', 'js/values': '2026-12-20' }, cards: { 'web/first-page#c0': due, 'js/values#c0': due } }, cut: async (s) => s.evaluate(() => { const b = document.querySelector('main h1, main h2, main .card').closest('div').getBoundingClientRect(); return { x: 0, y: 60, w: 720, h: 330 }; }) }, { x: 446, y: 1900, s: 1.32, ry: -10 }), d = S.cards.rev; float(r, d, 1, 2);
-    await r.words('b', 'It comes back\njust before\nyou forget it.', { size: 100, color: DARK }, { x: -892, y: 1900 }); r.say('b', 4.5, 9.3); r.note('vo:l12', 4.6); await r.until(4.0); r.note('whoosh', 3.95); r.go(0.9, (k) => { S.cam.y = 1900 * io(k); }); r.ground(G.sun, 0.7, soft, 0.1);
-    S.m = { x: 1300, y: 1200, k: 1, o: 0 }; await r.until(4.9); S.m.o = 1; const ans = v.site.getByRole('button', { name: 'Show the answer' }); r.move(d, { ry: -5, s: 1.36 }, 2.5, soft); await r.to(() => r.spot('rev', ans), 0.75); await r.wait(0.1); await r.click(); await r.wait(0.75); const ok = v.site.getByRole('button', { name: /Got it/ }); await r.to(() => r.spot('rev', ok), 0.5); await r.click(); r.note('chime'); r.go(0.3, (k) => { S.m.o = 1 - k; }, 0.6);
-    await r.until(9.35); r.note('whoosh', 9.3); r.wipe(960, 1300, `rgb(${INK})`, 0.62, { from: 0, to: 1900, ease: (k) => k ** 2.4 }); await r.done();
-  },
+  /* Finished projects, straight on. */
   async work() {
-    const r = await rig('08-work', 6.5), { S, p } = r; S.g = [INK, INK, INK]; r.ground(G.ink, 1);
-    const names = ['museum-site', 'room-booking', 'help-desk', 'recipe-box', 'team-chat', 'habit-tracker', 'stock-room', 'expense-splitter', 'feature-flags', 'component-kit', 'pricing-cards', 'photo-wall', 'data-table', 'sign-up-form', 'holy-grail', 'image-carousel', 'drag-to-reorder', 'budget-bars', 'star-comments', 'tag-input', 'autocomplete', 'file-tree', 'countdown', 'infinite-feed', 'tabs'];
-    await r.plain('wall', '', 10, 10, { rx: 0, rz: 0, z: 900, x: 0, y: 0 }, 0, true); await p.evaluate(async (names) => { const w = document.querySelector('#wall'); w.style.transformStyle = 'preserve-3d'; const order = [[13, 1, 6, 11, 21], [16, 4, 9, 2, 19], [12, 7, 0, 5, 18], [10, 3, 14, 8, 20], [15, 22, 24, 17, 23]]; order.forEach((col, c) => { const d = document.createElement('div'); d.className = 'col'; Object.assign(d.style, { position: 'absolute', left: (c - 2) * 720 - 330 + 'px', top: '-1310px', width: '660px', display: 'grid', gap: '60px' }); for (const i of col) { const m = new Image(); m.src = `/platform-zero/shots/${names[i]}.webp`; Object.assign(m.style, { width: '660px', height: '440px', borderRadius: '22px', display: 'block', boxShadow: '0 0 0 1px #ffffff20, 0 40px 80px -20px #000' }); d.append(m); } w.append(d); }); await Promise.all([...w.querySelectorAll('img')].map((i) => i.decode()));
-      window.extra = (s) => { document.querySelectorAll('.col').forEach((e, i) => { e.style.transform = `translateY(${(i % 2 ? 1 : -1) * (s.x.y ?? 0)}px)`; }); }; }, names);
-    await r.words('a', 'Finish with\nprojects you\ncan show.', { size: 124 }, { x: -880, y: 20, z: 10 }); S.words.a.z = 0; r.say('a', 1.15, 5.75); r.note('vo:l13', 1.25); await r.plain('shade', '<div style="position:absolute;inset:0;background:linear-gradient(90deg, rgb(12 14 20 / .97) 28%, rgb(12 14 20 / .82) 44%, transparent 66%)"></div>', 2400, 1400, { o: 0, z: 1 }, 0, true); S.words.a.z = 4; const w = S.cards.wall; w.z = 1130; w.o = 0; r.go(0.28, (k) => { w.o = soft(k); });
-    r.note('swell', 0.1); r.go(6.5, (k) => { const t = k * 6.5, e = io(Math.min(1, t / 1.9)); w.z = mix(1130, -900, e) - 60 * t + 260 * (1 - out(t / 0.7)); w.x = mix(0, 520, e); w.rx = mix(0, 30, e); w.rz = mix(0, -16, e); w.ry = mix(0, -8, e); S.x.y = 60 * e + 58 * t; S.cards.shade.o = e; });
-    await r.until(5.8); r.note('whoosh', 5.75); r.wipe(960, 540, `rgb(${G.amber[0]})`, 0.68, { from: 0, to: 1250, ease: (k) => k ** 2.6 }); await r.done();
+    const r = await rig('06-work', 3, INK, '05-path'), { S, p } = r; await r.start();
+    await r.words('a', 'Finish with projects you can show.', { size: 88 }); r.say('a', 0.3); r.note('vo:f', 0.35);
+    const names = ['museum-site', 'recipe-box', 'help-desk'], at = [0, 1.15, 2.0];
+    await r.plain('wall', names.map((n, i) => `<img id="p${i}" src="/last/shot-${n}.webp" style="position:absolute;inset:0;width:1600px;height:800px">`).join(''), 'left:160px;top:208px;width:1600px;height:800px;border-radius:22px;overflow:hidden;box-shadow:0 0 0 1px #ffffff2e');
+    await p.evaluate(() => Promise.all([...document.images].map((i) => i.decode()))); names.forEach((_, i) => { S.plain[`p${i}`] = { x: 0, y: i ? 800 : 0, s: 1, o: 1 }; if (i) { r.note('swish', at[i]); r.move(S.plain[`p${i}`], { y: 0 }, 0.45, io, at[i]); r.move(S.plain[`p${i - 1}`], { y: -180 }, 0.45, io, at[i]); } });
+    await r.done();
+  },
+  /* What there is to build, in numbers that the site's own index gives. */
+  async kinds() {
+    const r = await rig('07-kinds', 5, INK, '06-work'), { S } = r, P = JSON.parse(readFileSync(join(DIST, 'content/index.json'), 'utf8')).projects, n = (k) => P.filter((p) => p.kind === k).length; await r.start();
+    await r.words('a', `${P.length} projects, three kinds.`, { size: 88 }); r.say('a', 0.3);
+    const K = [
+      ['capstone', 'Capstones', 'Whole products, for your resume and your GitHub', ['Help desk with a server', 'Room booking in Next.js', 'Document answers with AI', 'Search engine in C++', 'Job queue in Go'], '#fcc53f', DARK],
+      ['challenge', 'Interview screens', 'The kind front-end interviews ask you to build', ['Autocomplete', 'Tic-tac-toe with history', 'File tree', 'Comment threads', 'Star rating'], 'rgb(37 89 191)', '#fff'],
+      ['portfolio', 'Portfolio pieces', 'Design case studies, from first talk to tested design', ['Landing page', 'App, tap by tap', 'Dashboard, design system', 'Live site, made with AI', 'Your own portfolio'], 'rgb(10 105 60)', '#fff'],
+    ];
+    for (const [i, [k, name, what, list, bg, ink]] of K.entries()) {
+      const at = [0.3, 1.68, 3.46][i]; r.note(`vo:k${i + 1}`, at);
+      await r.plain(k, `<b style="display:block;font:780 210px/.86 ZD;letter-spacing:-.05em;margin-left:-6px">${n(k)}</b><b style="display:block;font:700 50px/1.1 ZD;letter-spacing:-.04em;margin-top:26px;white-space:nowrap">${name}</b><span style="display:block;font:480 32px/1.32 Onest,ZD;margin-top:14px;min-height:85px">${what}</span><i style="display:block;height:2px;background:currentColor;opacity:.28;margin:30px 0 24px"></i>${list.map((x) => `<span style="display:block;font:560 33px/1.56 Onest,ZD;white-space:nowrap">${x}</span>`).join('')}`, `box-sizing:border-box;width:512px;height:800px;padding:46px 40px;border-radius:22px;background:${bg};color:${ink}`, { x: 160 + i * 544, y: 268, o: 0 });
+      r.go(0.5, (q) => { S.plain[k].y = 208 + 60 * (1 - out(q)); S.plain[k].o = soft(q * 1.8); }, at - 0.08); r.note('pop', at - 0.04, 0.3 + i * 0.2);
+    }
+    await r.done();
   },
   async end() {
-    const r = await rig('09-end', 9.5), { S } = r; S.g = [G.amber[0], G.amber[0], G.amber[0]]; r.ground(G.amber, 0.8);
-    await r.plain('zero', '<div style="position:absolute;inset:0;background:#1d1503;color:#fcc955;display:grid;place-items:center;font:800 124px/1 ZD;letter-spacing:-.04em;padding-bottom:5px">0</div>', 176, 176, { s: 0.01, y: -150 }, 48); const nm = await r.words('n', 'Platform Zero', { size: 158, weight: 780, color: DARK }), W = 176 + 44 + nm.w; S.words.n.x = -W / 2 + 220; S.words.n.y = -154; r.say('n', 0.35); r.note('vo:l14', 0.4); r.note('vo:l14b', 1.75); r.note('vo:l14c', 2.7); r.note('vo:l14d', 4.05); r.note('vo:l15', 6.15); r.note('boom', 0.06); r.go(0.75, (k) => { S.cards.zero.s = Math.max(0.01, spring(k * 1.15)); }, 0.02); r.move(S.cards.zero, { x: -W / 2 + 88 }, 0.65, io, 0.18);
-    const parts = ['Free.', 'Open source.', 'No account.'], ws = []; for (const [i, q] of parts.entries()) { const d = await r.words(`p${i}`, q, { size: 70, weight: 620, color: DARK }); ws.push(d.w); r.say(`p${i}`, [1.75, 2.7, 4.05][i]); } let x = -(ws.reduce((a, b) => a + b, 0) + 56) / 2; ws.forEach((q, i) => { S.words[`p${i}`].x = x; S.words[`p${i}`].y = 26; x += q + 28; });
-    await r.plain('go', '<div style="position:absolute;inset:0;background:#1d1503;color:#ffe7b0;display:grid;place-items:center;font:640 46px/1 ZD;letter-spacing:-.02em">mehulkumars.github.io/platform-zero</div>', 960, 116, { y: 206, s: 0.8, o: 0 }, 32); r.go(0.6, (k) => { S.cards.go.o = Math.min(1, k * 3); S.cards.go.s = 0.8 + 0.2 * spring(k); }, 5.35); r.note('pop', 5.4, 0.8);
-    r.move(S.cam, { z: 70 }, 9, soft); r.always((t) => { S.cam.ry = Math.sin(t * 0.6) * 1.4; }); S.m = { x: 1560, y: 1180, k: 1, o: 1 }; await r.until(5.9); await r.to(async () => ({ x: 1290, y: 762 }), 0.8); await r.wait(0.1); await r.click(); r.go(0.5, (k) => { S.cards.go.s = 1 - 0.05 * Math.sin(k * Math.PI); }); await r.done();
+    const r = await rig('08-end', 4, AMBER, '07-kinds'), { S } = r; await r.start();
+    const nm = await r.words('n', 'Platform Zero', { size: 168, weight: 760, color: DARK }), W = 184 + 44 + nm.w, x = (1920 - W) / 2; Object.assign(S.words.n, { x: x + 228, y: 330 }); r.say('n', 0.4); r.note('vo:g1', 0.45); r.note('vo:g2', 1.75); r.note('boom', 0.45);
+    await r.plain('zero', '<div style="width:184px;height:184px;border-radius:50px;background:#1d1503;color:#fcc955;display:grid;place-items:center;font:800 130px/1 ZD;letter-spacing:-.04em;padding-bottom:5px">0</div>', 'transform-origin:92px 92px', { x, y: 330, s: 0.7, o: 0 }); r.go(0.55, (k) => { S.plain.zero.o = Math.min(1, k * 2.5); S.plain.zero.s = 0.7 + 0.3 * out(k); }, 0.3);
+    const f = await r.words('f', 'Free. Open source. No account.', { size: 66, weight: 600, color: DARK }); Object.assign(S.words.f, { x: (1920 - f.w) / 2, y: 578 }); r.say('f', 1.7);
+    await r.plain('go', '<div style="background:#1d1503;color:#ffe7b0;font:620 46px/1 ZD;letter-spacing:-.02em;padding:34px 54px 38px;border-radius:30px;white-space:nowrap">mehulkumars.github.io/platform-zero</div>', '', { o: 0, x: 0, y: 740 }); const gw = await r.p.evaluate(() => document.querySelector('#go').offsetWidth); S.plain.go.x = (1920 - gw) / 2; r.go(0.45, (k) => { S.plain.go.o = soft(k); S.plain.go.y = 740 + 22 * (1 - out(k)); }, 2.4); r.note('pop', 2.45, 0.8); await r.done();
   },
 };
 await scenes[process.argv[2]]();

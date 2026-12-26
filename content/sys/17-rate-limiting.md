@@ -1,48 +1,92 @@
 ---
 title: Rate limiting
 goal: Choose a limiter, build it, and put it in the right place.
-min: 28
+min: 20
+v: 2
 needs: sys/caching, sys/scaling
 ---
 At 3 a.m. a script starts trying passwords on your login page, 800 a second. Nothing is broken, and your servers answer every one politely.
 
-A **rate limiter** counts requests from each client and refuses the ones over a stated limit. People add one for four reasons: to stop **abuse** like this, to keep one heavy customer from slowing everyone else (**fairness**), to shed load before it reaches the database (**protection**) and to cap what a runaway client can **cost** you.
+A **rate limiter** counts requests from each client and refuses the ones over a stated limit.
 
-A limit is a sentence such as "100 requests per minute for each API key". The word "per" hides a choice, and the choice changes what gets through.
+@pic Counted at the door
+<svg viewBox="0 0 460 200">
+  <rect class="bad" x="10" y="20" width="110" height="56" rx="10"/>
+  <text x="65" y="54">script</text>
+  <rect class="box" x="10" y="124" width="110" height="56" rx="10"/>
+  <text x="65" y="158">Priya</text>
+  <rect class="mark" x="180" y="72" width="100" height="56" rx="10"/>
+  <text x="230" y="106">limiter</text>
+  <rect class="main" x="340" y="72" width="110" height="56" rx="10"/>
+  <text x="395" y="106">servers</text>
+  <path d="M120 48l60 36M120 152l60-36M280 100h60"/>
+  <text class="soft" x="230" y="160">over the limit:</text>
+  <text class="soft" x="230" y="184">refused here</text>
+</svg>
+== alt
+A script and an ordinary user both send requests through a limiter. Requests within the limit go on to the servers, and the rest are refused at the limiter.
+@end
 
-## The fixed window, and its hole
+@word ~rate limiter, rate limiting :: Something that counts each client's requests and refuses those over a set limit.
 
-The first idea: keep one counter per client for the current minute. Each new minute starts at zero. That's a **fixed window**.
+@quiz You allow 10 login tries a minute from one address. What changes during that attack?
++ The script gets 10 tries a minute, and other people aren't affected | Right. Each address has its own count.
+- The script is slowed down, and so is everyone else | One shared count would do that. This limit is per address.
+- The attack is stopped completely | It gets 14,400 tries a day, and it may use many addresses. A limit slows guessing, it doesn't end it.
+== why
+People add limits to stop **abuse**, to keep one heavy customer from slowing the rest, to protect the database and to cap what a runaway client can cost.
+@end
 
-@predict py The limit is 100 a minute. How many get through here?
-count = {}
+## One counter per minute
 
-def allow(second):
-    minute = second // 60
-    count[minute] = count.get(minute, 0) + 1
-    return count[minute] <= 100
+A limit is a sentence such as "100 requests a minute for each API key". The words "a minute" hide a choice.
 
-burst = [59] * 100 + [60] * 100
-print(sum(allow(s) for s in burst))
+The first idea is one counter per client for the current minute, starting at zero each new minute. That's a **fixed window**.
+
+@pic Two bursts, two windows
+<svg viewBox="0 0 460 170">
+  <rect class="box" x="10" y="40" width="218" height="60" rx="8"/>
+  <text x="70" y="76">minute 0</text>
+  <rect class="box" x="232" y="40" width="218" height="60" rx="8"/>
+  <text x="390" y="76">minute 1</text>
+  <rect class="mark" x="180" y="50" width="44" height="40" rx="6"/>
+  <text x="202" y="76">100</text>
+  <rect class="mark" x="236" y="50" width="44" height="40" rx="6"/>
+  <text x="258" y="76">100</text>
+  <path d="M180 112v10h100v-10"/>
+  <text x="230" y="148">2 seconds apart</text>
+  <text class="soft" x="230" y="24">the counter resets here</text>
+</svg>
+== alt
+A hundred requests at the very end of one minute and a hundred at the very start of the next, two seconds in all.
+@end
+
+@predict js The limit is 100. How many pass?
+const count = {};
+
+function allow(second) {
+  const minute = Math.floor(second / 60);
+  count[minute] = (count[minute] ?? 0) + 1;
+  return count[minute] <= 100;
+}
+
+const burst = [...Array(100).fill(59), ...Array(100).fill(60)];
+console.log(burst.filter(allow).length);
+== options
+200
+100
+101
 == output
 200
 == why
-The first hundred fall in minute 0, the second hundred in minute 1, so each counter reaches 100 and no more. All 200 arrived within two seconds.
-== step 4 5 6
-| expr~: 59 // 60 is 0
-At second 59 the request belongs to minute 0. Its counter goes from 1 to 100, and all hundred pass.
-== step 4 5 6
-| expr~: 60 // 60 is 1
-One second later the minute number changes. The counter for minute 1 is empty, so another hundred pass.
+The first hundred fall in minute 0 and the second hundred in minute 1, so each counter reaches 100 and no more. A fixed window can let through **twice** the limit around a boundary. It's still the cheapest limiter, and often good enough.
 @end
-
-So a fixed window can let through **twice** the limit around a boundary. It's still the cheapest limiter there is, one number per client, and often good enough.
-
-The exact version is the **sliding log**: store the time of every accepted request, throw away those older than 60 seconds, and allow a new one if fewer than 100 remain. It's never wrong, and it stores up to 100 times per client. With a limit of 10,000 an hour and a million clients, that's up to ten billion timestamps.
 
 ## Two counters that come close
 
-The **sliding window counter** keeps only two numbers: the count for the current window and for the one before. It assumes the previous window's requests were spread evenly, and counts the share of them that the last 60 seconds still cover.
+The exact version is the **sliding log**: store the time of every accepted request and count those from the last 60 seconds. With a limit of 10,000 an hour and a million clients, that's up to ten billion timestamps.
+
+The **sliding window counter** keeps two numbers: this window's count and the previous one's. It assumes the previous requests were spread evenly, and counts the share the last 60 seconds still cover.
 
 @walk text Should the next request pass? The limit is 50 a minute
 == step
@@ -68,84 +112,115 @@ Add the current minute's 18.
 
 @rule Sliding window counter
 1. `estimate = previous × (1 - elapsed / window) + current`
-2. If `estimate` is below the limit, allow the request and add 1 to `current`.
-3. Otherwise refuse it, and don't count it.
-4. When a new window starts, `current` becomes `previous`. If a whole window passed with no requests, `previous` is 0.
+2. Below the limit: allow, and add 1 to `current`.
+3. Otherwise refuse, and don't count it.
+4. In a new window, `current` becomes `previous`. After a whole empty window, `previous` is 0.
+@end
+
+@code js Build the sliding window counter
+`allow(now)` returns `true` or `false`. `now` is in seconds and never goes backwards. Windows start at 0, `window`, `2 * window` and so on.
+== starter
+class SlidingWindow {
+  index = 0; // which window we're in
+  current = 0;
+  previous = 0;
+
+  constructor(limit, window) {
+    this.limit = limit;
+    this.window = window;
+  }
+
+  allow(now) {
+    if (this.current >= this.limit) return false;
+    this.current += 1;
+    return true;
+  }
+}
+== solution
+class SlidingWindow {
+  index = 0;
+  current = 0;
+  previous = 0;
+
+  constructor(limit, window) {
+    this.limit = limit;
+    this.window = window;
+  }
+
+  allow(now) {
+    const index = Math.floor(now / this.window);
+    if (index !== this.index) {
+      this.previous = index === this.index + 1 ? this.current : 0;
+      this.current = 0;
+      this.index = index;
+    }
+    const elapsed = now - index * this.window;
+    const estimate = this.previous * (1 - elapsed / this.window) + this.current;
+    if (estimate >= this.limit) return false;
+    this.current += 1;
+    return true;
+  }
+}
+== tests
+const w = new SlidingWindow(10, 60);
+const tries = (limiter, at, n) => Array.from({ length: n }, () => limiter.allow(at)).filter(Boolean).length;
+check("ten pass in the first minute", tries(w, 30, 15), 10);
+check("no free burst at the boundary", w.allow(60), false);
+check("halfway, half of the old ones still count", tries(w, 90, 10), 5);
+const x = new SlidingWindow(10, 60);
+tries(x, 5, 10);
+check("after a silent minute nothing is left over", tries(x, 125, 12), 10);
+== hint
+Which window is `now` in? `Math.floor(now / this.window)`.
+== hint
+When that number changes, `current` moves into `previous`, but only if you moved by exactly one window.
+== hint
+Then apply rule 1, with `elapsed = now - index * this.window`.
+== wrong
+class SlidingWindow {
+  index = 0; current = 0; previous = 0;
+  constructor(limit, window) { this.limit = limit; this.window = window; }
+  allow(now) {
+    const index = Math.floor(now / this.window);
+    if (index !== this.index) { this.previous = this.current; this.current = 0; this.index = index; }
+    const elapsed = now - index * this.window;
+    if (this.previous * (1 - elapsed / this.window) + this.current >= this.limit) return false;
+    this.current += 1;
+    return true;
+  }
+}
+== why
+Watch rule 4: after a long silence, a window from minutes ago mustn't count as "previous".
 @end
 
 @why Why an estimate is acceptable
-An exact answer needs every timestamp. The estimate needs two numbers whatever the limit. Cloudflare tested it on 400 million requests from 270,000 sources and found that 0.003% were wrongly allowed or wrongly limited. A limit such as 50 a minute was a judgement call anyway, so nobody notices a request or two.
+An exact answer needs every timestamp. The estimate needs two numbers whatever the limit. Cloudflare tested it on 400 million requests from 270,000 sources and found that 0.003% were wrongly allowed or wrongly limited.
 @end
 
-@code py Build the sliding window counter
-`allow(now)` returns `True` or `False`. `now` is in seconds and never goes backwards. Windows start at 0, `window`, `2 × window` and so on.
-== starter
-class SlidingWindow:
-    def __init__(self, limit, window):
-        self.limit, self.window = limit, window
-        self.index = 0      # which window we're in
-        self.current = 0
-        self.previous = 0
-
-    def allow(self, now):
-        if self.current < self.limit:
-            self.current += 1
-            return True
-        return False
-== solution
-class SlidingWindow:
-    def __init__(self, limit, window):
-        self.limit, self.window = limit, window
-        self.index = 0
-        self.current = 0
-        self.previous = 0
-
-    def allow(self, now):
-        index = int(now // self.window)
-        if index != self.index:
-            self.previous = self.current if index == self.index + 1 else 0
-            self.current = 0
-            self.index = index
-        elapsed = now - index * self.window
-        estimate = self.previous * (1 - elapsed / self.window) + self.current
-        if estimate < self.limit:
-            self.current += 1
-            return True
-        return False
-== tests
-w = SlidingWindow(10, 60)
-check("ten pass in the first minute", sum(w.allow(30) for _ in range(15)), 10)
-check("no free burst at the boundary", w.allow(60), False)
-check("halfway, half of the old ones still count", sum(w.allow(90) for _ in range(10)), 5)
-x = SlidingWindow(10, 60)
-for _ in range(10): x.allow(5)
-check("after a silent minute nothing is left over", sum(x.allow(125) for _ in range(12)), 10)
-== hint
-First work out which window `now` is in: `int(now // self.window)`.
-== hint
-When that number changes, move `current` into `previous`, but only if you moved by exactly one window.
-== hint
-Then apply rule 1, with `elapsed = now - index * window`.
-== wrong
-class SlidingWindow:
-    def __init__(self, limit, window):
-        self.limit, self.window, self.index, self.current, self.previous = limit, window, 0, 0, 0
-    def allow(self, now):
-        index = int(now // self.window)
-        if index != self.index:
-            self.previous, self.current, self.index = self.current, 0, index
-        elapsed = now - index * self.window
-        if self.previous * (1 - elapsed / self.window) + self.current < self.limit:
-            self.current += 1
-            return True
-        return False
-== why
-Watch rule 4: after a long silence, a window from minutes ago must not count as "previous".
-@end
-
-## The token bucket
+## A bucket of tokens
 
 Many APIs want to allow a short burst and still cap the long-term rate. A **token bucket** does that.
+
+@pic Tokens drip in, requests take them out
+<svg viewBox="0 0 460 230">
+  <text class="soft" x="230" y="22">1 token drips in each second</text>
+  <path d="M230 32v26"/>
+  <path class="solid" d="M222 58l8 12 8-12z"/>
+  <path d="M150 78v100h160V78"/>
+  <circle class="solid" cx="190" cy="152" r="16"/>
+  <circle class="solid" cx="230" cy="152" r="16"/>
+  <circle class="solid" cx="270" cy="152" r="16"/>
+  <text x="230" y="208">holds 5 at most</text>
+  <path d="M310 152h58"/>
+  <path class="solid" d="M368 144l12 8-12 8z"/>
+  <text x="416" y="142">one per</text>
+  <text x="416" y="166">request</text>
+</svg>
+== alt
+A bucket that holds at most five tokens. Tokens drip in at the top at a steady rate, and each request takes one out.
+@end
+
+@word token bucket, token buckets :: A limiter where each request takes a token from a bucket that refills at a steady rate and has a largest size.
 
 @rule Token bucket
 1. The bucket holds at most `capacity` tokens and starts full.
@@ -154,110 +229,120 @@ Many APIs want to allow a short burst and still cap the long-term rate. A **toke
 4. So the largest burst is `capacity`, and the long-run average is at most `rate`.
 @end
 
-Nothing has to run a timer. When a request comes, you work out how many tokens **would have** dripped in since the last one.
-
 @sim bucket
-Tap to send requests. Empty the bucket with a burst, then find a rhythm that's never refused.
+Send requests. A 200 means allowed and a 429 means refused. Empty the bucket with a burst, then find a rhythm that's never refused.
 == why
 While you stay under one request a second, on average, there's always a token. A burst spends the saved ones, and then you're held to the refill rate.
 @end
 
-@fill py Refill, then spend
-== code
-tokens, last = 0.0, 0.0
-capacity, rate = 5, 2
+No timer is needed. When a request comes, you work out how many tokens would have dripped in since the last one.
 
-def allow(now):
-    global tokens, last
-    tokens = [[min]](capacity, tokens + (now - last) * [[rate]])
-    last = now
-    if tokens >= [[1]]:
-        tokens -= 1
-        return True
-    return False
-
-print(allow(0.25), allow(1.0), allow(1.0), allow(1.0), allow(100.0), tokens)
-== output
-False True True False True 4
-== why
-At 0.25 s only half a token has arrived. By 1.0 s there are 2. After a long wait `min` stops the bucket at 5, and one is spent.
-@end
-
-@code py A token bucket with its own clock
-Write `allow()` and `wait()`. `now()` gives the time in seconds. `allow()` spends a token if there's one. `wait()` says how many seconds until a token is available, 0 if one is there now, without spending anything.
+@code js A token bucket with its own clock
+Write `allow()` and `wait()`. `now()` gives the time in seconds. `allow()` spends a token if there's one. `wait()` says how many seconds until a token is available, 0 if one is there now, and spends nothing.
 == starter
-class Bucket:
-    def __init__(self, capacity, rate, now):
-        self.capacity, self.rate, self.now = capacity, rate, now
-        self.tokens = capacity
-        self.last = now()
+class Bucket {
+  constructor(capacity, rate, now) {
+    this.capacity = capacity;
+    this.rate = rate;
+    this.now = now;
+    this.tokens = capacity;
+    this.last = now();
+  }
 
-    def allow(self):
-        return True
+  allow() {
+    return true;
+  }
 
-    def wait(self):
-        return 0
+  wait() {
+    return 0;
+  }
+}
 == solution
-class Bucket:
-    def __init__(self, capacity, rate, now):
-        self.capacity, self.rate, self.now = capacity, rate, now
-        self.tokens = capacity
-        self.last = now()
+class Bucket {
+  constructor(capacity, rate, now) {
+    this.capacity = capacity;
+    this.rate = rate;
+    this.now = now;
+    this.tokens = capacity;
+    this.last = now();
+  }
 
-    def refill(self):
-        t = self.now()
-        self.tokens = min(self.capacity, self.tokens + (t - self.last) * self.rate)
-        self.last = t
+  refill() {
+    const t = this.now();
+    this.tokens = Math.min(this.capacity, this.tokens + (t - this.last) * this.rate);
+    this.last = t;
+  }
 
-    def allow(self):
-        self.refill()
-        if self.tokens >= 1:
-            self.tokens -= 1
-            return True
-        return False
+  allow() {
+    this.refill();
+    if (this.tokens < 1) return false;
+    this.tokens -= 1;
+    return true;
+  }
 
-    def wait(self):
-        self.refill()
-        return max(0, (1 - self.tokens) / self.rate)
+  wait() {
+    this.refill();
+    return Math.max(0, (1 - this.tokens) / this.rate);
+  }
+}
 == tests
-t = [100.0]
-b = Bucket(3, 0.5, lambda: t[0])
-check("a burst of the capacity", [b.allow() for _ in range(4)], [True, True, True, False])
-check("how long for the next token", b.wait(), 2.0)
-t[0] = 101.0
-check("half way there", (b.allow(), b.wait()), (False, 1.0))
-t[0] = 102.0
-check("waiting takes nothing", (b.wait(), b.wait()), (0, 0))
-check("one token, one request", [b.allow(), b.allow()], [True, False])
-t[0] = 1000.0
-check("never more than the capacity", sum(b.allow() for _ in range(10)), 3)
+let t = 100;
+const b = new Bucket(3, 0.5, () => t);
+check("a burst of the capacity", [b.allow(), b.allow(), b.allow(), b.allow()], [true, true, true, false]);
+check("how long for the next token", b.wait(), 2);
+t = 101;
+check("half way there", [b.allow(), b.wait()], [false, 1]);
+t = 102;
+check("waiting takes nothing", [b.wait(), b.wait()], [0, 0]);
+check("one token, one request", [b.allow(), b.allow()], [true, false]);
+t = 1000;
+check("never more than the capacity", Array.from({ length: 10 }, () => b.allow()).filter(Boolean).length, 3);
 == hint
 Put the refill in its own method, and call it from both.
 == hint
-The missing part of a token is `1 - tokens`. At `rate` tokens a second, how long is that?
+The missing part of a token is `1 - this.tokens`. At `rate` tokens a second, how long is that?
 == wrong
-class Bucket:
-    def __init__(self, capacity, rate, now):
-        self.capacity, self.rate, self.now, self.tokens, self.last = capacity, rate, now, capacity, now()
-    def refill(self):
-        t = self.now(); self.tokens = min(self.capacity, self.tokens + int((t - self.last) * self.rate)); self.last = t
-    def allow(self):
-        self.refill()
-        if self.tokens >= 1: self.tokens -= 1; return True
-        return False
-    def wait(self):
-        self.refill(); return max(0, (1 - self.tokens) / self.rate)
+class Bucket {
+  constructor(capacity, rate, now) { this.capacity = capacity; this.rate = rate; this.now = now; this.tokens = capacity; this.last = now(); }
+  refill() { const t = this.now(); this.tokens = Math.min(this.capacity, this.tokens + Math.floor((t - this.last) * this.rate)); this.last = t; }
+  allow() { this.refill(); if (this.tokens < 1) return false; this.tokens -= 1; return true; }
+  wait() { this.refill(); return Math.max(0, (1 - this.tokens) / this.rate); }
+}
 == why
-If you round the new tokens down and still move `last`, a client that calls every second at half a token a second never gets one. Keep the fraction.
+If you round new tokens down and still move `last`, a client that calls every second, at half a token a second, never gets one. Keep the fraction.
 @end
 
-A fourth design, the **leaky bucket**, puts requests in a queue and releases them at a steady pace. The output is smooth, which suits calling a fragile service, and requests wait instead of being refused until the queue is full.
+## Many servers, one count
 
-## Who is being counted, and where
+### Who is being counted
 
-You need a **key**: what one counter belongs to. A user id or API key is best, since it follows the person. An IP address is all you have before login, and it's rough: an office or a phone network can put thousands of people behind one address, while an attacker can use thousands of addresses.
+A counter belongs to a **key**. A user id or API key is best. Before sign-in you only have an IP address, which is rough: an office can put thousands of people behind one, and an attacker can use many.
 
-With several app servers, a counter in each server's memory gives each client a limit **per server**. 100 a minute on each of 8 servers is up to 800. So the counter goes in a shared store, such as Redis. Then watch the order of operations.
+With counters in each server's memory, each server gives its own limit. So the count goes in a shared store, such as Redis.
+
+@pic One count, or one per server
+<svg viewBox="0 0 460 220">
+  <text class="soft" x="115" y="22">in memory</text>
+  <rect class="bad" x="20" y="34" width="190" height="44" rx="8"/>
+  <text x="115" y="62">server A: 100</text>
+  <rect class="bad" x="20" y="86" width="190" height="44" rx="8"/>
+  <text x="115" y="114">server B: 100</text>
+  <text x="115" y="170">200 get through</text>
+  <text class="soft" x="345" y="22">shared</text>
+  <rect class="box" x="250" y="34" width="86" height="44" rx="8"/>
+  <text x="293" y="62">A</text>
+  <rect class="box" x="354" y="34" width="86" height="44" rx="8"/>
+  <text x="397" y="62">B</text>
+  <path d="M293 78l30 42M397 78l-30 42"/>
+  <rect class="good" x="265" y="120" width="160" height="44" rx="8"/>
+  <text x="345" y="148">count: 100</text>
+  <text x="345" y="200">100 get through</text>
+</svg>
+== alt
+On the left two servers each count to 100, so 200 requests pass. On the right both use one shared count and 100 pass.
+@end
+
+### Count in one step
 
 @walk text Two servers, a limit of 10, and 9 already used
 == step
@@ -273,12 +358,10 @@ Each reads the counter.
 Each finds 9 < 10, allows its request and writes back 10. Two passed, and the count only went up by one.
 @end
 
-Reading and then writing isn't **atomic**: another request can slip between. Use an operation that does both at once. In Redis, `INCR` adds one and returns the new value in a single step. You also give the key an expiry, so old windows clean themselves up.
-
-Refuse with status `429 Too Many Requests`, and add a `Retry-After` header saying how many seconds to wait. And decide in advance what happens when the counter store is down. **Fail open** (let everything through) keeps the site usable. **Fail closed** (refuse) protects something that must not be flooded, such as login or sending text messages that cost money.
+Reading and then writing isn't **atomic**: another request can slip between. In Redis, `INCR` adds one and returns the new value in a single step. Give the key an expiry, so old windows clean themselves up.
 
 @web api A limit on an endpoint
-Each API key, sent in `x-api-key`, may call `GET /forecast` 3 times in each 60 second window. Time comes from `now()` in `clock.js`, and windows start at 0, 60, 120 and so on. Over the limit: `429` with `Retry-After`, the whole seconds left in the window, rounded up. No key: `401`. The `POST /clock` route lets the checks move time.
+Each API key, sent in `x-api-key`, may call `GET /forecast` 3 times in each 60 second window. Time comes from `now()` in `clock.js`, and windows start at 0, 60, 120 and so on. Over the limit: `429` with `Retry-After`, the whole seconds left in the window, rounded up. No key: `401`. The `POST /clock` route calls `setNow()`, so that the checks can move time.
 == file server.js
 import express from 'express';
 import { now, setNow } from './clock.js';
@@ -405,6 +488,21 @@ The window number is `Math.floor(now() / 60)`, and it ends at `(number + 1) * 60
 Writing the limiter as middleware, a function that runs before the handler and calls `next()` to let a request through, means any route can be protected by naming it. With more than one server, the `Map` has to become a shared store.
 @end
 
+## Saying no, well
+
+Refuse with status `429 Too Many Requests`, and add a `Retry-After` header with the seconds to wait.
+
+@flow A polite refusal
+== between Client | Limiter | Counter store
+== steps
+1 > 2 GET /forecast
+2 > 3 add 1 for this key
+3 > 2 101
+2 > 1 429, Retry-After: 42
+@end
+
+Decide in advance what happens when the counter store is down. **Fail open**, letting everything through, keeps the site usable. **Fail closed**, refusing, protects what mustn't be flooded, such as login or text messages that cost money.
+
 @open Set limits for a login endpoint. Say what you count, how much you allow, what the reply is, and what happens if the counter store fails.
 == model
 Two limits, both on failed attempts. Per account: about 5 in 15 minutes, then growing delays, so one password can't be guessed fast even from many addresses. Per IP address: much higher, such as 100 in 15 minutes, because an office shares one address, yet low enough to stop one machine trying many accounts. A locked account would let a stranger lock you out on purpose, so I slow things down or ask for a second factor instead of locking. Reply 429 with Retry-After, and the same error text whether or not the account exists. If the store is down, I fail closed for password attempts, or fall back to a stricter limit in each server's memory.
@@ -415,17 +513,19 @@ Two limits, both on failed attempts. Per account: about 5 in 15 minutes, then gr
 - Decides fail open or closed, with a reason
 @end
 
-@deep Where the limiter sits
-A limiter can run at the edge (a CDN), at an API gateway or load balancer, or in your own code. Earlier is cheaper, because refused traffic never reaches your servers. Later knows more: only your code knows that this user is on the paid plan. Many systems do both, with a loose limit per IP at the edge and exact limits per account inside.
+@deep Where the limiter sits, and a fourth design
+A limiter can run at the edge (a CDN), at an API gateway or load balancer, or in your own code. Earlier is cheaper, because refused traffic never reaches your servers. Later knows more: only your code knows that this user is on the paid plan. Many systems do both.
+
+A **leaky bucket** puts requests in a queue and releases them at a steady pace. The output is smooth, which suits calling a fragile service, and requests wait instead of being refused until the queue is full.
 @end
 
 @ask
 ? Should clients be told their limit?
 It helps the honest ones. Many APIs send headers saying how much is left. Dishonest ones learn the limit by trying anyway.
-? Is a local limit in each server ever right?
-For protecting the server itself, yes: "this process handles at most 50 of these at once" needs no shared store. For a promise to customers it's too rough.
 ? Does a limiter stop a denial of service attack?
 It helps against small ones. A large flood fills your network before your code sees it, and that needs protection from your host or CDN.
+? An interviewer asks you to "design a rate limiter". Where do you start?
+Ask who is limited, how much, and whether a small overshoot is acceptable. Pick the algorithm from that. Then place the shared count, make it atomic and say what happens when it's down.
 @end
 
 @card What is wrong with a fixed window? :: Up to twice the limit can pass around a boundary.

@@ -1,12 +1,37 @@
 ---
 title: Containers and deploying
 goal: Package a service into an image and release new versions without dropping requests.
-min: 30
+min: 20
+v: 2
 needs: api/structure, api/errors-logs, api/schema-changes
 ---
-A food bank's volunteer rota runs well on Sofia's laptop. On the rented server it crashes at start: the server has an older Node, one package was never installed and a setting exists only in Sofia's shell.
+A food bank's volunteer rota runs well on Sofia's laptop. On the rented server it crashes at start. The server has an older Node, one package was never installed and a setting exists only in Sofia's shell.
 
-Each of those is a difference between two machines. A **container image** removes most of them. It's one file bundle holding your code, its packages, the Node version and the other system files they need. A **container** is a running copy of an image, kept apart from other programs on the machine. You build the image once and start as many containers from it as you like.
+@pic Three differences between two machines
+<svg viewBox="0 0 460 170">
+  <text class="soft" x="115" y="20">Sofia's laptop</text>
+  <text class="soft" x="345" y="20">the server</text>
+  <rect class="good" x="30" y="34" width="170" height="36" rx="6"/>
+  <text x="115" y="57">new Node</text>
+  <rect class="bad" x="260" y="34" width="170" height="36" rx="6"/>
+  <text x="345" y="57">old Node</text>
+  <rect class="good" x="30" y="78" width="170" height="36" rx="6"/>
+  <text x="115" y="101">all packages</text>
+  <rect class="bad" x="260" y="78" width="170" height="36" rx="6"/>
+  <text x="345" y="101">one missing</text>
+  <rect class="good" x="30" y="122" width="170" height="36" rx="6"/>
+  <text x="115" y="145">setting set</text>
+  <rect class="bad" x="260" y="122" width="170" height="36" rx="6"/>
+  <text x="345" y="145">setting missing</text>
+</svg>
+== alt
+The laptop has a new Node, all packages and the setting. The server has an old Node, a missing package and no setting.
+@end
+
+A **container image** removes most such differences. It's one bundle holding your code, its packages, the Node version and the system files they need. A **container** is a running copy of an image, kept apart from other programs.
+
+@word container image, container images :: One bundle holding your code, its packages, Node and the system files they need.
+@word container, containers :: A running copy of an image, kept apart from the other programs on the machine.
 
 @quiz The rota app lets people upload a photo, and saves it in a folder inside the container. You deploy a new version. What happens to the photos?
 - They're copied into the new container automatically | Nothing copies them. The new container starts from the new image, which never had them.
@@ -15,11 +40,11 @@ Each of those is a difference between two machines. A **container image** remove
 
 @end
 
-Anything that must last goes outside: files into object storage, rows into a database that runs on its own. Some tools also let you attach a **volume**, a folder that lives on the host and survives the container.
+So anything that must last goes outside: files into object storage, rows into a database that runs on its own. Some tools also offer a **volume**, a folder on the host that survives the container.
 
 ## The recipe
 
-An image is built from a text file called a `Dockerfile`, after Docker, the most common tool for this. Each line is one step.
+An image is built from a text file called a `Dockerfile`, after **Docker**, the most common tool for this. Each line is one step.
 
 @walk dockerfile A Dockerfile, line by line
 The recipe for the rota app.
@@ -55,7 +80,33 @@ By default the steps and your program run as `root`, the account allowed to do a
 `CMD` runs when a container **starts**, not while the image is built. `RUN` is the one that happens at build time.
 @end
 
-Why copy the lock file first and the code later? Each step is saved as a **layer**. On the next build, a step is reused if the step and the files it copies haven't changed. After the first step that did change, every step below it runs again.
+### Why the order matters
+
+Each step is saved as a **layer**. On the next build a step is reused if it, and the files it copies, haven't changed. After the first step that did change, every step below runs again.
+
+@pic One edit in server.js
+<svg viewBox="0 0 460 220">
+  <text class="soft" x="115" y="18">code copied last</text>
+  <text class="soft" x="345" y="18">code copied first</text>
+  <rect class="good" x="20" y="30" width="190" height="34" rx="6"/>
+  <text x="115" y="52">base, reused</text>
+  <rect class="good" x="20" y="72" width="190" height="34" rx="6"/>
+  <text x="115" y="94">lock file, reused</text>
+  <rect class="good" x="20" y="114" width="190" height="34" rx="6"/>
+  <text x="115" y="136">npm ci, reused</text>
+  <rect class="bad" x="20" y="156" width="190" height="34" rx="6"/>
+  <text x="115" y="178">code, redone</text>
+  <rect class="good" x="250" y="30" width="190" height="34" rx="6"/>
+  <text x="345" y="52">base, reused</text>
+  <rect class="bad" x="250" y="72" width="190" height="34" rx="6"/>
+  <text x="345" y="94">code, redone</text>
+  <rect class="bad" x="250" y="114" width="190" height="34" rx="6"/>
+  <text x="345" y="136">npm ci, redone</text>
+  <text class="soft" x="230" y="212">green steps cost almost nothing</text>
+</svg>
+== alt
+With the code copied last, only that step runs again. With the code copied first, the slow install runs again as well.
+@end
 
 @order js Build the recipe. Code changes many times a day, dependencies rarely.
 Put the Dockerfile lines in the order that reuses the dependency layer. Switch accounts as late as you can, right before the start command.
@@ -82,19 +133,7 @@ CMD ["node", "server.js"]
 Editing `server.js` changes what `COPY . .` sees, so that step and the ones after it run again. The install above it is reused, which can turn minutes into seconds. `RUN node server.js` would start your server **during the build** and never finish.
 @end
 
-`COPY . .` copies everything in your folder unless a file called `.dockerignore` excludes it. List `node_modules`, `.git` and `.env` there. Your laptop's packages may be built for another system, and `.env` holds secrets.
-
-@spot dockerfile Every one-line code change now takes four minutes to build. Which line is in the wrong place?
-== code
-FROM node:26-slim  ~~ A fixed major version is a sensible base.
-WORKDIR /app  ~~ Sets the folder and nothing more.
-COPY . . #!!
-RUN npm ci --omit=dev  ~~ The command is right. It reruns because of what comes before it.
-USER node  ~~ Dropping root is good.
-CMD ["node", "server.js"]  ~~ This runs at start, not during the build.
-== why
-All the code is copied before the install. Any edit changes that layer, so the install below it runs again. Copy `package.json` and the lock file, install, then copy the rest.
-@end
+`COPY . .` copies everything in your folder unless `.dockerignore` excludes it. List `node_modules`, `.git` and `.env` there. Your laptop's packages may be built for another system, and `.env` holds secrets.
 
 @spot dockerfile This image is pushed to a registry, a shared server that images are downloaded from. Which line gives away the database?
 == code
@@ -110,14 +149,8 @@ CMD ["node", "server.js"]  ~~ The usual start command.
 `ENV` values are stored in the image, and anyone who has the image can read them. Deleting a file in a later step doesn't help either, because the earlier layer still contains it. Pass secrets to the container when it **starts**, from your host's secret store or environment settings.
 @end
 
-@why Why an image and not instructions for setting up a server
-A written setup guide is followed slightly differently each time, and servers that are patched by hand drift apart. An image is the finished result, so the bytes you tested are the bytes you run, on every machine. That's also why you don't fix a running container. You build a new image and replace it. The price is another tool to learn and images you must rebuild to get security fixes.
-@end
-
-Give each image a tag that says which code it holds, usually the commit's hash. The tag `latest` isn't a version: it's a name that moves, so two machines that both pulled "latest" may run different code.
-
 @deep Multi-stage builds
-A TypeScript app needs the compiler to build, and doesn't need it to run. One Dockerfile can have two `FROM` lines. The first stage installs everything and builds. The second starts clean and takes only the results.
+A **TypeScript** app needs the compiler to build, and doesn't need it to run. One Dockerfile can have two `FROM` lines. The first stage installs everything and builds. The second starts clean and takes only the results.
 
 ```
 FROM node:26-slim AS build
@@ -139,21 +172,25 @@ CMD ["node", "dist/server.js"]
 Only the last stage becomes the image, so it's smaller and holds fewer programs for an attacker to use.
 @end
 
-## Getting it in front of people
+## Release it
 
-In front of your containers sits a **reverse proxy**, a server that takes every request from the internet and passes it on. It usually holds the HTTPS certificate, so traffic is encrypted up to the proxy, and it spreads requests over your containers, called **instances**. Many hosts run this part for you.
+In front of your containers sits a **reverse proxy**, a server that takes every request from the internet and passes it on. It usually holds the HTTPS certificate, and spreads requests over your containers, called **instances**.
 
-A script usually does the rest on every merge, which is called **CI/CD** (continuous integration and delivery):
+@word reverse proxy :: A server that receives every request from the internet and passes each one on to your app.
 
-@rule A release, in order
-1. **Test** the code. Stop if anything fails.
-2. **Build** one image and tag it with the commit.
-3. **Migrate** the database, with changes the old code can live with.
-4. **Release**: replace old instances with new ones.
-5. **Watch** errors and response times, and be ready to go back.
+A script usually does the release on every merge, which is called **CI**/**CD**: **continuous integration** and delivery.
+
+@flow One release
+== between Script | Registry | Servers
+== steps
+1 . test, stop if it fails
+1 > 2 build and push the image
+1 > 3 migrate the database
+1 > 3 replace old instances
+3 . watch errors, be ready to go back
 @end
 
-There are two common ways to do step 4. A **rolling** release replaces instances a few at a time. **Blue-green** starts a complete new set beside the old one, then switches all traffic across, which needs double the capacity and makes going back fast.
+A **rolling** release replaces instances a few at a time. **Blue-green** starts a complete new set beside the old one and switches all traffic across. It needs double the capacity and makes going back fast.
 
 @walk text A rolling release of two instances
 Both run version 1. Version 2 is built and the migration has run.
@@ -185,9 +222,32 @@ The same again for the second instance.
 Version 2 is live and no request was dropped. If C had never become ready, the release would have stopped at step 2 with A and B still serving.
 @end
 
-While both versions run, they share one database. That's why migrations use expand and contract from the schema lesson. It's also what makes **rollback** possible: you start the previous image again, and it still understands the tables. A migration that dropped a column can't be undone that way.
+### Going back
 
-Step 4 makes new code run. Showing a new feature to people can be a separate step, using a **feature flag**, a setting the code checks. So **deploy** and **release** can happen days apart, and switching a flag off is quicker than a rollback.
+While both versions run, they share one database, so migrations use **expand and contract** from the schema lesson. That also makes **rollback** possible: start the previous image again, and it still understands the tables. A dropped column can't be undone that way.
+
+A new feature can be shown separately, with a **feature flag**, a setting the code checks. So **deploy** and release can happen days apart.
+
+Give each image a **tag** that says which code it holds, usually the commit's hash. The tag `latest` is a name that moves, so two machines that pulled it may run different code.
+
+## Stop without dropping requests
+
+When an instance is replaced, it gets `SIGTERM`, the signal that asks a program to stop. It may still have requests to answer. Two addresses tell the platform how it's doing.
+
+@pic Two different questions
+<svg viewBox="0 0 460 140">
+  <rect class="box" x="10" y="14" width="215" height="110" rx="10"/>
+  <text class="code" x="117" y="44">/health</text>
+  <text x="117" y="76">is it alive?</text>
+  <text class="soft" x="117" y="106">no: restart it</text>
+  <rect class="main" x="235" y="14" width="215" height="110" rx="10"/>
+  <text class="code" x="342" y="44">/ready</text>
+  <text x="342" y="76">can it serve now?</text>
+  <text class="soft" x="342" y="106">no: send no traffic</text>
+</svg>
+== alt
+Health asks whether the process is alive. Ready asks whether it can serve requests right now.
+@end
 
 @web api Stop without dropping anything
 Make `server.js` behave well in a rolling release. `GET /health` answers `200` while the process runs. `GET /ready` answers `200` only if `db.ping()` works and the server isn't stopping, else `503`. On `SIGTERM`: report not ready at once, keep serving for `config.drainMs` while the proxy notices, then `server.close()`, `db.close()` and `host.exit(0)`.
@@ -388,7 +448,7 @@ In the close callback: `await db.close()`, then `host.exit(0)`.
 The proxy learns that you're stopping only when its next readiness check fails, so new requests keep arriving for a moment. `/health` stays `200` because a restart wouldn't repair a database that's down, and restarting every instance would add to the trouble.
 @end
 
-For the signal to reach your code, Node must be the program the container starts. That's why `CMD` above is a list naming `node` directly. With `CMD npm start`, a shell and npm sit in between, and the signal may never arrive, so the container is killed mid-request.
+For the signal to reach your code, Node must be the program the container starts. That's why `CMD` names `node` directly. With `CMD npm start`, a shell and npm sit in between, and the signal may never arrive.
 
 One thing no release script does for you is **backups**. Schedule them for the database and the stored files, keep them away from the server, and restore one now and then. Until you've restored a backup, you don't know that it works.
 
@@ -419,6 +479,12 @@ END Version 8.1 goes out, and a missing setting can't get past readiness again.
 END The fix ships. Next month another setting is forgotten.
 == debrief
 Stop the harm, then find the cause, then make the system catch that kind of mistake.
+@end
+
+@why Why an image and not instructions for setting up a server
+A written setup guide is followed slightly differently each time, and servers that are patched by hand drift apart. An image is the finished result, so the bytes you tested are the bytes you run, on every machine. 
+
+That's also why you don't fix a running container. You build a new image and replace it. The price is another tool to learn and images you must rebuild to get security fixes.
 @end
 
 @ask

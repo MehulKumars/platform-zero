@@ -74,7 +74,7 @@ function Film() {
           <Icon n="play" s={14} />
         </i>
         Watch the film
-        <small>78 seconds</small>
+        <small>36 seconds</small>
       </button>
       <dialog
         ref={box}

@@ -1,26 +1,74 @@
 ---
 title: One machine and its limits
 goal: Predict which resource a single server runs out of first, and what waiting does to latency.
-min: 28
+min: 20
+v: 2
 needs: sys/estimation
 ---
-Most systems start as one **server**, a computer that answers requests, with the database on it or next to it. Before you add a second one, you need to know what the first can do and how it fails.
+Your app runs on one **server**, one computer, with the database on it or next to it. Traffic is growing. Before you add a second machine, you need to know what the first one can do and how it fails.
+
+@pic One machine, five things that can run out
+<svg viewBox="0 0 460 244">
+  <rect class="box" x="10" y="10" width="440" height="224" rx="12"/>
+  <text class="soft" x="230" y="38">one server</text>
+  <rect class="main" x="30" y="56" width="190" height="50" rx="8"/>
+  <text x="125" y="87">CPU</text>
+  <rect class="main" x="240" y="56" width="190" height="50" rx="8"/>
+  <text x="335" y="87">memory</text>
+  <rect class="main" x="30" y="116" width="190" height="50" rx="8"/>
+  <text x="125" y="147">disk</text>
+  <rect class="main" x="240" y="116" width="190" height="50" rx="8"/>
+  <text x="335" y="147">network</text>
+  <rect class="mark" x="30" y="176" width="400" height="44" rx="8"/>
+  <text x="230" y="204">connections, threads, open files</text>
+</svg>
+== alt
+A server holding CPU, memory, disk, network, and a set of limited things: connections, threads and open files.
+@end
+
+@quiz Traffic doubles and some requests start failing. What do you want to know first?
++ Which of these is full | Right. The fix depends on it. More processor doesn't help a full disk.
+- How much a second server costs | That may come later. It isn't yet known that a second one would help.
+- Which language the server is written in | A rewrite is months of work, and nothing says the code is the limit.
+
+@end
 
 ## What can run out
 
 @rule The resources of one machine
 | Resource | What it is | It runs out when |
 |---|---|---|
-| CPU | the cores that execute your code | requests compute more than the cores can do |
-| memory | fast storage that is lost on restart | too much is held at once, and the system slows or kills a process |
-| disk | storage that survives restarts | it is full, or it can't read and write fast enough |
-| network | the link in and out | the bytes per second exceed the link |
-| limited handles | connections, threads, open files | a fixed count is used up, even while the rest sit idle |
-
-The first one to reach its limit sets what the whole machine can do. The others don't help.
+| CPU | the cores that run your code | requests need more computing than the cores can do |
+| memory | fast storage, lost on restart | too much is held at once, and the system slows or kills a process |
+| disk | storage that survives restarts | it is full, or can't read and write fast enough |
+| network | the link in and out | the bytes a second exceed the link |
+| limited handles | connections, threads, open files | a fixed number is used up, even while the rest sit idle |
 @end
 
+The first one to reach its limit sets what the whole machine can do. The others don't help.
+
 A **thread** is one line of work inside a program. An open file or network connection uses a number called a **file descriptor**, and the operating system allows each process only so many.
+
+@word thread, threads :: One line of work inside a program. A process has one or more.
+@word file descriptor, file descriptors :: The number a process gets for each open file or network connection. There's a limit to how many it may hold.
+
+@pic A full limit with an idle processor
+<svg viewBox="0 0 460 170">
+  <text class="start" x="10" y="42">CPU</text>
+  <rect class="box" x="150" y="22" width="300" height="30" rx="6"/>
+  <rect class="good" x="150" y="22" width="30" height="30" rx="6"/>
+  <text class="start" x="10" y="92">memory</text>
+  <rect class="box" x="150" y="72" width="300" height="30" rx="6"/>
+  <rect class="good" x="150" y="72" width="90" height="30" rx="6"/>
+  <text class="start" x="10" y="142">connections</text>
+  <rect class="bad" x="150" y="122" width="300" height="30" rx="6"/>
+  <text x="300" y="143">20 of 20 in use</text>
+</svg>
+== alt
+Three meters. CPU is nearly empty, memory is under a third, and database connections are completely full.
+== note
+The 21st request waits, although the machine is doing almost nothing.
+@end
 
 @sort Which resource runs out first?
 == buckets
@@ -40,22 +88,49 @@ Two of these fail with an idle processor. When someone says "the server is at 30
 
 ## How long things take
 
-**Latency** is how long one operation takes. **Throughput** is how many finish per second. They're different: a server can finish 1,000 requests a second while each takes half a second, because it works on 500 at once.
+### Two different questions
 
-These are orders of magnitude, rounded. Learn which is bigger and by how much.
+**Latency** is how long one operation takes. **Throughput** is how many finish each second. A server can finish 1,000 requests a second while each takes half a second, because it works on 500 at once.
+
+@word throughput :: How many operations finish each second.
+
+### The numbers to know
+
+These are orders of magnitude, rounded. A **zone** is a data centre, or a group of them close together. An **SSD** is a disk with no moving parts, and a spinning disk has to move a reading head to the right spot, which is a **seek**.
 
 | Operation | About |
 |---|---|
 | read from memory | 100 ns |
-| round trip to a machine in the same zone (the same data centre) | 0.1 ms |
-| random read from an SSD (a disk with no moving parts) | 0.1 ms |
+| round trip inside one zone | 0.1 ms |
+| random read from an SSD | 0.1 ms |
 | round trip to another zone nearby | 0.5 ms |
 | a simple database query | 0.5 ms |
-| seek on a spinning disk (moving the reading head) | 10 ms |
-| read from blob storage (a file service over the network) | 50 to 100 ms |
+| seek on a spinning disk | 10 ms |
+| read from blob storage (files over the network) | 50 to 100 ms |
 | round trip to another continent | 100 to 180 ms |
 
-A **ns** is a millionth of a **ms**, so a memory read is a thousand times quicker than a trip across one data centre. The last row can't be fixed with money. A signal in a cable takes time to cross an ocean, so you can only move the data closer to the reader or make fewer trips.
+@pic Each step here is 10 times the one before
+<svg viewBox="0 0 460 120">
+  <path d="M20 60h420"/>
+  <path d="M20 52v16M90 52v16M160 52v16M230 52v16M300 52v16M370 52v16M440 52v16"/>
+  <text class="soft" x="34" y="90">100 ns</text>
+  <text class="soft" x="160" y="90">10 µs</text>
+  <text class="soft" x="300" y="90">1 ms</text>
+  <text class="soft" x="430" y="90">100 ms</text>
+  <circle class="solid" cx="20" cy="60" r="7"/>
+  <circle class="solid" cx="230" cy="60" r="7"/>
+  <circle class="solid" cx="370" cy="60" r="7"/>
+  <circle class="solid" cx="440" cy="60" r="7"/>
+  <text class="start" x="10" y="30">memory</text>
+  <text x="230" y="30">SSD</text>
+  <text x="362" y="30">seek</text>
+  <text class="end" x="452" y="112">ocean</text>
+</svg>
+== alt
+A scale where each tick is ten times the one before. Memory sits at 100 nanoseconds, an SSD read at 100 microseconds, a disk seek at 10 milliseconds and an ocean round trip at about 100 milliseconds.
+@end
+
+A **ns** is a millionth of a **ms**. Money can't fix the last row. A signal in a cable takes time to cross an ocean, so you move the data closer to the reader or make fewer trips.
 
 @quiz Which list goes from fastest to slowest?
 + memory read, SSD read, database query, disk seek, round trip to another continent | Right. Roughly 100 ns, 0.1 ms, 0.5 ms, 10 ms and 150 ms. Each step is several times to many times the one before.
@@ -65,7 +140,9 @@ A **ns** is a millionth of a **ms**, so a memory read is a thousand times quicke
 
 @end
 
-Because of these gaps, **order** matters. A request often needs several queries, and you choose whether they wait for each other.
+### Order matters
+
+One request often needs several queries, and you choose whether they wait for each other.
 
 @viz Three queries, one after another or together
 A bar is time spent waiting or working, in milliseconds.
@@ -81,28 +158,47 @@ end = max(b for _, b, _ in par)
 show(spans(par, name="together"), vars(total=end), note=f"All three are sent at once. The request waits for the slowest one, so it takes 5 + 50 = **{end} ms**. The database does the same work, sooner.")
 @end
 
-This only works when no query needs another's answer. If the second query uses the id that the first one returns, it has to wait.
+This only works when no query needs another's answer. If the second uses an id that the first returns, it has to wait.
 
-## The average hides the slow ones
+## The slow ones
 
-Response times aren't all alike. To describe them, sort them. The **p50** (or median) is the time that half the requests are at or below. The **p99** is the time that 99 out of 100 are at or below, so 1 in 100 is slower.
+### Averages hide them
 
-The rule used here to read a percentile from a list: sort it, take position `ceil(p × count)` counting from 1. `ceil` means round up.
+Response times aren't all alike. Sort them to describe them. The **p50**, or median, is the time that half the requests are at or below. The **p99** is the time that 99 out of 100 are at or below.
 
-@predict py What are the mean, the p50 and the p99?
-import math
-times = [20] * 98 + [900, 900]
+@pic A hundred requests, sorted by time
+<svg viewBox="0 0 460 140">
+  <rect class="box" x="10" y="80" width="420" height="20"/>
+  <rect class="bad" x="430" y="20" width="20" height="80"/>
+  <path class="open dash" d="M220 56v56"/>
+  <text x="220" y="45">p50: 20 ms</text>
+  <text class="soft" x="220" y="132">half are at or below</text>
+  <text class="end" x="420" y="45">2 slow: 900 ms</text>
+</svg>
+== alt
+A long low bar of fast requests and a thin tall bar of two slow ones at the right end. The p50 is in the middle at 20 milliseconds.
+@end
 
-def percentile(values, p):
-    ordered = sorted(values)
-    return ordered[math.ceil(len(ordered) * p / 100) - 1]
+@word p50, median :: The time that half of all requests are at or below.
+@word p99 :: The time that 99 requests out of 100 are at or below. 1 in 100 is slower.
 
-print(sum(times) / len(times))
-print(percentile(times, 50))
-print(percentile(times, 99))
+To read a percentile from a list here: sort it, and take position `Math.ceil(count × p / 100)`, counting from 1. In the code, `Array(98).fill(20)` makes a list of 98 numbers that are all 20.
+
+@predict js What are the average, the p50 and the p99?
+const times = [...Array(98).fill(20), 900, 900];
+
+function percentile(values, p) {
+  const sorted = values.toSorted((a, b) => a - b);
+  return sorted[Math.ceil((sorted.length * p) / 100) - 1];
+}
+
+const total = times.reduce((sum, t) => sum + t, 0);
+console.log(total / times.length);
+console.log(percentile(times, 50));
+console.log(percentile(times, 99));
 == options
 37.6\n20\n900
-460.0\n460.0\n900
+460\n460\n900
 37.6\n37.6\n900
 37.6\n20\n20
 == output
@@ -110,127 +206,176 @@ print(percentile(times, 99))
 20
 900
 == why
-The mean, 37.6 ms, describes no request at all: 98 took 20 ms and 2 took 900 ms. The p50 shows the typical case and the p99 shows the bad one. You need both, and you should set targets on percentiles.
-== step 8
+The average, 37.6 ms, describes no request at all: 98 took 20 ms and 2 took 900 ms. The p50 shows the typical case and the p99 the bad one. Set targets on percentiles.
+== step 8 9
 | out: 37.6
 98 × 20 is 1,960, plus 1,800 is 3,760, divided by 100.
-== step 9
+== step 10
 | out: 20
 Position 50 of the sorted list is still in the run of 20s.
-== step 10
+== step 11
 | out: 900
 Position 99 is the first of the two slow ones.
 @end
 
-A page often makes many calls: to images, services, queries. If each call is slower than its p99 one time in 100, the chance that all 50 calls on a page avoid that is 0.99 to the power 50.
+### Why one in a hundred matters
 
-@code py The chance a page hits a slow call
-`slow_chance(p, calls)` returns the probability that at least one of `calls` independent calls is slow, when each is slow with probability `p`. `calls_for(p, target)` returns the smallest number of calls for which that probability reaches `target`.
+A page often makes many calls. If each call is slow one time in 100, the chance that all 50 calls on a page avoid it is 0.99 to the power 50.
+
+@code js The chance a page hits a slow call
+`slowChance(p, calls)` returns the probability that at least one of `calls` independent calls is slow, when each is slow with probability `p`. `callsFor(p, target)` returns the smallest number of calls for which that probability reaches `target`.
 == starter
-def slow_chance(p, calls):
-    return p * calls
+function slowChance(p, calls) {
+  return p * calls;
+}
 
-def calls_for(p, target):
-    return 0
+function callsFor(p, target) {
+  return 0;
+}
 
-print(round(slow_chance(0.01, 50), 3))
-print(calls_for(0.01, 0.5))
+console.log(slowChance(0.01, 50).toFixed(3));
+console.log(callsFor(0.01, 0.5));
 == solution
-def slow_chance(p, calls):
-    return 1 - (1 - p) ** calls
+function slowChance(p, calls) {
+  return 1 - (1 - p) ** calls;
+}
 
-def calls_for(p, target):
-    calls = 1
-    while slow_chance(p, calls) < target:
-        calls += 1
-    return calls
+function callsFor(p, target) {
+  let calls = 1;
+  while (slowChance(p, calls) < target) calls += 1;
+  return calls;
+}
 
-print(round(slow_chance(0.01, 50), 3))
-print(calls_for(0.01, 0.5))
+console.log(slowChance(0.01, 50).toFixed(3));
+console.log(callsFor(0.01, 0.5));
 == tests
-check("50 calls", round(slow_chance(0.01, 50), 3), 0.395)
-check("one call", round(slow_chance(0.01, 1), 3), 0.01)
-check("never more than certain", slow_chance(0.01, 500) <= 1, True)
-check("half of all pages", calls_for(0.01, 0.5), 69)
-check("a rarer slowness", calls_for(0.001, 0.5), 693)
+check("50 calls", slowChance(0.01, 50).toFixed(3), "0.395");
+check("one call", slowChance(0.01, 1).toFixed(3), "0.010");
+check("never more than certain", slowChance(0.01, 500) <= 1, true);
+check("half of all pages", callsFor(0.01, 0.5), 69);
+check("a rarer slowness", callsFor(0.001, 0.5), 693);
 == wrong
-def slow_chance(p, calls):
-    return min(1, p * calls)
-def calls_for(p, target):
-    calls = 1
-    while slow_chance(p, calls) < target: calls += 1
-    return calls
+function slowChance(p, calls) {
+  return Math.min(1, p * calls);
+}
+function callsFor(p, target) {
+  let calls = 1;
+  while (slowChance(p, calls) < target) calls += 1;
+  return calls;
+}
 == hint
 It's easier to work out the chance that **no** call is slow, then subtract from 1.
 == hint
 One call is fine with probability `1 - p`. All of them are fine with `(1 - p) ** calls`.
 == why
-With 50 calls, about 39% of page loads meet at least one of those "1 in 100" delays. What is rare for one call is common for a page, which is why large systems care about p99 and even p99.9.
+With 50 calls, about 39% of page loads meet at least one "1 in 100" delay. What is rare for one call is common for a page, which is why large systems care about p99.
 @end
 
 ## Waiting in line
 
-A server takes time to serve a request, called the **service time**. The share of time it is busy is its **utilisation**. A request that arrives while it's busy waits in a **queue**. Run this and watch what utilisation does to the total, the **response time** (waiting plus service).
+### A queue forms
 
-@code py Simulate a queue
-`waits(arrivals, service)` gets each request's arrival time (in order) and how long it needs. One request is served at a time, first come first served. Return how long each one **waits** before it starts.
+A server takes time to serve a request, the **service time**. The share of time it is busy is its **utilisation**. A request that arrives while it's busy waits in a **queue**.
+
+@pic One server, one queue
+<svg viewBox="0 0 460 130">
+  <text class="soft" x="40" y="30">arrive</text>
+  <path d="M10 65h40"/>
+  <path class="solid" d="M50 57l12 8-12 8z"/>
+  <rect class="box" x="80" y="40" width="50" height="50" rx="6"/>
+  <rect class="box" x="140" y="40" width="50" height="50" rx="6"/>
+  <rect class="box" x="200" y="40" width="50" height="50" rx="6"/>
+  <text x="165" y="120">waiting</text>
+  <path d="M258 65h30"/>
+  <path class="solid" d="M288 57l12 8-12 8z"/>
+  <rect class="main" x="310" y="30" width="140" height="70" rx="10"/>
+  <text x="380" y="71">being served</text>
+  <text class="soft" x="380" y="120">10 ms each</text>
+</svg>
+== alt
+Requests arrive from the left and wait in a row of boxes until the server, which takes 10 milliseconds each, is free.
+@end
+
+@word utilisation :: The share of the time something is busy. A server at 80% utilisation is working 8 seconds out of every 10.
+
+### Watch it happen
+
+@code js Simulate a queue
+`waits(arrivals, service)` gets each request's arrival time (in order) and how long it needs. One request is served at a time, first come first served. Return how long each one **waits** before it starts. The lines below your function make random traffic and print the average response time at four loads.
 == starter
-import random
+function waits(arrivals, service) {
+  return arrivals.map(() => 0);
+}
 
-def waits(arrivals, service):
-    return [0 for _ in arrivals]
+let seed = 1;
+const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const around = (mean) => -Math.log(random()) * mean; // random, `mean` on average
 
-random.seed(1)
-for load in [0.5, 0.8, 0.9, 0.95]:
-    t, arrivals, service = 0, [], []
-    for _ in range(50_000):
-        t += random.expovariate(load / 10)    # requests arrive at random
-        arrivals.append(t)
-        service.append(random.expovariate(1 / 10))    # 10 ms on average
-    total = sum(waits(arrivals, service)) + sum(service)
-    print(load, round(total / len(arrivals)), "ms")
+for (const load of [0.5, 0.8, 0.9, 0.95]) {
+  let t = 0;
+  const arrivals = [];
+  const service = [];
+  for (let i = 0; i < 20_000; i++) {
+    t += around(10 / load);
+    arrivals.push(t);
+    service.push(around(10)); // 10 ms on average
+  }
+  const all = [...waits(arrivals, service), ...service];
+  const total = all.reduce((sum, ms) => sum + ms, 0);
+  console.log(load, Math.round(total / arrivals.length), "ms");
+}
 == solution
-import random
+function waits(arrivals, service) {
+  let freeAt = 0;
+  return arrivals.map((arrived, i) => {
+    const start = Math.max(arrived, freeAt);
+    freeAt = start + service[i];
+    return start - arrived;
+  });
+}
 
-def waits(arrivals, service):
-    free_at = 0
-    result = []
-    for arrived, need in zip(arrivals, service):
-        start = max(arrived, free_at)
-        result.append(start - arrived)
-        free_at = start + need
-    return result
+let seed = 1;
+const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const around = (mean) => -Math.log(random()) * mean; // random, `mean` on average
 
-random.seed(1)
-for load in [0.5, 0.8, 0.9, 0.95]:
-    t, arrivals, service = 0, [], []
-    for _ in range(50_000):
-        t += random.expovariate(load / 10)    # requests arrive at random
-        arrivals.append(t)
-        service.append(random.expovariate(1 / 10))    # 10 ms on average
-    total = sum(waits(arrivals, service)) + sum(service)
-    print(load, round(total / len(arrivals)), "ms")
+for (const load of [0.5, 0.8, 0.9, 0.95]) {
+  let t = 0;
+  const arrivals = [];
+  const service = [];
+  for (let i = 0; i < 20_000; i++) {
+    t += around(10 / load);
+    arrivals.push(t);
+    service.push(around(10)); // 10 ms on average
+  }
+  const all = [...waits(arrivals, service), ...service];
+  const total = all.reduce((sum, ms) => sum + ms, 0);
+  console.log(load, Math.round(total / arrivals.length), "ms");
+}
 == tests
-check("far apart, nobody waits", waits([0, 100, 200], [10, 10, 10]), [0, 0, 0])
-check("all at once", waits([0, 0, 0], [10, 10, 10]), [0, 10, 20])
-check("a burst, then a gap", waits([0, 2, 4, 50], [10, 10, 10, 10]), [0, 8, 16, 0])
-check("idle first, then two close together", waits([100, 101], [10, 10]), [0, 9])
+check("far apart, nobody waits", waits([0, 100, 200], [10, 10, 10]), [0, 0, 0]);
+check("all at once", waits([0, 0, 0], [10, 10, 10]), [0, 10, 20]);
+check("a burst, then a gap", waits([0, 2, 4, 50], [10, 10, 10, 10]), [0, 8, 16, 0]);
+check("idle first, then two close together", waits([100, 101], [10, 10]), [0, 9]);
 == wrong
-def waits(arrivals, service):
-    free_at = 0; out = []
-    for a, s in zip(arrivals, service):
-        out.append(max(0, free_at - a))
-        free_at += s
-    return out
+function waits(arrivals, service) {
+  let freeAt = 0;
+  return arrivals.map((arrived, i) => {
+    const wait = Math.max(0, freeAt - arrived);
+    freeAt += service[i];
+    return wait;
+  });
+}
 == hint
 Keep one number: the time at which the server is next free.
 == hint
-A request starts at whichever is later, its arrival or that time. Then the server is busy until start plus its service time.
+A request starts at whichever is later, its arrival or that time. Then the server is busy until the start plus its service time.
 == why
-You should see about 20 ms at 50%, about 50 ms at 80% and more than 100 ms at 90% and 95%, with the same 10 ms of real work each time. Near full load the figure swings a lot from one run to another. Requests arrive in bunches, and a busy server has little spare time in which to work a bunch off.
+Each run does the same 10 ms of real work per request, and the total climbs steeply as the load nears 1. Requests arrive in bunches, and a busy server has little spare time to work a bunch off.
 @end
 
-For the simple case you just simulated (one server, random arrivals, random service times) there's a formula. Queueing theory calls the case M/M/1.
+### The formula
+
+For the case you just simulated (one server, random arrivals, random service times) there's a formula. Queueing theory calls it M/M/1.
 
 ```math
 \text{response time} = \frac{\text{service time}}{1 - \text{utilisation}}
@@ -252,12 +397,39 @@ at(0.9, "10 / 0.1 = 100 ms. Ten times the idle figure.")
 at(0.95, "10 / 0.05 = 200 ms. The last 5% of load doubled the response time.")
 @end
 
-Real servers have several cores and hold up somewhat longer before the bend, but the bend is still there. So aim for roughly 60 to 70% at peak. A server at 95% looks efficient on a bill and is one small burst away from seconds of waiting.
+Real servers have several cores and hold up somewhat longer, but the bend is still there. So aim for roughly 60 to 70% at peak. A server at 95% looks efficient on a bill and is one small burst from seconds of waiting.
 
-@why Why you move in this order
-When a server is too slow, try these in order: **measure** which resource is full, **remove work** (don't send what nobody reads), make the work **cheaper** (an index, a parallel call), buy a **bigger machine**, and only then add **more machines**.
+## What to do about it
 
-Each step costs more than the one before and lasts longer. More machines bring a network between parts that used to share memory, with new ways to fail. A bigger machine needs no code change, but it has a largest size, and it is still **one** machine: when it dies, everything stops.
+### In this order
+
+@pic Try the cheap moves first
+<svg viewBox="0 0 460 270">
+  <rect class="main" x="10" y="10" width="440" height="42" rx="8"/>
+  <text x="230" y="37">1. measure which resource is full</text>
+  <rect class="box" x="10" y="62" width="440" height="42" rx="8"/>
+  <text x="230" y="89">2. remove work nobody needs</text>
+  <rect class="box" x="10" y="114" width="440" height="42" rx="8"/>
+  <text x="230" y="141">3. make the work cheaper</text>
+  <rect class="box" x="10" y="166" width="440" height="42" rx="8"/>
+  <text x="230" y="193">4. buy a bigger machine</text>
+  <rect class="box" x="10" y="218" width="440" height="42" rx="8"/>
+  <text x="230" y="245">5. add more machines</text>
+</svg>
+== alt
+Five steps from top to bottom: measure, remove work, make work cheaper, bigger machine, more machines.
+@end
+
+Making work cheaper can be an **index** on a table, or running queries together. Each step down costs more and stays with you longer.
+
+More machines add a network between parts that used to share memory, with new ways to fail. A bigger machine needs no code change, but it has a largest size, and it is still **one** machine. When it dies, everything stops.
+
+@quiz An interviewer says: "The server is at 30% CPU, so it has room for three times the traffic." What do you answer?
+- Yes, it has about 70% spare | Only the CPU does. Another resource may be full already.
++ CPU is one limit. I'd check connections, memory, disk and network before I promise that | Right. The first limit reached sets what the machine can do.
+- No, CPU should never pass 30% | There's no such rule. The trouble starts much closer to full.
+- Add a second server to be safe | You haven't found what's full yet, and the second server may hit the same database limit.
+
 @end
 
 @open A server answers slowly, and its CPU is at 30%. Name three other limits that could be the cause, and say how you'd check each.

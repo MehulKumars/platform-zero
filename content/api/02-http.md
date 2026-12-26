@@ -1,10 +1,11 @@
 ---
 title: HTTP has rules
 goal: Choose the method, status and headers from the rules, and answer a cross-origin request.
-min: 30
+min: 20
+v: 2
 needs: api/first-server
 ---
-A shop's server answers every request with status `200`, and puts the bad news in the body. One line in its code will cost a customer an order. Find it.
+A shop's server answers every request with status `200`, and puts the bad news in the body. A customer presses "Buy", `saveOrder` fails on the server, and the app says "Order placed".
 
 @spot js Which line makes a failure look like a success?
 == code
@@ -19,27 +20,39 @@ res.writeHead(201, { 'content-type': 'application/json' });  ~~ 201 means someth
 The caller's code checks the status first, and `fetch` sets `response.ok` to `true` for any status from 200 to 299. So the app shows "Order placed". Logs and monitoring count it as a success too.
 @end
 
-A method, a status and a header each have an agreed meaning. Programs that know nothing about your app act on those meanings: browsers, **caches** (which keep a copy of a reply to use again) and **proxies** (programs that pass requests along).
-
-## What a method promises
-
-@rule Safe and idempotent
-| Method | Safe | Idempotent | Usual job |
-|---|---|---|---|
-| `GET`, `HEAD` | yes | yes | read (`HEAD` gets headers only) |
-| `OPTIONS` | yes | yes | ask what is allowed |
-| `TRACE` | yes | yes | echo the request, usually switched off |
-| `PUT` | no | yes | store this whole thing at this address |
-| `DELETE` | no | yes | remove what is at this address |
-| `POST` | no | no | do something with this data, often create |
-| `PATCH` | no | no | change part of something |
-
-**Safe** means the caller isn't asking for any change. **Idempotent** means that sending the request twice is meant to leave the server as sending it once would.
+@pic Who reads the status without reading your body
+<svg viewBox="0 0 460 230">
+  <rect class="main" x="150" y="10" width="160" height="52" rx="10"/>
+  <text x="230" y="42">your server</text>
+  <path d="M230 62v46M80 108h300M80 108v30M230 108v30M380 108v30"/>
+  <text class="code" x="282" y="92">status 200</text>
+  <rect class="box" x="10" y="138" width="140" height="70" rx="10"/>
+  <text x="80" y="168">the app</text>
+  <text class="soft" x="80" y="192">response.ok</text>
+  <rect class="box" x="160" y="138" width="140" height="70" rx="10"/>
+  <text x="230" y="168">a cache</text>
+  <text class="soft" x="230" y="192">keeps a copy</text>
+  <rect class="box" x="310" y="138" width="140" height="70" rx="10"/>
+  <text x="380" y="168">monitoring</text>
+  <text class="soft" x="380" y="192">counts errors</text>
+</svg>
+== alt
+The status goes from your server to the app, to caches and to monitoring tools, which all act on it without reading the body.
 @end
 
-Idempotent matters when a connection drops and the caller can't tell whether the work was done. An idempotent request can be sent again. `POST` and `PATCH` make no such promise, though a particular one may happen to be harmless to repeat.
+A method, a status and a header each have an agreed meaning. Programs that know nothing about your shop act on them, including **caches**, which keep a copy of a reply to use again.
 
-These are promises your code has to keep. Nothing stops you writing a `GET` that deletes, and then the first link checker that visits it empties your table.
+## Methods are promises you keep
+
+You've met the two words. A method is **safe** when the caller isn't asking for a change. It's **idempotent** when sending the request twice is meant to leave the server as sending it once would.
+
+| Method | Safe | Idempotent |
+|---|---|---|
+| `GET`, `HEAD`, `OPTIONS`, `TRACE` | yes | yes |
+| `PUT`, `DELETE` | no | yes |
+| `POST`, `PATCH` | no | no |
+
+Now you're the one who keeps them. Nothing stops you writing a `GET` that deletes, and then the first link checker that visits it empties your table.
 
 @sort The reply was lost. Is it safe to send the same request again?
 == buckets
@@ -56,34 +69,54 @@ Might do it twice
 For `GET`, `PUT` and `DELETE` the method alone answers the question. For `POST` and `PATCH` you have to know what this particular server does, and when in doubt, don't repeat.
 @end
 
-## What a status says
+## Pick the status
 
-The first digit is the class, and a program that doesn't know a code can still act on the class: **2xx** it worked, **3xx** look elsewhere, **4xx** the request has a problem, **5xx** the server failed.
+Say what happened, as precisely as a caller can act on. The first digit is the class, and a program that doesn't know a code can still act on it.
 
-| Status | Meaning and what goes with it |
+### Refusals, in the order you check
+
+@pic Each check has its own refusal
+<svg viewBox="0 0 460 290">
+  <text class="start" x="10" y="29">1. Is there anything at this path?</text>
+  <rect class="bad" x="360" y="8" width="90" height="32" rx="6"/>
+  <text class="code" x="405" y="30">404</text>
+  <text class="start" x="10" y="75">2. Does it take this method?</text>
+  <rect class="bad" x="360" y="54" width="90" height="32" rx="6"/>
+  <text class="code" x="405" y="76">405</text>
+  <text class="start" x="10" y="121">3. Do I know who's asking?</text>
+  <rect class="bad" x="360" y="100" width="90" height="32" rx="6"/>
+  <text class="code" x="405" y="122">401</text>
+  <text class="start" x="10" y="167">4. May they do this?</text>
+  <rect class="bad" x="360" y="146" width="90" height="32" rx="6"/>
+  <text class="code" x="405" y="168">403</text>
+  <text class="start" x="10" y="213">5. Can I read this body format?</text>
+  <rect class="bad" x="360" y="192" width="90" height="32" rx="6"/>
+  <text class="code" x="405" y="214">415</text>
+  <text class="start" x="10" y="259">6. Are the contents right?</text>
+  <rect class="bad" x="360" y="238" width="90" height="32" rx="6"/>
+  <text class="code" x="405" y="260">400</text>
+</svg>
+== alt
+A list of checks in order: path 404, method 405, identity 401, permission 403, format 415, contents 400.
+@end
+
+A `405` lists the right methods in an `Allow` header. A `401` comes with `WWW-Authenticate`, which says how to identify yourself.
+
+### Success and elsewhere
+
+| Status | Use it when |
 |---|---|
-| `200` / `201` | done / created, with the new thing's address in `Location` |
-| `202` / `204` | accepted but not done yet / done, and there is no body |
-| `301`, `302` | moved, for good or for now. Browsers may turn a `POST` into a `GET` when following |
-| `307`, `308` | the same, for now or for good, but the method and body stay |
-| `303` | go and `GET` this other address, for example after a form post |
-| `304` | your saved copy is still good, so no body is sent |
-| `400` | the request is malformed |
-| `401` / `403` | I don't know who you are / I know, or don't care, and the answer is no |
-| `404` | nothing here, or I won't say whether there is |
-| `405` / `415` | wrong method (list the right ones in `Allow`) / body in a format I don't read |
-| `409` / `422` | clashes with the current state / readable, but the contents aren't acceptable |
-| `429` | too many requests, slow down |
-| `500` | something broke in the server |
-| `502`, `504` | a server in front got a bad reply, or none in time, from the one behind it |
-| `503` | not able to serve right now. `Retry-After` can say when to try |
-
-`401` must come with a `WWW-Authenticate` header saying how to identify yourself. Its official name, "Unauthorized", misleads: it means unidentified.
-
-`304` answers a **conditional request**. A server can label a reply with an `ETag`, a short code for that version. The caller sends it back in `If-None-Match`, and if nothing changed, the server replies `304` and saves sending the body.
+| `201` | created. Put the new address in `Location` |
+| `202`, `204` | accepted but not done yet, or done with no body |
+| `301`, `302` | moved. Browsers may turn a `POST` into a `GET` |
+| `307`, `308` | moved, and the method and body stay |
+| `303` | now `GET` this other address, as after a form post |
+| `409`, `422` | clashes with what's there, or readable but unacceptable |
+| `429`, `503` | too many requests, or not now. `Retry-After` says when |
+| `500`, `502`, `504` | you broke, or a server behind you gave a bad answer or none |
 
 @quiz Which of these replies fit the rules? Choose all that do.
-+ No login token was sent to `GET /me`: 401 | Right. The server can't tell who is asking.
++ Nobody signed in, and someone asks for `GET /me`: 401 | Right. The server can't tell who is asking.
 - A signed-in member opens the admin report: 401 | The server knows who this is. Signing in again changes nothing, so it's 403.
 + Someone asks for another person's private file: 404 | Right. 403 is also allowed, but it admits that the file exists.
 - A video upload is queued for processing: 200 | It's not done yet. 202 says so.
@@ -91,14 +124,11 @@ The first digit is the class, and a program that doesn't know a code can still a
 
 @end
 
-## Headers
+## Headers describe the message
 
-A header is a name and a value. Names ignore capitals. Two of them describe bodies:
+A header is a name and a value, and names ignore capitals. `Content-Type` says what format **this** body is in. `Accept` says what the caller would like **back**.
 
-- `Content-Type` says what format **this** message's body is in, such as `application/json; charset=utf-8`.
-- `Accept` is sent with a request and says which formats the caller would like **back**.
-
-The browser's `Headers`, `Request` and `Response` objects follow these rules, and you can try them without a server.
+The browser's `Headers` and `Response` objects follow the same rules, so you can try them without a server.
 
 @predict js What does this print?
 const res = new Response("<p>No such page</p>", {
@@ -120,6 +150,21 @@ false text/html
 text/html, application/json
 == why
 `ok` is true only from 200 to 299. Capitals don't matter in header names, so all three spellings are one header. Appending a second value joins them with a comma.
+@end
+
+### Saving a download
+
+A server can label a reply with an `ETag`, a short code for that version. The caller sends it back, and if nothing changed, no body travels.
+
+@flow A request with a condition
+== between Browser | Server
+== steps
+1 > 2 GET /menu
+2 > 1 200 + ETag: "v7" + the list
+1 > 2 GET /menu + If-None-Match: "v7"
+2 > 1 304, no body
+== note
+The browser uses the copy it already has.
 @end
 
 @web api Say what was wrong
@@ -238,18 +283,11 @@ The header can carry extras after a semicolon. Compare only the part before it.
 Each refusal has its own status, so the caller knows what to fix: the method, the format or the contents.
 @end
 
-## Requests from another site
+## Answer another origin
 
-An **origin** is the scheme, host and port together. `https://shop.example` and `https://api.shop.example` are different origins. By default, a browser won't let a page's JavaScript read a reply from another origin. **CORS** (cross-origin resource sharing) is the set of headers a server uses to permit it.
+You've seen CORS from the page's side: the browser asks, and blocks what wasn't allowed. Now the answers are your job. A **preflight** is an `OPTIONS` request your server has to reply to.
 
-@rule What the browser does with a cross-origin fetch
-1. Is it **simple**? That means `GET`, `HEAD` or `POST`, no headers you added beyond a short safelist (such as `Accept`), and any `Content-Type` is one of the three a plain HTML form can send: `application/x-www-form-urlencoded`, `multipart/form-data` or `text/plain`.
-2. If so, send it. Then let the page read the reply only if `Access-Control-Allow-Origin` names its origin or is `*`.
-3. If not, first send a **preflight**: an `OPTIONS` request asking permission. Send the real request only if the answer is 2xx and allows the origin, the method and the headers.
-4. A **cookie** is a small value the browser stores for a site and sends back with later requests, often to show who is signed in. Cookies go to another origin only if the page asks (`credentials: 'include'`). Then the replies must name the exact origin, never `*`, and add `Access-Control-Allow-Credentials: true`.
-@end
-
-The page on `https://shop.example` saves a profile with a JSON `PUT`, sending the login cookie.
+The page on `https://shop.example` saves a profile with a JSON `PUT`, sending its login cookie.
 
 @walk http A preflight, then the real request
 == code
@@ -280,10 +318,17 @@ The server grants this origin, with cookies, this method and this header. With a
 Permission granted, so the real request goes, with the cookie. **Its reply needs `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials` too**, or the page can't read it.
 @end
 
-When the allowed origin is chosen from the request, also send `Vary: Origin`, which tells caches that the reply differs from one origin to another.
+### What your code has to send
 
-@quiz An API sends no CORS headers at all. What does that protect it from?
-- Every request that doesn't come from its own site | A script or a command line ignores CORS entirely. Only browsers enforce it.
+| On | Headers |
+|---|---|
+| the preflight | allowed origin, credentials, methods, headers |
+| the real reply | allowed origin, credentials |
+
+With cookies, the origin must be named exactly, never `*`. When you pick it from the request, add `Vary: Origin`, so a cache knows the reply differs between origins. `res.setHeader` sets one header before you send.
+
+@quiz A server's **API**, the set of addresses programs call, sends no CORS headers. What does that protect it from?
+- Every request that doesn't come from its own site | A script or a terminal command ignores CORS entirely. Only browsers enforce it.
 - Every request from other websites in a browser | Simple requests are still sent and carried out. A form on any site can POST to you, and only reading the reply is blocked.
 + Other sites' scripts reading its replies in your users' browsers | Right. That is what CORS controls. Deciding who may do what is your server's own job.
 
@@ -446,12 +491,12 @@ You compare the origin with a list you chose. In real projects a small CORS libr
 @end
 
 @ask
-? Why does my request work in a terminal tool and fail in the browser?
+? Why does my request work in a terminal and fail in the browser?
 Because only the browser enforces CORS. Look in the network panel for the `OPTIONS` request and see which allow header is missing or wrong.
 ? 400 or 422?
 Both are used for bad values. 400 says the request is wrong. 422 says it was readable but its contents aren't acceptable. Pick one rule and keep it.
 ? Does `HEAD` need its own code?
-`HEAD` should send the same headers as `GET`, with no body. Frameworks usually do this for you from your `GET` route.
+`HEAD` should send the same headers as `GET`, with no body. Frameworks usually do this from your `GET` route.
 @end
 
 @card Which methods are idempotent? :: GET, HEAD, OPTIONS, TRACE, PUT and DELETE. POST and PATCH are not by definition.

@@ -1,10 +1,11 @@
 ---
 title: Designing an API
 goal: Design addresses, replies and errors that a caller can guess, and change them without breaking people.
-min: 30
+min: 20
+v: 2
 needs: api/http
 ---
-A library app ships with these five routes. One of them is going to lose data.
+A library's app and website both call one server. A new developer adds these five routes. One of them is going to lose books.
 
 @spot js Which route is dangerous?
 == code
@@ -17,23 +18,35 @@ app.delete('/reservations/:id', cancelReservation);  ~~ The method says what hap
 `GET` promises not to change anything. Browsers prefetch links, crawlers follow them and tools retry them. Any of those would delete a book.
 @end
 
-An **API** (application programming interface) is the set of requests your server accepts and the replies it promises. Other people write code against it, so a caller who has seen one part should be able to guess the rest.
+An **API** (application programming interface) is the set of requests your server accepts and the replies it promises. Other people write code against it, so someone who has seen one part should be able to guess the rest.
 
-## Name the things, and let the method be the verb
+@pic Where the API sits
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="20" width="140" height="44" rx="8"/>
+  <text x="80" y="47">website</text>
+  <rect class="box" x="10" y="76" width="140" height="44" rx="8"/>
+  <text x="80" y="103">phone app</text>
+  <rect class="box" x="10" y="132" width="140" height="44" rx="8"/>
+  <text x="80" y="159">a partner</text>
+  <rect class="main" x="280" y="40" width="170" height="116" rx="12"/>
+  <text x="365" y="92">your server</text>
+  <text class="soft" x="365" y="120">one promise</text>
+  <path d="M150 42l130 36M150 98h130M150 154l130-36"/>
+</svg>
+== alt
+A website, a phone app and a partner's program all call the same server.
+@end
 
-The common style for web APIs is called **REST**. In it, a **resource** is a thing your API lets callers work with: a book, a loan, a member. Each gets a plural path for the whole **collection** and a path below it for one **item**.
+## Name the things
 
-@rule The methods on a resource
-| Request | Success | Usual failures |
-|---|---|---|
-| `GET /loans` | `200` with a list, possibly empty | `400` bad filter |
-| `POST /loans` | `201`, `Location`, the new loan | `400` bad input, `409` book already out |
-| `GET /loans/7` | `200` with the loan | `404` |
-| `PUT /loans/7` | `200` with the replaced loan | `400`, `404`, `409` |
-| `PATCH /loans/7` | `200` with the changed loan | `400`, `404`, `409` |
-| `DELETE /loans/7` | `204`, no body | `404`, `409` not allowed now |
+The common style for web APIs is called **REST**. A **resource** is a thing your API lets callers work with: a book, a loan, a member. Each gets a plural path for the whole **collection** and a path under it for one **item**.
 
-Any of them can also get `401` or `403`.
+@anatomy text One item's address
+GET /members/3/loans
+== part GET :: Method | The verb: what to do.
+== part members :: Collection | A plural noun.
+== part 3 :: Item | Which one.
+== part loans :: Things under it | The loans of member 3.
 @end
 
 @walk text Five verb routes become resources
@@ -60,11 +73,42 @@ You don't need one route per field. `PATCH` changes the parts you send.
 Some actions don't fit the four jobs. Treat the action as a thing you create under the item. Keep these rare.
 @end
 
-Things that belong to something can be listed under it: `GET /members/3/loans`. Go one level deep where you can, since `/loans/7` already identifies a loan.
+@rule The methods on a resource
+| Request | Success | Usual failures |
+|---|---|---|
+| `GET /loans` | `200` with a list, maybe empty | `400` |
+| `POST /loans` | `201`, `Location`, the loan | `400`, `409` |
+| `GET /loans/7` | `200` with the loan | `404` |
+| `PUT` or `PATCH /loans/7` | `200` with the loan | `400`, `404`, `409` |
+| `DELETE /loans/7` | `204`, no body | `404`, `409` |
+
+Any of them can also get `401` or `403`.
+@end
+
+Go one level deep where you can: `/loans/7` already identifies a loan, so it needs no member in front.
 
 ## PUT replaces, PATCH changes
 
-`PUT` means "here is the whole thing now", so a field you leave out is gone. `PATCH` means "change these parts and leave the rest".
+`PUT` means "here is the whole thing now", so a field you leave out is gone. `PATCH` means "change these parts and keep the rest".
+
+@pic The same body, two meanings
+<svg viewBox="0 0 460 230">
+  <rect class="box" x="130" y="10" width="200" height="60" rx="10"/>
+  <text class="code" x="230" y="36">name: Noor</text>
+  <text class="code" x="230" y="58">phone: 0101</text>
+  <text class="code" x="110" y="112">PUT {name}</text>
+  <text class="code" x="350" y="112">PATCH {name}</text>
+  <path d="M170 70l-50 24M290 70l50 24M110 122v26M350 122v26"/>
+  <rect class="mark" x="10" y="150" width="200" height="66" rx="10"/>
+  <text class="code" x="110" y="178">name: Noor K</text>
+  <text class="code" x="110" y="200">phone: null</text>
+  <rect class="good" x="250" y="150" width="200" height="66" rx="10"/>
+  <text class="code" x="350" y="178">name: Noor K</text>
+  <text class="code" x="350" y="200">phone: 0101</text>
+</svg>
+== alt
+Sending only a name with PUT empties the phone. With PATCH the phone stays.
+@end
 
 @web api A gym's member records
 `PUT /members/1` replaces the member: `name` and `email` are required (else `400`), and a missing `phone` becomes `null`. `PATCH /members/1` changes only the fields sent. Neither may change `id` or add other fields. Both reply with the saved member.
@@ -158,12 +202,14 @@ Listing the fields you accept matters as much as the verb. Spreading the whole b
 
 ## The same choices everywhere
 
-Callers write one piece of code for dates and reuse it, if every date looks alike. Pick these once:
+Callers write the code for a date once and reuse it, if every date looks alike. Pick these once:
 
 - **Field names** in one style, such as `dueAt` everywhere.
-- **Dates and times** as ISO 8601 text in UTC, the world's reference clock: `"2027-03-04T09:30:00Z"`.
-- **Money** as a whole number of the smallest unit, with its currency: `{"amount": 1250, "currency": "EUR"}` is 12.50 euros. Most decimals in JavaScript aren't exact.
-- **Filtering and sorting** in the query: `GET /books?author=Okri&sort=-year`, where a leading `-` commonly means newest first.
+- **Times** as ISO 8601 text in UTC: `"2027-03-04T09:30:00Z"`.
+- **Money** as a whole number of the smallest unit: `{"amount": 1250, "currency": "EUR"}` is 12.50 euros.
+- **Filtering and sorting** in the query: `GET /books?author=Okri&sort=-year`, where `-` commonly means newest first.
+
+An **ID** is the value that names one record.
 
 @predict js IDs are the odd one. What does this print?
 const reply = '{"id": 9007199254740993}';
@@ -180,11 +226,45 @@ console.log(JSON.parse('{"id": "9007199254740993"}').id);
 JavaScript's whole numbers are exact only up to 9007199254740991. A database can count past that, and the caller would silently get a different ID. Send IDs as strings, since nobody does sums with them.
 @end
 
+### Errors in one shape
+
+Give every error the same shape, so callers handle them once. A standard one is **Problem Details** (RFC 9457), sent as `application/problem+json`.
+
+@anatomy json An error reply
+{
+  "type": "https://api.example/problems/book-out",
+  "title": "Book already on loan",
+  "status": 409,
+  "detail": "Copy 12 is due back on 4 May."
+}
+== part "type" :: Kind | An identifier that code can compare.
+== part "title" :: Name | The kind, for people.
+== part "status" :: Code | Repeats the status.
+== part "detail" :: This case | What happened this time.
+@end
+
 ## Lists come in pages
 
-A list that can grow needs a `limit` with a maximum, and a way to ask for more. There are two ways.
+A list that can grow needs a `limit` with a maximum, and a way to ask for more. In the exercise below, `res.type` sets the content type of a reply.
 
-**Offset** paging says "skip 40, give me 20". It can jump to any page, but the database still walks past the skipped rows, and the pages shift when rows are added or removed. **Cursor** paging says "give me 20 after this one", using a value from the last reply. It stays in place, but can't jump to page 7.
+@pic Two ways to say where you were
+<svg viewBox="0 0 460 200">
+  <text class="start" x="10" y="28">offset: skip 3, take 3</text>
+  <rect class="dash open" x="10" y="40" width="190" height="44" rx="6"/>
+  <text class="soft" x="105" y="67">skipped: 3 places</text>
+  <rect class="main" x="210" y="40" width="190" height="44" rx="6"/>
+  <text x="305" y="67">page 2</text>
+  <text class="start" x="10" y="134">cursor: after id 3, take 3</text>
+  <rect class="box" x="10" y="146" width="190" height="44" rx="6"/>
+  <text class="code" x="105" y="173">1  2  3</text>
+  <rect class="main" x="210" y="146" width="190" height="44" rx="6"/>
+  <text class="code" x="305" y="173">4  5  6</text>
+</svg>
+== alt
+Offset paging counts places to skip. Cursor paging starts after the last value seen.
+@end
+
+**Offset** paging can jump to any page, but the database still walks past the skipped rows. **Cursor** paging starts after a value from the last reply. It can't jump to page 7.
 
 @predict js A reader takes page 1, one item is deleted, then they take page 2. What does this print?
 let ids = [1, 2, 3, 4, 5, 6];
@@ -205,22 +285,6 @@ console.log(after(3).join());
 == why
 After the delete, everything moved up one place, so "skip 3" also skipped item 4, which the reader never saw. "After id 3" means the same thing however the list has shifted.
 @end
-
-## Errors in one shape
-
-Give every error the same shape, so callers handle them once. There is a standard one, **Problem Details** (RFC 9457), sent with the content type `application/problem+json`:
-
-```json
-{
-  "type": "https://api.library.example/problems/book-out",
-  "title": "Book already on loan",
-  "status": 409,
-  "detail": "Copy 12 is due back on 4 May.",
-  "instance": "/loans"
-}
-```
-
-`type` is an identifier for the kind of problem, which code can compare. `title` names the kind for people, `detail` explains this case, `status` repeats the code and `instance` says where it happened. You may add fields of your own, such as a list of bad inputs.
 
 @web api Trail reports, page by page
 `GET /trails?limit=2` replies `{"items": [...], "next": "2"}`, oldest first. `?after=2` continues after that id, and `next` is `null` on the last page. `limit` defaults to 2 and may be 1 to 5. A bad `limit` or an `after` that isn't a whole number gets `400` as Problem Details. Paging must stay correct when reports are deleted.
@@ -353,11 +417,9 @@ You know there is more when the filtered list is longer than the page you took.
 The cursor is a position in the order, not a row that must still exist. Real APIs often encode it into an opaque string, so callers don't build their own and you can change what's inside.
 @end
 
-## Changing an API people use
+## Change without breaking
 
-You can't update your callers' code. A change is **breaking** when code that worked yesterday can fail today: removing or renaming a field, changing its type or meaning, or requiring new input. Adding an optional input or a new reply field is usually safe.
-
-For a breaking change, offer a new **version** beside the old, often as `/v2/...`, say when the old one ends, and watch who still calls it.
+You can't update your callers' code. A change is **breaking** when code that worked yesterday can fail today. For one of those, offer a new version beside the old, often as `/v2/...`, and say when the old one ends.
 
 @sort Will existing callers keep working?
 == buckets
@@ -374,27 +436,18 @@ Usually safe
 The last one surprises people. A new **enum** value (one of a fixed set of allowed values) is an addition, and can still break code that assumed the set was complete. Say in your documentation that callers must expect new values.
 @end
 
-@why Why consistency beats cleverness
-A caller learns your first endpoint and guesses the next. Every exception has to be read about, coded for and remembered. And once a shape is published, people you can't see depend on it, so a hasty choice costs far more to undo than it did to make.
-@end
+### Write the contract down
 
-## Write the contract down
-
-**OpenAPI** is a standard format for describing an API: paths, inputs, replies and errors. Tools turn it into documentation and client code.
+**OpenAPI** is a standard format for describing paths, inputs, replies and errors. Tools turn it into documentation and client code.
 
 ```yaml
 paths:
   /loans:
     post:
-      requestBody: { required: true }
       responses:
         "201": { description: The new loan }
         "409": { description: The book is already out }
 ```
-
-Resources and methods aren't the only style. With GraphQL, callers send one query that names the fields they want. With tRPC, TypeScript code on the client calls functions on the server and shares their types.
-
-When a `POST` reply gets lost, the caller can't safely repeat it. Payment APIs solve this with an **idempotency key**, an id the caller sends again on a retry so the server can recognise it. You'll build that in the lesson on jobs and webhooks.
 
 @open Design the booking API for a building's meeting rooms. Staff list rooms, see what's free on a day, book a room, move a booking and cancel it. Write the requests, their success statuses, the ways each can fail, and one example booking body.
 == model
@@ -417,18 +470,21 @@ Errors use Problem Details. Lists that can grow take `limit` and a cursor.
 - Every error has the same shape
 @end
 
-@quiz Your own React app and server are both TypeScript, in one repository. Which description is right?
-- GraphQL is required whenever the front end is React | They're unrelated. React works with any of these.
-+ tRPC lets the client call server functions with shared types, which suits this case | Right. It's less useful when outside developers in other languages must call you.
-- REST can't be typed | It can, for example by writing an OpenAPI description and generating types from it.
+@why Why consistency beats cleverness
+A caller learns your first address and guesses the next. Every exception has to be read about and coded for. And once a shape is published, people you can't see depend on it, so a hasty choice costs far more to undo than it did to make.
+@end
 
+@deep Retrying a POST
+When a `POST` reply gets lost, the caller can't safely repeat it. Payment APIs solve this with an **idempotency key**, an id the caller sends again on a retry, so the server recognises it and doesn't do the work twice.
 @end
 
 @ask
-? What is GraphQL, then?
-One address where the caller asks for exactly the fields it wants, across related things. It helps when many screens need different shapes of the same data. A later lesson compares the styles.
 ? Do I need to follow REST strictly?
 Predictable matters more than pure: the same naming, statuses and error shape everywhere.
+? What are GraphQL and tRPC?
+With GraphQL, a caller sends one query naming the fields it wants, which helps when screens need different shapes. With tRPC, the client calls server functions and both share their types, which suits one team that owns both ends.
+? An interviewer asks: offset or cursor?
+Say what each costs. Offset jumps to any page but shifts when rows change. A cursor stays in place and stays fast, but only moves forward from a value.
 @end
 
 @card What's the difference between PUT and PATCH? :: PUT replaces the whole resource. PATCH changes the parts you send.

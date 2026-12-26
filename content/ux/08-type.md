@@ -1,59 +1,87 @@
 ---
 title: Type you can read
 goal: Build a small type system and give a reason for each size, width, spacing and weight.
-min: 27
+min: 20
+v: 2
 needs: ux/hierarchy, ux/space
 ---
-A library texts you a booking code, and at the desk you can't tell whether it starts with a capital I, a small l or the number 1. The code was right, but two of its letters looked alike.
+A museum texts you a booking code. At the desk you can't tell whether it starts with a capital I, a small l or the number 1. The code was right. The letters looked alike.
 
-A **typeface** is the design of a set of letters, such as Georgia or Arial. Try three kinds on the code below.
+A **typeface** is the design of a set of letters, such as Georgia or Arial. Here's the same code in three kinds.
 
-@demo html Test a typeface in ten seconds
-Switch typefaces. Watch the look-alikes, and watch the orange bar, which is as tall as a small x in the current typeface. The text size stays at 32px throughout.
-== file index.html
-<!doctype html>
-<html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
-<body>
-  <fieldset>
-    <legend>Typeface</legend>
-    <label><input type="radio" name="f" id="sans" checked> Sans serif</label>
-    <label><input type="radio" name="f" id="serif"> Serif</label>
-    <label><input type="radio" name="f" id="mono"> Monospace</label>
-  </fieldset>
-  <p class="code"><span class="bar"></span> Il1 O0 rn m 5S</p>
-  <p class="text">Your book is ready to collect from the front desk until Friday.</p>
-</body>
-</html>
-== file style.css
-body { font-family: Arial, Helvetica, sans-serif; color: #1f2933; padding: 20px; line-height: 1.5; }
-.code { font-size: 32px; margin: 16px 0 8px; }
-.bar { display: inline-block; width: 10px; height: 1ex; background: #d9730d; }
-body:has(#serif:checked) { font-family: Georgia, "Times New Roman", serif; }
-body:has(#mono:checked) { font-family: ui-monospace, Consolas, monospace; }
-== tests
-test('choosing a typeface changes the page', async () => {
-  await user.click(screen.getByLabelText('Serif'));
-  expect(css('.code', 'fontFamily')).toContain('Georgia');
-  await user.click(screen.getByLabelText('Monospace'));
-  expect(css('.code', 'fontFamily')).toContain('monospace');
-});
-== why
-**Serif** faces have small strokes at the ends of letters, **sans serif** faces don't, and **monospace** gives every character the same width. What you see depends on the fonts your device has, so test with the fonts your readers will get.
+@see css One code, three kinds of typeface
+.serif { font-family: Georgia, serif; }
+.mono { font-family: monospace; }
+== quiet
+yes
+== html
+<small>Sans serif</small><p>Il1 O0 rn m 5S</p>
+<small>Serif</small><p class="serif">Il1 O0 rn m 5S</p>
+<small>Monospace</small><p class="mono">Il1 O0 rn m 5S</p>
+== style
+body { font: 28px/1.4 Arial, Helvetica, sans-serif; color: #1f2933; margin: 0; padding: 12px; }
+small { display: block; font-size: 13px; color: #556070; }
+p { margin: 0 0 8px; }
+== note
+`font-family` names the typeface. What you see depends on the fonts your device has.
 @end
 
-## The parts of a letter
+@quiz A booking code must be read aloud over the phone. Which pair of characters needs checking first?
++ Capital O and zero | Right. In many typefaces they're near twins, and so are I, l and 1. Check them at your smallest size.
+- A and V | Both are easy to tell apart, even when small.
+- 7 and T | They differ clearly in most typefaces.
+
+@end
+
+**Serif** faces have small strokes at the ends of letters, **sans serif** faces don't, and **monospace** gives every character the same width.
+
+## Letters have parts
+
+### Names for what you see
 
 A few names let you say what's wrong with a typeface.
 
-| Part | What it is | Why you care |
-|---|---|---|
-| x-height | the height of a small x | most letters in a sentence are this tall |
-| ascender | the stroke that rises above it, as in b and h | helps tell h from n |
-| descender | the stroke that drops below the line, as in p and g | needs room between lines |
-| counter | the space inside a letter, as in o and e | if it closes up, small text turns into blobs |
+@pic The parts of letters
+<svg viewBox="0 0 460 240">
+  <path class="dash" d="M20 90h330M20 170h330"/>
+  <path d="M60 40v130M60 116c0-34 56-34 56 0v54"/>
+  <circle class="open" cx="190" cy="130" r="40"/>
+  <path d="M270 90v130M270 110c14-30 62-22 58 20-4 40-44 50-58 24"/>
+  <path d="M60 40h-24M190 130h0"/>
+  <text class="start" x="20" y="28">ascender</text>
+  <text x="190" y="136">counter</text>
+  <text class="start" x="286" y="222">descender</text>
+  <text class="start soft" x="362" y="95">x-height</text>
+  <text class="start soft" x="362" y="175">baseline</text>
+  <path d="M354 92v76"/>
+</svg>
+== alt
+Three simple letters on two dashed lines: an h with a tall stroke called the ascender, an o whose inside is the counter, and a p with a stroke below the baseline called the descender. The space between the lines is the x-height.
+== note
+The **x-height** is the height of a small x. Most letters in a sentence are this tall.
+@end
 
-The number you write in `font-size` is the height of an invisible box around the letters, and each typeface fills that box differently. So two typefaces at the same 16px can look like different sizes. The one with the larger x-height usually looks bigger.
+- An **ascender** helps you tell h from n.
+- A **descender** needs room between lines.
+- A **counter**, the space inside a letter, can close up at small sizes and turn letters into blobs.
+
+### Same size, different looks
+
+The `font-size` number is the height of an invisible box around the letters, and each typeface fills that box its own way. The one with the larger x-height usually looks bigger.
+
+@pic Two typefaces in the same size box
+<svg viewBox="0 0 460 190">
+  <rect class="box dash" x="40" y="20" width="160" height="130" rx="6"/>
+  <rect class="box dash" x="260" y="20" width="160" height="130" rx="6"/>
+  <rect class="main" x="60" y="62" width="120" height="70"/>
+  <rect class="main" x="280" y="92" width="120" height="40"/>
+  <text x="120" y="104">tall x</text>
+  <text x="340" y="118">short x</text>
+  <text class="soft" x="230" y="178">same font size, the left looks bigger</text>
+</svg>
+== alt
+Two equal dashed boxes. In the left one the shape for the letter x is tall, in the right one it is short.
+@end
 
 @quiz A team swaps its typeface for another and keeps every size the same. Users say the text got smaller. What's the likely reason?
 - The browser shrinks some typefaces to fit the line | Browsers don't shrink text to fit. A long line wraps.
@@ -63,257 +91,57 @@ The number you write in `font-size` is the height of an invisible box around the
 Choose sizes after you've chosen the typeface, and look at them again if the typeface changes.
 @end
 
-For look-alikes, check capital I, small l and 1, then capital O and zero, at your smallest size. One typeface is enough for most products. If you pair two, make them clearly different, because two near-twins look like a mistake. That last piece of advice is taste, not measurement.
-
 ## Sizes come from a scale
 
-If each size is chosen by eye, a site collects 15px, 16px, 17px and 18px, and no reader can tell them apart. A **type scale** is a short list of sizes made by one rule.
+### One rule makes them
 
-@rule A type scale
-1. Choose a **base**, the size of ordinary reading text. 16px is the browser's default.
-2. Choose a **ratio**, such as 1.2 or 1.25.
-3. Each step up multiplies by the ratio: size = base × ratio^n, where n is the number of steps from the base. A step down divides.
-4. Round to whole pixels. Round only the result, and keep the unrounded number for the next step.
-5. Use a few of the sizes, and give each one a job.
+If each size is chosen by eye, a site collects 15px, 16px, 17px and 18px, and no reader can tell them apart. A **type scale** is a short list of sizes made by one rule: start at a **base**, then multiply by a **ratio** for every step up. 16px is the browser's default base.
+
+@pic A base of 16 and a ratio of 1.25
+<svg viewBox="0 0 460 250">
+  <rect class="box" x="20" y="180" width="70" height="30" rx="3"/>
+  <rect class="main" x="108" y="164" width="70" height="46" rx="3"/>
+  <rect class="box" x="196" y="144" width="70" height="66" rx="3"/>
+  <rect class="box" x="284" y="120" width="70" height="90" rx="3"/>
+  <rect class="box" x="372" y="90" width="70" height="120" rx="3"/>
+  <text x="55" y="172">13</text>
+  <text x="143" y="156">16</text>
+  <text x="231" y="136">20</text>
+  <text x="319" y="112">25</text>
+  <text x="407" y="82">31</text>
+  <text class="soft" x="55" y="236">small</text>
+  <text class="soft" x="143" y="236">body</text>
+  <text class="soft" x="231" y="236">part</text>
+  <text class="soft" x="319" y="236">section</text>
+  <text class="soft" x="407" y="236">title</text>
+  <text class="soft" x="230" y="40">each step: × 1.25</text>
+</svg>
+== alt
+Five bars rising from 13 to 31 pixels, named small, body, part, section and title.
 @end
 
-@walk js A scale of 16px and 1.25
-== code
-const base = 16;
-const ratio = 1.25;
-for (const n of [-1, 0, 1, 2, 3]) {
-  console.log(n, Math.round(base * ratio ** n));
-}
-== step 4
-| n = -1
-| out: -1 13
-One step **down** divides: 16 ÷ 1.25 = 12.8, which rounds to 13. This is the size for small print.
-== step 4
-| n = 0
-| out: 0 16
-Zero steps leaves the base alone. This is body text.
-== step 4
-| n = 1
-| out: 1 20
-16 × 1.25 = 20. A heading for a part of a section.
-== step 4
-| n = 2
-| ask: What will this line print for step 2? :: 25 | 24 | 26
-| out: 2 25
-The ratio applies to the 20, not to the 16: 20 × 1.25 = 25. A section heading.
-== step 4
-| n = 3
-| out: 3 31
-25 × 1.25 = 31.25, shown as 31. The page title.
-@end
-
-Multiplying matters because we judge a size difference against the size itself. The jump from 13 to 16 is plain to see, while a 3px jump from 46 to 49 is hard to notice. A ratio makes every step the same proportion bigger than the one below.
-
-Design systems then name the sizes by job. Material Design, Google's system, calls its roles display, headline, title, body and label. A developer asks for "title", and nobody types a number.
-
-@predict js A scale starts at 16px and grows by a fifth each step. What does this print?
-const sizes = [0, 1, 2, 3].map((step) => Math.round(16 * 1.2 ** step));
-console.log(sizes.join(' '));
-== options
-16 19 23 28
-16 19 22 25
-16 20 24 29
-== output
-16 19 23 28
-== why
-The gaps grow: 3, then 4, then 5. A smaller ratio packs the sizes closer together, which suits a dense screen such as a table of orders. A larger one suits a page with a big headline. No ratio has been shown to be best, so treat it as a choice you make and can change.
+@walk text Working out the steps
 == step
-| sizes = [16]
-Step 0: 16 × 1.2⁰ is 16.
+| row Step 0: 16
+The base. This is body text.
 == step
-| sizes = [16, 19]
-Step 1: 16 × 1.2 = 19.2, which rounds to 19.
+| row Step 0: 16
+| row Step 1: 16 × 1.25 = 20
+A heading for a part of a section.
 == step
-| sizes = [16, 19, 23]
-Step 2 uses the unrounded value: 19.2 × 1.2 = 23.04, which rounds to 23.
-== step
-| sizes = [16, 19, 23, 28]
-| out: 16 19 23 28
-Step 3: 23.04 × 1.2 = 27.648, which rounds to 28.
+| row Step 2: 20 × 1.25 = 25
+| ask: What is step 3, rounded to a whole number? :: 31 | 30 | 32
+| row Step 3: 25 × 1.25 = 31.25, shown as 31
+Each step multiplies the one before. A step **down** divides: 16 ÷ 1.25 = 12.8, shown as 13. Keep the unrounded number for the next step, so errors don't pile up.
 @end
 
-@code js Build the scale
-Finish `scale(base, ratio, steps)`. It returns an array of `steps` sizes, starting with the base, each rounded to a whole number.
-== starter
-function scale(base, ratio, steps) {
-  return [base];
-}
-== solution
-function scale(base, ratio, steps) {
-  return Array.from({ length: steps }, (_, n) => Math.round(base * ratio ** n));
-}
-== tests
-check("four steps of 1.25", scale(16, 1.25, 4), [16, 20, 25, 31]);
-check("five steps of 1.2", scale(16, 1.2, 5), [16, 19, 23, 28, 33]);
-check("another base", scale(14, 1.2, 3), [14, 17, 20]);
-check("one step is the base", scale(18, 1.5, 1), [18]);
-== hint
-Step `n` is `base * ratio ** n`, and `**` means "to the power of".
-== hint
-`Array.from({ length: steps }, (_, n) => ...)` builds the array. Round inside it with `Math.round`.
-== wrong
-function scale(base, ratio, steps) {
-  return Array.from({ length: steps }, (_, n) => Math.round(base + n * base * (ratio - 1)));
-}
-== wrong
-function scale(base, ratio, steps) {
-  const sizes = [base];
-  while (sizes.length < steps) sizes.push(Math.round(sizes.at(-1) * ratio));
-  return sizes;
-}
-== why
-Two mistakes are easy to make. Adding the same amount each time makes the top steps crowd together. Multiplying the rounded number lets the errors add up: with 16 and 1.2, the fifth size comes out as 34 where the scale says 33.
-@end
+### Why multiply, and not add
 
-## Line length and line height
+We judge a size difference against the size itself. The jump from 13 to 16 is plain to see, while 3px from 46 to 49 is hard to notice. A ratio makes every step the same proportion bigger. No ratio is proven best: 1.2 packs sizes closer and suits a dense table, a bigger one suits a big headline.
 
-At the end of a line your eye sweeps back to the start of the next one. If the line is very long, the sweep is long and it can land on the wrong line. If lines sit very close together, there's little to separate the right line from its neighbour.
+Give the sizes jobs, too. Google's design system, Material Design, names its roles display, headline, title, body and label.
 
-- **Line length**, also called the measure: 50 to 75 characters is what Baymard, a usability research firm, recommends from its testing and earlier work. Very short lines make the eye jump back so often that reading gets choppy. In CSS, `max-width: 65ch` is a common way to set it. One `ch` is the width of the digit 0, so the character count is only approximate.
-- **Line height**: about 1.5 for paragraphs. Write it with no unit, as `line-height: 1.5`, which means 1.5 times this element's own font size. Longer lines can use a little more.
-- **Large text** needs relatively less, about 1.1 to 1.3. At 40px, a height of 1.5 leaves a 20px gap, and a two line heading starts to look like two headings.
-
-Try all three on one paragraph.
-
-@demo html Turn the three dials
-Push each slider to both ends and read a few lines at each. Find the point where finding the next line starts to take effort.
-== file index.html
-<!doctype html>
-<html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
-<body>
-  <label>Ratio <input type="range" id="ratio" min="1.05" max="1.6" step="0.05" value="1.25"> <output id="r">1.25</output></label>
-  <label>Line length <input type="range" id="measure" min="20" max="120" step="5" value="65"> <output id="m">65ch</output></label>
-  <label>Line height <input type="range" id="lh" min="0.9" max="2.2" step="0.1" value="1.5"> <output id="l">1.5</output></label>
-  <article>
-    <h1>The night ferry</h1>
-    <p>The last boat leaves the north pier at twenty past eleven. If the wind is above force seven it stays in harbour, and a bus runs the long way round by the bridge. Tickets bought for the boat are accepted on the bus, so there is no need to queue twice. Bicycles travel free on the boat but cannot be carried on the bus.</p>
-  </article>
-  <script src="app.js"></script>
-</body>
-</html>
-== file style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; padding: 20px; --ratio: 1.25; --measure: 65ch; --lh: 1.5; }
-label { display: flex; gap: 8px; align-items: center; font-size: 14px; }
-article { margin-top: 16px; }
-h1 { font-size: calc(16px * var(--ratio) * var(--ratio) * var(--ratio)); line-height: 1.2; margin: 0 0 8px; }
-p { max-width: var(--measure); line-height: var(--lh); }
-== file app.js
-const body = document.body;
-const connect = (id, out, name, unit) => {
-  document.getElementById(id).addEventListener('input', (event) => {
-    const value = event.target.value + unit;
-    body.style.setProperty(name, value);
-    document.getElementById(out).textContent = value;
-  });
-};
-connect('ratio', 'r', '--ratio', '');
-connect('measure', 'm', '--measure', 'ch');
-connect('lh', 'l', '--lh', '');
-== tests
-test('the sliders change the title size, line length and line height', async () => {
-  const set = (id, value) => fireEvent.input($(id), { target: { value } });
-  set('#ratio', '1.5');
-  expect(parseFloat(css('h1', 'fontSize'))).toBeCloseTo(54, 0);
-  set('#lh', '2');
-  expect(parseFloat(css('p', 'lineHeight'))).toBeCloseTo(32, 0);
-  set('#measure', '30');
-  expect(rect('p').width).toBeLessThan(400);
-});
-== why
-The title is three steps up the scale, so a small change of ratio moves it a long way while the body text stays put. There's a comfortable band for length and height, not one right number.
-@end
-
-## Weight, spacing and colour
-
-Use **weight** sparingly: regular for reading, bold for the few things that lead. Two or three weights are plenty, because with five nobody can tell 500 from 600, and each web font weight can be another file to download.
-
-Very thin, pale grey text looks elegant on a large, bright design monitor and fades away on a cheap phone outdoors. Thin strokes and weak contrast both take away what the eye needs. The next lesson measures contrast.
-
-**Letter spacing** gets small corrections. Large headings often look loose, so designers tighten them a touch (`letter-spacing: -0.01em`). Text in all capitals is harder to separate, so they loosen it (`0.05em`). Leave body text alone.
-
-@web html Rescue an article
-A community garden's news page is hard to read. Fix `style.css`: a comfortable size, line length and line height, and no centred or capital-letter paragraphs.
-== file style.css
-body { font-family: system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; }
-
-h1 { font-size: 1.9rem; line-height: 2; }
-p {
-  font-size: 12px;
-  line-height: 1.1;
-  text-align: center;
-  text-transform: uppercase;
-}
-== lock index.html
-<!doctype html>
-<html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
-<body>
-  <main>
-    <h1>Seed swap moves to Sunday</h1>
-    <p>This month's seed swap has moved from Saturday to Sunday because the hall roof is being repaired. Come from ten in the morning. Bring seeds if you have them, in an envelope with the name of the plant and the year you collected them.</p>
-    <p>If you have none, come anyway. There are usually far more tomato and bean seeds than people to take them, and someone will show you how to start them on a windowsill.</p>
-  </main>
-</body>
-</html>
-== solve style.css
-body { font-family: system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; }
-main { max-width: 34rem; }
-
-h1 { font-size: 1.9rem; line-height: 1.2; }
-p {
-  font-size: 1.0625rem;
-  line-height: 1.6;
-}
-== wrong style.css | fixing size and spacing but letting lines run the full width of the window
-body { font-family: system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; }
-
-h1 { font-size: 1.9rem; line-height: 1.2; }
-p {
-  font-size: 1.0625rem;
-  line-height: 1.6;
-}
-== goal
-== tests
-const size = () => parseFloat(css('p', 'fontSize'));
-const lineRatio = (s) => parseFloat(css(s, 'lineHeight')) / parseFloat(css(s, 'fontSize'));
-test('paragraph text is at least 16px', () => {
-  expect(size()).toBeGreaterThanOrEqual(16);
-});
-test('lines hold roughly 45 to 80 characters', () => {
-  const p = $('p');
-  const probe = document.createElement('span');
-  probe.textContent = p.textContent;
-  probe.style.whiteSpace = 'nowrap';
-  probe.style.position = 'absolute';
-  p.append(probe);
-  const perCharacter = probe.getBoundingClientRect().width / probe.textContent.length;
-  probe.remove();
-  const count = p.getBoundingClientRect().width / perCharacter;
-  expect(count, 'About ' + Math.round(count) + ' characters fit on a line. Change the max-width').toBeGreaterThanOrEqual(45);
-  expect(count, 'About ' + Math.round(count) + ' characters fit on a line. Change the max-width').toBeLessThanOrEqual(80);
-});
-test('paragraphs have open line spacing and the heading a tight one', () => {
-  expect(lineRatio('p')).toBeGreaterThanOrEqual(1.45);
-  expect(lineRatio('p')).toBeLessThanOrEqual(1.8);
-  expect(lineRatio('h1')).toBeLessThanOrEqual(1.35);
-});
-test('paragraphs are left aligned in normal letters', () => {
-  expect(['left', 'start']).toContain(css('p', 'textAlign'));
-  expect(css('p', 'textTransform')).toBe('none');
-});
-== hint
-Limit the width of `main` with `max-width`. Around 34rem holds a comfortable line at this size.
-== hint
-Delete the centring and the capitals. Then set the paragraph to about 1.06rem with a line height of 1.6.
-== why
-Capitals give every word the same rectangular shape, and centred lines start in a new place each time. Both are fine for a short label and tiring for a paragraph.
-@end
+This film page uses five sizes. Bring it down to three.
 
 @studio Set a film note
 A cinema's page for one film uses five sizes and runs edge to edge. Bring it down to **three sizes** and give the words a reading width.
@@ -355,92 +183,133 @@ Make the "Showing" heading 20, smaller than the title. Then set **Width** on Mai
 Title, ordinary text and one size in between cover nearly everything. The "Showing" heading stays a level 2 heading in the page's outline. Only its looks changed.
 @end
 
-## The reader's settings win
+## Lines people can follow
 
-People change text settings. Someone with poor sight raises the browser's base size from 16px to 20px. A size written as `1rem` means "one times the reader's base size", so it grows with that choice, while `16px` stays put.
+### The sweep back
 
-A heading that should grow with the window can use `clamp(smallest, preferred, largest)`. Keep a `rem` part inside the preferred value, because a size made only of window units ignores zoom.
+At the end of a line your eye sweeps back to the start of the next. If the line is very long, the sweep can land on the wrong one. If lines sit very close, there's little to separate the right one from its neighbour.
 
-@spot css A visitor zooms this page to 200% and one piece of text barely changes size. Which line?
-== code
-body { font-size: 1rem; line-height: 1.5; }  ~~ rem and a unitless line height both follow the reader.
-h1 { font-size: 4vw; line-height: 1.1; } /*!!*/
-h2 { font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem); }  ~~ The rem parts grow with zoom, and the window part adds some fluidity.
-.fine { font-size: 0.875rem; }  ~~ 14px by default, and it still grows.
-article { max-width: 65ch; }  ~~ The width is in characters, so it grows along with the letters.
-== why
-`vw` is a hundredth of the window's width. Zooming to 200% makes each CSS pixel twice as big and the window half as many pixels wide, so the two cancel and `4vw` stays the same size on the glass. WCAG, the web accessibility standard, asks that text can be enlarged to 200%.
+@see css The same words, long and tight, then shorter and open
+.z { max-width: 30ch; line-height: 1.6; }
+== quiet
+yes
+== html
+<p class="a">The last boat leaves the north pier at twenty past eleven. If the wind is above force seven it stays in harbour, and a bus runs the long way round by the bridge.</p>
+<p class="z">The last boat leaves the north pier at twenty past eleven. If the wind is above force seven it stays in harbour, and a bus runs the long way round by the bridge.</p>
+== style
+body { font: 15px/1.05 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 12px; }
+p { margin: 0 0 16px; }
+== note
+`max-width` limits the line length. `line-height` sets the distance from line to line. `30ch` is shorter than you'd use on a wide screen, so the change shows here.
 @end
 
-Readers can also override spacing, often with a browser add-on that helps them read. WCAG's text spacing rule says nothing may be lost when they set line height to 1.5 times the font size, space after paragraphs to 2 times, letter spacing to 0.12 times and word spacing to 0.16 times. You don't have to design with those values. Your boxes have to survive them, so a box that holds text must be able to grow.
+@rule Comfortable reading
+| What | Aim for |
+|---|---|
+| line length (the **measure**) | 50 to 75 characters, a range Baymard, a usability research firm, recommends |
+| paragraph line height | about 1.5, written with no unit |
+| large headings | 1.1 to 1.3 |
+@end
 
-@web html Let the boxes grow
-A museum's notice looks fine until a reader widens the spacing, and then text is cut off. The checks apply the four WCAG values to the page. Change `style.css` so nothing is clipped, and so line height still fits if the text size changes.
+In code, `max-width: 65ch` is a common way to set the measure. One `ch` is the width of the digit 0, so the count of characters is only approximate. With no unit, `line-height: 1.5` means 1.5 times that element's own text size.
+
+@web html Rescue an article
+A community garden's news page is hard to read. In `style.css`, give it a comfortable size, line length and line height, and take away `text-align: center` and `text-transform: uppercase`. `main` is the box around the whole article.
 == file style.css
-body { font-family: system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
-article { width: 18rem; height: 11rem; overflow: hidden; border: 1px solid #ccd4dd; border-radius: 8px; padding: 0 16px; }
-h2 { font-size: 20px; line-height: 24px; height: 24px; overflow: hidden; margin: 12px 0 8px; }
-p { font-size: 16px; line-height: 20px; margin: 0 0 12px; }
-button { font: inherit; width: 9rem; height: 2rem; white-space: nowrap; overflow: hidden; }
+main { }
+h1 { line-height: 2; }
+p {
+  font-size: 12px;
+  line-height: 1.1;
+  text-align: center;
+  text-transform: uppercase;
+}
 == lock index.html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <article>
-    <h2>Gallery 3 closes early</h2>
-    <p>The tapestry room shuts at 3 on Thursday so that conservators can check the lighting.</p>
-    <p>Your ticket covers another visit.</p>
-    <p><button>Choose another day</button></p>
-  </article>
-</body>
-</html>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="style.css">
+  <main>
+    <h1>Seed swap moves to Sunday</h1>
+    <p>This month's seed swap has moved from Saturday to Sunday because the hall roof is being repaired. Come from ten in the morning. Bring seeds if you have them, in an envelope with the name of the plant and the year you collected them.</p>
+    <p>If you have none, come anyway. There are usually far more tomato and bean seeds than people to take them, and someone will show you how to start them on a windowsill.</p>
+  </main>
+
+== lock base.css
+body { font-family: system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; }
+h1 { font-size: 1.9rem; }
 == solve style.css
-body { font-family: system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
-article { max-width: 18rem; border: 1px solid #ccd4dd; border-radius: 8px; padding: 0 16px; }
-h2 { font-size: 1.25rem; line-height: 1.2; margin: 12px 0 8px; }
-p { font-size: 1rem; line-height: 1.5; margin: 0 0 12px; }
-button { font: inherit; padding: 6px 14px; }
-== wrong style.css | letting the boxes grow but keeping line heights in pixels
-body { font-family: system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
-article { max-width: 18rem; border: 1px solid #ccd4dd; border-radius: 8px; padding: 0 16px; }
-h2 { font-size: 20px; line-height: 24px; margin: 12px 0 8px; }
-p { font-size: 16px; line-height: 20px; margin: 0 0 12px; }
-button { font: inherit; padding: 6px 14px; }
-== wrong style.css | fixing line heights and leaving the fixed heights
-body { font-family: system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
-article { width: 18rem; height: 11rem; overflow: hidden; border: 1px solid #ccd4dd; border-radius: 8px; padding: 0 16px; }
-h2 { font-size: 20px; line-height: 1.2; height: 24px; overflow: hidden; margin: 12px 0 8px; }
-p { font-size: 16px; line-height: 1.5; margin: 0 0 12px; }
-button { font: inherit; width: 9rem; height: 2rem; white-space: nowrap; overflow: hidden; }
+main { max-width: 34rem; }
+h1 { line-height: 1.2; }
+p {
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+== wrong style.css | fixing size and spacing but letting lines run the full width of the window
+main { }
+h1 { line-height: 1.2; }
+p {
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+== goal
 == tests
-test('nothing is clipped with the reader\'s wider spacing', () => {
-  const style = document.createElement('style');
-  style.textContent = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }';
-  document.head.append(style);
-  for (const el of $$('article, h2, p, button')) {
-    expect(el.scrollHeight, `Something is cut off or spills out of the ${el.tagName.toLowerCase()}`).toBeLessThanOrEqual(el.clientHeight + 1);
-    expect(el.scrollWidth, `Something is too wide for the ${el.tagName.toLowerCase()}`).toBeLessThanOrEqual(el.clientWidth + 1);
-  }
-  style.remove();
+const size = () => parseFloat(css('p', 'fontSize'));
+const lineRatio = (s) => parseFloat(css(s, 'lineHeight')) / parseFloat(css(s, 'fontSize'));
+test('paragraph text is at least 16px', () => {
+  expect(size()).toBeGreaterThanOrEqual(16);
 });
-test('line height follows the text size', () => {
-  for (const el of $$('p, h2')) {
-    el.style.fontSize = '40px';
-    expect(parseFloat(css(el, 'lineHeight')) || 48, 'The line height stayed small when the text grew. Write it without a unit').toBeGreaterThanOrEqual(44);
-    el.style.fontSize = '';
-  }
+test('lines hold roughly 45 to 80 characters', () => {
+  const p = $('p');
+  const probe = document.createElement('span');
+  probe.textContent = p.textContent;
+  probe.style.whiteSpace = 'nowrap';
+  probe.style.position = 'absolute';
+  p.append(probe);
+  const perCharacter = probe.getBoundingClientRect().width / probe.textContent.length;
+  probe.remove();
+  const count = p.getBoundingClientRect().width / perCharacter;
+  expect(count, 'About ' + Math.round(count) + ' characters fit on a line. Change the max-width').toBeGreaterThanOrEqual(45);
+  expect(count, 'About ' + Math.round(count) + ' characters fit on a line. Change the max-width').toBeLessThanOrEqual(80);
+});
+test('paragraphs have open line spacing and the heading a tight one', () => {
+  expect(lineRatio('p')).toBeGreaterThanOrEqual(1.45);
+  expect(lineRatio('p')).toBeLessThanOrEqual(1.8);
+  expect(lineRatio('h1')).toBeLessThanOrEqual(1.35);
+});
+test('paragraphs are left aligned in normal letters', () => {
+  expect(['left', 'start']).toContain(css('p', 'textAlign'));
+  expect(css('p', 'textTransform')).toBe('none');
 });
 == hint
-Look for every `height`, and every `overflow: hidden` that hides the result. A box with no height is as tall as what's inside it.
+Limit the width of `main` with `max-width`. Around `34rem` holds a comfortable line at this size.
 == hint
-Write line heights as plain numbers, such as `1.5` and `1.2`. Give the button padding instead of a width and a height.
+Delete `text-align` and `text-transform`. Then set the paragraph to about `1.06rem` with a `line-height` of `1.6`.
 == why
-Fixed heights are a bet that the text will never be longer or larger than in your mock-up. Padding and `min-height` give you the same look and let the box grow.
+Capitals give every word the same rectangular shape, and centred lines start in a new place each time. Both are fine for a short label and tiring for a paragraph.
 @end
+
+## Weight, capitals and figures
+
+### A few weights are plenty
+
+Use regular for reading and bold for the few things that lead. With five weights, nobody can tell 500 from 600, and each web font weight can be one more file to download.
+
+@see css Three kinds of trouble, and a fix
+.fix { font-weight: 400; color: #1f2933; text-transform: none; }
+== quiet
+yes
+== html
+<p class="thin">Thin pale grey looks elegant and fades outdoors.</p>
+<p class="caps">A long sentence in capitals is slow to read.</p>
+<p class="fix">Regular, dark, ordinary letters.</p>
+== style
+body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 12px; }
+.thin { font-weight: 200; color: #a8b0ba; }
+.caps { text-transform: uppercase; }
+@end
+
+Large headings often look loose, so designers tighten them a touch with `letter-spacing: -0.01em`. Capitals are harder to separate, so they loosen them, around `0.05em`. Leave body text alone.
+
+Type includes numbers. Click what makes this table hard to use.
 
 @inspect Numbers that can't be compared
 Type includes numbers. A bike shop owner reads this to see which repair cost most. Click three things that make the table harder to use.
@@ -469,8 +338,113 @@ th, td { border-bottom: 1px solid #d9dce2; padding: 8px 4px; text-align: left; }
 For columns of figures, also add `font-variant-numeric: tabular-nums`. It asks the font to give every digit the same width, so ones and eights stack neatly.
 @end
 
+## The reader's settings win
+
+### Sizes that follow the reader
+
+Someone with poor sight may raise the browser's base size from 16px to 20px. A size written `1rem` means "one times the reader's base", so it grows with them. `16px` stays put.
+
+@pic The reader asks for bigger text
+<svg viewBox="0 0 460 180">
+  <text x="117" y="26">written in rem</text>
+  <text x="342" y="26">written in px</text>
+  <rect class="good" x="30" y="44" width="175" height="50" rx="8"/>
+  <rect class="box" x="255" y="44" width="175" height="50" rx="8"/>
+  <text x="117" y="75">16</text>
+  <text x="342" y="75">16</text>
+  <rect class="good" x="30" y="112" width="175" height="56" rx="8"/>
+  <rect class="box" x="255" y="112" width="175" height="56" rx="8"/>
+  <text class="big" x="117" y="147">20: grows</text>
+  <text x="342" y="146">16: stays</text>
+</svg>
+== alt
+With the base raised from 16 to 20, text in rem grows to 20 and text in px stays at 16.
+@end
+
+A heading that grows with the window can use `clamp(smallest, preferred, largest)`. Keep a `rem` part in the preferred value. A size made only of `vw`, a hundredth of the window's width, ignores zoom.
+
+@spot css A visitor zooms this page to 200% and one piece of text barely changes size. Which line?
+== code
+body { font-size: 1rem; line-height: 1.5; }  ~~ rem and a unitless line height both follow the reader.
+h1 { font-size: 4vw; line-height: 1.1; } /*!!*/
+h2 { font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem); }  ~~ The rem parts grow with zoom, and the window part adds some fluidity.
+.fine { font-size: 0.875rem; }  ~~ 14px by default, and it still grows.
+article { max-width: 65ch; }  ~~ The width is in characters, so it grows along with the letters.
+== why
+`vw` is a hundredth of the window's width. Zooming to 200% makes each `px` twice as big and the window half as many `px` wide, so the two cancel and `4vw` stays the same size on the glass. WCAG, the standard for pages everyone can use, asks that text can be enlarged to 200%.
+@end
+
+### Spacing the reader changes
+
+Readers can also override spacing. That standard, WCAG, says nothing may be lost when they set line height to 1.5 times the font size, space after paragraphs to 2 times, letter spacing to 0.12 and word spacing to 0.16 times. You don't design with those values. Your boxes have to survive them.
+
+@web html Let the boxes grow
+A museum's notice looks fine until a reader widens the spacing, and then text is cut off. The checks widen it the way a reader would. In `style.css`, let every box grow: look for fixed `width` and `height`, `overflow: hidden` and `white-space: nowrap`, and write line heights without `px`.
+== file style.css
+article { width: 18rem; height: 11rem; overflow: hidden; }
+h2 { font-size: 20px; line-height: 24px; height: 24px; overflow: hidden; }
+p { font-size: 16px; line-height: 20px; }
+button { width: 9rem; height: 2rem; white-space: nowrap; overflow: hidden; }
+== lock index.html
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="style.css">
+  <article>
+    <h2>Gallery 3 closes early</h2>
+    <p>The tapestry room shuts at 3 on Thursday so that conservators can check the lighting.</p>
+    <p>Your ticket covers another visit.</p>
+    <p><button>Choose another day</button></p>
+  </article>
+== lock base.css
+body { font-family: system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
+article { border: 1px solid #ccd4dd; border-radius: 8px; padding: 0 16px; }
+h2 { margin: 12px 0 8px; }
+p { margin: 0 0 12px; }
+button { font: inherit; }
+== solve style.css
+article { max-width: 18rem; }
+h2 { font-size: 1.25rem; line-height: 1.2; }
+p { font-size: 1rem; line-height: 1.5; }
+button { padding: 6px 14px; }
+== wrong style.css | letting the boxes grow but keeping line heights in pixels
+article { max-width: 18rem; }
+h2 { font-size: 20px; line-height: 24px; }
+p { font-size: 16px; line-height: 20px; }
+button { padding: 6px 14px; }
+== wrong style.css | fixing line heights and leaving the fixed heights
+article { width: 18rem; height: 11rem; overflow: hidden; }
+h2 { font-size: 20px; line-height: 1.2; height: 24px; overflow: hidden; }
+p { font-size: 16px; line-height: 1.5; }
+button { width: 9rem; height: 2rem; white-space: nowrap; overflow: hidden; }
+== tests
+test('nothing is clipped with the reader\'s wider spacing', () => {
+  const style = document.createElement('style');
+  style.textContent = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }';
+  document.head.append(style);
+  for (const el of $$('article, h2, p, button')) {
+    expect(el.scrollHeight, `Something is cut off or spills out of the ${el.tagName.toLowerCase()}`).toBeLessThanOrEqual(el.clientHeight + 1);
+    expect(el.scrollWidth, `Something is too wide for the ${el.tagName.toLowerCase()}`).toBeLessThanOrEqual(el.clientWidth + 1);
+  }
+  style.remove();
+});
+test('line height follows the text size', () => {
+  for (const el of $$('p, h2')) {
+    el.style.fontSize = '40px';
+    expect(parseFloat(css(el, 'lineHeight')) || 48, 'The line height stayed small when the text grew. Write it without a unit').toBeGreaterThanOrEqual(44);
+    el.style.fontSize = '';
+  }
+});
+== hint
+Remove every `height`, and every `overflow: hidden` that hides the result. A box with no height is as tall as what's inside it.
+== hint
+Write line heights as plain numbers, such as `1.5` and `1.2`. Give the button `padding` instead of a width and a height.
+== why
+Fixed heights are a bet that the text will never be longer or larger than in your mock-up. Padding and `min-height` give you the same look and let the box grow.
+@end
+
 @deep Sizes on phones and computers
-Apple's interface guidelines, read in December 2026, give a default text size of 17 points on iPhone and iPad with a minimum of 11, and 13 points with a minimum of 10 on the Mac. A point is Apple's screen unit. The defaults differ because a phone and a laptop are held at different distances and used in different ways. Don't carry the Mac number to a phone.
+Apple's interface guidelines, read in December 2026, give a default text size of 17 points on iPhone and iPad with a minimum of 11, and 13 points with a minimum of 10 on the Mac. A point is Apple's screen unit.
+
+The defaults differ because a phone and a laptop are held at different distances and used in different ways. Don't carry the Mac number to a phone.
 @end
 
 @ask
@@ -478,11 +452,10 @@ Apple's interface guidelines, read in December 2026, give a default text size of
 Only if it earns its place. Fonts already on the device load at once: `font-family: system-ui, sans-serif`. A web font adds a download, and text can jump when it arrives.
 ? Are serif fonts harder to read on screens?
 Don't assume it. The particular typeface, its size and its spacing usually matter more than which family it belongs to. If it matters for your readers, test both.
-? My scale gives 31.25. Do I have to round?
-Whole pixels are easier to discuss and to check. The reader won't see the quarter pixel either way.
+? An interviewer asks how you'd set up type. What do I say?
+Pick a base and a ratio, give each size a job, keep lines around 50 to 75 characters with open line height, and size in `rem` so the reader's settings work.
 @end
 
 @card What line length is comfortable for reading? :: About 50 to 75 characters.
 @card Why write line height without a unit? :: It's then a multiple of each element's own font size, so it still fits when the size changes.
 @card Why build sizes with a ratio? :: We judge size differences in proportion, so each step looks equally distinct.
-@card What does the WCAG text spacing rule demand of your boxes? :: That they grow: nothing may be cut off when a reader widens line, paragraph, letter and word spacing.

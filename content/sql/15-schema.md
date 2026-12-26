@@ -1,9 +1,24 @@
 ---
 title: Keys and constraints
 goal: Design tables that refuse bad data, whoever sends it.
-min: 28
+min: 20
+v: 2
 ---
-A cinema sells seats from a website, a phone app and a counter. Three programs write to one database, and sooner or later one of them has a bug. You can check for bad data in all three, or you can tell the database what bad data looks like, once.
+A cinema sells seats from a website, a phone app and a counter. Sooner or later one of the three has a bug. You can check for bad data in all three, or tell the database what bad data looks like, once.
+
+@pic One gate for every program
+<svg viewBox="0 0 460 170">
+  <rect class="box" x="10" y="14" width="120" height="36" rx="7"/><text x="70" y="37">website</text>
+  <rect class="box" x="10" y="64" width="120" height="36" rx="7"/><text x="70" y="87">phone app</text>
+  <rect class="box" x="10" y="114" width="120" height="36" rx="7"/><text x="70" y="137">counter</text>
+  <path d="M132 32L228 68M132 82H228M132 132L228 96"/>
+  <rect class="mark" x="230" y="50" width="100" height="64" rx="8"/><text x="280" y="87">rules</text>
+  <path d="M332 82h12"/><path class="solid" d="M352 82l-10-6v12z"/>
+  <rect class="main" x="354" y="50" width="96" height="64" rx="8"/><text x="402" y="87">tables</text>
+</svg>
+== alt
+Three programs write, and every write passes the table's rules before it's stored.
+@end
 
 @predict sql The table says price must be more than 0. Which rows get in?
 create table tickets(seat text, price integer check (price > 0));
@@ -20,9 +35,20 @@ A3
 `A3` has no price at all, and it got in. `or ignore` skips a row that breaks a rule, and it skipped only `A2`. For a NULL price, `price > 0` is unknown, and a `check` only rejects a row when its condition is false.
 @end
 
-## Rules on one column or one row
+## Rules on a column
 
 A rule written into a table is a **constraint**. The database tests it on every insert and update, and a statement that breaks one fails.
+
+@word ~constraint, constraints :: A rule written into a table, such as `price integer check (price >= 0)`, that every write must pass.
+
+@anatomy sql Rules beside the columns
+seat text not null,
+price integer check (price >= 0),
+unique (show_id, seat)
+== part not null :: Required | NULL is refused.
+== part check (price >= 0) :: Condition | Refused when false.
+== part unique (show_id, seat) :: Pair | The two together can't repeat.
+@end
 
 @rule What each constraint refuses
 | Constraint | Refuses a row when | NULL |
@@ -31,14 +57,18 @@ A rule written into a table is a **constraint**. The database tests it on every 
 | `unique` | another row has the same value | allowed, any number of times |
 | `primary key` | another row has the same key | see below |
 | `check (condition)` | the condition is **false** | passes, because unknown isn't false |
-| `references t(id)` | no row of `t` has that id | passes |
+| `references t(id)` | no row of `t` has that `id` | passes |
 
 `default value` refuses nothing. It fills the column when an insert leaves it out.
 @end
 
-`unique` lets NULL repeat because two unknown values aren't known to be equal. PostgreSQL behaves the same by default and also offers `unique nulls not distinct`.
+`unique` lets NULL repeat because two unknown values aren't known to be equal. PostgreSQL does the same by default and also offers `unique nulls not distinct`.
 
-A **primary key** is the column, or columns, that name a row. It should mean unique and never NULL, and in PostgreSQL it does. SQLite has an old quirk: a primary key column can hold NULL unless it's `integer primary key`, the table is `strict` (or uses the special `without rowid` layout), or you also write `not null`. So write `not null` on keys that aren't `integer primary key`.
+### The key
+
+A **primary key** is the column, or columns, that name a row. It should mean unique and never NULL, and in PostgreSQL it does.
+
+SQLite has an old quirk: a primary key column can hold NULL unless it's `integer primary key`, the table is `strict` or `without rowid`, or you also write `not null`.
 
 @walk sql Seven inserts against one table
 The table that gets the rows. Watch which rule answers each time.
@@ -53,7 +83,7 @@ create table booking(
 );
 == step
 | row Stored: none
-Table `shows` holds one row, with id 1.
+Table `shows` holds one row, with `id` 1.
 == step 2 3 5
 | row Stored: K1 A1 show 1
 `insert` 1: code `K1`, seat `A1`, show 1, price 200. Every rule passes, and `status` takes its default, `held`.
@@ -75,7 +105,7 @@ Table `shows` holds one row, with id 1.
 `insert` 7: it writes `status` as NULL on purpose. A default only fills a column that's left out, and an explicit NULL hits `not null`.
 @end
 
-`unique (show_id, seat)` on its own line is a **composite** rule: the pair must be new. Writing `unique` after `seat` would mean seat A1 could be sold once, ever.
+`unique (show_id, seat)` on its own line is a **composite** rule. Writing `unique` after `seat` would mean seat A1 could be sold once, ever.
 
 @code sql Guard the bookings
 Write `bookings` with `id` (an integer primary key), `seat` (text, required), `show_id` (required, must be a real show), and `price` (required, never negative). One seat can be sold only once **per show**.
@@ -112,14 +142,27 @@ Four words do most of the work: `not null`, `check`, `references`, `unique`.
 == hint
 `check` lets NULL through, so `price` needs `not null` too. The two-column rule goes on its own line: `unique (show_id, seat)`.
 == why
-The checks in your website run first and give friendly messages. The constraints run last and can't be skipped. Two requests that both see a free seat can pass the website's check together, and only one of the inserts survives `unique`.
+The checks in your website run first and give friendly messages. The constraints run last and can't be skipped. Two buyers who both see a free seat can pass the website's check together, and only one of the inserts survives `unique`.
 @end
 
 ## Rows that point at rows
 
-A column declared with `references` is a **foreign key**: its value must match a key in another table, or be NULL. SQLite checks them only after `pragma foreign_keys = on;` has been run on the connection. This site runs it for you. PostgreSQL always checks.
+A column declared with `references` is a **foreign key**: its value must match a key in another table, or be NULL.
 
-A foreign key also guards the other direction. What if someone deletes a show that has bookings?
+SQLite checks them only after `pragma foreign_keys = on;` has been run on the connection. This site runs it for you. PostgreSQL always checks.
+
+@pic What happens to these if the show goes?
+<svg viewBox="0 0 460 160">
+  <rect class="mark" x="20" y="54" width="130" height="44" rx="8"/><text x="85" y="81">show 1</text>
+  <rect class="box" x="290" y="12" width="150" height="34" rx="7"/><text x="365" y="34">booking K1</text>
+  <rect class="box" x="290" y="60" width="150" height="34" rx="7"/><text x="365" y="82">booking K5</text>
+  <rect class="box" x="290" y="108" width="150" height="34" rx="7"/><text x="365" y="130">booking K7</text>
+  <path d="M290 29L158 62M290 77H158M290 125L158 90"/>
+  <path class="solid" d="M152 64l8.500-7.800 2.800 11.700zM152 77l10-6v12zM152 91.500l11.700-3 -4 11.200z"/>
+</svg>
+== alt
+Three bookings point at one show. Deleting the show would leave them pointing at nothing.
+@end
 
 @rule What happens to the pointing rows when the pointed-at row is deleted
 | Written after `references shows(id)` | Effect |
@@ -146,15 +189,30 @@ refuse the delete
 Ask what the child row means without its parent. Nothing: cascade. Still something: set null. Something you must not lose the context of: refuse. `cascade` on every key is how one delete empties half a database.
 @end
 
-## Which column should be the key
+## Which column is the key
 
-A **natural key** is something the world already uses, such as a country code or an email address. A **surrogate key** is a number the database makes up, usually `id`. Natural values change more often than people expect, and every row pointing at them must change too. A common choice is a surrogate primary key, plus `unique` on the natural value so it still can't repeat.
+A **natural key** is something the world already uses, such as an email address. A **surrogate key** is a number the database makes up, usually `id`.
 
-## Three shapes of link
+Natural values change more often than people expect, and every row pointing at them must change too. A common choice is a surrogate primary key, plus `unique` on the natural value.
+
+### Three shapes of link
 
 - **One to many.** A show has many bookings. The "many" side holds the foreign key.
-- **Many to many.** A film has many actors and an actor is in many films. Neither table can hold the link in one column, so you add a **junction table** with one row per pair, keyed by both columns.
-- **One to one.** A user and their passport details. Put a foreign key on one side and make it `unique`.
+- **Many to many.** A film has many actors and an actor is in many films. You add a **junction table** with one row per pair.
+- **One to one.** A user and their passport. Put a foreign key on one side and make it `unique`.
+
+@pic Many to many, through a third table
+<svg viewBox="0 0 460 120">
+  <rect class="main" x="10" y="30" width="120" height="44" rx="8"/><text x="70" y="57">films</text>
+  <path d="M132 52H166"/>
+  <rect class="mark" x="166" y="30" width="128" height="44" rx="8"/><text x="230" y="57">roles</text>
+  <path d="M294 52H328"/>
+  <rect class="main" x="330" y="30" width="120" height="44" rx="8"/><text x="390" y="57">actors</text>
+  <text class="soft" x="230" y="104">one row per film and actor</text>
+</svg>
+== alt
+The roles table sits between films and actors, and each of its rows names one film and one actor.
+@end
 
 @quiz Each employee may have at most one parking space, and each space belongs to at most one employee. Which design says that?
 - `spaces(id, employee_id references employees(id))` | This lets one employee hold many spaces, which is one to many.
@@ -204,12 +262,29 @@ The junction table is an ordinary table, and `grams` shows why it's useful: the 
 
 ## Changing a table later
 
-`alter table` changes a table that already holds rows: `add column`, `rename column`, `drop column`, `rename to`. Existing rows must satisfy whatever you add. So `add column phone text` works, and `add column phone text not null` fails on a table with rows, because they'd have nothing to put there. Give a default, or add the column, fill it with `update`, then tighten the rule.
+`alter table` changes a table that already holds rows: `add column`, `rename column`, `drop column`, `rename to`.
 
-PostgreSQL can add and remove constraints on an existing table freely. SQLite can do much less, and larger changes there mean creating a new table and copying the rows across.
+Existing rows must satisfy whatever you add. So `add column phone text` works, and `add column phone text not null` fails, because old rows have nothing to put there.
+
+@pic Tightening in three steps
+<svg viewBox="0 0 460 110">
+  <rect class="box" x="8" y="20" width="136" height="48" rx="8"/><text x="76" y="49">add column</text>
+  <path d="M146 44h8"/><path class="solid" d="M162 44l-9-6v12z"/>
+  <rect class="box" x="162" y="20" width="136" height="48" rx="8"/><text x="230" y="49">fill it in</text>
+  <path d="M300 44h8"/><path class="solid" d="M316 44l-9-6v12z"/>
+  <rect class="mark" x="316" y="20" width="136" height="48" rx="8"/><text x="384" y="49">tighten rule</text>
+  <text class="soft" x="230" y="98">or give the new column a default</text>
+</svg>
+== alt
+Add the column without the rule, fill it with update, then add the rule.
+@end
+
+PostgreSQL can add and remove constraints freely. SQLite can do much less, and larger changes there mean creating a new table and copying the rows across.
+
+### A design nobody can fool
 
 @code sql A clinic that can't be fooled
-`patients` and `doctors` exist. Create `appointments` with these columns: `id` (integer primary key), `patient_id`, `doctor_id`, `slot` (text), `status` (text), `fee` (integer). Everything is required. Both ids must be real. A doctor has one appointment per slot. `status` is `booked`, `done` or `cancelled`, and is `booked` when not given. `fee` is never negative. A patient with appointments can't be deleted. The hidden test tries to sneak bad rows in.
+`patients` and `doctors` exist. Create `appointments` with these columns: `id` (integer primary key), `patient_id`, `doctor_id`, `slot` (text), `status` (text), `fee` (integer). Everything is required. Every `patient_id` and `doctor_id` must be real. A doctor has one appointment per slot. `status` is `booked`, `done` or `cancelled`, and is `booked` when not given. `fee` is never negative. A patient with appointments can't be deleted. The hidden test tries to sneak bad rows in.
 == seed
 create table patients(id integer primary key, name text not null);
 create table doctors(id integer primary key, name text not null);
@@ -256,14 +331,14 @@ Notice how often `not null` sits beside another rule. A `check`, a `unique` and 
 @end
 
 @deep Rules that look at other rows or tables
-A `check` can only look at the row being written. "No two bookings for one room may overlap" needs to compare rows. PostgreSQL has exclusion constraints for that. In SQLite you'd write a trigger, a piece of SQL the database runs on each insert or update, or check inside a transaction.
+A `check` can only look at the row being written. "No two bookings for one room may overlap" needs to compare rows. PostgreSQL has exclusion constraints for that. In SQLite you'd write a trigger, a piece of SQL the database runs on each insert or update, or check in your program, which takes care.
 
 A foreign key column isn't indexed by itself. Deleting a show makes the database search `booking` for rows that point at it, so you usually index `show_id`. Indexes are three lessons on.
 @end
 
 @ask
 ? Why not validate in the app only? The messages are nicer.
-Do both. The app explains the problem to a person. The database catches the script someone ran by hand, the second program, and the two requests that arrived together.
+Do both. The app explains the problem to a person. The database catches the script someone ran by hand, the second program, and the two buyers who clicked together.
 ? Numbers or UUIDs for surrogate keys?
 Numbers are small and quick, and they show how many rows you have. UUIDs are long random-looking values that any machine can create without asking the database, and they reveal less.
 ? Can a foreign key point at something that isn't the primary key?

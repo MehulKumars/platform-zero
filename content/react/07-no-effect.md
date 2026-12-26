@@ -1,16 +1,19 @@
 ---
 title: You might not need an Effect
 goal: Replace needless Effects with a calculation, an event handler or a key.
-min: 30
+min: 20
+v: 2
 needs: react/effects
 ---
+A booking form asks for a first name and a last name, and prints the full name under them. Someone kept the full name in state too, and let an Effect fill it.
+
 @quiz A form keeps `first` and `last` in state. A third state, `full`, is filled by an Effect that runs when either changes. You type one letter into the first name. How many times is the component rendered?
 - Once, because one thing changed | The letter causes one render. Then the Effect calls `setFull`, and that's a second state change with a render of its own.
 + Twice | Right. One render for the letter, and another for the `setFull` that the Effect calls afterwards.
 - Three times, one for each piece of state | State changes cause renders, not the number of state variables. There are two changes here: the letter, then `full`.
 @end
 
-Here's that component, followed through one keystroke.
+### One keystroke, followed through
 
 @walk jsx One letter, two renders
 == code
@@ -42,27 +45,44 @@ You add an `!` to the first name. The handler calls `setFirst('Ada!')`.
 **Render 2 and commit.** Only now does the DOM hold the right name.
 @end
 
-Between the two commits the DOM holds a name that's out of date. The browser may or may not paint in that gap, and you shouldn't count on either. You also paid for a whole render whose result was thrown away, including every child below this component.
+@pic The same keystroke, drawn as a timeline
+<svg viewBox="0 0 460 190">
+  <text class="start soft" x="10" y="24">With an Effect</text>
+  <rect class="box" x="10" y="36" width="100" height="44" rx="8"/>
+  <text x="60" y="63">render</text>
+  <rect class="bad" x="120" y="36" width="100" height="44" rx="8"/>
+  <text x="170" y="63">old name</text>
+  <rect class="box" x="230" y="36" width="100" height="44" rx="8"/>
+  <text x="280" y="63">render</text>
+  <rect class="good" x="340" y="36" width="110" height="44" rx="8"/>
+  <text x="395" y="63">new name</text>
+  <text class="start soft" x="10" y="124">Without one</text>
+  <rect class="box" x="10" y="136" width="100" height="44" rx="8"/>
+  <text x="60" y="163">render</text>
+  <rect class="good" x="120" y="136" width="100" height="44" rx="8"/>
+  <text x="170" y="163">new name</text>
+</svg>
+== alt
+With an Effect there is a render, a commit with the old name, a second render and a commit with the new name. Without one there is one render and one commit with the new name.
+@end
 
-The cure is one line, with no state and no Effect:
+Between the two commits the page holds a name that's out of date. You also paid for a second render, with every child of this component.
 
-```jsx
-const full = first + ' ' + last;
-```
-
-It runs on every render, so it can't be out of date.
+The cure is one line, with no state and no Effect: `const full = first + ' ' + last;`.
 
 ## Ask why the code runs
 
-@rule Where a piece of code belongs
-Ask why it has to run, and take the first answer that fits.
+That Effect didn't need to exist. To decide that for any piece of code, ask why it has to run. There are only three answers that matter.
 
-1. **Its result follows from props or state.** Calculate it in the component body, while rendering.
-2. **Someone did something**, such as pressing, typing or submitting. Put it in that event handler.
-3. **The component is on screen**, and something outside React must match it for as long as it is. Use an Effect.
+@flow Three homes for a piece of code
+== between Your code | React
+== steps
+1 . The screen needs a value: work it out while rendering
+1 . A person did something: handle it in the event handler
+1 . Something outside React must match the screen: use an Effect
 @end
 
-"Outside React" means anything React doesn't draw for you: the network, a timer, a map widget, a browser subscription.
+**Outside React** means anything React doesn't draw for you: the network, a timer, a map widget, a subscription to the browser.
 
 @sort Where does each job belong?
 == buckets
@@ -81,7 +101,31 @@ In an event handler
 The wrong belief to drop is that an Effect means "when X changes, do Y". A total changes when items change, and it still isn't an Effect's job. An Effect means "while this is on screen, keep that outside thing matching".
 @end
 
-A calculation that runs on every render sounds wasteful. Filtering a few hundred rows takes well under a millisecond, so usually it costs nothing you'd notice. When you've measured one that is slow (React's docs suggest looking once it adds up to 1 millisecond or more), `useMemo` keeps the last result and reuses it until a dependency changes.
+### What an Effect is for
+
+The wrong belief to drop is that an Effect means "when X changes, do Y". A total changes when the items change, and it still isn't an Effect's job.
+
+An Effect means "while this is on screen, keep that outside thing matching". If you can't name the outside thing, you almost certainly don't need one.
+
+## Work it out while rendering
+
+If a value follows from props or state, calculate it in the component body. It runs on every render, so it can't be out of date.
+
+@see js One line instead of state and an Effect
+const first = 'Ada';
+const last = 'Byron';
+const full = first + ' ' + last;
+console.log(full);
+== output
+Ada Byron
+@end
+
+### When the calculation is slow
+
+Filtering a few hundred rows takes well under a millisecond. React's docs suggest looking closer once a measured calculation adds up to 1 millisecond or more. Then `useMemo` keeps the last result and reuses it until a dependency changes.
+
+@word derived value, derived values :: A value you can work out from props or state, such as a basket's total from its items.
+@word useMemo :: A hook that remembers the result of a calculation, as in `useMemo(() => plan(depot), [depot])`.
 
 @demo react Remember a slow result
 Type a note, then switch the depot. Watch when the console says it's planning.
@@ -120,12 +164,30 @@ test('typing does not plan again, switching does', async () => {
   expect(count()).toBe(2);
 });
 == why
-`useMemo` runs during rendering, so there's no second render and nothing is ever stale. If you use the React Compiler, a build tool that adds this kind of caching for you, you'll rarely write it by hand.
+`useMemo` runs during rendering, so there's no second render and nothing is ever stale. If you use the **React Compiler**, a build tool that adds this kind of caching for you, you'll rarely write it by hand.
 @end
 
-## Store the id, derive the rest
+### Store the id, not a copy
 
-State often points at one thing in a list. If you store a **copy** of the thing, you have to repair the copy whenever the list changes, and an Effect looks like the tool for that. Store its id instead, and look it up while rendering.
+State often points at one thing in a list. A **copy** of the thing has to be repaired whenever the list changes, and an Effect looks like the tool for that. Store the id and look the thing up while rendering.
+
+@pic A copy goes stale, an id can't
+<svg viewBox="0 0 460 180">
+  <text class="soft" x="115" y="24">keeps a copy</text>
+  <rect class="bad" x="25" y="36" width="180" height="50" rx="8"/>
+  <text class="code" x="115" y="67">Dock Road, 7 kg</text>
+  <text class="soft" x="115" y="112">the list has moved on</text>
+  <text class="soft" x="345" y="24">keeps an id</text>
+  <rect class="main" x="285" y="36" width="120" height="50" rx="8"/>
+  <text class="code" x="345" y="67">'p2'</text>
+  <path d="M345 86v34"/>
+  <path class="solid" d="M337 120l8 12 8-12z"/>
+  <rect class="good" x="255" y="134" width="180" height="36" rx="8"/>
+  <text class="code" x="345" y="157">find in the list</text>
+</svg>
+== alt
+On the left a stored copy of a parcel shows old details. On the right only the id p2 is stored, and the parcel is looked up in the list each time.
+@end
 
 @web react The parcel that isn't there
 A courier picks a parcel to see its details. After **Delivered** removes it from the list, the details stay on screen. Fix it without any Effect: keep only the id in state.
@@ -258,9 +320,9 @@ Replace the `selected` state with `selectedId`. The buttons store `p.id`.
 There's no copy to repair, so there's nothing that can forget to repair it. This also covers edits: if a parcel's weight changes in the list, the details show the new weight.
 @end
 
-## Telling someone else
+## Presses belong in the handler
 
-A switch component often has to tell its parent that it changed. The tempting version watches the state and reports it from an Effect.
+A switch component often has to tell its parent that it flipped. The tempting version watches its own state and reports it from an Effect.
 
 @spot jsx The parent's onChange also fires when the switch first appears, before anyone touches it. Which line is the cause?
 == code
@@ -281,7 +343,9 @@ function Switch({ onChange }) {
 An Effect runs after the component appears, whether or not anything happened. Report from the handler: `const next = !on; setOn(next); onChange(next);`. React applies both components' updates in one render. Or give the parent the state and pass `on` down.
 @end
 
-The same goes for requests that change something on a server. Sending an order, registering or deleting happens because a person asked for it, so it goes in the handler. If two buttons need the same steps, put the steps in a function and call it from both handlers.
+### Requests that change something
+
+Sending an order, registering or deleting happens because a person asked for it. So it goes in the handler for that press. If two buttons need the same steps, put the steps in a function and call it from both.
 
 @web react The café that orders twice
 Two bugs: the total is wrong after you change the size, and changing anything after pressing **Order** sends another order. Fix both, with no Effects.
@@ -430,11 +494,33 @@ Sending happens because of a press. Call `send` in the button's handler.
 Both Effects are gone. The total can't be out of date, and the order goes exactly when someone asks for it.
 @end
 
-## Starting over when the subject changes
+### Chains of Effects
 
-Sometimes a component must forget everything because it now shows a different person or record. An Effect that resets each field renders once with the old values, and breaks again when someone adds a field and forgets to reset it.
+The worst version is a chain: one Effect sets state, which wakes a second, which wakes a third.
 
-You've seen the tool already. React keeps state for a component in one place in the tree, and a different `key` makes it a different component. The old one is removed with all its state, including its children's.
+@flow A chain, and the same work in one handler
+== between Chain | One handler
+== steps
+1 . press: set `picked`
+1 . Effect: set `streak`, render again
+1 . Effect: set `score`, render again
+2 . press: work out all the new values
+2 . set them together, render once
+@end
+
+State inside a handler still holds the old values. So work the new ones out into names first, such as `const nextStreak = streak + 1`, then set them.
+
+## Start over with a key
+
+Sometimes a component must forget everything, because it now shows a different person or record. An Effect that resets each field renders once with the old values. It also breaks when someone adds a field and forgets to reset it.
+
+React keeps state for a component at one place in the tree. A different `key` there makes it a different component. The old one is removed with all its state, children included.
+
+@anatomy jsx A key that names the subject
+<Feedback key={room} room={room} />
+== part key={room} :: Which one | When it changes, React throws the old component away and starts a new one.
+== part room={room} :: The data | A component can't read its own key, so pass the value as a prop too.
+@end
 
 @web react The next guest's review
 A hotel desk records feedback by room. The Effect resets the stars but someone forgot the comment, so one guest's words show up under the next. Make every room start fresh, and delete the Effect.
@@ -551,160 +637,13 @@ The key has to differ from room to room.
 The key says which thing this form is about. Every field, now and in the future, starts fresh without a line of code for it.
 @end
 
-## Chains of Effects
+## Put it together
 
-The worst version is a chain: one Effect sets state, which wakes a second, which sets more state and wakes a third. Each link costs a render, and you can't tell what a click does without tracing all of them.
+Two kinds of code don't fit the three homes so far.
 
-The handler knows what was clicked, so it can work out every next value at once. State inside the handler still holds the old values, so compute the new ones into names first.
+### Once per app load
 
-@web react Three Effects in a row
-A museum quiz scores visitors. Every press of an answer sets off a chain. Remove all three Effects. The score, the streak and "finished" must still behave the same.
-== file src/App.jsx
-import { useEffect, useState } from 'react';
-
-const answers = ['bronze', 'silk', 'amber'];
-const choices = [['bronze', 'tin'], ['wool', 'silk'], ['amber', 'glass']];
-
-export default function App() {
-  const [picked, setPicked] = useState([]);
-  const [score, setScore] = useState(0);
-  const [streak, setStreak] = useState(0);
-  const [finished, setFinished] = useState(false);
-
-  useEffect(() => {
-    if (picked.length === 0) return;
-    const i = picked.length - 1;
-    if (picked[i] === answers[i]) setStreak((s) => s + 1);
-    else setStreak(0);
-  }, [picked]);
-
-  useEffect(() => {
-    if (streak > 0) setScore((s) => s + streak);
-  }, [streak]);
-
-  useEffect(() => {
-    if (picked.length === answers.length) setFinished(true);
-  }, [picked]);
-
-  return (
-    <main>
-      <p>Score: {score}. Streak: {streak}</p>
-      {finished ? (
-        <p role="status">Finished</p>
-      ) : (
-        choices[picked.length]?.map((c) => (
-          <button key={c} onClick={() => setPicked([...picked, c])}>{c}</button>
-        ))
-      )}
-    </main>
-  );
-}
-== lock src/main.jsx
-import { Profiler } from 'react';
-import { createRoot } from 'react-dom/client';
-import App from './App.jsx';
-
-createRoot(document.getElementById('root')).render(
-  <Profiler id="app" onRender={() => console.log('commit')}>
-    <App />
-  </Profiler>
-);
-== solve src/App.jsx
-import { useState } from 'react';
-
-const answers = ['bronze', 'silk', 'amber'];
-const choices = [['bronze', 'tin'], ['wool', 'silk'], ['amber', 'glass']];
-
-export default function App() {
-  const [picked, setPicked] = useState([]);
-  const [score, setScore] = useState(0);
-  const [streak, setStreak] = useState(0);
-  const finished = picked.length === answers.length;
-
-  function pick(choice) {
-    const nextStreak = choice === answers[picked.length] ? streak + 1 : 0;
-    setPicked([...picked, choice]);
-    setStreak(nextStreak);
-    setScore(score + nextStreak);
-  }
-
-  return (
-    <main>
-      <p>Score: {score}. Streak: {streak}</p>
-      {finished ? (
-        <p role="status">Finished</p>
-      ) : (
-        choices[picked.length]?.map((c) => (
-          <button key={c} onClick={() => pick(c)}>{c}</button>
-        ))
-      )}
-    </main>
-  );
-}
-== wrong src/App.jsx | reading streak right after setting it, so the score uses the old value
-import { useState } from 'react';
-
-const answers = ['bronze', 'silk', 'amber'];
-const choices = [['bronze', 'tin'], ['wool', 'silk'], ['amber', 'glass']];
-
-export default function App() {
-  const [picked, setPicked] = useState([]);
-  const [score, setScore] = useState(0);
-  const [streak, setStreak] = useState(0);
-  const finished = picked.length === answers.length;
-
-  function pick(choice) {
-    setPicked([...picked, choice]);
-    setStreak(choice === answers[picked.length] ? streak + 1 : 0);
-    setScore(score + streak);
-  }
-
-  return (
-    <main>
-      <p>Score: {score}. Streak: {streak}</p>
-      {finished ? (
-        <p role="status">Finished</p>
-      ) : (
-        choices[picked.length]?.map((c) => (
-          <button key={c} onClick={() => pick(c)}>{c}</button>
-        ))
-      )}
-    </main>
-  );
-}
-== tests
-const press = (name) => user.click(screen.getByRole('button', { name }));
-const commits = () => logs().filter((l) => l === 'commit').length;
-
-test('three right answers score 1, then 2, then 3', async () => {
-  await press('bronze');
-  await press('silk');
-  await press('amber');
-  expect(document.body).toHaveTextContent('Score: 6. Streak: 3');
-  expect(screen.getByRole('status')).toHaveTextContent('Finished');
-});
-test('a wrong answer ends the streak and keeps the score', async () => {
-  await press('bronze');
-  await press('wool');
-  expect(document.body).toHaveTextContent('Score: 1. Streak: 0');
-});
-test('one press causes one commit', async () => {
-  const before = commits();
-  await press('bronze');
-  await wait(100);
-  expect(commits() - before).toBe(1);
-});
-== hint
-Write one function, `pick(choice)`, and call it from the buttons. Which values change because of that press?
-== hint
-Work out `const nextStreak = ...` first, then use it for both `setStreak` and `setScore`. `finished` doesn't need state at all.
-== why
-One press, one render, and the rules of the game are readable from top to bottom in `pick`. `finished` became a calculation because it follows from `picked`.
-@end
-
-## The two cases left over
-
-**Once per app load.** Reading a saved session or starting an error reporter belongs to the app, not to a component. An Effect with `[]` runs again in Strict Mode and whenever the component reappears. Code at the top level of a module runs once, when the file is first imported:
+Reading a saved session or starting an error reporter belongs to the app, not to a component. An Effect with `[]` runs again in Strict Mode and whenever the component reappears. Code at the top level of the entry file runs once, when the file is first imported.
 
 ```js
 if (typeof window !== 'undefined') {
@@ -712,9 +651,15 @@ if (typeof window !== 'undefined') {
 }
 ```
 
-The `typeof window` check keeps it off the server, if the app is also rendered there. Keep this for the entry file, because it runs even if nothing from the file is ever shown.
+The `typeof window` check keeps it off the server, if the app is also rendered there.
 
-**Reading a value that lives outside React**, such as whether you're online. You could copy it into state from an Effect. React has a hook made for it, `useSyncExternalStore`, and you'll write one in the lesson on your own hooks.
+### A value that lives outside React
+
+Whether you're online is such a value. You could copy it into state from an Effect, but React has a hook made for it, `useSyncExternalStore`. You'll write one in the lesson on your own hooks.
+
+### Five Effects, none needed
+
+This job sheet has most of the mistakes from this lesson at once. Sort each Effect with the three questions before you touch the code.
 
 @web react Five Effects, none needed
 A workshop's job sheet has five Effects. Get it to zero. Each press or keystroke must cause one commit. Changing the job type must reset the hours to that type's usual time, and `onQuote` must receive the price only when **Send quote** is pressed.

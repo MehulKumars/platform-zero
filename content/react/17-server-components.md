@@ -1,14 +1,37 @@
 ---
 title: Server components
 goal: Split an app between server and client components, and explain what crosses the line.
-min: 30
+min: 20
+v: 2
 needs: react/boundaries, react/routing, react/server-data
 ---
 A recipe page shows a long article, turned from Markdown into HTML by a large library, and one **Save** button. In every app you've built so far, the visitor downloads the article's data, the library and the button's code, then runs all of it. Only the button ever does anything in their browser.
 
-**Server components** let part of the tree run somewhere else: on a server, or once while the app is being built. Their result is sent to the browser, and their code stays behind. The other components, the ones you know, are now called **client components**.
+@pic What the visitor downloads
+<svg viewBox="0 0 460 190">
+  <text x="115" y="20">client only</text>
+  <rect class="box" x="20" y="32" width="190" height="40" rx="6"/>
+  <text x="115" y="58">article data</text>
+  <rect class="box" x="20" y="78" width="190" height="56" rx="6"/>
+  <text x="115" y="112">Markdown library</text>
+  <rect class="main" x="20" y="140" width="190" height="34" rx="6"/>
+  <text x="115" y="163">Save button</text>
+  <text x="345" y="20">with server parts</text>
+  <rect class="good" x="250" y="32" width="190" height="40" rx="6"/>
+  <text x="345" y="58">finished article</text>
+  <rect class="main" x="250" y="140" width="190" height="34" rx="6"/>
+  <text x="345" y="163">Save button</text>
+</svg>
+== alt
+Before: the browser receives the data, the large library and the button. With server components it receives only the finished article and the button.
+@end
 
-React defines how this works, but it takes a framework to run it. The exercises here use a small model of Next.js, where `app/page.jsx` is the page at `/`, `app/layout.jsx` wraps every page, and every component is a server component unless its file says otherwise.
+**Server components** let part of the tree run somewhere else: on a **server**, or once while the app is built. Their result is sent to the browser and their code stays behind. The components you know are now called **client components**: the **client** is the browser.
+
+@word server component, server components :: A component that runs on the server, or at build time, and sends only its result to the browser.
+@word client component, client components :: A component whose code is sent to the browser, so it can hold state and respond to clicks.
+
+React defines how this works, but it takes a **framework**, a tool that builds and runs a whole app, to run it. The exercises use a small model of Next.js: `app/page.jsx` is the page at `/`, `app/layout.jsx` wraps every page, and every component is a server component unless its file says otherwise.
 
 @sort Where can each job be done?
 == buckets
@@ -28,46 +51,39 @@ A server component's work is over before the visitor sees it. Anything that has 
 ## The two kinds
 
 ```jsx
-// app/page.jsx, a server component
+// app/page.jsx, on the server
 import { getRecipe } from '../lib/recipes';
 import SaveButton from './save-button';
 
 export default async function Page() {
   const recipe = await getRecipe('dal');
-  return (
-    <main>
-      <h1>{recipe.title}</h1>
-      <SaveButton id={recipe.id} />
-    </main>
-  );
+  return <><h1>{recipe.title}</h1><SaveButton /></>;
 }
 ```
 
 ```jsx
-// app/save-button.jsx, a client component
+// app/save-button.jsx, in the browser
 'use client';
-import { useState } from 'react';
-
-export default function SaveButton({ id }) {
+export default function SaveButton() {
   const [saved, setSaved] = useState(false);
   return <button onClick={() => setSaved(true)}>{saved ? 'Saved' : 'Save'}</button>;
 }
 ```
 
-A server component may be `async` and `await` its data where it uses it. There's no effect, no loading flag and no API route for you to write. `'use client'` at the top of a file marks where the browser's part begins.
+Here `getRecipe()` stands for your own code that reads stored data. A server component may be `async` and `await` its data right there, with no effect and no loading flag. `'use client'` at the top of a file marks where the browser's part begins.
 
 @rule What each side may do
-| | Server component | Client component |
+| | Server | Client |
 |---|---|---|
 | `async` and `await` | yes | no, use `use` or a data library |
-| Databases, files, secret keys | yes | never |
+| Stored data, files, secret keys | yes | never |
 | `useState`, effects, `onClick`, `window` | no | yes |
 | Code sent to the browser | none | yes |
 
-1. `'use client'` goes on the first line of a file. That file, **and everything it imports**, is client code.
-2. A client file can't import a server component and keep it on the server.
-3. A server component can pass a finished element, such as `<Specs />`, to a client component as `children` or any other prop.
+`'use client'` covers that file **and everything it imports**. A client file can't import a server component and keep it on the server.
 @end
+
+The next file has a function `getFilm()` that loads a film, and a click that would call `alert()`, the browser's small message box.
 
 @spot jsx This server component breaks when the page loads. Which line can't be here?
 == code
@@ -84,6 +100,30 @@ export default async function Page() {
 == why
 A function written on the server can't be sent to the browser, so there's nothing to attach to the button. Move the button into its own `'use client'` file.
 @end
+
+## Put the line low
+
+Mark only the small part that needs the browser. Data comes down to it as props.
+
+@pic The line sits as low as it can
+<svg viewBox="0 0 460 200">
+  <rect class="box" x="160" y="10" width="140" height="42" rx="8"/>
+  <text x="230" y="37">Page</text>
+  <rect class="box" x="40" y="90" width="150" height="42" rx="8"/>
+  <text x="115" y="117">description</text>
+  <rect class="main" x="270" y="90" width="150" height="42" rx="8"/>
+  <text x="345" y="117">Hours</text>
+  <path d="M230 52L115 90M230 52L345 90"/>
+  <path class="dash" d="M250 70h190"/>
+  <text class="soft start" x="350" y="62">'use client'</text>
+  <text class="soft" x="115" y="166">server</text>
+  <text class="soft" x="345" y="166">browser</text>
+</svg>
+== alt
+A tree: Page at the top with a description and an Hours component below. The use client line crosses only above Hours.
+@end
+
+In the exercise, `getTrail()` reads the trail data. `lib/trail.js` begins with `import 'server-only'`, which makes the build fail if a client file imports it.
 
 @web next Move the line down
 The whole page was marked `'use client'` for the sake of one toggle, and now it can't read the trail data, which is server only. Keep the page on the server and put only what needs the browser in `app/hours.jsx`.
@@ -185,6 +225,10 @@ The client component can't call `getTrail`, so the page passes the hours as a pr
 == why
 Data comes down from the server as props. The boundary sits as low as it can, so the description and the data code are never downloaded.
 @end
+
+## Server content inside client parts
+
+A client file can't import a server component. A server component can still hand it a finished element, such as `<Care />`, as `children` or any other prop.
 
 @walk text What the browser receives
 A product page has this tree. `Tabs` and `LikeButton` come from `'use client'` files.
@@ -314,21 +358,43 @@ An element is the result of rendering, so it can travel. The function that made 
 
 ## What can cross the line
 
-Props from a server component to a client component are sent over the network, so React must be able to turn them into data. Strings, numbers, booleans, `null`, plain objects, arrays, maps, sets, dates, promises and finished elements all cross. Ordinary functions and instances of your own classes don't. The one kind of function that crosses is a **server function**.
+Props from a server component to a client component travel over the network, so React must be able to turn them into data.
 
-A server function is marked `'use server'`, and the browser can call it: the framework turns the call into a request. It **isn't** how you make a server component, which needs no mark at all.
-
-@why Why it's split like this
-Before this, a browser got the code for every component and then asked an API for the data, often one request after another. Running the reading parts next to the data removes those trips, keeps keys and queries private, and leaves big libraries off the visitor's phone.
-
-The price is a line you have to think about. State and events live on one side, data access on the other, and only data can cross. You can still make a waterfall on the server, so start independent requests together with `Promise.all`.
+@pic What can travel as a prop
+<svg viewBox="0 0 460 190">
+  <text x="115" y="22">crosses</text>
+  <rect class="good" x="14" y="34" width="202" height="142" rx="10"/>
+  <text x="115" y="66">strings, numbers</text>
+  <text x="115" y="96">objects, arrays</text>
+  <text x="115" y="126">dates, promises</text>
+  <text x="115" y="156">finished elements</text>
+  <text x="345" y="22">stays behind</text>
+  <rect class="bad" x="244" y="34" width="202" height="142" rx="10"/>
+  <text x="345" y="66">ordinary functions</text>
+  <text x="345" y="96">your class objects</text>
+</svg>
+== alt
+Strings, numbers, booleans, null, plain objects, arrays, maps, sets, dates, promises and elements can be props. Ordinary functions and instances of your own classes can't.
 @end
 
-@quiz A team adds a `'use server'` function called `deleteLoan(id)`. The only button that calls it is on the librarians' page. Who can run it?
-- Only librarians, because only they can see the button | Hiding a button hides nothing else. The function has an address that a request can be sent to.
-+ Anyone who sends the request, unless the function checks who's asking | Right. Treat it as a public endpoint.
-- Nobody outside the app, because React encrypts the call | The request comes from a browser, and a person controls their own browser.
+### Server functions
+
+The one kind of function that crosses is a **server function**. It's marked `'use server'`, and the browser can call it: the framework turns the call into a request. It **isn't** how you make a server component, which needs no mark.
+
+@word server function, server functions :: A function marked `'use server'` that runs on the server and that the browser can call.
+
+@flow A server function is a public door
+== between Anyone | The server
+== steps
+1 > 2 call deleteLoan(7)
+2 . who is asking?
+2 . may they delete loan 7?
+2 > 1 done, or refused
+== note
+Hiding the button on the page hides nothing. Check inside the function.
 @end
+
+`revalidatePath('/')` asks the framework to draw the page again with fresh data. Reading who's signed in belongs on the server too, here `currentMember()`.
 
 @web next Trust nothing that arrives
 Members extend their loans with this form. The server function believes whatever it's sent. Make it refuse, with `{ error: ... }`, a loan that doesn't belong to the signed-in member, and a number of days that isn't a whole number from 1 to 14.
@@ -490,42 +556,7 @@ Check that the loan exists and that `loan.member` is the current member. Then ch
 The form is only one way to call the function. The checks have to live inside it, where every call passes through. The tests called it directly, as an attacker would.
 @end
 
-## Server rendering is a different thing
-
-**Server-side rendering** (SSR) runs your components on the server to make the first HTML, so there's something to see before the JavaScript arrives. The browser then runs the client components again and attaches event handlers to that HTML. This step is **hydration**. Client components are rendered this way too, so `'use client'` doesn't mean "browser only".
-
-Hydration expects the browser to produce the same output as the server did. When it doesn't, you get a **hydration mismatch**.
-
-@demo react A page that disagrees with itself
-This imitates a server with `renderToString`, then hydrates the HTML. Open the console.
-== file src/main.jsx
-import { renderToString } from 'react-dom/server';
-import { hydrateRoot } from 'react-dom/client';
-
-let place = 'server';
-
-function Ticket() {
-  return <p>Drawn in the {place}</p>;
-}
-
-const root = document.getElementById('root');
-root.innerHTML = renderToString(<Ticket />); // what a server would send
-
-place = 'browser';
-hydrateRoot(root, <Ticket />, {
-  onRecoverableError: () => console.log('The browser drew something different from the server'),
-});
-== tests
-test('hydration finds the difference', async () => {
-  await wait(200);
-  expect(logs()).toContain('The browser drew something different from the server');
-  expect(document.querySelector('p').textContent).toBe('Drawn in the browser');
-});
-== why
-The HTML said `server` and the browser's render said `browser`. React reports the difference and redraws that part in the browser. Real causes are the current time, random numbers, `localStorage` and `typeof window` checks during rendering.
-@end
-
-When a component can't draw anything sensible on a server, React 19.3 lets it opt out. Call `use(browser())`, with `browser` imported from `react-dom`, inside a Suspense boundary. The server sends the fallback, and the component renders only in the browser.
+### Send only what you must
 
 @web next Send less than you have
 The staff directory works, and it's leaking. The search box is a client component, so **everything** passed to it is sent to every visitor, shown or not. So is whatever a server function returns. Salaries and home addresses must never leave the server. Searching and **Desk phone** must keep working.
@@ -671,13 +702,68 @@ In the page, build new objects holding only the fields `Directory` draws or need
 Pick the fields you send, one by one. A list of what to remove goes wrong the day someone adds a new private column. Many teams put this in one server-only file that returns safe objects.
 @end
 
+## Server rendering is different
+
+**Server-side rendering** (SSR) runs your components on the server to make the first HTML. The browser then runs the client components again and attaches event handlers. That step is **hydration**. So `'use client'` doesn't mean "browser only".
+
+@word hydration :: The browser running components again over server-made HTML and attaching the event handlers.
+
+@flow The first load
+== between Server | Browser
+== steps
+1 . runs components to make HTML
+1 > 2 HTML: visible, not yet clickable
+2 . downloads client code
+2 . runs it again over the HTML
+2 . handlers attached: hydration
+@end
+
+If the browser's output differs from the server's, you get a **hydration mismatch**. Watch one happen: `renderToString` plays the server, and `hydrateRoot` hydrates its HTML.
+
+@demo react A page that disagrees with itself
+This imitates a server with `renderToString`, then hydrates the HTML. Open the console.
+== file src/main.jsx
+import { renderToString } from 'react-dom/server';
+import { hydrateRoot } from 'react-dom/client';
+
+let place = 'server';
+
+function Ticket() {
+  return <p>Drawn in the {place}</p>;
+}
+
+const root = document.getElementById('root');
+root.innerHTML = renderToString(<Ticket />); // what a server would send
+
+place = 'browser';
+hydrateRoot(root, <Ticket />, {
+  onRecoverableError: () => console.log('The browser drew something different from the server'),
+});
+== tests
+test('hydration finds the difference', async () => {
+  await wait(200);
+  expect(logs()).toContain('The browser drew something different from the server');
+  expect(document.querySelector('p').textContent).toBe('Drawn in the browser');
+});
+== why
+The HTML said `server` and the browser's render said `browser`. React reports the difference and redraws that part in the browser. Real causes are the current time, random numbers, `localStorage` and `typeof window` checks during rendering.
+@end
+
+When a component can't draw anything sensible on a server, React 19.3 lets it opt out: call `use(browser())`, with `browser` from `react-dom`, inside a Suspense boundary. The server sends the fallback.
+
+@why Why it's split like this
+Before this, a browser got the code for every component and then asked an API for the data, often one request after another. Running the reading parts next to the data removes those trips, keeps keys private and leaves big libraries off the phone.
+
+The price is a line you have to think about. You can still make a waterfall on the server, so start independent requests together with `Promise.all`.
+@end
+
 @ask
 ? Do I need `'use client'` on every client component?
 No. It goes on the file where the browser part starts. Whatever that file imports is client code already.
 ? Can a client component ever show a server component?
 Yes, when a server component hands it over as an element, as with `children` or your two tabs. It can't import one.
 ? Do I have to use server components?
-No. A React app built with Vite, such as the earlier exercises, is all client components and that's fine for many apps. You need a framework to get the server kind.
+No. A React app built with Vite, such as the earlier exercises, is all client components, and that's fine for many apps. You need a framework to get the server kind.
 @end
 
 @card What does <code>'use client'</code> mark? :: Where browser code starts: that file and everything it imports.

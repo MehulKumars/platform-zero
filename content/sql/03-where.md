@@ -1,9 +1,46 @@
 ---
 title: Keeping some rows
 goal: Write conditions that keep exactly the rows you mean, and no others.
-min: 25
+min: 18
+v: 2
 ---
-A shop stores the version of the app each till is running, as text.
+A game has thousands of players, and the winners' page should show only the ones with 900 points or more. You don't delete anyone. You ask for the rows that pass a test.
+
+@viz Test every row
+Follow each player through the test `score >= 900`.
+== code
+select name, score
+from players
+where score >= 900;
+== draw
+rows = [["Yan", 990], ["Rex", 890], ["Vik", 970], ["Oma", 830], ["Uma", 900]]
+def g(r, **m): return grid([list(x) for x in r], col_names=["name", "score"], **m)
+show(2, g(rows), note="`from players` gives all five rows.")
+bad = [i for i, r in enumerate(rows) if r[1] < 900]
+good = [i for i in range(len(rows)) if i not in bad]
+cells = lambda idx: [(i, k) for i in idx for k in range(2)]
+show(3, g(rows, ok=cells(good), dim=cells(bad)), note="`where` tries the test on one row at a time. 990 passes, 890 doesn't. Uma's 900 passes, because `>=` includes 900 itself.", ask=("How many rows will the result have?", ["3", "2", "5"]))
+show(1, g([rows[i] for i in good]), note="Only the rows where the test was true go on to `select`.")
+@end
+
+## A test for each row
+
+The `where` clause holds a **condition**: something that is true or false. It's worked out with one row's values, and the row is kept only if the answer is **true**. It can't see the other rows.
+
+@word ~condition, conditions :: A test that comes out true or false, such as `score >= 900`.
+
+@rule Comparing two values
+| Written | True when |
+|---|---|
+| `a = b` | equal |
+| `a <> b` or `a != b` | not equal |
+| `a < b`, `a <= b` | less than, less than or equal |
+| `a > b`, `a >= b` | greater than, greater than or equal |
+@end
+
+### Text is compared letter by letter
+
+Two numbers are compared by size. Two pieces of text are compared one character at a time, from the left, until they differ.
 
 @predict sql What does this show?
 select '10' < '9' as versions, 'pune' = 'Pune' as cities;
@@ -17,48 +54,32 @@ select '10' < '9' as versions, 'pune' = 'Pune' as cities;
 `1` means true and `0` means false. `'10'` is less than `'9'` because these are two pieces of **text**, and text is compared one character at a time: `'1'` comes before `'9'`, and the comparison is over. `'pune'` and `'Pune'` differ because a small letter and a capital are different characters.
 @end
 
-## A test for each row
-
-The `where` clause holds a **condition**, something that is true or false. The database takes the rows from `from` one at a time, works out the condition with that row's values, and keeps the row only if the condition is **true**.
-
-```sql
-select name from players where score >= 900;
-```
-
-For a row with score 930, the test is `930 >= 900`, which is true, so the row stays. For 890 it's false, so the row is dropped. The test looks at that one row only. It can't see the rows before or after it.
-
-@rule Comparing two values
-| Written | True when |
-|---|---|
-| `a = b` | equal |
-| `a <> b` or `a != b` | not equal |
-| `a < b`, `a <= b` | less than, less than or equal |
-| `a > b`, `a >= b` | greater than, greater than or equal |
-
-Two numbers are compared by size. In SQLite, two pieces of text are compared character by character from the left, by each character's code, so all capitals `A` to `Z` come before all small letters. If one text runs out first, it's the smaller: `'car'` is less than `'cart'`. Digits inside text are characters like any other.
+@pic Why '10' is less than '9' as text
+<svg viewBox="0 0 460 140">
+  <text class="code" x="110" y="30">'10'</text>
+  <rect class="mark" x="160" y="8" width="30" height="34" rx="5"/><text class="code" x="175" y="30">1</text><rect class="box" x="194" y="8" width="30" height="34" rx="5"/><text class="code" x="209" y="30">0</text>
+  <text class="code" x="110" y="82">'9'</text>
+  <rect class="mark" x="160" y="60" width="30" height="34" rx="5"/><text class="code" x="175" y="82">9</text>
+  <text class="soft" x="230" y="124">'1' comes before '9', so it's decided</text>
+</svg>
+== alt
+The texts 10 and 9 compared one character at a time. Their first characters are 1 and 9, and 1 comes first.
 @end
 
-Text goes in single quotes. **Double quotes** mean a name, such as a column called `"order"` that would otherwise be read as a keyword. SQLite has a forgiving habit: if `"Pune"` matches no column, it treats it as text. PostgreSQL gives an error, so write `'Pune'`.
+In SQLite every capital `A` to `Z` comes before every small letter. If one text runs out first, it's the smaller: `'car'` is less than `'cart'`.
 
-## Joining conditions
+Text goes in single quotes. **Double quotes** mean a name, such as a column's. SQLite treats `"Pune"` as text if no column has that name, but PostgreSQL gives an error.
+
+## and, or and brackets
 
 `and` is true when both sides are true. `or` is true when at least one side is. `not` turns true into false and false into true.
 
-When they're mixed, they aren't worked out from left to right.
+When they're mixed, they are **not** worked out from left to right. `not` goes first, then `and`, then `or`. Brackets go before all of them.
 
-@rule Which goes first
-1. Comparisons such as `=` and `>` are worked out first.
-2. Then `not`.
-3. Then `and`.
-4. Then `or`.
-
-Brackets come before all of these. Whenever `and` and `or` appear in the same condition, write the brackets, even where you don't need them.
-@end
-
-Here is a request: "tickets from Pune or Delhi that cost more than 500". Watch what the query without brackets does with it.
+The task: "tickets from Pune or Delhi that cost more than 500". Watch what happens without brackets.
 
 @viz a or b and c, on four tickets
-Each new column is one part of the condition, worked out for each row. 1 is true and 0 is false.
+Each new column is one part of the condition, worked out for each row. 1 means true and 0 means false.
 == code
 select id, city, price
 from tickets
@@ -79,7 +100,9 @@ show([3, 4], view(f"select id, city, price from tickets where {a} or {b} and {c}
 show(None, view(f"select id, city, price from tickets where ({a} or {b}) and {c}", "with brackets"), note="`where (city = 'Pune' or city = 'Delhi') and price > 500` works out the `or` first, then applies the price test to both cities. Only ticket 3 is left.")
 @end
 
-@spot sql This should list unpaid bills over 1000 from either branch. A paid bill keeps showing up. Which line is to blame?
+So bracket every condition that mixes `and` with `or`, even where you don't need to.
+
+@spot sql This should list unpaid bills over 1000 from either shop. A paid bill keeps showing up. Which line is to blame?
 == code
 select id, amount
 from bills  ~~ the right table
@@ -90,7 +113,7 @@ where paid = 0  ~~ correct on its own, but look at what it gets grouped with
 `and` goes first, so the condition reads as `(paid = 0 and amount > 1000 and branch = 'north') or branch = 'south'`. Every southern bill passes, paid or not. It needs `and (branch = 'north' or branch = 'south')`.
 @end
 
-## Both sides of or must be conditions
+### Both sides of or must be conditions
 
 People write `where city = 'Pune' or 'Delhi'`, the way they'd say it.
 
@@ -108,7 +131,7 @@ Ira
 The `or` has two sides: `city = 'Pune'`, and `'Delhi'` all by itself. SQLite reads the text `'Delhi'` as a number to decide whether it's true, finds no number, gets 0, and so the right side is always false. No error, only missing rows. PostgreSQL stops with an error here.
 @end
 
-For "one of these values" there is `in`, which takes a list:
+For "one of these values", write `in` with a list:
 
 ```sql
 where city in ('Pune', 'Delhi')
@@ -118,17 +141,43 @@ where city in ('Pune', 'Delhi')
 
 `price between 100 and 500` means `price >= 100 and price <= 500`. **Both ends are included.**
 
-`like` compares text with a **pattern**. In the pattern, `%` stands for any run of characters, including none, and `_` stands for exactly one character. Everything else stands for itself.
+`like` compares text with a **pattern**. `%` stands for any run of characters, including none. `_` stands for exactly one.
 
-| Pattern | Matches | Doesn't match |
-|---|---|---|
-| `'Ma%'` | `Ma`, `Mango`, `matrix` | `Emma` |
-| `'%ing'` | `ring`, `Packing` | `rings` |
-| `'A_1'` | `AB1`, `A-1` | `A1`, `AB21` |
+@pic Three patterns
+<svg viewBox="0 0 460 178">
+  <text class="soft" x="60" y="24">pattern</text>
+  <text class="soft" x="226" y="24">matches</text>
+  <text class="soft" x="396" y="24">doesn't</text>
+  <rect class="main" x="10" y="36" width="100" height="34" rx="7"/>
+  <text class="code" x="60" y="58">'Ma%'</text>
+  <rect class="good" x="122" y="36" width="208" height="34" rx="7"/>
+  <text class="code" x="226" y="58">Mango  matrix</text>
+  <rect class="bad" x="342" y="36" width="108" height="34" rx="7"/>
+  <text class="code" x="396" y="58">Emma</text>
+  <rect class="main" x="10" y="82" width="100" height="34" rx="7"/>
+  <text class="code" x="60" y="104">'%ing'</text>
+  <rect class="good" x="122" y="82" width="208" height="34" rx="7"/>
+  <text class="code" x="226" y="104">ring  Packing</text>
+  <rect class="bad" x="342" y="82" width="108" height="34" rx="7"/>
+  <text class="code" x="396" y="104">rings</text>
+  <rect class="main" x="10" y="128" width="100" height="34" rx="7"/>
+  <text class="code" x="60" y="150">'A_1'</text>
+  <rect class="good" x="122" y="128" width="208" height="34" rx="7"/>
+  <text class="code" x="226" y="150">AB1  A-1</text>
+  <rect class="bad" x="342" y="128" width="108" height="34" rx="7"/>
+  <text class="code" x="396" y="150">A1</text>
+</svg>
+== alt
+Ma percent matches Mango and matrix but not Emma. Percent ing matches ring and Packing but not rings. A underscore 1 matches AB1 and A-1 but not A1.
+@end
 
-`matrix` matches `'Ma%'` because SQLite's `like` ignores the difference between capital and small letters, for the English letters only. PostgreSQL's `like` doesn't ignore it, and has a second word, `ilike`, for that. Each of `between`, `in` and `like` can be reversed with `not`, as in `not in`.
+@word ~pattern, patterns :: A shape for text to match, where `%` is any run of characters and `_` is one.
 
-Dates stored as `'YYYY-MM-DD'` text sort correctly, so you can compare them. A date with a time, such as `'2026-03-31 18:30'`, is **greater** than `'2026-03-31'`, because it's the same text with more after it.
+SQLite's `like` ignores capitals, for English letters only. PostgreSQL's doesn't, and has `ilike` for that. Put `not` in front to reverse `between`, `in` or `like`.
+
+### A date with a time
+
+Dates stored as `'YYYY-MM-DD'` text sort correctly, so you can compare them. Times make a trap.
 
 @predict sql Which orders count as March?
 create table orders (id integer, placed text);
@@ -150,41 +199,23 @@ Both tests pass.
 The longer text is the greater one. The last day of the month is lost.
 @end
 
-The habit that avoids this is a **half-open range**: include the start, exclude the first moment after the end.
-
-```sql
-where placed >= '2026-03-01' and placed < '2026-04-01'
-```
-
-It works whether the values carry a time or not, and you never have to know how many days the month has.
-
-@code sql Orders worth a call
-From `orders(id, customer, amount, paid)`, show `customer` and `amount` for orders that are unpaid (`paid` is 0) and over 500. Largest amount first.
-== seed
-create table orders(id integer primary key, customer text, amount integer, paid integer);
-insert into orders values (1,'Asha',900,0),(2,'Ben',300,0),(3,'Chen',1200,1),(4,'Dev',650,0),(5,'Esha',500,0);
-== seed2
-create table orders(id integer primary key, customer text, amount integer, paid integer);
-insert into orders values (1,'X',501,0),(2,'Y',9000,1),(3,'Z',700,0);
-== starter
-select * from orders;
-== solution
-select customer, amount
-from orders
-where paid = 0 and amount > 500
-order by amount desc;
-== ordered
-== wrong
-select customer, amount from orders where paid = 0 and amount >= 500 order by amount desc;
-== wrong
-select customer, amount from orders where paid = 0 or amount > 500 order by amount desc;
-== hint
-Two tests that must both hold. Which word joins them?
-== hint
-`where` goes after `from` and before `order by`. "Over 500" doesn't include 500.
-== why
-The order of work is `from`, `where`, `select`, `order by`: the rows are filtered before they're sorted, so only the unpaid ones are ever put in order.
+@pic March as a half-open range
+<svg viewBox="0 0 460 140">
+  <path d="M20 70h420"/>
+  <rect class="main" x="90" y="55" width="260" height="30" rx="6"/>
+  <text x="220" y="75">all of March</text>
+  <circle class="solid" cx="90" cy="70" r="8"/>
+  <circle class="open" cx="350" cy="70" r="8"/>
+  <text class="code" x="90" y="36">>= '2026-03-01'</text>
+  <text class="code" x="350" y="36">< '2026-04-01'</text>
+  <text class="soft" x="90" y="116">included</text>
+  <text class="soft" x="350" y="116">left out</text>
+</svg>
+== alt
+A line of time. The range starts at the first of March, which is included, and stops just before the first of April, which is left out.
 @end
+
+Include the start and exclude the first moment after the end. This is a **half-open range**. It works with or without times, and you don't need to know how long the month is.
 
 @code sql March sign-ups with a work address
 From `signups(email, signed_at)`, show the `email` of everyone who signed up during March 2026 and whose address ends in `@acme.in`. `signed_at` holds a date and a time, such as `'2026-03-05 10:15'`.
@@ -213,21 +244,23 @@ The pattern needs `%` at the front only, so that nothing may follow `.in`. Inclu
 `'%@acme.in'` says: anything, then exactly these characters, then the end. Leaving out the `@` would let `c@notacme.in` in, and a `%` at the end would accept `x@acme.in.example.com`.
 @end
 
-## Aliases don't exist yet
+## Several rules at once
 
-`where` runs before `select`, so a name you make up in the select list hasn't been made when the rows are filtered:
+`where` runs before `select`. So a name you make up with `as` doesn't exist yet when rows are filtered.
 
-```sql
-select price * qty as total from lines where total > 100;
-```
-
-SQLite lets this through as a favour. PostgreSQL answers `column "total" does not exist`. Write the expression again in `where`: `where price * qty > 100`.
-
-@why Why rows are filtered first and one at a time
-A condition that needs only one row's values can be checked the moment that row is read. Nothing has to be collected or sorted first, and rows that fail are never carried into the later steps.
-
-It also lets the database skip reading rows altogether. With a sorted lookup structure called an **index**, which has its own lesson, `price > 500` can jump to the first matching price. The cost is the one you just met: `where` can't use anything that's worked out later.
+@see sql Write the calculation again in where
+create table lines (item text, price integer, qty integer);
+insert into lines values ('tea', 40, 2), ('rice', 90, 3);
+select item, price * qty as total
+from lines
+where price * qty > 100;
+== output
+rice | 270
+== note
+SQLite lets `where total > 100` through as a favour. PostgreSQL answers `column "total" does not exist`.
 @end
+
+Real filters are several rules together. Give each rule its own brackets, join them with `and`, and check every boundary.
 
 @code sql Who can enter the race
 From `applicants(name, age, city, fee_paid, medical_date)`, list the `name` of everyone who may run, in alphabetical order. All four rules must hold:
@@ -296,9 +329,9 @@ The practical rule is short. Store numbers in number columns and compare them wi
 @ask
 ? How do I find text that contains a real `%` sign?
 Name an escape character: `like '50!%%' escape '!'` matches text starting with `50%`. The `!` says that the next `%` stands for itself.
-? Can I compare text ignoring capitals with `=`?
-Lower both sides first: `lower(city) = 'pune'`. `lower` returns the text in small letters. You'll meet more functions like it soon.
-? Why did my `not in` or `<>` leave out some rows that should be there?
+? Can I compare text with `=` and ignore capitals?
+Make both sides small letters: `lower(city) = 'pune'`. You'll meet `lower` again soon.
+? Why did `<>` leave out rows that should be there?
 Those rows probably hold `NULL` in that column. That's the whole of the next lesson.
 @end
 

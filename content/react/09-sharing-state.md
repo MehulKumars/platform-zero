@@ -1,10 +1,74 @@
 ---
 title: Sharing state
 goal: Put each fact in the component that fits, and pass it to whoever needs it.
-min: 26
+min: 20
+v: 2
 needs: react/lists
 ---
-This help page should only ever have one answer open. But each question keeps its own `open`, so none of them knows about the others.
+A bike rental has a help page. It should only ever have one answer open, but someone has just pressed two questions and both answers are showing.
+
+@pic Each question remembers only itself
+<svg viewBox="0 0 460 200">
+  <rect class="box" x="90" y="12" width="280" height="44" rx="10"/>
+  <text x="230" y="39">App</text>
+  <path d="M150 56L80 92M230 56v36M310 56l70 36"/>
+  <rect class="mark" x="10" y="92" width="136" height="90" rx="10"/>
+  <text x="78" y="122">Question</text>
+  <text class="code" x="78" y="156">open: true</text>
+  <rect class="mark" x="162" y="92" width="136" height="90" rx="10"/>
+  <text x="230" y="122">Question</text>
+  <text class="code" x="230" y="156">open: true</text>
+  <rect class="box" x="314" y="92" width="136" height="90" rx="10"/>
+  <text x="382" y="122">Question</text>
+  <text class="code" x="382" y="156">open: false</text>
+</svg>
+== alt
+App has three Question components under it. Each keeps its own open value. Two of them are true at the same time.
+@end
+
+@quiz Why can't the second question close the first one when you press it?
+- Its button has no handler for the other answer | A handler in one question still couldn't reach the other's state.
++ Each question keeps its own `open`, and no other component can read or set it | Right. State belongs to one component. The fix is to move the fact somewhere both can be told about it.
+- React only allows one state change for each press | A handler can call as many setters as you like.
+@end
+
+## Move the fact up
+
+"Which one is open" concerns all the questions at once. So it goes in the closest component that contains all of them, and they're told the answer. That move is called lifting state up.
+
+@walk jsx Lifting openId, one step at a time
+== code
+// in App
+const [openId, setOpenId] = useState(null);
+
+<Question
+  open={item.id === openId}
+  onToggle={() => setOpenId(item.id === openId ? null : item.id)}
+/>
+
+// in Question
+<button onClick={onToggle}>{q}</button>
+{open && <p>{a}</p>}
+== step
+**Find the fact.** Opening one question closes another, so no single `Question` can hold it.
+== step 2
+| openId = null
+**Move it up** to `App`. One id can't name two open questions, so "only one" can't be broken.
+== step 5
+| row open: false | false | false
+**Pass it down.** Each question is told whether it's the open one. It needn't know about the others.
+== step 6
+**Pass down a way to change it.** `onToggle` is made in `App`, where `setOpenId` and this item's id are both at hand.
+== step 10
+| openId = "rain"
+| ask: Which components render again? :: App and all three questions | Only the question you pressed | Only App
+You press the second question. The button calls what it was given, which runs in `App`.
+== step 5
+| row open: false | true | false
+`App` renders because its state changed, and its children render with it. Exactly one now gets `open={true}`.
+@end
+
+@word ~lifting state up, lift state up :: Moving state to the closest parent that everyone who needs it shares.
 
 @web react Only one answer at a time
 Move the "which one is open" fact up into `App`. Opening a question closes the others, and pressing the open one closes it.
@@ -141,39 +205,7 @@ Give each `Question` two props: `open` (true or false) and `onToggle` (a functio
 This is **lifting state up**. The value moves to the closest parent of everyone who needs it, comes down as a prop, and changes go back up by calling a function that was passed down too.
 @end
 
-Here is that move taken one step at a time, so you can repeat it on your own components.
-
-@walk jsx Lifting openId
-== code
-// in App
-const [openId, setOpenId] = useState(null);
-
-<Question
-  open={item.id === openId}
-  onToggle={() => setOpenId(item.id === openId ? null : item.id)}
-/>
-
-// in Question
-<button onClick={onToggle}>{q}</button>
-{open && <p>{a}</p>}
-== step
-**Find the fact.** "Which question is open" concerns all of them at once, because opening one closes another. No single `Question` can hold it.
-== step 2
-| openId = null
-**Move it up** to the closest component that contains every question, here `App`. One id can't name two open questions, so the rule "only one" can't be broken.
-== step 5
-| row open: false | false | false
-**Pass it down.** Each question is told whether it's the open one. It doesn't need to know the id of any other.
-== step 6
-**Pass down a way to change it.** `onToggle` is made in `App`, where `setOpenId` and this item's id are both at hand.
-== step 10
-| openId = "rain"
-| ask: Which components render again? :: App and all three questions | Only the question you pressed | Only App
-You press the second question. The button calls what it was given, which runs in `App`.
-== step 5
-| row open: false | true | false
-`App` renders because its state changed, and its children render with it. Exactly one now gets `open={true}`.
-@end
+## Where state should live
 
 @rule Where state lives
 1. List every component that reads the fact or changes it.
@@ -182,179 +214,24 @@ You press the second question. The button calls what it was given, which runs in
 4. Each fact has one owner. Everyone else receives it as a prop.
 @end
 
+@flow Down as values, back up as calls
+== between App | Question
+== steps
+1 > 2 `open={true}` (a value)
+1 > 2 `onToggle` (a function)
+2 > 1 the person presses, and `onToggle()` runs
+1 . changes `openId` and renders again
+@end
+
 @why Why data only flows down
 A parent can give a child values, and a child can't reach up and change them. That feels like a restriction when you want to set something from below, and you have to pass a function instead.
 
 What you get back is that a wrong value on screen has one place to have come from. Follow the prop upwards until you find the `useState`, and every change to it goes through that setter. If any component could write to any other's values, you'd have to search the whole app.
 @end
 
-## Don't keep a second copy
+### Keep it as low as it can go
 
-@spot jsx After a customer corrects their name, this badge still shows the old one. Which line is at fault?
-== code
-function Badge({ customer }) {
-  const [name, setName] = useState(customer.name); //!!
-  const initial = name[0];  ~~ Worked out while rendering, from whatever name holds. That's fine.
-
-  return (
-    <span title={name}>  ~~ It faithfully shows the variable. The variable is what's stale.
-      {initial}
-    </span>
-  );
-}
-== why
-`useState` uses its argument on the first render only. Later props are ignored. Use the prop directly: `const name = customer.name;`. Copy a prop into state only when you mean "start here", and name it to say so, like `initialName`.
-@end
-
-The same trap has a second form. Storing "the selected bike" as a whole object copies it out of the list. Store its id, and find the bike while rendering.
-
-@predict js What does this print?
-let bikes = [{ id: 1, name: 'Red', free: true }];
-
-const savedCopy = bikes[0];
-const savedId = 1;
-
-bikes = bikes.map((b) => (b.id === 1 ? { ...b, free: false } : b));
-
-console.log(savedCopy.free);
-console.log(bikes.find((b) => b.id === savedId).free);
-== options
-true\nfalse
-false\nfalse
-true\ntrue
-== output
-true
-false
-== why
-An update makes a **new** object and leaves the old one as it was. The saved copy still points at the old one. The id finds whatever the list holds now.
-== step 3
-| savedCopy = bike 1 (free: true)
-`savedCopy` holds the object that's in the list at this moment.
-== step 4
-| savedId = 1
-`savedId` holds only the number 1.
-== step 6
-| bikes = a new list with a new bike 1 (free: false)
-`map` builds a new list, with a new object for bike 1. The old object isn't touched.
-== step 8
-| out: true
-The old object still says it's free.
-== step 9
-| out: false
-Looking up by id reaches the new object.
-@end
-
-## Start again with a new key
-
-Sometimes you want a child to forget what it remembers. A different `key` makes React treat it as a new component.
-
-@web react A reply sent to the wrong person
-An agent writes to Priya, clicks Tom, and the half-written reply is still there, now addressed to Tom. Make each ticket start with an empty box.
-== file src/App.jsx
-import { useState } from 'react';
-import ReplyBox from './ReplyBox.jsx';
-
-const tickets = [
-  { id: 't1', name: 'Priya' },
-  { id: 't2', name: 'Tom' },
-];
-
-export default function App() {
-  const [ticketId, setTicketId] = useState('t1');
-  const ticket = tickets.find((t) => t.id === ticketId);
-
-  return (
-    <main>
-      {tickets.map((t) => (
-        <button key={t.id} onClick={() => setTicketId(t.id)}>{t.name}</button>
-      ))}
-      <ReplyBox name={ticket.name} />
-    </main>
-  );
-}
-== file src/ReplyBox.jsx
-import { useState } from 'react';
-
-export default function ReplyBox({ name }) {
-  const [draft, setDraft] = useState('');
-
-  return (
-    <label>
-      Reply to {name}
-      <textarea value={draft} onChange={(e) => setDraft(e.target.value)} />
-    </label>
-  );
-}
-== lock src/main.jsx
-import { createRoot } from 'react-dom/client';
-import App from './App.jsx';
-
-createRoot(document.getElementById('root')).render(<App />);
-== solve src/App.jsx
-import { useState } from 'react';
-import ReplyBox from './ReplyBox.jsx';
-
-const tickets = [
-  { id: 't1', name: 'Priya' },
-  { id: 't2', name: 'Tom' },
-];
-
-export default function App() {
-  const [ticketId, setTicketId] = useState('t1');
-  const ticket = tickets.find((t) => t.id === ticketId);
-
-  return (
-    <main>
-      {tickets.map((t) => (
-        <button key={t.id} onClick={() => setTicketId(t.id)}>{t.name}</button>
-      ))}
-      <ReplyBox key={ticket.id} name={ticket.name} />
-    </main>
-  );
-}
-== wrong src/App.jsx | adding a key that is the same for every ticket
-import { useState } from 'react';
-import ReplyBox from './ReplyBox.jsx';
-
-const tickets = [
-  { id: 't1', name: 'Priya' },
-  { id: 't2', name: 'Tom' },
-];
-
-export default function App() {
-  const [ticketId, setTicketId] = useState('t1');
-  const ticket = tickets.find((t) => t.id === ticketId);
-
-  return (
-    <main>
-      {tickets.map((t) => (
-        <button key={t.id} onClick={() => setTicketId(t.id)}>{t.name}</button>
-      ))}
-      <ReplyBox key="reply" name={ticket.name} />
-    </main>
-  );
-}
-== tests
-test('typing works', async () => {
-  await user.type(screen.getByRole('textbox'), 'Hi Priya');
-  expect(screen.getByRole('textbox')).toHaveValue('Hi Priya');
-});
-test('switching to Tom gives an empty box', async () => {
-  await user.type(screen.getByRole('textbox'), 'Your refund is on its way');
-  await user.click(screen.getByRole('button', { name: 'Tom' }));
-  expect(screen.getByRole('textbox', { name: /Tom/ })).toHaveValue('');
-});
-== hint
-React sees a `ReplyBox` in the same place as before, so it keeps the draft. What would tell it that this is a different box?
-== hint
-Add `key={ticket.id}` where `ReplyBox` is used.
-== why
-One prop, and no code that clears things by hand. If you should keep each person's draft instead, lift the drafts into `App` and store them by ticket id. Which you want is a product decision, and the state's owner follows from it.
-@end
-
-## Keep state low
-
-State that only one component uses belongs inside it. The higher it sits, the more gets rendered again when it changes.
+State that only one component uses stays inside it. The higher it sits, the more gets rendered again when it changes.
 
 @demo react Where the state lives
 Type in each box and watch the console.
@@ -400,7 +277,9 @@ test('only the state held in App renders the menu again', async () => {
 When state changes, React renders that component and the ones it renders. `NoteBox` keeps its typing to itself. This rarely matters for speed, and it does make code easier to follow.
 @end
 
-Lifting has a cost in the other direction too. Passing `user` through `Page`, `Header` and `Toolbar`, none of which reads it, is called **prop drilling**.
+### Passing things through
+
+Lifting has a cost too. Passing `user` through `Page`, `Header` and `Toolbar`, none of which reads it, is called **prop drilling**. Often you can avoid it by changing what you pass.
 
 @quiz Only `Avatar` needs `user`. How do you stop `Layout` from having to pass it on?
 - Keep `user` in a variable outside all components | Nothing renders again when it changes, and on a server it would be shared between visitors.
@@ -408,16 +287,95 @@ Lifting has a cost in the other direction too. Passing `user` through `Page`, `H
 - Give `Avatar` its own copy with `useState` | A second copy starts to disagree with the first.
 @end
 
+## One owner, no copies
+
+A fact should be kept in one place. A second copy of it starts out right and goes wrong at the first change.
+
+@pic Two places that can disagree
+<svg viewBox="0 0 460 150">
+  <rect class="good" x="10" y="20" width="200" height="60" rx="10"/>
+  <text class="code" x="110" y="55">name: Amara</text>
+  <text class="soft" x="110" y="106">the prop, corrected</text>
+  <rect class="bad" x="250" y="20" width="200" height="60" rx="10"/>
+  <text class="code" x="350" y="55">name: Amra</text>
+  <text class="soft" x="350" y="106">a copy in state</text>
+  <text class="soft" x="230" y="138">nothing keeps them in step</text>
+</svg>
+== alt
+The prop holds the corrected name Amara. A copy of it in state still holds the old spelling Amra.
+@end
+
+@spot jsx After a customer corrects their name, this badge still shows the old one. Which line is at fault?
+== code
+function Badge({ customer }) {
+  const [name, setName] = useState(customer.name); //!!
+  const initial = name[0];  ~~ Worked out while rendering, from whatever name holds. That's fine.
+
+  return (
+    <span title={name}>  ~~ It faithfully shows the variable. The variable is what's stale.
+      {initial}
+    </span>
+  );
+}
+== why
+`useState` uses its argument on the first render only. Later props are ignored. Use the prop directly: `const name = customer.name;`. Copy a prop into state only when you mean "start here", and name it to say so, like `initialName`.
+@end
+
+### The copy that hides in an object
+
+Storing "the selected bike" as a whole object copies it out of the list. Store its id, and find the bike while rendering.
+
+@predict js What does this print?
+let bikes = [{ id: 1, name: 'Red', free: true }];
+
+const savedCopy = bikes[0];
+const savedId = 1;
+
+bikes = bikes.map((b) => (b.id === 1 ? { ...b, free: false } : b));
+
+console.log(savedCopy.free);
+console.log(bikes.find((b) => b.id === savedId).free);
+== options
+true\nfalse
+false\nfalse
+true\ntrue
+== output
+true
+false
+== why
+An update makes a **new** object and leaves the old one as it was. The saved copy still points at the old one. The id finds whatever the list holds now.
+== step 3
+| savedCopy = bike 1 (free: true)
+`savedCopy` holds the object that's in the list at this moment.
+== step 4
+| savedId = 1
+`savedId` holds only the number 1.
+== step 6
+| bikes = a new list with a new bike 1 (free: false)
+`map` builds a new list, with a new object for bike 1. The old object isn't touched.
+== step 8
+| out: true
+The old object still says it's free.
+== step 9
+| out: false
+Looking up by id reaches the new object.
+@end
+
 ## Controlled or not
 
-Your first `Question` owned its `open` state. After lifting, the parent owned it. React borrows two words from form inputs for this. A component is **controlled** when its parent passes the value in and hears about changes, and **uncontrolled** when it keeps the value itself and takes at most a starting value.
+Your first `Question` owned its `open` state. After lifting, the parent owned it. React borrows two words from form inputs for this. A component is controlled when its parent passes the value in and hears about changes. It's uncontrolled when it keeps the value itself and takes at most a starting value.
 
 | | The parent passes | Who holds the value |
 |---|---|---|
 | Uncontrolled | `defaultOpen` (optional) | the component |
 | Controlled | `open` and `onOpenChange` | the parent |
 
-Reusable components often support both, the way `<input>` does. The rule is short: if the `open` prop is `undefined`, use your own state. Otherwise use the prop and ignore your own.
+@word ~controlled :: A component or input whose value is passed in by its parent, which also hears about every change.
+@word ~uncontrolled :: A component or input that keeps its value itself.
+
+### Supporting both
+
+Reusable components often work both ways, as `<input>` does. If the `open` prop is `undefined`, use your own state. Otherwise use the prop and ignore your own.
 
 @web react One component, both ways
 `Details` only works on its own. Make it also obey a parent that passes `open` and `onOpenChange`. In both cases, call `onOpenChange` with the value the press asks for, if it was given.
@@ -549,7 +507,7 @@ Don't copy `open` into state. Decide on every render which value to show.
 == hint
 In the handler, change your own state only when uncontrolled, and always call `onOpenChange?.(!isOpen)`. The `?.` does nothing when no function was passed.
 == why
-The controlled branch holds no state of its own, so it can't drift from the parent. A component should stay one or the other for its whole life. Passing `undefined` first and a value later switches the owner halfway, which React warns about for inputs.
+A controlled `Details` shows no state of its own, so it can't drift from the parent. A component should stay one or the other for its whole life. Passing `undefined` first and a value later switches the owner halfway, which React warns about for inputs.
 @end
 
 @ask

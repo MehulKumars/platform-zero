@@ -1,22 +1,39 @@
 ---
 title: Passwords and tokens
 goal: Store passwords so a stolen table doesn't give them away, and check signed tokens properly.
-min: 30
+min: 20
+v: 2
 needs: api/sessions
 ---
 Assume that one day someone gets a copy of your `users` table: a lost backup, or a hole in one query. What they learn from it depends on how you wrote the passwords down.
 
-Three things can be done to a piece of text, and they're often confused.
-
-@rule Encode, encrypt, hash
-| Operation | Can it be undone? | By whom | Used for |
-|---|---|---|---|
-| Encode (base64, hex) | yes | anybody | carrying bytes as text. It hides nothing |
-| Encrypt | yes | whoever has the key | data you need to read again |
-| Hash | no | nobody | checking that something matches |
+@pic Three ways to scramble, one of them one-way
+<svg viewBox="0 0 460 220">
+  <text class="start" x="10" y="40">encode</text>
+  <path d="M100 34h150"/>
+  <path class="solid" d="M250 26l12 8-12 8z"/>
+  <path class="solid" d="M112 34l12-8v16z"/>
+  <text class="soft start" x="276" y="40">anyone reverses it</text>
+  <text class="start" x="10" y="112">encrypt</text>
+  <path d="M100 106h150"/>
+  <path class="solid" d="M250 98l12 8-12 8z"/>
+  <path class="solid" d="M112 106l12-8v16z"/>
+  <text class="soft start" x="276" y="112">needs the key</text>
+  <text class="start" x="10" y="184">hash</text>
+  <rect class="main" x="90" y="160" width="180" height="38" rx="8"/>
+  <text x="180" y="185">one way only</text>
+  <path class="solid" d="M270 171l12 8-12 8z"/>
+  <text class="soft start" x="294" y="184">nobody reverses it</text>
+</svg>
+== alt
+Encoding goes both ways for anyone. Encryption goes both ways for whoever has the key. Hashing only goes one way.
 @end
 
-`sunshine` in base64 is `c3Vuc2hpbmU=`, and anyone can turn it back. You never need to read a password again, only to check an attempt, so you hash it: hash the attempt the same way and compare. But which hash, and how?
+`sunshine` in base64 is `c3Vuc2hpbmU=`, and anyone can turn it back. Encoding hides nothing. **Encryption** locks data with a key, so you can read it again.
+
+You never need to read a password again, only to check an attempt. So you hash it, then hash each attempt the same way and compare. But which hash?
+
+The demo tries two. `scryptSync` is a slower hash from `node:crypto` that takes a **salt**: some random text mixed in with the password.
 
 @demo api Two people, one password
 Ada and Grace both chose `sunshine`. Send `GET /compare` and compare the two columns.
@@ -49,26 +66,60 @@ test('sha256 repeats and salted scrypt does not', async () => {
 Equal hashes say "these two have the same password", and one correct guess opens both. A **salt**, random text stored next to each hash, makes every row a separate puzzle.
 @end
 
-## Salt, then make guessing slow
+## Salt, and slow on purpose
 
-A hash can't be run backwards, so an attacker guesses: hash a likely password, look for it in the table, repeat. A salt forces them to redo that work for every row. It's stored in the clear beside the hash, and it doesn't need to be secret.
+A hash can't be run backwards, so an attacker guesses: hash a likely password, look for it in the table, repeat.
 
-A salt isn't enough alone. SHA-256 is built to be fast, so graphics hardware tries billions of guesses a second. A **password hash** is built to be slow and to use a lot of memory, which makes each guess expensive.
-
-@rule The least OWASP accepts for stored passwords
-| Choose | Settings | What they control |
-|---|---|---|
-| 1. Argon2id | `m=19456` KiB, `t=2`, `p=1` | memory, passes over it, parallel lanes |
-| 2. scrypt, if there's no Argon2id | `N=2^17`, `r=8`, `p=1` | cost, block size, parallel runs |
-| 3. bcrypt, for old systems | cost 10 or more | each step up doubles the work |
-
-bcrypt only reads the first **72 bytes** of a password, so refuse longer ones if you use it.
+@pic What the salt changes
+<svg viewBox="0 0 460 200">
+  <text class="soft" x="115" y="22">no salt</text>
+  <rect class="bad" x="20" y="36" width="190" height="44" rx="8"/>
+  <text class="code" x="115" y="63">ada    5f4d</text>
+  <rect class="bad" x="20" y="90" width="190" height="44" rx="8"/>
+  <text class="code" x="115" y="117">grace  5f4d</text>
+  <text class="soft" x="115" y="166">one guess opens both</text>
+  <text class="soft" x="345" y="22">a salt each</text>
+  <rect class="good" x="250" y="36" width="190" height="44" rx="8"/>
+  <text class="code" x="345" y="63">k2:9a1c</text>
+  <rect class="good" x="250" y="90" width="190" height="44" rx="8"/>
+  <text class="code" x="345" y="117">x7:03be</text>
+  <text class="soft" x="345" y="166">two separate puzzles</text>
+</svg>
+== alt
+Without salt, Ada and Grace have the same stored hash. With a salt each, their stored values differ.
 @end
 
-scrypt's memory is 128 × N × r bytes, which for those settings is 128 MiB per guess. A login can afford that once. An attacker pays it billions of times.
+The salt is stored in the clear beside the hash. It doesn't need to be secret.
 
-@why Why slow, when we want everything else to be fast?
-Your server hashes one password per login. A guesser hashes as many as they can afford. A delay of a fraction of a second is hardly felt by the first and multiplies the second's bill enormously. The cost to you is real memory and processor time on every login, which is also why login needs a limit on attempts. Store the settings beside each hash, so you can raise them later and re-hash each password at its owner's next login.
+### Make each guess expensive
+
+SHA-256 is built to be fast, so graphics hardware tries billions of guesses a second. A **password hash** is built to be slow and to use a lot of memory.
+
+@word salt, salts, salted :: Random text stored beside a password's hash and mixed into it, so equal passwords give different hashes.
+
+@rule The least OWASP accepts for stored passwords
+| Choose | Settings |
+|---|---|
+| 1. Argon2id | `m=19456` KiB, `t=2`, `p=1` |
+| 2. scrypt, if there's no Argon2id | `N=2^17`, `r=8`, `p=1` |
+| 3. bcrypt, for old systems | cost 10 or more |
+
+The settings set memory and work. bcrypt only reads the first **72 bytes** of a password, so refuse longer ones if you use it.
+@end
+
+scrypt's memory is 128 × N × r bytes: for those settings, 128 MiB per guess. A login affords that once. An attacker pays it billions of times.
+
+### Three calls you'll type
+
+@anatomy js Hashing, and comparing safely
+const salt = randomBytes(16).toString('hex');
+const hash = scryptSync(password, salt, 64, { N: 1024 });
+timingSafeEqual(hash, Buffer.from(stored, 'hex'));
+== part randomBytes(16) :: Fresh salt | A new one for every password.
+== part 64 :: Length | How many bytes of hash to make.
+== part { N: 1024 } :: Cost | Tiny, so the preview here stays quick.
+== part timingSafeEqual :: Compare | Takes the same time wherever two equal-length values differ.
+== part Buffer.from(stored, 'hex') :: Back to bytes | Turns stored text into bytes again.
 @end
 
 @web api Store and check passwords
@@ -231,13 +282,49 @@ To verify, split at `:`, hash the attempt with that salt, and turn the stored he
 `===` stops at the first difference, so its speed can hint at how much matched. `timingSafeEqual` takes the same time either way. The dummy hash does a similar job for names: without it, an unknown name answers noticeably faster.
 @end
 
-In the exercise, `N: 1024` keeps the preview quick and is far too weak for real use. Real scrypt settings need more memory than Node allows by default, so you also pass `maxmem`, for example `256 * 1024 * 1024`. On a server use the async `scrypt`, because `scryptSync` stops every other request while it works.
+`N: 1024` is far too weak for real use. Real settings also need `maxmem`, such as `256 * 1024 * 1024`, and the async `scrypt`, because `scryptSync` stops every other request while it works.
 
-A **pepper** is one more secret, the same for every user, mixed into each hash and kept outside the database, in a secrets store. A stolen table alone then can't be guessed against. It's an extra layer: it doesn't replace the salt or the slow hash.
+## A token carries its own proof
 
-## Tokens that carry their own proof
+A session id means nothing until the server looks it up. A **signed token** carries the facts themselves, plus a signature that shows who wrote them.
 
-A session id means nothing until the server looks it up. A **signed token** carries the facts themselves, plus a signature that shows who wrote them. The common format is the **JWT** (JSON Web Token): three pieces joined by dots, `header.payload.signature`.
+@flow Who checks what
+== between Browser | Login server | Photo service
+== steps
+1 > 2 my password
+2 . signs "this is user 7" with a secret key
+2 > 1 the token
+1 > 3 `GET /photos`, with the token
+3 . checks the signature with its key
+3 > 1 your photos
+== note
+The photo service never asks the login server, and has no session table.
+@end
+
+The common format is the **JWT** (JSON Web Token): three pieces joined by dots. The middle one is the **payload**, which holds the facts.
+
+@pic One token, three pieces
+<svg viewBox="0 0 460 130">
+  <rect class="box" x="10" y="20" width="140" height="56" rx="8"/>
+  <text x="80" y="54">header</text>
+  <text class="big" x="155" y="56">.</text>
+  <rect class="main" x="160" y="20" width="140" height="56" rx="8"/>
+  <text x="230" y="54">payload</text>
+  <text class="big" x="305" y="56">.</text>
+  <rect class="mark" x="310" y="20" width="140" height="56" rx="8"/>
+  <text x="380" y="54">signature</text>
+  <text class="soft" x="80" y="108">which method</text>
+  <text class="soft" x="230" y="108">the facts</text>
+  <text class="soft" x="380" y="108">proof</text>
+</svg>
+== alt
+A token is a header naming the method, a payload with the facts and a signature, separated by dots.
+@end
+
+The first two are **base64url**, a form of base64 that's safe in an address. The signature here is **HMAC**, a hash that takes a secret key as well as the text.
+
+@word token, tokens :: A piece of text that proves something to a server, such as who you are or that you may reset a password.
+@word claim, claims :: One fact inside a signed token, such as `"sub": "7"`, meaning it's about user 7.
 
 @walk text Building and checking a token by hand
 The signing key is `kitchen-door`. HMAC-SHA256 is a hash that takes a secret key as well as the text.
@@ -262,6 +349,10 @@ Someone changes `sub` from `"7"` to `"1"` and sends the token back with the old 
 The server signs what arrived and gets a different result, so it refuses. Making a matching signature needs the key.
 @end
 
+### Signed is not secret
+
+`atob` turns base64 back into text. Anybody has it, in any browser.
+
 @predict js Someone pastes a JWT into the console. What prints?
 const token = 'eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyIjoiYWRhIiwicm9sZSI6InN0YWZmIn0.c2ln';
 const [, payload] = token.split('.');
@@ -276,17 +367,29 @@ staff
 The payload is encoded, not encrypted. The signature stops people changing it. It doesn't stop them reading it, so keep secrets out. A server must verify the signature, with an algorithm it chose itself, and check the expiry and who the token was made for before it believes anything inside.
 @end
 
+## Check before you believe
+
 A matching signature is only the first check. A token your own server signed can still be old, or meant for something else.
+
+@anatomy json A payload worth checking
+{ "iss": "https://id.example.com", "aud": "photos", "sub": "7", "exp": 1800000000 }
+== part "iss" :: Issuer | Who signed it.
+== part "aud" :: Audience | Who it's meant for. A string or a list.
+== part "sub" :: Subject | Who it's about.
+== part "exp" :: Expires | Seconds since 1970. Dead from then on.
+@end
 
 @rule Checking a JWT, in order
 1. Decide **in your own code** which algorithm you accept, and refuse a header that names anything else.
 2. Verify the signature with that algorithm and the key that belongs to it.
 3. Only then believe the payload. Refuse it if `exp` has passed.
-4. Refuse it if `iss` (issuer, who signed it) isn't who you expect.
-5. Refuse it if `aud` (audience, who it's for) doesn't include you. It may be one string or a list.
+4. Refuse it if `iss` isn't who you expect.
+5. Refuse it if `aud` doesn't include you.
 @end
 
 The first rule exists because the header arrives from the caller. The format even defines `"alg": "none"`, meaning no signature at all.
+
+In the code below, `hmac(text, key)` makes the signature, and `sameText(a, b)` compares two of them safely.
 
 @spot js This accepts a token anyone can write. Which line is to blame?
 == code
@@ -301,6 +404,8 @@ function read(token) {
 == why
 The caller writes `{"alg":"none"}`, any payload they like, and no signature. The server then skips the only check that matters. A sister mistake is letting the header pick between algorithms: some libraries could be tricked into using a public key as an HMAC secret. Name the algorithm yourself.
 @end
+
+For your own version you need `createHmac('sha256', secret).update(text).digest('base64url')`. `[claims.aud].flat()` gives a list whether `aud` was a string or a list.
 
 @web api Verify a token properly
 Write `verify(token, expected)` in `verify.js`, where `expected` is `{ secret, issuer, audience, now }` and `now` is in seconds. Return the claims only if all five rules above hold, with `HS256` as the one accepted algorithm. A token is dead from the second named by `exp`, and one without `exp` is refused. Anything else returns `null`, and nothing may throw.
@@ -431,26 +536,37 @@ Decoding and `JSON.parse` can throw on rubbish. One `try` around them that retur
 Every `return null` is a rule from the list, and leaving one out gives a token that works somewhere it shouldn't. Real projects use a maintained library such as `jose`, where you still have to say which algorithm, issuer and audience you expect.
 @end
 
-@why A signature proves origin and hides nothing
-The point of a signed token is that a server holding the key, or the public half of a key pair, can check it alone. The price is that nobody can take it back: it's believed until `exp`. So access tokens are kept short, often minutes, and a longer-lived **refresh token**, stored on the server where it can be deleted, is traded for new ones. To cancel an access token at once, you have to keep a list and look it up on each request, and that's the cost you were trying to avoid.
-@end
+### Sessions or tokens?
 
-@sort A session in your database, or a short-lived signed token?
-== buckets
-Session row
-Signed token
-== items
-1 A stolen account must be locked out this second | Delete the row. A signed token stays valid until it expires.
-2 A separate photo service must check who's calling, and can't reach your database | It can verify the signature by itself.
-1 An ordinary web app with one server and one database | Sessions are simpler, and you're already talking to the database.
-2 A download link that should work for five minutes | A signature over the file name and expiry time is enough, with nothing to store.
-== why
-A token you can't withdraw is the price of not looking anything up. Don't reach for JWTs as your login system unless you have the problem they solve.
-@end
+Nobody can take a signed token back: it's believed until `exp`. So tokens used for access live for minutes, and a longer-lived **refresh token**, stored on the server where you can delete it, is traded for new ones.
+
+| You need | Use |
+|---|---|
+| to lock an account out this second | a session row |
+| an ordinary app, one server, one database | a session row |
+| another service to check callers without your database | a signed token |
+| a download link good for five minutes | a signed link |
 
 ## Reset links
 
 A password reset link is a token too, and whoever holds it can take the account.
+
+@flow A reset, and who sees the token
+== between Ada | Your server | Her inbox
+== steps
+1 > 2 I forgot my password: `ada@example.com`
+2 . keeps only a hash of a new token
+2 > 3 a link holding the token
+1 . opens the email, clicks the link
+1 > 2 the token and a new password
+2 . hashes it, finds the row, then deletes it
+== note
+Only her inbox and Ada ever hold the token itself.
+@end
+
+A fast SHA-256 is enough for this token. Slow hashing protects secrets that can be guessed, and nobody guesses 32 random bytes.
+
+In the exercise, `sendEmail(to, text)` is a fake mailbox that keeps what you send.
 
 @web api Reset links that work once
 `POST /forgot` with `{ email }` always gives the same reply. For a real user, make a random token, store its SHA-256 hash in `resets` for 15 minutes, and email `https://app.example.com/reset?token=...`. `POST /reset` with `{ token, password }` changes the password once. A bad, old or used token gets `400`.
@@ -655,17 +771,23 @@ After a successful reset, delete that user's rows from `resets`.
 A real app would also delete the user's sessions here. And notice that the link's address is written in your code. Building it from the request's `Host` header would let a caller choose where your users' tokens go.
 @end
 
-@quiz The reset exercise hashed its token with plain SHA-256. Why is that fine there, and wrong for passwords?
-+ The token is 32 random bytes, so there's nothing anyone could guess | Right. Slow hashing protects secrets that can be guessed. People's passwords can be, random tokens can't.
-- Reset tokens expire, so their hashes don't matter | Expiry helps, but a readable or guessable token is a way in during those 15 minutes.
-- SHA-256 is slower for long input | It's just as fast for any input this size.
-- It isn't fine: tokens need scrypt too | It would cost server time on every reset and protect against a guess nobody can make.
-
-@end
-
 ## Passkeys
 
-A **passkey** replaces the password with a key pair made for your site. The private half stays with the user, on a device or in a password manager that syncs it. Both steps are a **challenge**: your server sends fresh random bytes and checks what comes back.
+A **passkey** replaces the password with a key pair made for your site. The **private key** stays on the user's device, or in a password manager that syncs it. The **public key** can check its signatures and can't make any.
+
+@flow Logging in with a passkey
+== between Your server | Browser and device
+== steps
+1 > 2 a **challenge**: fresh random bytes
+2 . asks for a fingerprint or PIN
+2 . signs the challenge and the site's address
+2 > 1 the signature
+1 . checks it with the stored public key
+== note
+Registering is the same dance once, and the server keeps the public key.
+@end
+
+@word passkey, passkeys :: A way to log in with a key pair: the device signs a fresh challenge and the server checks it with the public key.
 
 @walk text Registering, then logging in
 == step
@@ -690,6 +812,14 @@ The browser only offers a passkey to the site it was made for, and the server ch
 - The private key, encrypted | The private key never reaches you.
 + The public key | Right. A leaked public key can't sign anything. A passkey is also tied to your domain, so a look-alike site gets nothing useful.
 
+@end
+
+@deep Peppers, and cancelling a token early
+A **pepper** is one more secret, the same for every user, mixed into each hash and kept outside the database, in a secrets store. A stolen table alone then can't be guessed against. It doesn't replace the salt or the slow hash.
+
+To cancel a signed token at once, you keep a list and check it on each request. That's the lookup you were trying to avoid.
+
+Store the hashing settings beside each hash, so you can raise them later and re-hash each password at its owner's next login.
 @end
 
 @ask

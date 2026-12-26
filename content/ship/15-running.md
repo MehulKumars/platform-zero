@@ -1,35 +1,62 @@
 ---
 title: Keeping it running
 goal: Notice harm early, lead an incident and write it up.
-min: 30
+min: 20
+v: 2
 needs: ship/releasing, api/errors-logs
 ---
 A ticket shop's server is up. Its status page is green. For three hours, nobody has managed to buy a ticket, and the first anyone hears of it is an angry phone call.
+
+@pic Green, and still broken
+<svg viewBox="0 0 460 140">
+  <rect class="good" x="10" y="30" width="200" height="80" rx="12"/>
+  <text x="110" y="66">server: running</text><text class="soft" x="110" y="90">what was watched</text>
+  <rect class="bad" x="250" y="30" width="200" height="80" rx="12"/>
+  <text x="350" y="66">tickets sold: 0</text><text class="soft" x="350" y="90">what people felt</text>
+</svg>
+== alt
+The status page says the server is running. Meanwhile no tickets are being sold.
+@end
 
 @quiz Which check would have caught this?
 - Is the server process running? | It was running the whole time.
 - Is the processor below 80 percent? | A broken payment call uses hardly any.
 + Are purchases succeeding at the usual rate? | Right. Watch what people came to do.
 @end
-
 ## What to watch
 
-In [Errors and logs](#/learn/api/errors-logs) you met three kinds of signal. **Logs** record single events, **metrics** are numbers counted over time, and **traces** follow one request through every service it touches.
+In [Errors and logs](#/learn/api/errors-logs) you met three kinds of signal.
 
-Write logs as **structured** lines, one JSON object each, so a program can filter them. Give every request an id, put it in every line that request produces, and show it in the error the customer sees. Then "it failed at ten past nine" becomes one search.
+@pic Three kinds of signal
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="20" width="140" height="110" rx="10"/><text class="big" x="80" y="52">logs</text><text x="80" y="88">one event</text><text x="80" y="112">each</text>
+  <rect class="box" x="160" y="20" width="140" height="110" rx="10"/><text class="big" x="230" y="52">metrics</text><text x="230" y="88">counts over</text><text x="230" y="112">time</text>
+  <rect class="box" x="310" y="20" width="140" height="110" rx="10"/><text class="big" x="380" y="52">traces</text><text x="380" y="88">one request,</text><text x="380" y="112">all the way</text>
+</svg>
+== alt
+Logs record single events, metrics are counts over time, and traces follow one request through every service.
+@end
 
-@rule The four golden signals
-Google's book on running services says that if you can measure only four things about a service people use, measure these.
+Write logs as **structured** lines, one JSON object each, so a program can filter them. Give every request an id, put it in every line it produces, and show it in the error the customer sees. Then "it failed at ten past nine" becomes one search.
 
-| Signal | Question | Ticket shop |
-|---|---|---|
-| Latency | How long does a request take? | time to confirm a purchase |
-| Traffic | How much is being asked of it? | purchases attempted per minute |
-| Errors | What share of requests fail? | failed or wrong purchases |
-| Saturation | How full is it? | database connections in use, disk space |
+### Four numbers first
+
+Google's book on running services says that if you can measure only four things about a service people use, measure these **four golden signals**. **Latency** means how long one request takes.
+
+@pic The four golden signals
+<svg viewBox="0 0 460 190">
+  <rect class="main" x="10" y="10" width="215" height="80" rx="10"/><text class="big" x="117" y="45">latency</text><text x="117" y="72">how long?</text>
+  <rect class="main" x="235" y="10" width="215" height="80" rx="10"/><text class="big" x="342" y="45">traffic</text><text x="342" y="72">how much asked?</text>
+  <rect class="main" x="10" y="100" width="215" height="80" rx="10"/><text class="big" x="117" y="135">errors</text><text x="117" y="162">how many fail?</text>
+  <rect class="mark" x="235" y="100" width="215" height="80" rx="10"/><text class="big" x="342" y="135">saturation</text><text x="342" y="162">how full?</text>
+</svg>
+== alt
+Latency is how long a request takes, traffic how much is asked, errors how many fail, and saturation how full the system is.
+@end
+
+@word golden signals :: Latency, traffic, errors and saturation: the four measures to watch first on a service people use.
 
 Time failed requests separately from successful ones. A fast error can make the average look better while things get worse.
-@end
 
 @sort Which signal is each one?
 == buckets
@@ -46,64 +73,23 @@ Saturation
 == why
 Saturation is the early one: it can warn you before anyone is hurt. The other three describe what people are getting now.
 @end
+## Alerts that are worth a phone call
 
-@code js Find the failing route
-Each log line should be JSON like `{"route":"/buy","status":502}`, but some lines are plain text. Return the route with the biggest **share** of server failures (status 500 and up), as `{ route, failed, total }`. There is always at least one request.
-== starter
-function worstRoute(lines) {
-  const count = {};
-  for (const line of lines) {
-    const { route, status } = JSON.parse(line);
-    if (status >= 400) count[route] = (count[route] || 0) + 1;
-  }
-  return count;
-}
-== solution
-function worstRoute(lines) {
-  const routes = {};
-  for (const line of lines) {
-    let entry;
-    try {
-      entry = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    const r = (routes[entry.route] ??= { route: entry.route, failed: 0, total: 0 });
-    r.total++;
-    if (entry.status >= 500) r.failed++;
-  }
-  return Object.values(routes).sort((a, b) => b.failed / b.total - a.failed / a.total)[0];
-}
-== tests
-const line = (route, status) => JSON.stringify({ route, status });
-const lines = ["Server started", ...Array(8).fill(line("/events", 200)), line("/events", 500), line("/events", 500), line("/buy", 200), line("/buy", 502), line("/seat", 404), line("/seat", 404), line("/seat", 200)];
-check("the worst share wins, not the most failures", worstRoute(lines), { route: "/buy", failed: 1, total: 2 });
-check("a 404 isn't a server failure", worstRoute([line("/a", 404), line("/a", 404), line("/b", 500), line("/b", 200)]).route, "/b");
-== wrong
-function worstRoute(lines) {
-  const routes = {};
-  for (const line of lines) {
-    if (!line.startsWith('{')) continue;
-    const e = JSON.parse(line);
-    const r = (routes[e.route] ??= { route: e.route, failed: 0, total: 0 });
-    r.total++;
-    if (e.status >= 500) r.failed++;
-  }
-  return Object.values(routes).sort((a, b) => b.failed - a.failed)[0];
-}
-== hint
-Skip lines that aren't JSON: `try` to parse, and `continue` in the `catch`.
-== hint
-Keep two counts for each route, all requests and failed ones, then compare `failed / total`.
-== why
-A 404 usually means someone asked for something that isn't there. Counting it as your failure buries the real ones.
+A **symptom** is something a user can feel, such as purchases failing. A **cause** is what's behind it, such as a full disk.
+
+@flow Alert on what people feel
+== between Causes | Symptom | On-call person
+== steps
+1 > 2 full disk, bad release, or one you never imagined
+2 > 3 purchases are failing: wake up
+3 . then looks for the cause
+== note
+There are many causes. The ones that matter all show up as a symptom.
 @end
 
-## Alerts
+An alert that interrupts someone should be **urgent**, something a person can **act on**, and about harm that's happening or about to. A dashboard is for when you already have a question. Nobody watches one at 3 a.m.
 
-A **symptom** is something a user can feel, such as purchases failing. A **cause** is what's behind it, such as a full disk. Send urgent alerts for symptoms. There are many causes, including ones you haven't imagined, and all of those that matter show up as a symptom.
-
-An alert that interrupts someone should be **urgent**, **something a person can act on**, and about harm that's happening or about to. A dashboard is for looking at when you already have a question. Nobody watches one at 3 a.m., so it can't replace an alert.
+@word ~alert, alerts :: A message a system sends to a person because something needs attention.
 
 @sort What should each one do?
 == buckets
@@ -119,14 +105,43 @@ No alert
 == why
 Alerts that need no action teach people to ignore the phone. Delete them or demote them.
 @end
+### Written for a tired reader
 
-Each alert that wakes someone should link to a **runbook**: a short page saying what the alert means, how to confirm it, the first things to try, and who to ask. It's written on a calm day for a tired reader.
+Each alert that wakes someone should link to a **runbook**, written on a calm day.
+
+@pic A runbook is one short page
+<svg viewBox="0 0 460 200">
+  <rect class="box" x="70" y="10" width="320" height="180" rx="12"/>
+  <text class="big" x="230" y="40">Purchases failing</text>
+  <text x="230" y="76">what this alert means</text>
+  <text x="230" y="106">how to confirm it</text>
+  <text x="230" y="136">first things to try</text>
+  <text x="230" y="166">who to ask</text>
+</svg>
+== alt
+A runbook page says what the alert means, how to confirm it, what to try first and who to ask.
+@end
+
+@word runbook, runbooks :: A short page that tells whoever gets an alert what it means and what to try first.
 
 ## How much failure is acceptable
 
-A team might promise that 99.9 percent of purchases succeed over 30 days. The other 0.1 percent is the **error budget**: with a million purchases, 1,000 may fail. Plenty left means you can ship boldly. Nearly spent means slow down and fix reliability.
+A team might promise that 99.9 percent of purchases succeed over 30 days. The other 0.1 percent is the **error budget**: with a million purchases, 1,000 may fail.
 
-The **burn rate** says how fast you're spending it. It's the share of requests failing now, divided by the share you're allowed. At burn rate 1 the budget lasts exactly the 30 days. At burn rate 10 it's gone in 3.
+@pic 30 days, a budget of 1,000 failures
+<svg viewBox="0 0 460 170">
+  <text class="start" x="10" y="30">burn rate 1: lasts 30 days</text>
+  <rect class="box" x="10" y="40" width="440" height="30" rx="6"/><rect class="good" x="10" y="40" width="440" height="30" rx="6"/>
+  <text class="start" x="10" y="112">burn rate 10: gone in 3 days</text>
+  <rect class="box" x="10" y="122" width="440" height="30" rx="6"/><rect class="bad" x="10" y="122" width="44" height="30" rx="6"/>
+</svg>
+== alt
+At burn rate 1 the budget lasts the full 30 days. At burn rate 10 it is gone after 3 days.
+@end
+
+Plenty left means you can ship boldly. Nearly spent means slow down and fix reliability. The **burn rate** says how fast you're spending: the share of requests failing now, divided by the share you're allowed.
+
+@word error budget, error budgets :: The amount of failure your target allows over a period.
 
 @code js How fast is the budget going?
 `burn(target, requests, failures)` takes a target such as `99.9` (percent that must succeed) and what happened in the last hour. Return `{ rate, daysToEmpty }`: the burn rate, and how many days a full 30 day budget would last at that rate. Round both to 1 decimal. With no failures, `daysToEmpty` is `null`.
@@ -164,10 +179,25 @@ The allowed share of failures for a target of `99.9` is `(100 - 99.9) / 100`.
 == why
 The rate tells you how to react. A burn rate of 10 has days to spare only if it stops soon, so it wakes someone. A rate of 1.2 will overspend by the end of the month, and can be a ticket.
 @end
-
 ## When it goes wrong
 
-An **incident** is trouble serious enough to need an organised response. Declare one early. Google's guidance is to declare if any of these is true: a second team is needed, customers can see the problem, or an hour of concentrated work hasn't solved it.
+An **incident** is trouble serious enough to need an organised response. Declare one early. Google's guidance: declare if a second team is needed, customers can see the problem, or an hour of concentrated work hasn't solved it.
+
+@word incident, incidents :: Trouble serious enough to need an organised response.
+
+### One picture, one pair of hands
+
+@pic Who does what
+<svg viewBox="0 0 460 180">
+  <rect class="main" x="120" y="10" width="220" height="50" rx="10"/><text x="230" y="41">incident commander</text>
+  <path d="M230 60v30M80 90h300M80 90v20M230 90v20M380 90v20"/>
+  <rect class="mark" x="10" y="110" width="140" height="60" rx="10"/><text x="80" y="136">operations</text><text class="soft" x="80" y="158">changes it</text>
+  <rect class="box" x="160" y="110" width="140" height="60" rx="10"/><text x="230" y="136">updates</text><text class="soft" x="230" y="158">keeps telling</text>
+  <rect class="box" x="310" y="110" width="140" height="60" rx="10"/><text x="380" y="136">planning</text><text class="soft" x="380" y="158">what's next</text>
+</svg>
+== alt
+The incident commander leads three roles: operations, communications and planning. Only operations changes the system.
+@end
 
 @rule Roles in an incident
 | Role | Does |
@@ -181,16 +211,14 @@ To hand over command, brief the new commander, say "you're now in command", wait
 
 **Mitigate before you diagnose.** Stop the harm (switch off a flag, roll back, turn a feature away), keep the evidence, then look for the cause.
 @end
-
 @why Why roles, for three people in a chat window
-Without them, two people fix the same thing in opposite ways. One restarts the server while another is reading its memory, and neither knows why the graphs moved. Support hears nothing, because everyone assumed someone else was telling them. Giving one person the picture and one the controls costs a moment at the start and saves those collisions. In a team of one you hold every role, and the list still reminds you to send the update.
-@end
+Without them, two people fix the same thing in opposite ways. One restarts the server while another is reading its memory, and neither knows why the graphs moved.
 
-@quiz Twenty minutes into an incident, Ravi, who isn't in any role, sees what he thinks is the problem. What should he do?
-- Fix it quickly and mention it afterwards | If it isn't the problem, the others now see changes they can't explain, and may undo each other's work.
-+ Tell the commander or the operations lead, and let operations make the change | Right. One pair of hands on the system, and the idea still arrives.
-- Keep quiet so he doesn't add noise | The idea may be the right one. It needs a route, not silence.
+Support hears nothing, because everyone assumed someone else was telling them. Giving one person the picture and one the controls costs a moment at the start and saves those collisions. In a team of one you hold every role, and the list still reminds you to send the update.
 @end
+### Stop the harm first
+
+**Mitigate before you diagnose.** Switch off a flag, roll back or turn a feature away, keep the evidence, and only then look for the cause.
 
 @chat Saturday, 10:02. An alert says purchases are failing
 You're on call. A big concert went on sale two minutes ago.
@@ -221,12 +249,36 @@ END Seven minutes from alert to mitigation. Now the cause can be found without a
 == debrief
 The order: say you have it, stop the harm, check that it stopped, then find the cause. On a bigger team, one person leads, one fixes and one keeps everyone informed, so nobody does all three.
 @end
+@order js Put the response to a new incident in order
+== lines
+console.log("the on-call person acknowledges the alert");
+console.log("they see customers are affected and declare an incident");
+console.log("the commander asks operations to switch off the new feature");
+console.log("operations confirms that purchases succeed again");
+console.log("communications reports that the harm has stopped");
+console.log("the team works out why it broke");
+console.log("the team writes the postmortem and assigns actions");
+== extra
+console.log("everyone tries their own fix at once");
+console.log("find the root cause before changing anything");
+== output
+the on-call person acknowledges the alert
+they see customers are affected and declare an incident
+the commander asks operations to switch off the new feature
+operations confirms that purchases succeed again
+communications reports that the harm has stopped
+the team works out why it broke
+the team writes the postmortem and assigns actions
+== why
+Harm is stopped, and checked to be stopped, before anyone says so. The cause is studied once nobody is being hurt by the delay.
+@end
+## Afterwards: the postmortem
 
-## Afterwards
+A **postmortem** is the written record of an incident: impact, timeline, trigger, causes, what went well, and actions that each have an owner and a date. Teams agree in advance what needs one, such as lost data or anything customers saw.
 
-A **postmortem** is the written record of an incident: the impact, the timeline, what triggered it, the causes that let it happen, what went well, and actions that each have an owner and a date. Teams agree in advance what needs one, for example any lost data, anything customers saw, or any release that had to be rolled back.
+It's **blameless**. It assumes people acted sensibly on what they knew, and asks why the system let a sensible action cause harm. Look for **several** causes. Fixing any of them helps.
 
-It's **blameless**: it assumes people acted sensibly on what they knew, and asks why the system let a sensible action cause harm. Look for **several** causes. An outage almost always needs more than one thing to go wrong, and fixing any of them helps.
+@word postmortem, postmortems :: The written record of an incident: what happened, why it could, and what will change.
 
 @walk text From alert to review
 The same Saturday, written up on Monday.
@@ -259,31 +311,6 @@ Mitigated isn't the end. People were hurt during those nine minutes, and someone
 | row Actions: load test a full venue (Asha, Fri) | freeze flags before sales (Ben, today)
 Each action changes the system, names one person and has a date. "Be more careful" changes nothing.
 @end
-
-@order js Put the response to a new incident in order
-== lines
-console.log("the on-call person acknowledges the alert");
-console.log("they see customers are affected and declare an incident");
-console.log("the commander asks operations to switch off the new feature");
-console.log("operations confirms that purchases succeed again");
-console.log("communications reports that the harm has stopped");
-console.log("the team works out why it broke");
-console.log("the team writes the postmortem and assigns actions");
-== extra
-console.log("everyone tries their own fix at once");
-console.log("find the root cause before changing anything");
-== output
-the on-call person acknowledges the alert
-they see customers are affected and declare an incident
-the commander asks operations to switch off the new feature
-operations confirms that purchases succeed again
-communications reports that the harm has stopped
-the team works out why it broke
-the team writes the postmortem and assigns actions
-== why
-Harm is stopped, and checked to be stopped, before anyone says so. The cause is studied once nobody is being hurt by the delay.
-@end
-
 @open Rewrite this write-up: *"Outage caused by Sam, who turned on the seat map without testing it properly. Sam will be more careful."*
 == model
 **Impact:** 40 to 70 percent of purchases failed from 10:00 to 10:09. **What happened:** the new seat map was switched on at 09:50, minutes before a big sale, and it failed under load. **Why it could:** tests used 20 seats, not 2,000, and nothing stops a release just before a sale. **What helped:** the flag turned it off in seconds. **Actions:** load test with a full venue (Asha, by Friday). No flag changes in the two hours before a sale (Ben, today). Refund anyone charged without a ticket (Priya, today).
@@ -294,10 +321,11 @@ Harm is stopped, and checked to be stopped, before anyone says so. The cause is 
 - Gives each action an owner and a date
 - "Be more careful" isn't one of the actions
 @end
-
 @ask
 ? I'm one person with a small app. Do I need all this?
 Start with error tracking, an outside check that tries your main action every few minutes, and logs you can search. Add more when a question can't be answered.
+? During an incident I'm in no role, and I think I've spotted the problem. What do I do?
+Tell the commander or the operations lead, and let operations make the change. If you fix it yourself, the others see changes they can't explain.
 ? What mustn't go into logs?
 Passwords, tokens, card numbers, and personal details you don't need. Logs are copied to many places and kept a long time.
 ? Who should be on call?

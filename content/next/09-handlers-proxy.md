@@ -1,12 +1,53 @@
 ---
 title: Route handlers and proxy
 goal: Answer outside callers with route handlers, verify a webhook, and redirect early with proxy.js.
-min: 30
+min: 20
+v: 2
 needs: next/server-functions, js/async
 ---
-Your own pages can read the database directly and change it with server functions. Other programs can't use either. A partner's website, a phone app or a payment company needs a fixed address that speaks **HTTP**, the language browsers and servers already use.
+The kayak shop now has callers that aren't its own pages. A hotel wants the list of tours on its website. A payment company wants to say that a booking has been paid.
 
-An HTTP **request** has four parts. The **method** says what kind of thing is asked for, such as `GET` to read or `POST` to send something. The **path** says where. **Headers** are named notes about the request, and the **body** is the data sent with it. The **response** carries a **status** number, headers and a body.
+@pic Who can use what
+<svg viewBox="0 0 460 200">
+  <rect class="box" x="10" y="20" width="160" height="44" rx="8"/>
+  <text x="90" y="47">your own pages</text>
+  <rect class="box" x="10" y="82" width="160" height="44" rx="8"/>
+  <text x="90" y="109">hotel website</text>
+  <rect class="box" x="10" y="144" width="160" height="44" rx="8"/>
+  <text x="90" y="171">payment company</text>
+  <rect class="good" x="290" y="20" width="160" height="44" rx="8"/>
+  <text x="370" y="47">server functions</text>
+  <rect class="mark" x="290" y="113" width="160" height="44" rx="8"/>
+  <text x="370" y="140">fixed addresses</text>
+  <path d="M170 42h120"/>
+  <path d="M170 104L290 128M170 166L290 144"/>
+</svg>
+== alt
+Your own pages use server functions. The hotel website and the payment company need fixed addresses.
+@end
+
+Your pages read the database directly and change it with server functions. Other programs can't use either. They need an address that stays put and speaks **HTTP**, the language browsers and servers already use.
+
+@quiz Why can't the hotel's programmer use your server function?
++ Next.js makes up its address, and it can change with each build | Right. Your own pages are rebuilt along with it. The hotel's code was written months ago and can't follow.
+- Server functions only run in the browser | They run on the server.
+- The hotel would need to install React | Calling an address doesn't need React. There's no stable address to call.
+@end
+
+## A file that answers requests
+
+A program talks to your server with a **request**, and gets a **response** back. Here is what a request is made of.
+
+@anatomy http A request from the hotel's website
+GET /api/tours?area=north HTTP/1.1
+Accept: application/json
+== part GET :: Method | What kind of thing is asked. `GET` reads, `POST` sends something.
+== part /api/tours :: Path | Where.
+== part area=north :: Query | Extra detail, after the `?`.
+== part Accept: application/json :: Header | A named note about the request. A request can also carry a **body**, the data sent with it.
+@end
+
+The response carries headers, a body and a **status** number. The number is what a calling program checks first.
 
 | Status | Meaning |
 |---|---|
@@ -16,12 +57,17 @@ An HTTP **request** has four parts. The **method** says what kind of thing is as
 | 404 | nothing at this address |
 | 405 | this address doesn't take that method |
 
+### Write the handler
+
+In the App Router, a file named `route.js` answers requests for its folder's address. It's called a **route handler**.
+
+@word route handler, route handlers :: A `route.js` file whose functions answer requests sent to that address.
+
 @rule Route handlers
-1. A file named `route.js` in a folder under `app` answers requests for that folder's address.
-2. It exports one function per method it accepts, named `GET`, `POST`, `PUT`, `PATCH` or `DELETE`. A method with no export gets 405.
-3. The function receives a `Request` and returns a `Response`, both standard web objects. `await request.text()` or `.json()` reads the body, and `request.headers.get(name)` reads a header.
-4. In a folder like `[id]`, the second argument holds `params`, a promise: `const { id } = await params;`.
-5. One folder can't have both a `route.js` and a `page.jsx`.
+1. Export one function per method you accept: `GET`, `POST`, `PUT`, `PATCH` or `DELETE`. A method with no export gets 405.
+2. The function receives a `Request` and returns a `Response`, both standard web objects. `await request.text()` or `.json()` reads the body, `request.headers.get(name)` reads a header.
+3. In a folder like `[id]`, the second argument holds `params`, a promise: `const { id } = await params;`.
+4. One folder can't have both a `route.js` and a `page.jsx`.
 @end
 
 @sort What would you write?
@@ -39,9 +85,7 @@ Route handler
 If both ends are your Next.js app, you rarely need a route. Add one when someone else is calling.
 @end
 
-@why Why two ways of reaching the server
-A server function has an address too, but Next.js makes it up, and it can change with each build. That's fine for your own pages, which are rebuilt along with it. A partner's code was written months ago and can't follow, so it needs an address and a data shape that you choose and keep.
-@end
+In this exercise `toursIn(area)` returns the matching tours, and `request.nextUrl.searchParams` reads the query.
 
 @web next An endpoint for a partner
 A hotel's website lists your tours. Make `GET /api/tours?area=north` return `{ tours: [...] }` for that area, and answer `400` with `{ error: '...' }` when `area` is missing. No screen uses it, so the checks call it directly.
@@ -105,9 +149,40 @@ The second argument of `Response.json` sets the status: `{ status: 400 }`.
 The status is what a calling program checks first.
 @end
 
-## Webhooks
+## Check who sent it
 
-A **webhook** is a request another service sends you when something happens. Its address is public, so anyone can send "booking 1 is paid". The sender computes an **HMAC**, a fingerprint made from the body and a secret you both hold, and puts it in a header. You compute it again and compare before believing a word.
+A **webhook** is a request another service sends you when something happens. Its address is public, so anyone can send "booking 1 is paid".
+
+@word webhook, webhooks :: A request another service sends to your server when something happens on its side, such as a payment.
+
+The sender computes an **HMAC**, a fingerprint made from the body and a secret you both hold, and puts it in a header. You compute it again and compare before believing a word.
+
+@word HMAC :: A fingerprint of a message that can only be made by someone who holds the secret key.
+
+@pic Both sides do the same sum
+<svg viewBox="0 0 460 190">
+  <text class="soft" x="110" y="20">the sender</text>
+  <text class="soft" x="350" y="20">your server</text>
+  <rect class="box" x="20" y="34" width="180" height="46" rx="8"/>
+  <text x="110" y="62">secret + body</text>
+  <rect class="box" x="260" y="34" width="180" height="46" rx="8"/>
+  <text x="350" y="62">secret + body</text>
+  <path d="M110 80v28M350 80v28"/>
+  <rect class="main" x="20" y="108" width="180" height="42" rx="8"/>
+  <text class="code" x="110" y="134">1732032f…</text>
+  <rect class="main" x="260" y="108" width="180" height="42" rx="8"/>
+  <text class="code" x="350" y="134">1732032f…</text>
+  <path d="M200 129h60"/>
+  <text x="230" y="122">=?</text>
+  <text class="soft" x="230" y="178">no secret, no matching value</text>
+</svg>
+== alt
+The sender and your server each compute a value from the secret and the body. Your server accepts the message only if they match.
+@end
+
+### Sign the exact text
+
+The fingerprint is of the **raw** body, the exact characters that arrived. Even a change of spacing gives a different result.
 
 @predict js Same event, different text. What prints?
 const sent = '{"booking": 1,  "paid": true}';
@@ -123,6 +198,16 @@ false
 {"booking":1,"paid":true}
 == why
 Parsing and writing again changes the spaces. A fingerprint of the new text won't match one made from the old, so check the exact text that arrived and parse it afterwards.
+@end
+
+Node's `node:crypto` module has the two tools you need. `createHmac` makes the fingerprint. `timingSafeEqual` compares two buffers (`Buffer.from(text)`) of equal length.
+
+@anatomy js Making the fingerprint
+createHmac('sha256', secret).update(body).digest('hex');
+== part 'sha256' :: Method | The kind of fingerprint.
+== part secret :: Key | The secret you and the sender share.
+== part update(body) :: Input | The raw text to fingerprint.
+== part digest('hex') :: Output | The result, written as hexadecimal characters.
 @end
 
 @web next Check the signature
@@ -219,10 +304,13 @@ Read `await request.text()` first. Sign that exact string, then `JSON.parse` it.
 `timingSafeEqual` takes the same time whether the first or last character differs, so a guesser learns nothing from how long you took.
 @end
 
-A real signature can be genuine and still unwelcome. Someone who captured it can send it again, and senders themselves retry when your answer gets lost. So the full order has two more checks.
+## The same event, twice
+
+A genuine signature can still be unwelcome. Someone who captured a request can send it again. Senders also retry when your answer gets lost.
+
+So two more checks go in: how old the request is, and whether you've handled this event before. The sender signs the time together with the body.
 
 @walk text One payment, delivered twice
-The sender signs the time together with the body.
 == step
 | row Events seen:
 | row Receipts:
@@ -241,6 +329,8 @@ The HMAC of `timestamp.body` matches the signature header, compared in constant 
 | row Receipts: booking 1
 The ID is already there. A 2xx answer tells the sender to stop retrying, and nothing is done twice.
 @end
+
+In the exercise, `verify(text, signature)` does the comparison you just wrote, and `addReceipt(booking)` adds one receipt.
 
 @web next A repeat changes nothing
 The signature check is done. Each paid event must add **one** receipt however often it arrives, and a request whose `x-timestamp` (in seconds) is more than 300 seconds old must get `401`.
@@ -354,12 +444,25 @@ test('a ten minute old request is refused', async () => {
 == hint
 `insert or ignore into events (id) values (?)` adds nothing for an ID that's there. The result's `changes` tells you which happened.
 == why
-The `primary key` makes the database do the check and the record in one step, so two copies arriving together can't both pass. In a real app, put that insert and the work in one transaction, so a failure halfway lets the retry try again. A provider's own library usually checks signature and time for you.
+The `primary key` makes the database do the check and the record in one step, so two copies arriving together can't both pass. In a real app, put that insert and the work in one **transaction**, a group of writes that all happen or none do, so a failure halfway lets the retry try again. A provider's own library usually checks signature and time for you.
 @end
 
 ## Proxy, before the page
 
-`proxy.js`, at the top of the project, runs before a request reaches any route. Until Next.js 16 it was called middleware.
+`proxy.js`, at the top of the project, runs before a request reaches any route. It's the place for a quick redirect. Until Next.js 16 the file was called `middleware.js`.
+
+@word ~proxy :: A file, `proxy.js`, whose function runs before matching requests reach a page or a route.
+
+@flow A stranger opens /account
+== between Browser | proxy.js | Page
+== steps
+1 > 2 `GET /account`
+2 . no `session` cookie
+2 > 1 go to `/login`
+1 > 2 `GET /login`
+2 > 3 let it through
+3 > 1 the sign-in form
+@end
 
 @rule What proxy can do
 1. There's one file. It exports a function named `proxy` and may export `config.matcher`, the paths it runs for. With no matcher it runs for everything.
@@ -369,23 +472,7 @@ The `primary key` makes the database do the check and the record in one step, so
 5. In a matcher, `:name` stands for one path segment, and `:name*` for any number of them, including none.
 @end
 
-@predict js Which paths does `/account/:path*` catch?
-const caught = (path) => path === '/account' || path.startsWith('/account/');
-for (const p of ['/account', '/account/bookings/7', '/accounts', '/help/account']) {
-  console.log(p, caught(p));
-}
-== options
-/account true\n/account/bookings/7 true\n/accounts false\n/help/account false
-/account false\n/account/bookings/7 true\n/accounts false\n/help/account false
-/account true\n/account/bookings/7 true\n/accounts true\n/help/account false
-== output
-/account true
-/account/bookings/7 true
-/accounts false
-/help/account false
-== why
-This code says in plain JavaScript what the matcher means. Zero segments counts, so `/account` itself is caught. `/accounts` is a different segment, and the pattern starts at the beginning of the path.
-@end
+So `/account/:path*` catches `/account` and `/account/bookings/7`, and not `/accounts`.
 
 @web next Send strangers to sign in
 Visitors without a `session` cookie who open `/account` should land on `/login`. Signed-in visitors should see the account.
@@ -496,15 +583,15 @@ test('after signing in, the account opens', async () => {
 This checks only that a cookie exists, not that it's real. Anyone can make a cookie called `session`. It's a shortcut for visitors, and the real check stays next to the data.
 @end
 
+### Keep it light
+
 Proxy sits in front of every matched request, including the ones `<Link>` makes ahead of a click. Keep it to what's in the request: no slow lookups, and no `'use cache'` there.
 
-@quiz A team protects `/admin` only with `proxy.js`. What's the best reason to change that?
-- Proxy can't read cookies | It can, through `request.cookies`.
-+ Server functions and data need their own checks, since a changed matcher or a moved function can slip past the proxy | Right. Treat the proxy as a convenience and put the real check where the data is read or written.
-- Proxy only runs in development | It runs in production.
-@end
+It also isn't a lock. A changed matcher or a moved function can slip past it, so the real permission check stays next to the data.
 
 @ask
+? A team protects `/admin` only with `proxy.js`. What's wrong with that?
+Proxy is a convenience for visitors. Server functions and data need their own checks, since a changed matcher or a moved function can get round the proxy.
 ? Is `middleware.js` gone?
 It's deprecated in Next.js 16. Rename it to `proxy.js` and the function to `proxy`. Old projects still have it.
 ? Does a route handler's `GET` run every time?
