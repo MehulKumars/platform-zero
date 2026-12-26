@@ -1,5 +1,5 @@
 /** The web workspace: files on one side, the running page on the other, and the checks below. */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import type { ApiAnswer, Compiled, DbTable, Files, FrameMsg, Kit, LogMsg, NetMsg, TestResult } from '../web/types.ts';
 import { compileFiles, runChecks, start, type Session } from '../web/host.ts';
 import { Editor } from './editor.tsx';
@@ -432,6 +432,8 @@ function Request({ session, first }: { session: Session | null; first: string })
 }
 
 export interface WorkshopProps {
+  /** Lines of code to make room for. A page of three lines doesn't need a tall box. */
+  rows?: number;
   id: string;
   kit: Kit;
   base: Files;
@@ -467,6 +469,7 @@ export function Workshop({
   canAdd,
   menu = [],
   checkLabel = 'Check it',
+  rows,
 }: WorkshopProps) {
   const [files, write] = useFiles(id, base),
     list = Object.keys(files);
@@ -551,7 +554,12 @@ export function Workshop({
     ...(hasDb ? ([['data', 'Database', db.length]] as [string, string, number][]) : []),
   ];
   return (
-    <div className={`ws ${full ? 'full' : ''}`} data-side={side} ref={root}>
+    <div
+      className={`ws ${full ? 'full' : ''}`}
+      data-side={side}
+      ref={root}
+      style={rows ? ({ '--rows': rows } as CSSProperties) : undefined}
+    >
       <div className="wsswitch" role="group" aria-label="View">
         <button aria-pressed={side === 'code'} onClick={() => setSide('code')}>
           Code

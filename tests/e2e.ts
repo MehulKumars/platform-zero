@@ -7,7 +7,7 @@
  *  PHONE=1 uses a phone-sized touch screen. */
 import { readFileSync } from 'node:fs';
 import type { Locator, Page } from 'playwright-core';
-import type { ContentIndex, Lesson, Problem, Project, Step } from '../src/engine/types.ts';
+import { QUIET, type ContentIndex, type Lesson, type Problem, type Project, type Step } from '../src/engine/types.ts';
 import { KNOBS, MISSIONS, type Knob } from '../src/sims/design.ts';
 import { chrome, serve } from './browser.ts';
 import { overlaps } from './overlap.ts';
@@ -30,13 +30,13 @@ async function solve(b: Locator, s: Step) {
   const act = (n: string) => b.getByRole('button', { name: n, exact: true });
   const checked = async () => { await act('Check it').click(); await b.locator('.why.right').waitFor({ timeout: 60000 }).catch(async () => { throw new Error(`the solution failed: ${(await b.locator('.checks .bad, .err').allInnerTexts()).join(' | ').replace(/\s+/g, ' ').slice(0, 300)}`); }); };
   switch (s.t) {
-    case 'text': case 'ask': case 'note': return;
+    case 'text': case 'ask': case 'note': case 'see': case 'anatomy': case 'flow': case 'nest': case 'pic': case 'words': return;
     case 'show': { const pl = b.locator('.player').first(); for (let k = 0; k < s.frames.length - 1; k++) { const right = s.frames[k].ask?.o[0]; if (right !== undefined) { const i = await pl.locator('.notes .on .guess .opt').evaluateAll((els, h) => { const d = document.createElement('div'); d.innerHTML = h; return els.findIndex((e) => e.textContent!.trim() === d.textContent!.trim()); }, right); await pl.locator('.notes .on .guess .opt').nth(i).click(); } await pl.getByRole('button', { name: 'Next step', exact: true }).click(); for (const x of await overlaps(page, `[data-step="${s.id}"] .scene`)) say(s.id, `step ${k + 2} of the drawing prints ${x} on top of each other`); } await pl.getByRole('button', { name: 'That was the last step' }).waitFor(); return; }
     case 'demo': await b.locator('.slot iframe').first().waitFor({ state: 'attached' }); return;
     case 'predict': if (s.options) { const k = s.options.findIndex((o) => o === s.output || (o === '(nothing)' && !s.output)); await b.locator('.opt').filter({ has: page.locator('pre', { hasText: new RegExp(`^${s.options[k].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) }).first().click(); } else { await b.locator('textarea').fill(s.output); await act('Check my prediction').click(); } await b.locator('.why.right').waitFor(); return;
     case 'quiz': for (const [i, o] of s.options.entries()) if (o.ok) await b.locator(`[data-i="${i}"]`).click(); if (s.multi) await act('Check').click(); await b.locator('.opt.ok').first().waitFor(); return;
     case 'fill': for (const [i, x] of s.blanks.entries()) await b.getByLabel(`Blank ${i + 1}`, { exact: true }).fill(x[0]); await act('Run it').click(); await b.locator('.why.right').waitFor({ timeout: 90000 }); return;
-    case 'order': for (const i of s.lines.keys()) await b.locator(`.pool [data-i="${i}"]`).click(); await act('Run it').click(); await b.locator('.why.right').waitFor({ timeout: 90000 }); return;
+    case 'order': for (const i of s.lines.keys()) await b.locator(`.pool [data-i="${i}"]`).click(); await act(s.lang === 'text' ? 'Check it' : 'Run it').click(); await b.locator('.why.right').waitFor({ timeout: 90000 }); return;
     case 'spot': await b.locator('.codelines li').nth(s.answers[0] - 1).locator('button').click(); await b.locator('.why.right').waitFor(); return;
     case 'sort': for (const [i, x] of s.items.entries()) { await b.locator(`.pile [data-i="${i}"]`).click(); await b.locator(`[data-bucket="${x.bucket}"] > .bin`).click(); } await act('Check it').click(); await b.locator('.why.right, .piece.ok').first().waitFor(); if (await b.locator('.piece.bad').count()) throw new Error('a card landed in the wrong group'); return;
     case 'inspect': for (const [i, x] of s.issues.entries()) { const n = await b.locator('.found li').count(); if (n > i) continue; for (let k = 0; k < 3 && (await b.locator('.found li').count()) <= i; k++) await b.locator('.mock').locator(x.sel).first().dispatchEvent('click', { bubbles: true, composed: true }); } if ((await b.locator('.found li').count()) !== s.issues.length) throw new Error(`found ${await b.locator('.found li').count()} of ${s.issues.length}`); return;
@@ -67,7 +67,7 @@ for (const l of lessons) {
   where = l.id; const L = JSON.parse(readFileSync(`dist/content/${l.id}.json`, 'utf8')) as Lesson, code: Record<string, string> = {};
   for (const s of L.steps) { if (s.t === 'web') for (const [f, x] of Object.entries(s.solution)) code[`${s.id}/${f in s.files ? '' : '+'}${f}`] = x; if (s.t === 'studio') code[`${s.id}/studio`] = s.solution; if (s.t === 'code') code[s.id] = s.solution; }
   await page.goto(`${site.url}#/learn/${l.id}`); if (Object.keys(code).length) await seed(code); await page.locator('.sign h1', { hasText: l.title }).waitFor(); await wide(l.id);
-  for (const s of L.steps) { const b = page.locator(`[data-step="${s.id}"]`); try { await b.waitFor(); await solve(b, s); await wide(s.id); if (s.t !== 'text' && s.t !== 'ask') acts++; } catch (e) { say(s.id, `${s.t}: ${(e as Error).message.split('\n')[0]}`); break; } }
+  for (const s of L.steps) { const b = page.locator(`[data-step="${s.id}"]`); try { for (let k = 0; k < 9 && !(await b.count()); k++) { await page.locator('.partnav .go').click(); await page.waitForTimeout(60); } await b.waitFor(); await solve(b, s); await wide(s.id); if (!QUIET.has(s.t)) acts++; } catch (e) { say(s.id, `${s.t}: ${(e as Error).message.split('\n')[0]}`); break; } }
   await page.locator('.arrival .stamp').waitFor({ timeout: 4000 }).catch(() => say(l.id, 'finished everything, but the lesson is not marked done')); await wide(l.id);
 }
 if (lessons.length) { const n = Object.keys((await saved()).lessons).length; if (n !== lessons.length) say('saved', `${n} lessons saved, expected ${lessons.length}`); console.log(`${lessons.length} lessons, ${acts} activities completed in ${Math.round((Date.now() - t0) / 1000)} s`); }

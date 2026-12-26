@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { parseLesson, parseProblem, parseProject, type ProblemSource } from '../src/engine/parse.ts';
-import { complete } from '../src/engine/route.ts';
+import { complete, spread } from '../src/engine/route.ts';
 import type { Lesson, LessonMeta, LineDef, LinkDef, Problem, RouteDef } from '../src/engine/types.ts';
 import { highlight, md } from './highlight.ts';
 import { createHash } from 'node:crypto';
@@ -23,7 +23,7 @@ export function loadContent(only: string[] = []) {
   const lessons: Lesson[] = [];
   for (const l of lines) { if (!existsSync(`content/${l.id}`)) continue; readdirSync(`content/${l.id}`).filter((f) => f.endsWith('.md')).sort().forEach((f, i) => lessons.push(...(want(`${l.id}/${f.replace(/^\d+-|\.md$/g, '')}`) ? safe(`${l.id}/${f.replace(/^\d+-|\.md$/g, '')}`, () => parseLesson(read(`content/${l.id}/${f}`), `content/${l.id}/${f}`, `${l.id}/${f.replace(/^\d+-|\.md$/g, '')}`, l.id, i + 1, md, highlight)) : [{ id: `${l.id}/${f.replace(/^\d+-|\.md$/g, '')}`, line: l.id, title: '', goal: '', min: 0, n: i + 1, needs: [], capstone: false, steps: [], cards: [] } as Lesson]))); }
   /* A course that was rebuilt gets new step names, so half-finished answers to old exercises can't mark new ones as done. */
-  const rebuilt = new Set(lines.filter((l) => l.deep).map((l) => l.id)); for (const l of lessons) if (rebuilt.has(l.line)) for (const s of l.steps) { s.id = s.id.replace('#', '#2'); if (s.t === 'predict' && s.walk) s.walk.id = s.walk.id.replace('#', '#2'); }
+  const rebuilt = new Set(lines.filter((l) => l.deep).map((l) => l.id)); for (const l of lessons) if (l.v || rebuilt.has(l.line)) { const n = l.v ? '#3' : '#2'; for (const s of l.steps) { s.id = s.id.replace('#', n); if (s.t === 'predict' && s.walk) s.walk.id = s.walk.id.replace('#', n); } }
   const sources = JSON.parse(read('content/sources.json')) as Record<string, [string, string, string][]>;
   for (const l of lessons) if (sources[l.id]) l.sources = sources[l.id];
   for (const l of lessons) pictures(l.id.replace('/', '-'), l.steps.filter((s): s is ShowStep => s.t === 'show' && s.from === 'viz'));
@@ -35,6 +35,6 @@ export function loadContent(only: string[] = []) {
     problems.push({ ...src.problem, examples: src.problem.examples.map((e, i) => ({ ...e, out: cases[i]?.out ?? e.out })), cases, src });
   }
   /* A route is written down short. Whatever its lessons need goes in here, in front of them, so its length is the real one. */
-  if (!only.length) for (const r of routes) r.stops = complete(r, lessons as unknown as LessonMeta[]);
+  for (const r of routes) { r.stops = spread(r.stages ? r.stages.flatMap((s) => s.stops) : r.stops); if (!only.length) r.stops = complete(r, lessons as unknown as LessonMeta[]); }
   return { lines, routes, links, areas, lessons, problems, projects };
 }

@@ -127,14 +127,14 @@ export function Seg<T extends string | number>({
     </div>
   );
 }
-export function Mark({ id, what }: { id: string; what: string }) {
+export function Mark({ id, what, label }: { id: string; what: string; label?: boolean }) {
   const on = useStore((s) => s.marks[id]);
   return (
     <button
       className={`tool ${on ? 'on' : ''}`}
       aria-pressed={!!on}
-      aria-label={on ? `Remove this ${what} from your saved list` : `Save this ${what} for later`}
-      title={on ? 'Saved' : 'Save for later'}
+      aria-label={label ? undefined : on ? `Remove this ${what} from your saved list` : `Save this ${what} for later`}
+      title={label ? undefined : on ? 'Saved' : 'Save for later'}
       onClick={() => {
         set((s) => {
           const m = { ...s.marks };
@@ -146,6 +146,7 @@ export function Mark({ id, what }: { id: string; what: string }) {
       }}
     >
       <Icon n="bookmark" s={18} />
+      {label && (on ? 'Saved' : 'Save for later')}
     </button>
   );
 }

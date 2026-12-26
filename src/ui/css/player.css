@@ -721,10 +721,6 @@ math {
     transform: scaleX(0);
   }
 }
-/* longer explanations need air before each heading */
-.lbody .text h2:not(:first-child) {
-  margin-top: 1.7em;
-}
 .lbody .text h3:not(:first-child) {
   margin-top: 1.4em;
 }

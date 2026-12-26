@@ -9,13 +9,14 @@ import { starter } from '../src/run/harness.ts';
 import { Shell } from '../src/sims/shell.ts';
 import { MISSIONS } from '../src/sims/design.ts';
 import { SIMS } from '../src/sims/names.ts';
-import { leans } from '../src/engine/route.ts';
-import type { ChatStep, CodeStep, Lang, RouteDef, ShowStep, Step } from '../src/engine/types.ts';
+import { leans, spread } from '../src/engine/route.ts';
+import { orderProblems } from './order.ts';
+import { QUIET, type ChatStep, type CodeStep, type Lang, type Lesson, type RouteDef, type ShowStep, type Step } from '../src/engine/types.ts';
 
 /** --shard=2/4 does every fourth lesson, project and problem, so four machines can share the work. */
 const share = /^--shard=(\d+)\/(\d+)$/.exec(process.argv.find((x) => x.startsWith('--shard')) ?? ''), mine = (i: number) => !share || i % +share[2] === +share[1] - 1;
 const only = process.argv.slice(2).filter((x) => !x.startsWith('--'));
-const { lines, links, lessons, problems, projects } = loadContent(only);
+const { lines, links, routes, lessons, problems, projects } = loadContent(only);
 const R = makeRunners(nodeAssets);
 /* A program can wait for something that never comes. In the page a clock stops it after a while, so here too: without one, Node sees nothing left to do and quits in the middle of the list. */
 for (const lang of ['js', 'ts'] as const) { const run = R[lang].run.bind(R[lang]); R[lang].run = async (q) => { let t: NodeJS.Timeout | undefined; const late = new Promise<Awaited<ReturnType<typeof run>>>((ok) => { t = setTimeout(() => ok({ stdout: '', checks: [], ms: 20000, error: { kind: 'runtime', message: 'It never finished' } }), 20000); }); try { return await Promise.race([run(q), late]); } finally { clearTimeout(t); } }; }
@@ -76,7 +77,7 @@ const ids = new Set(lessons.map((l) => l.id)), lineIds = new Set(lines.map((l) =
 for (const l of lines) { const have = lessons.filter((x) => x.line === l.id).map((x) => x.id.split('/')[1]).join(), listed = l.units.flatMap((u) => u.lessons).join(); if (have !== listed && (!only.length || only.includes(l.id))) say(`course ${l.id}`, `its units don't list its lessons in order.\n    lessons: ${have}\n    units:   ${listed}`); }
 if (!only.length) {
   const written = JSON.parse(readFileSync('content/map.json', 'utf8')) as { routes: RouteDef[] };
-  for (const r of written.routes) for (const s of [...r.stops, ...(r.knows ?? [])]) if (!ids.has(s) && !(s.endsWith('/*') && lineIds.has(s.slice(0, -2)))) say(`route ${r.id}`, `unknown stop ${s}`);
+  for (const r of written.routes) for (const s of [...spread(r.stages ? r.stages.flatMap((x) => x.stops) : r.stops), ...(r.knows ?? [])]) if (!ids.has(s) && !(s.endsWith('/*') && lineIds.has(s.slice(0, -2)))) say(`route ${r.id}`, `unknown stop ${s}`);
   /* The lines between courses: real courses, a reason for each, no circles, nobody left alone, and nothing the lessons contradict. */
   const tree = leans({ lines, links }), needs = new Map<string, number>();
   for (const x of links) { if (!lineIds.has(x.from) || !lineIds.has(x.to)) say('links', `unknown course in ${x.from} and ${x.to}`); if (!x.why?.endsWith('.')) say('links', `${x.from} and ${x.to} have no reason`); if (links.filter((y) => [x.from, x.to].every((e) => e === y.from || e === y.to)).length > 1) say('links', `${x.from} and ${x.to} are linked twice`); }
@@ -84,9 +85,30 @@ if (!only.length) {
   for (const l of lessons) for (const n of l.needs) { const a = n.split('/')[0]; if (a !== l.line) needs.set(`${a} ${l.line}`, (needs.get(`${a} ${l.line}`) ?? 0) + 1); }
   for (const [k, n] of needs) { const [a, b] = k.split(' '); if (n > 1 && !tree.up(b).has(a) && !tree.beside.get(b)!.includes(a)) say(b, `${n} lessons need ${a}, but the map doesn't link them`); if (tree.up(a).has(b)) say(b, `a lesson needs ${a}, which comes after it on the map`); }
 }
+/** Lessons in parts: one idea each, little text at a time, something to look at and something to do in every part. */
+const count = (h: string) => strip(h.replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<table[\s\S]*?<\/table>/g, ' ')).split(/\s+/).filter(Boolean).length;
+const LOOK = new Set(['see', 'anatomy', 'flow', 'nest', 'pic', 'show', 'demo', 'inspect', 'sim', 'design']), HANDS = new Set(['code', 'web', 'studio', 'term', 'chat', 'open', 'design']);
+function parts(l: (typeof lessons)[number], did: typeof l.steps) {
+  const end = l.checkpoint || l.capstone, list: { name: string; steps: typeof l.steps }[] = [];
+  for (const s of l.steps) { const h = s.t === 'text' ? /^<h2[^>]*>([\s\S]*?)<\/h2>/.exec(s.html) : null; if (h || !list.length) list.push({ name: h ? h[1].replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&amp;/g, '&') : 'Start here', steps: [] }); list.at(-1)!.steps.push(s); }
+  if (list.length < (end ? 2 : 3) || list.length > 8) say(l.id, `${list.length} parts: a lesson has 3 to 6 parts, each with a "## heading"`);
+  for (const p of list) {
+    if (p.name.length > 42) say(l.id, `the heading "${p.name}" is too long for the list of parts (42 characters at most)`);
+    if (!p.steps.some((s) => !QUIET.has(s.t))) say(l.id, `nothing to do in the part "${p.name}"`);
+    /* Under one heading there can be a few paragraphs. After that it needs a subheading, or something that isn't text. */
+    let run = 0; for (const s of p.steps) if (s.t === 'text') for (const [k, piece] of s.html.split(/(?=<h3)/).entries()) { if (k || /^<h3/.test(piece)) run = 0; run += count(piece); if (run > 130) { say(s.id, `${run} words in a row in "${p.name}": put a "### subheading", a picture, an example or something to do in between (130 at most)`); run = 0; } } else if (s.t !== 'note') run = 0;
+    for (const s of p.steps) if (s.t === 'text' || s.t === 'note') for (const m of s.html.matchAll(/<p>([\s\S]*?)<\/p>/g)) if (count(m[1]) > 65) say(s.id, `a paragraph of ${count(m[1])} words: "${strip(m[1]).slice(0, 50)}…" (65 at most)`);
+    for (const s of p.steps) if (s.t === 'note' && s.kind !== 'deep' && count(s.html) > 150) say(s.id, `a box of ${count(s.html)} words (150 at most)`);
+  }
+  const blind = list.filter((p) => !p.steps.some((s) => LOOK.has(s.t) || (s.t === 'predict' && s.walk) || s.t === 'web' || s.t === 'studio')); if (!end && blind.length > list.length / 3) say(l.id, `nothing to look at in ${blind.map((p) => `"${p.name}"`).join(', ')}: most parts need a picture, code beside its result, or a walkthrough`);
+  if (did.length < 4) say(l.id, `only ${did.length} things to do (4 to 8)`); if (new Set(did.map((s) => s.t)).size < 3) say(l.id, 'fewer than three different kinds of activity');
+  if (!l.steps.some((s) => HANDS.has(s.t))) say(l.id, 'nothing to make or write: add a @web, @code, @term, @open or @chat'); if (!end && !l.steps.some((s) => LOOK.has(s.t) || (s.t === 'predict' && s.walk))) say(l.id, 'nothing to look at: add a @see, @anatomy, @flow, @nest, @walk or @viz');
+  const fresh = l.steps.flatMap((s) => (s.t === 'words' ? s.items.filter((w) => !w.common) : [])).length; if (fresh > 7) say(l.id, `${fresh} new words in one lesson (7 at most): split it`);
+  if (l.min > (end ? 45 : 22)) say(l.id, `${l.min} minutes is too long: split it`);
+}
 /** A lesson in a rebuilt course has to explain fully, not only be correct. */
 function depth(l: (typeof lessons)[number]) {
-  const did = l.steps.filter((s) => s.t !== 'text' && s.t !== 'ask' && s.t !== 'note'), acts = did.length;
+  const did = l.steps.filter((s) => !QUIET.has(s.t)), acts = did.length; if (l.v) { parts(l, did); return acts; }
   const course = lines.find((x) => x.id === l.line);
   if ((process.env.DEEP || course?.deep) && !course?.later?.includes(l.id.split('/')[1]) && !l.checkpoint && !l.capstone) {
     const words = l.steps.map(proseOf).join(' ').split(/\s+/).filter(Boolean).length;
@@ -101,6 +123,7 @@ function depth(l: (typeof lessons)[number]) {
 /* --map stops after the structure: courses, routes and links between lessons. It takes seconds, so run it before every push. */
 if (process.argv.includes('--map')) {
   for (const l of lessons) depth(l);
+  for (const x of orderProblems(lessons as Lesson[], routes)) { const [at, ...rest] = x.split(' '); say(at, `${rest.join(' ')} before it's explained`); }
   for (const l of lessons) for (const n of l.needs) if (!ids.has(n)) say(l.id, `needs unknown lesson ${n}`);
   for (const p of projects) for (const n of p.needs) if (!ids.has(n)) say(p.id, `needs unknown lesson ${n}`);
   for (const p of problems) { if (p.lesson && !ids.has(p.lesson)) say(p.id, `unknown lesson ${p.lesson}`); if (!p.cases.length) say(p.id, 'no cases'); }
@@ -124,7 +147,8 @@ for (const [k, l] of lessons.entries()) {
     if (s.t === 'show') { await walk(id, s); if (stale.includes(id)) say(id, `no picture yet: run python3 scripts/frames.py ${l.id}`); }
     if (s.t === 'quiz' && s.options.some((o) => !o.why)) say(id, 'an option has no feedback');
     if (s.t === 'fill') { if (!s.blanks.length) say(id, 'no blanks'); for (let k = 0; k < Math.max(...s.blanks.map((b) => b.length)); k++) await output(id, s.lang, fillBlanks(s.code, s.blanks.map((b) => b[Math.min(k, b.length - 1)])), s.output, `filled code ${k + 1}`); }
-    if (s.t === 'order') await output(id, s.lang, s.lines.join('\n'), s.output, 'ordered code');
+    if (s.t === 'see' && !s.doc) await output(id, s.lang as Lang, s.panes[0].code, s.output ?? '', 'code');
+    if (s.t === 'order' && s.lang !== 'text') await output(id, s.lang, s.lines.join('\n'), s.output, 'ordered code');
     if (s.t === 'code') await code(id, s);
     if (s.t === 'chat') chat(id, s);
     if (s.t === 'design' && !MISSIONS.some((m) => m.id === s.mission)) say(id, `unknown mission ${s.mission}`);

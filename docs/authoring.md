@@ -1,52 +1,84 @@
 # Writing for Platform Zero
 
-A lesson here takes a complete beginner to real understanding of one idea. Not to a trick, not to a cheat sheet: to the point where they can **work out** cases they've never seen, because they know the rules and why the rules are there. They get there by doing things, with full explanations between the actions.
+The first real learner opened the first lesson and found ports, DNS and a program with `createServer` before he'd seen one line of HTML. He said: it's text on text on text, things are used that I can only know later, and it doesn't teach. This guide exists so that never happens again.
 
-Everything you claim is run by a checker before it ships.
+A lesson teaches **one thing**, in small parts, to someone who knows only what came before it. They see it, they do it, and at the end they can use it without help.
 
-Read these two first, all the way through. They set the bar for depth and tone:
-- `content/js/07-operators.md`: rules, reasons and worked steps
-- `content/dsa/*-binary-search.md`: a picture made from a real run
+Read these five first. They are the standard, for size, tone and form:
 
-For the form of web exercises also see `content/react/*-state.md`, `content/ux/*-parts-of-a-page.md` and `content/projects/star-rating.md`. Facts about versions: `docs/research/web-stack.md`.
+- `content/web/*-first-page.md`: the very first lesson
+- `content/web/*-first-css.md`: a new language, taken apart
+- `content/web/*-how-the-web.md`: an idea with no code in it
+- `content/js/*-first-program.md`: programming from nothing
+- `content/js/*-closures.md`: a deep subject, still in small parts
 
-## The standard
+Facts about versions are in `docs/research/web-stack.md`. Front matter of every lesson written this way has `v: 2`. The checker then holds it to the numbers below.
 
-The learner who made us rewrite everything asked these questions about one line of code. Your lesson must answer them for its topic **before anyone has to ask**:
+## How a lesson is built
 
-1. **What exactly is the rule?** Complete, in order, with the cases. "Usually" and "basically" mean you haven't said it yet. Put it in an `@rule`.
-2. **What happens first, second, third?** Work at least one example through step by step in a `@walk` or a `@viz`, naming the rule used at every step. Never jump from input to result.
-3. **Which thing changes, and why that one?** Never write "it turns the whole thing into text". Say which value, which operator, which line, which side.
-4. **Why was it made this way?** What problem were the designers solving, what did they give up, and what would go wrong with the obvious alternative? Put it in a `@why`. Only claim history you've checked in a source. If nobody knows, say what the design buys you instead.
-5. **When does it break?** The edge cases, the limits, and what people get wrong, met head on with an exercise each.
-6. **Now what do I do?** The habit professionals use, and when to pick something else.
+The page shows **one part at a time**. Every `## heading` starts a part, and the headings are the list of parts on the left. What comes before the first heading is the part "Start here".
 
-Assume the reader knows only what earlier lessons of this course (and the ones in `needs`) taught. The first time you use a word, explain it in passing. If your example needs a loop and loops come later, change the example.
+1. **3 to 6 parts, one idea each.** If you need "also" to describe a part, it's two parts.
+2. **Every part has three things, in some order:** a few sentences, something to look at, something to do. A part without something to do isn't finished.
+3. **Text in sections.** The first learner doesn't mind reading. He minds a wall. 1 to 3 short paragraphs belong together under a heading. Then comes a picture, an example, an exercise or a `### subheading`. Never more than 130 words without one of those, never a paragraph over 65 words, most of them under 40. A part with more to explain gets two or three `### subheadings`, each saying what its section is about.
+4. **Something to look at in every part.** Code beside its result, a labelled piece of code, a drawing, a diagram, a step-by-step walkthrough. If you explain how something works or fits together and there's no picture, draw one (`@pic`, `@flow`, `@nest`). Not decoration: a picture that shows the thing.
+5. **Example first, rule after.** Show the real thing working, let them notice, then say what the rule is. A definition is the last thing that arrives, not the first.
+6. **10 to 15 minutes** in the beginner courses, up to 20 later. 4 to 8 things to do, of 3 kinds or more, and at least one where they write something themselves.
+7. **The first thing to do is safe.** Everybody gets it right and something visible happens. The last one has less help than the others and combines the parts.
+8. **At most 5 or 6 new words**, each in an `@word` in the part where it's first needed.
 
-Go from easy to hard inside the lesson: the first exercise should feel safe, the last one should make a good student think for ten minutes. In every lesson, at least one exercise must need the idea in a situation that looks different from the explanation.
+Headings are short (42 characters at most) and say what the part is about in plain words: "Tags come in pairs", "Pressing Enter isn't enough". Not "Introduction", not "Understanding elements", not a full sentence with a comma.
 
-## Shape and size
+### Nothing before its time
 
-A good order: a guess or a small broken thing (commit first) → what's going on, in plain words with a concrete example → the rule → a walkthrough → a guess that tests the rule on a new case → why it's like this → a guided exercise → the misunderstanding, met head on → an exercise from scratch → a harder one → `@deep` for the curious → `@ask` → cards. Vary it. Don't give every lesson the same skeleton.
+This is the rule we broke most. You may only use what an earlier lesson of the course (or one in `needs`) has taught, or what this lesson explains.
 
-- **600 to 1,600 words** of explanation, counting walkthroughs and notes. The checker refuses less than 500. Length must come from more understanding (another case, a reason, a worked example), never from padding or repeating.
-- **7 to 11 activities**, 4 or more kinds, at least 2 hands-on (`code`, `web`, `studio`, `term`), or for judgement topics `chat`, `sort`, `inspect`, `open`, `design`. 12 to 30 minutes. Set `min` honestly.
-- At least one `@walk`, `@viz` or `== step` working, and at least one `@rule` or `@why`. More where they help.
-- A **checkpoint** (`checkpoint: yes` in the front matter) or **capstone** (`capstone: yes`, last lesson of a course) has little new theory: a short recap of the method, then 3 to 6 exercises that mix the unit's ideas, getting harder.
-- Keep paragraphs to 2 to 4 sentences. Break long stretches with an action: never more than about 250 words without something to do or step through.
+- That counts for words, tags, attributes, CSS properties, keywords, methods, and for what's in the files of an exercise. If a page needs `<meta charset>` to work and nobody has explained it, leave it out, or put it in a file they don't see.
+- Explain a new piece in the text **before** the exercise that needs it, and name it in code marks there: `` `gap` ``.
+- If the best example needs something they don't have yet, take another example.
+- `node scripts/order.ts <lesson>` lists everything that's used before it's explained. It must be empty. Don't silence it by dropping a word into a sentence: explain it or don't use it.
+- Don't talk about what comes later, except in one short sentence where they'd otherwise wonder.
 
-The learner sees the next part only after trying the current one, so each explanation can answer the exercise before it.
+### Enough detail, in the right place
+
+Short doesn't mean thin. After the lesson they must be able to do the thing, so say what every piece they type is for. Never type something for them and pass over it.
+
+- What does each part of the code do? Use `@anatomy` the first time a form appears.
+- What happens, in what order? Use `@walk` for programs, `@flow` for who asks whom, `@nest` for boxes in boxes.
+- What goes wrong most often, and how does it look when it does? Every lesson has one of these, as a `@spot`, a `@predict` or a broken page to fix.
+- Why would anyone do this? One sentence with a real use, near the start.
+- The exact rule with all its cases, the history and the rare exceptions go in one `@deep` near the end, or in the later lesson that's about them. Don't put them in the way.
+
+### A lesson in outline
+
+This is one good order. Vary it, or every lesson feels the same.
+
+> **Start here**: something real that they want, shown working (`@see`). One easy question about what they see.
+> **Change it**: the same thing in an editor, with one small change to make.
+> **How it's made**: the pieces and their names (`@anatomy`, `@word`). A question that needs the names.
+> **What goes wrong**: the common mistake, met on purpose.
+> **On your own**: a small build from an almost empty file, with a list of what's wanted.
+> `@ask` with 2 or 3 real questions, then the cards.
+
+A **checkpoint** (`checkpoint: yes`) has no new theory. A client or a friend wants something, and they build it in 2 to 4 steps that use the whole unit, each step a part. A **capstone** (`capstone: yes`) is the same for the whole course.
+
+### Later courses
+
+A lesson for someone who already programs can go faster and deeper: real code, trade-offs, what breaks at work, what an interviewer asks. The parts, the pictures and the limits on text stay the same. Say **when to use it and when not to**, and give the reason, because that's the difference between a junior and a senior.
 
 ## Voice
 
-- Plain words, short sentences, contractions, "you". Explain every technical word the first time, in passing.
-- Say the thing. No "In this lesson we will", no summary at the end, no cheering, no exclamation marks, no jokes at the reader's expense.
+Write the way a good colleague explains something at your desk: calm, concrete, friendly, brief.
+
+- Plain words, short sentences, contractions, "you". If a ten-year-old's word exists, use it: "use", not "utilise"; "start", not "initialise", unless that's the word they need to learn.
+- Say the thing. No "In this lesson we will", no summary at the end, no cheering ("Great job!"), no exclamation marks.
 - **No em dashes or en dashes** in prose. Use a full stop, a comma or "and". Write ranges as "10 to 20".
-- Never use: delve, dive in, leverage, seamless, robust, powerful, under the hood, simply, just (as in "just do"), obviously, easy, game-changer, "it's important to note".
-- No metaphors stretched over a paragraph, no "Think of X as a Y" openers. A concrete example beats a comparison.
+- Never use: delve, dive in, leverage, seamless, robust, powerful, under the hood, simply, just (as in "just do"), obviously, easy, basically, crucial, game-changer, "it's important to note".
+- No metaphors stretched over a paragraph, no "Think of X as a Y". A real example beats a comparison.
 - Don't write "not just X but Y", "X isn't Y, it's Z" as a reflex, lists of three for rhythm, or a clever closing line. Say what's true and stop.
-- `##` headings are sentences or plain names, in sentence case. Use 2 to 6 per lesson. No emoji.
-- Vary how you open. Don't start two lessons in the same way.
+- Feedback under an answer says why, in one or two sentences, and never scolds. A wrong answer has a reason: name it.
+- `##` headings in sentence case. No emoji. Vary how you open. Two lessons in a row never start the same way.
+- Use small, real situations (a café's page, a gym's opening hours, a list of parcels) with real words in them. Never foo, bar, lorem ipsum, "Item 1". Change the situation between lessons. Names from all over the world.
 - All content is original. Don't copy text, exercises or examples from docs, courses or books.
 
 ## File layout
@@ -57,22 +89,81 @@ The learner sees the next part only after trying the current one, so each explan
 ---
 title: Short name
 goal: Verb first, one line.
-min: 18
+min: 12
+v: 2                              (always)
 needs: react/state, js/async      (optional, ids that really are needed; lessons before it in the same course count already)
 checkpoint: yes                   (only lessons that end a unit with mixed practice)
 capstone: yes                     (only the last lesson)
 ---
 ```
 
-Blocks start with `@kind` and end with `@end` on its own line. `== name` starts a section inside a block. The number in the file name is the lesson's number in `docs/plan/<course>.md`. Text outside blocks is Markdown, tables included. Formulas: `\( a^2 \)` inside a sentence, or a fence with the language `math` (LaTeX notation, shown as real mathematics); explain every symbol in words next to it. Fenced code can be `js ts jsx tsx html css json vue svelte sql py go cpp`; other languages show without colours.
+Blocks start with `@kind` and end with `@end` on its own line. `== name` starts a section inside a block. The number in the file name is the lesson's number in `docs/plan/<course>.md`. Text outside blocks is Markdown, tables included. Bold a word only where you explain it: the checker takes bold as "explained here". Formulas: `\( a^2 \)` inside a sentence, or a fence with the language `math` (LaTeX notation, shown as real mathematics); explain every symbol in words next to it. Fenced code can be `js ts jsx tsx html css json vue svelte sql py go cpp`; other languages show without colours.
 
-## Explaining blocks
+## Blocks to look at
 
-**`@rule What it governs`** … Markdown … `@end`. The exact rule, usually a numbered list or a table. Complete enough to decide any case.
+**`@see html Caption`** the code beside the real page. This is the block you'll use most in HTML and CSS lessons.
 
-**`@why Why it's like this`** … `@end`. The problem the designers had, what they chose and what it costs. 60 to 180 words.
+```
+@see css Space inside the box
+.note {
+  padding: 24px;
+}
+== html
+<p class="note">Closed on Mondays.</p>
+== note
+One line under the picture, only if it needs one.
+@end
+```
 
-**`@deep Title`** … `@end`. Closed by default. For the exact specification, history, performance, rare cases. A beginner can skip it without missing anything needed later. Don't hide something here that an exercise needs.
+`@see html` shows HTML; add `== css` to show its CSS too. `@see css` needs `== html` for the page it styles. `== style` is CSS that works but isn't shown (use it to make a box visible, never to hide something they need). `== quiet` leaves the page out. `== pic name.svg` followed by SVG code gives the page a picture file. For `js ts py sql go cpp` write the program and what it shows: `== output`. It's really run and must match.
+
+**`@anatomy css Caption`** one to three lines of code with brackets under the pieces and a name for each:
+
+```
+@anatomy css One rule, taken apart
+h1 { color: teal; }
+== part h1 :: Selector | Which elements this is about.
+== part color :: Property | What you want to change.
+== part teal :: Value | What to change it to.
+@end
+```
+
+Write ` #2` after the text for the second time it appears. 2 to 6 parts, short names.
+
+**`@flow Caption`** who asks whom, from top to bottom. `== between Browser | Server`, then `== steps` with `1 > 2 the text` or `1 . does something alone`, then an optional `== note`. 2 to 4 sides, 2 to 7 steps, short lines.
+
+**`@nest Caption`** then HTML. It draws every element as a box inside its parent. For showing what's inside what.
+
+**`@pic Caption`** a drawing, as SVG, for everything the other blocks can't show: the four layers of a box, where a file lives, what's inside a request, a page on a phone and on a laptop.
+
+```
+@pic One box, four layers
+<svg viewBox="0 0 460 230">
+  <rect class="dash" x="10" y="10" width="440" height="210" rx="8"/>
+  <text x="230" y="34">margin</text>
+  <rect class="mark" x="60" y="46" width="340" height="140" rx="8"/>
+  <text x="230" y="70">padding</text>
+  <rect class="main" x="110" y="84" width="240" height="70" rx="6"/>
+  <text class="big" x="230" y="126">content</text>
+</svg>
+== alt
+The content sits in the middle. Padding is around it, and margin is around that.
+== note
+One line under it, if it needs one.
+@end
+```
+
+Colours come only from classes, so that it works on light and dark: `box` (a plain card), `main` (the thing it's about, in the course's colour), `mark` (what to look at), `good`, `bad`, `dash`, `open` (no fill), `solid` (a filled dot or arrowhead). Text: nothing (16 px, centred), `start`, `end`, `big`, `soft`, `code`. No `fill`, `stroke`, `style` or `font-size` attributes. The `viewBox` is at most 480 wide, or the text is too small on a phone. Work out the coordinates: nothing overlaps, text fits in its shape (about 8.5 units per character, `code` 9, `big` 11), lines end at the edges of shapes and not in the middle, and there's equal space all around. Few shapes, few words, one idea. `== alt` says in a sentence what it shows.
+
+**`@word term, other forms :: meaning`** on one line. A new word and what it means, in one plain sentence with an example in it. In other lessons the word gets dots under it and a tap shows this meaning. `~` in front (`@word ~row, rows ::`) for a word that also has an everyday meaning, so it isn't marked elsewhere. Put several under each other and they become one list.
+
+## Blocks that explain
+
+**`@rule What it governs`** … Markdown … `@end`. The rule in a box: a short list or a small table, 150 words at most. Not in every lesson. Use it where someone will come back to look it up.
+
+**`@why Why it's like this`** … `@end`. The problem the designers had, what they chose and what it costs. 40 to 120 words, and only when the reason helps them remember. Only claim history you've checked in a source.
+
+**`@deep Title`** … `@end`. Closed by default. For the exact specification, history, performance, rare cases. A beginner can skip it without missing anything needed later. Don't hide something here that an exercise needs. One per lesson at most.
 
 **`@walk LANG Title`** steps the reader goes through one by one. Every step has an explanation, and state lines that start with `| `:
 
@@ -134,7 +225,7 @@ Use it well beyond algorithms: request timelines with `spans`, replicas and queu
 
 **`@fill js Prompt`** then `== code` with blanks `[[answer||also accepted]]`, `== output`, `== why`. The filled code is run.
 
-**`@order js Prompt`** then `== lines`, `== extra` (distractors), `== output`, `== why`. Only one order may work.
+**`@order js Prompt`** then `== lines`, `== extra` (distractors), `== output`, `== why`. Only one order may work. **`@order text Prompt`** puts sentences in order (steps of a process): `== lines`, `== why`, nothing is run.
 
 **`@code js Title`** one file with tests: prompt, `== starter`, `== solution`, `== tests` (`check("label", got, want)` per line for py/js/ts), `== hint` (repeat, from nudge to nearly there), `== wrong` (a full wrong program, repeat), `== why`. See `content/js` and `content/ts`-style lessons for the exact form per language.
 
@@ -245,7 +336,8 @@ Every story, name and number is ours. Never copy or paraphrase a statement from 
 ```
 python3 scripts/frames.py js/operators js/equality    # draws the pictures
 npm run build
-node scripts/verify-content.ts --map                  # structure, depth and links of every lesson, in seconds
+node scripts/order.ts js/operators js/equality        # everything they use before it's explained
+node scripts/verify-content.ts --map                  # structure, size, order and links of every lesson, in seconds
 node scripts/verify-content.ts js/operators js/equality   # runs every program in these lessons
 node scripts/verify-web.ts js/operators                   # runs the web exercises in Chrome
 ```

@@ -1,25 +1,23 @@
-/* A lesson: one reading column, wider where there's code and a page side by side */
+/* A lesson: one part at a time. The parts are listed beside it, and the part you're on has the room. */
 .lesson {
-  --col: 41rem;
-  max-width: 1240px;
+  --col: 42rem;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: clamp(20px, 3.4vw, 44px) clamp(16px, 3vw, 32px) 96px;
+  padding: clamp(20px, 3vw, 40px) clamp(16px, 3vw, 32px) 96px;
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  column-gap: clamp(24px, 4vw, 56px);
+  grid-template-columns: 14.5rem minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: clamp(28px, 5vw, 76px);
 }
 .sign {
   grid-column: 2;
   max-width: var(--col);
-  position: relative;
-}
-.sign h1 {
-  margin: var(--s2) 0 0;
 }
 .signline {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--s4);
+  gap: var(--s1) var(--s4);
   font-size: var(--t2);
   color: var(--soft);
 }
@@ -34,21 +32,26 @@
   color: var(--ink);
   text-decoration: underline;
 }
-.lesstools {
-  display: flex;
-  gap: 2px;
-  margin: var(--s3) 0 0 -9px;
+/* The title is large where the lesson opens. After that the heading of the part is what matters. */
+.sign h1 {
+  margin: var(--s2) 0 0;
+  font: 600 var(--t3) / 1.35 var(--sans);
+  letter-spacing: 0;
+  color: var(--soft);
 }
-.aa {
-  font: 700 1.2rem/1 var(--sans);
+.opening .sign h1 {
+  margin-top: var(--s4);
+  font: 750 clamp(2rem, 1.5rem + 1.9vw, 2.75rem) / 1.08 var(--display);
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-wrap: balance;
 }
-.aa.s {
-  font-size: 0.9rem;
+.sign .lead {
+  margin: var(--s2) 0 0;
 }
 .mynote {
-  grid-column: 2;
   max-width: var(--col);
-  margin: var(--s4) 0 0;
+  margin: 0 0 var(--s5);
   display: block;
 }
 .mynote b {
@@ -56,32 +59,24 @@
 }
 .lrail {
   grid-column: 1;
-  grid-row: 1 / span 4;
+  grid-row: 1 / span 2;
   position: sticky;
-  top: 84px;
+  top: 88px;
   align-self: start;
   max-height: calc(100dvh - 110px);
   overflow-y: auto;
   scrollbar-width: none;
 }
-.lbar {
-  height: 4px;
-  border-radius: 4px;
-  background: var(--rule);
-  overflow: hidden;
-}
-.lbar i {
-  display: block;
-  height: 100%;
-  background: var(--line, var(--act));
-  transform-origin: left;
-  transform: scaleX(var(--p));
-  transition: transform var(--enter) var(--ease);
+.lwhere {
+  margin: 0 0 var(--s2);
+  font-size: var(--t2);
+  font-weight: 600;
+  color: var(--soft);
 }
 .lrail ol {
   list-style: none;
   padding: 0;
-  margin: var(--s4) 0 0;
+  margin: 0;
 }
 .lrail li {
   margin: 0;
@@ -90,79 +85,126 @@
 .lrail li + li::before {
   content: '';
   position: absolute;
-  left: 6px;
-  top: -9px;
-  height: 18px;
+  left: 10px;
+  top: -13px;
+  height: 26px;
   width: 2px;
   background: var(--rule);
 }
-.lrail button {
-  width: 100%;
-  justify-content: flex-start;
+.lrail li > a,
+.lrail .shut {
+  display: flex;
   align-items: flex-start;
-  text-align: left;
-  background: none !important;
-  border: 0;
+  gap: 0.75rem;
+  padding: 0.55rem 0;
+  font-size: 0.95rem;
+  line-height: 1.35;
   color: var(--soft);
-  font: 500 0.86rem/1.3 var(--sans);
-  padding: 5px 0;
-  min-height: 0;
-  gap: 0.6rem;
+  text-decoration: none;
 }
-.lrail button:hover:not(:disabled) {
+.lrail li > a:hover {
   color: var(--ink);
 }
-.lrail button:disabled {
+.lrail .shut {
   color: var(--faint);
 }
-.lrail button i {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2.4px solid var(--border);
-  background: var(--bg);
+.lrail code {
+  background: none;
+  padding: 0;
+}
+.lrail li i {
   flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: -1px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: var(--bg);
   position: relative;
   z-index: 1;
-  margin-top: 1px;
 }
 .lrail .done i {
+  border-color: var(--line);
   background: var(--line);
-  border-color: var(--line);
+  color: var(--bg);
 }
-.lrail .tried i {
-  border-color: var(--line);
+.lrail .done i .icon {
+  stroke-width: 3.4;
 }
-.lrail .now {
+.lrail .now > a {
   color: var(--ink);
   font-weight: 650;
 }
-.lrail .now i {
-  background: var(--sign);
+.lrail .now:not(.done) i {
   border-color: var(--ink);
+  box-shadow: inset 0 0 0 3px var(--bg);
+  background: var(--sign);
+}
+.lesstools {
+  display: grid;
+  justify-items: start;
+  margin-top: var(--s5);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--rule);
+}
+.toolsgo {
+  display: none;
+}
+.lesstools .tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline: 2px 10px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.sizes {
+  display: flex;
+  align-items: center;
+  color: var(--soft);
+  font-size: 0.92rem;
+}
+.sizes .tool:last-child {
+  padding-inline: 10px;
+}
+.aa {
+  font: 700 1.2rem/1 var(--sans);
+}
+.aa.s {
+  font-size: 0.9rem;
 }
 .lbody {
   grid-column: 2;
   min-width: 0;
-  margin-top: var(--s5);
-  font-size: var(--read, 1.0625rem);
+  margin-top: var(--s6);
+  font-size: var(--read, 1.125rem);
+  line-height: 1.7;
+}
+.lesson:not(.opening) .lbody {
+  margin-top: var(--s4);
 }
 .lbody > *,
 .lbody > [data-step] > * {
   max-width: var(--col);
 }
-.lbody > [data-step]:has(> .wide),
+.lbody > [data-step]:has(> .wide, > .fig),
 .lbody > [data-step] > .wide {
   max-width: none;
+}
+.lbody > [data-step] > .fig {
+  max-width: 54rem;
 }
 [data-step] {
   scroll-margin-top: 84px;
 }
 [data-step] + [data-step]:not([data-kind='text']) {
-  margin-top: var(--s6);
+  margin-top: var(--s5);
 }
 [data-kind='text'] {
-  margin-top: var(--s6);
+  margin-top: var(--s5);
 }
 [data-step]:first-of-type {
   margin-top: 0;
@@ -173,8 +215,109 @@
 .prose > :last-child {
   margin-bottom: 0;
 }
-.text h2 {
-  margin-top: var(--s2);
+/* One scale for every lesson. The reading size sets it, so the "Text size" buttons change all of it together. */
+.lbody {
+  --part: 1.8em;
+  --task: 1.3em;
+  --sub: 1.18em;
+  --note: 0.9em;
+}
+.lbody > [data-step] .ask > h2,
+.lbody > [data-step] > .block > h2,
+.lbody .block .q {
+  font: 680 var(--task) / 1.3 var(--display);
+  letter-spacing: -0.018em;
+  margin: 0 0 0.5em;
+}
+.lbody .block .q p + p {
+  font: 400 calc(1em / 1.3) / 1.7 var(--sans);
+  letter-spacing: 0;
+}
+.order.words-only .line,
+.order.words-only .line code {
+  font: 400 1em / 1.45 var(--sans);
+  white-space: normal;
+  line-height: 1.45;
+  text-align: left;
+}
+.block.open > textarea {
+  margin-top: var(--s4);
+}
+.lbody .block .q pre {
+  font-size: calc(1em / 1.3 * 0.92);
+  letter-spacing: 0;
+}
+.lbody .block .q pre code {
+  font-size: 1em;
+  letter-spacing: 0;
+}
+.lbody .block .q :not(pre) > code {
+  font-size: 0.88em;
+  letter-spacing: 0;
+}
+.lbody .block .q p {
+  margin: 0;
+}
+.lbody .block .q p + p,
+.lbody .block .q p + pre,
+.lbody .block .q pre + p {
+  margin-top: 0.7em;
+}
+.lbody .text h3 {
+  font: 680 var(--sub) / 1.3 var(--display);
+  letter-spacing: -0.016em;
+  margin: 2.1em 0 0.5em;
+}
+.lbody .text > h3 + p {
+  margin-top: 0;
+}
+.lbody .text > h3:first-child,
+.lbody .text h2 + h3 {
+  margin-top: 0;
+}
+/* What you do with a card, in the margin beside it */
+.kind {
+  position: absolute;
+  left: -3.5rem;
+  top: 1rem;
+  display: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--line) 18%, transparent);
+  color: var(--line-ink, var(--line));
+}
+@media (min-width: 1180px) {
+  .lbody > [data-step] {
+    position: relative;
+  }
+  .lbody > [data-step] > .kind {
+    display: grid;
+  }
+}
+/* Running text: big enough to read in the evening, with room between thoughts. */
+.lbody .text p,
+.lbody .text li {
+  text-wrap: pretty;
+}
+.lbody .text > p {
+  margin: 1.1em 0;
+}
+.lbody .text li {
+  margin: 0.5em 0;
+  padding-left: 0.2em;
+}
+.lbody .text li::marker {
+  color: var(--soft);
+}
+.lbody .text strong {
+  font-weight: 700;
+}
+.lbody > [data-step] > .text > h2 {
+  font-size: var(--part);
+  line-height: 1.15;
+  margin: 0 0 0.55em;
 }
 .text h2 + * {
   margin-top: var(--s3);
@@ -186,6 +329,479 @@
   background: color-mix(in srgb, var(--sign) 26%, transparent);
   border-radius: 4px;
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--sign) 26%, transparent);
+}
+.partnav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+  margin-top: var(--s6);
+}
+.partnav .go {
+  padding-inline: 1.5rem 1.15rem;
+  min-height: 52px;
+}
+.partnav .more {
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+.partnav .link {
+  margin-left: auto;
+  font-size: var(--t2);
+}
+
+/* A word another lesson taught. Tap it to see what it means. */
+.gloss,
+.gloss:hover:not(:disabled) {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  white-space: normal;
+  cursor: help;
+  text-decoration: underline dotted 2px color-mix(in srgb, var(--line) 75%, transparent);
+  text-underline-offset: 0.24em;
+}
+.gloss:hover {
+  text-decoration-color: var(--line);
+}
+.meaning {
+  position: fixed;
+  z-index: 60;
+  width: min(320px, calc(100vw - 24px));
+  padding: 0.95rem 1.1rem 1rem;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow:
+    0 0 0 1px rgb(var(--line-a) / 0.16),
+    var(--lift);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.meaning b {
+  font-weight: 700;
+}
+.meaning p {
+  margin: 2px 0 var(--s2);
+}
+.meaning a {
+  color: var(--soft);
+  font-size: var(--t2);
+}
+
+/* New words, said once and clearly */
+.words {
+  display: grid;
+  gap: var(--s3);
+  padding: 1.05rem 1.3rem 1.1rem;
+  border-radius: var(--r2);
+  background: var(--field);
+}
+.words > div {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 9.5rem) minmax(0, 1fr);
+  gap: 0 var(--s5);
+}
+.words dt {
+  font-weight: 700;
+  color: var(--line-ink, var(--line));
+  overflow-wrap: anywhere;
+}
+.words dd {
+  line-height: 1.55;
+}
+
+/* pictures */
+.fig {
+  margin: 0;
+}
+.fig > figcaption {
+  margin: 0 0 0.6rem;
+  font-weight: 650;
+  font-size: var(--note, 0.9em);
+  color: var(--soft);
+}
+.fig > .prose {
+  margin-top: var(--s3);
+  max-width: var(--col);
+  color: var(--soft);
+  font-size: 0.94em;
+}
+.fig pre {
+  margin: 0;
+}
+/* code, and beside it what it gives */
+.seebox {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  border-radius: var(--r2);
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgb(var(--line-a) / 0.14);
+  background: var(--code);
+}
+.seebox small {
+  display: block;
+  padding: 0.6rem 1.1rem 0;
+  font: 500 0.8125rem/1.3 var(--sans);
+  color: var(--soft);
+}
+.seecode {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+.seecode > div + div {
+  border-top: 1px solid rgb(var(--line-a) / 0.1);
+}
+.seecode pre,
+.seeout > pre {
+  padding: 0.35rem 1.1rem 1rem;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  overflow-x: auto;
+}
+.seeout {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid rgb(var(--line-a) / 0.1);
+}
+.seeout:has(iframe) {
+  background: #fff;
+}
+.seeout:has(iframe) > small {
+  color: #5b6472;
+  padding-bottom: 0.1rem;
+}
+.seeout iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: #fff;
+  color-scheme: light;
+}
+/* code with its pieces named */
+.anatcode {
+  container-type: inline-size;
+  padding: 1.35rem 1.2rem 0.6rem;
+  border-radius: var(--r2) var(--r2) 0 0;
+  background: var(--code);
+  overflow-x: auto;
+}
+.anatline {
+  position: relative;
+  width: max-content;
+  font: 500 clamp(0.78rem, calc(100cqi / var(--wide) / 0.62), 1.35rem) / 1.7 var(--mono);
+}
+.anatline code {
+  white-space: pre;
+  font: inherit;
+  padding: 0;
+  background: none;
+  letter-spacing: 0;
+  font-variant-ligatures: none;
+}
+.anatline .lit {
+  position: absolute;
+  top: 0;
+  height: 1.7em;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--sign) 26%, transparent);
+  pointer-events: none;
+}
+.brackets {
+  position: relative;
+  margin-bottom: 0;
+}
+.brackets span {
+  position: absolute;
+  background-clip: padding-box;
+  height: 0.5em;
+  margin-top: 0.1em;
+  border: solid var(--soft);
+  border-width: 0 2px 2px;
+  border-radius: 0 0 5px 5px;
+}
+.brackets span.on {
+  border-color: var(--sign);
+}
+.brackets b {
+  position: absolute;
+  left: 50%;
+  top: 0.42em;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  font: 700 0.75rem/1 var(--sans);
+}
+.brackets .on b {
+  background: var(--sign);
+  color: var(--sign-ink, #1a1300);
+}
+.anat ol {
+  list-style: none;
+  counter-reset: part;
+  margin: 0;
+  padding: 0.65rem 1.2rem 0.85rem;
+  border-radius: 0 0 var(--r2) var(--r2);
+  background: var(--field);
+  font-size: 0.97em;
+}
+@media (min-width: 700px) {
+  .anat li {
+    display: grid;
+    grid-template-columns: minmax(6.5rem, 9rem) minmax(0, 1fr);
+    gap: 0 var(--s4);
+  }
+}
+.anat li {
+  counter-increment: part;
+  position: relative;
+  margin: 0;
+  padding: 0.4rem 0 0.4rem 2.1rem;
+  line-height: 1.5;
+}
+.anat li::before {
+  content: counter(part);
+  position: absolute;
+  left: 0;
+  top: calc(0.4rem + 0.14em);
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  font: 700 0.75rem/1 var(--sans);
+}
+.anat li.on::before {
+  background: var(--sign);
+  color: var(--sign-ink, #1a1300);
+}
+/* who asks whom */
+.flowbox {
+  position: relative;
+  padding: 1.1rem 0 1.2rem;
+  border-radius: var(--r2);
+  background: var(--field);
+}
+.who {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  position: relative;
+}
+.who b {
+  justify-self: center;
+  max-width: 88%;
+  padding: 0.5rem 0.95rem;
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px rgb(var(--line-a) / 0.16);
+  font-weight: 650;
+  font-size: 0.95em;
+  line-height: 1.3;
+  text-align: center;
+}
+/* one thin line down from each name */
+.flowbox ol {
+  list-style: none;
+  margin: 0;
+  padding: 0.9rem 0 0.4rem;
+  position: relative;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(100% / var(--n) / 2 - 1px),
+    rgb(var(--line-a) / 0.22) 0 calc(100% / var(--n) / 2 + 1px),
+    transparent 0 calc(100% / var(--n))
+  );
+}
+.flowbox li {
+  margin: 0 0 0.75rem;
+}
+.msg {
+  position: relative;
+  display: block;
+  padding: 0 1.1rem 0.7rem;
+  text-align: center;
+  font-size: 0.93em;
+  line-height: 1.4;
+}
+.msg > * {
+  background: var(--field);
+}
+.right .msg::after,
+.left .msg::after {
+  content: '';
+  position: absolute;
+  inset: auto 3px 3px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.right .msg::before,
+.left .msg::before {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border: solid var(--line);
+  border-width: 2px 2px 0 0;
+}
+.right .msg::before {
+  right: 4px;
+  rotate: 45deg;
+}
+.left .msg::before {
+  left: 4px;
+  rotate: -135deg;
+}
+.self .msg {
+  padding: 0;
+}
+.self .msg > :not(.sr) {
+  display: inline-block;
+  max-width: 94%;
+  padding: 0.45rem 0.8rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--line) 15%, var(--card));
+}
+/* boxes inside boxes */
+/* A drawing. Its classes are the only colours it has, so it works on light and dark. */
+.picbox {
+  border-radius: var(--r2);
+  background: var(--field);
+  padding: clamp(0.6rem, 3cqi, 1.6rem);
+}
+.picbox svg {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+  margin: 0 auto;
+}
+.picbox :is(rect, circle, ellipse, path, line, polyline, polygon) {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.picbox .box {
+  fill: var(--card);
+  stroke: var(--border);
+}
+.picbox .main {
+  fill: color-mix(in srgb, var(--line) 24%, var(--card));
+  stroke: var(--line);
+}
+.picbox .mark {
+  fill: color-mix(in srgb, var(--sign) 34%, var(--card));
+  stroke: var(--sign);
+}
+.picbox .good {
+  fill: color-mix(in srgb, var(--ok) 22%, var(--card));
+  stroke: var(--ok);
+}
+.picbox .bad {
+  fill: color-mix(in srgb, var(--bad) 20%, var(--card));
+  stroke: var(--bad);
+}
+.picbox .open {
+  fill: none;
+}
+.picbox .solid {
+  fill: var(--soft);
+  stroke: none;
+}
+.picbox .dash {
+  stroke-dasharray: 5 6;
+}
+.picbox text {
+  fill: var(--ink);
+  font: 500 16px var(--sans);
+  text-anchor: middle;
+}
+.picbox text.start {
+  text-anchor: start;
+}
+.picbox text.end {
+  text-anchor: end;
+}
+.picbox text.big {
+  font-size: 20px;
+  font-weight: 680;
+}
+.picbox text.soft {
+  fill: var(--soft);
+}
+.picbox text.code {
+  font-family: var(--mono);
+  font-size: 15px;
+}
+.nestbox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s4);
+  align-items: center;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--r2);
+  background: var(--field);
+}
+.nestbox pre {
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+.nb {
+  margin: 0.5rem 0 0;
+  padding: 0.4rem 0.75rem 0.7rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--line) 11%, var(--card));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--line) 45%, transparent);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.boxes > .nb:first-child {
+  margin-top: 0;
+}
+.nb.d2 {
+  background: color-mix(in srgb, var(--line) 20%, var(--card));
+}
+.nb.d3 {
+  background: color-mix(in srgb, var(--line) 30%, var(--card));
+}
+.nb.d4 {
+  background: color-mix(in srgb, var(--line) 38%, var(--card));
+}
+.nt {
+  display: block;
+  font: 600 0.85rem/1.4 var(--mono);
+}
+.nt i {
+  margin-left: 0.6em;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.nx {
+  display: block;
+}
+.nv {
+  padding-bottom: 0.4rem;
 }
 
 /* activities */
@@ -210,9 +826,7 @@
   margin-bottom: 0;
 }
 .block.wide {
-  background: none;
-  border: 0;
-  padding: 0;
+  padding: 1.35rem 1.4rem 1.4rem;
 }
 .block .ask {
   max-width: var(--col);
@@ -920,12 +1534,7 @@
 }
 @media (max-width: 1060px) {
   .lesson {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .sign,
-  .mynote,
-  .lbody {
-    grid-column: 1;
+    display: block;
   }
   .sign,
   .lbody > *,
@@ -934,20 +1543,110 @@
     margin-inline: auto;
     width: 100%;
   }
+  /* The list of parts lies down: one bar for each, with the name of the one you're on. */
   .lrail {
-    grid-column: 1;
-    grid-row: auto;
-    top: 60px;
-    z-index: 15;
-    margin: var(--s4) calc(50% - 50vw) 0;
+    position: static;
+    max-width: var(--col);
     max-height: none;
+    margin: var(--s4) auto 0;
     overflow: visible;
   }
   .lrail ol {
+    display: flex;
+    gap: 5px;
+  }
+  .lrail li {
+    flex: 1;
+  }
+  .lrail li + li::before,
+  .lrail li i .icon {
     display: none;
   }
-  .lbar {
-    border-radius: 0;
+  .lrail li > a > span,
+  .lrail .shut > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .lrail li > a,
+  .lrail .shut {
+    padding: 14px 0;
+  }
+  .lrail li i,
+  .lrail .now:not(.done) i {
+    width: 100%;
+    height: 6px;
+    margin: 0;
+    border: 0;
+    border-radius: 6px;
+    box-shadow: none;
+    background: var(--rule);
+  }
+  .lrail .done i {
+    background: var(--line);
+  }
+  .lrail .now i,
+  .lrail .now:not(.done) i {
+    background: var(--sign);
+  }
+  .lwhere {
+    margin: 0;
+  }
+  .lrail {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .lrail ol,
+  .lesstools {
+    grid-column: 1 / -1;
+  }
+  .lrail ol {
+    order: 1;
+  }
+  .toolsgo {
+    display: inline-flex;
+    font-size: var(--t2);
+    font-weight: 500;
+    padding-inline: 8px;
+    margin-right: -8px;
+  }
+  .lesstools {
+    order: 2;
+    display: none;
+    margin-top: 0;
+    padding: var(--s2) 0 0;
+    border: 0;
+  }
+  .lesstools.open {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  }
+  .sizes > span {
+    display: none;
+  }
+  .lbody,
+  .lesson:not(.opening) .lbody {
+    margin-top: var(--s5);
+  }
+}
+@media (max-width: 700px) {
+  .seebox,
+  .nestbox {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .seeout {
+    border-left: 0;
+    border-top: 1px solid rgb(var(--line-a) / 0.1);
+  }
+  .words > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .msg {
+    padding-inline: 0.5rem;
   }
 }
 @media (max-width: 860px) {
@@ -999,9 +1698,6 @@
   }
   .interview .tabs {
     position: static;
-  }
-  .lrail {
-    top: 56px;
   }
 }
 @media (max-width: 560px) {

@@ -217,12 +217,12 @@ export function Me({ idx }: X) {
             <span className="lab">Lesson text</span>
             <Seg
               label="Lesson text"
-              value={s.settings.text ?? 17}
+              value={s.settings.text ?? 18}
               options={[
                 [16, 'S'],
-                [17, 'M'],
-                [19, 'L'],
-                [21, 'XL'],
+                [18, 'M'],
+                [20, 'L'],
+                [22, 'XL'],
               ]}
               set={(text) => setSettings({ text })}
             />

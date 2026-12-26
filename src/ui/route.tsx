@@ -1,7 +1,7 @@
 /** Routes: the line that shows one, the page that lists them, the page of a single one, and the place to make your own. */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { nextLesson, stops } from '../engine/progress.ts';
-import { courses, early, inOrder, isOwn, leans, left, legs, toStops, type Leg } from '../engine/route.ts';
+import { courses, early, inOrder, isOwn, leans, left, legs, stages, toStops, type Leg, type Stage } from '../engine/route.ts';
 import type { LessonMeta, RouteDef } from '../engine/types.ts';
 import { Tile } from './glyphs.tsx';
 import { Icon } from './icons.tsx';
@@ -136,13 +136,15 @@ export function RoutePage({ idx, id, line }: X & { id: string; line?: string }) 
     st = useStations(idx),
     list = useMemo(() => (r ? stops(r, idx) : []), [r, idx]),
     way = useMemo(() => legs(list), [list]),
+    parts = useMemo(() => (r ? stages(r, idx) : []), [r, idx]),
     box = useRef<HTMLOListElement>(null);
   useTitle(r?.name);
   const next = r && nextLesson(s, idx, r),
-    first = Math.max(
-      0,
-      way.findIndex((g) => (line ? g.line === line : g.ls.some((l) => l.id === next?.id))),
-    );
+    rows: { ls: LessonMeta[] }[] = parts.length ? parts : way,
+    fits = (g: { ls: LessonMeta[] }, open: boolean) =>
+      g.ls.some((l) => (line ? l.line === line && (!open || !s.lessons[l.id]) : l.id === next?.id)),
+    /* The part of a course you haven't done yet, or its beginning. */
+    first = Math.max(0, rows.some((g) => fits(g, true)) ? rows.findIndex((g) => fits(g, true)) : rows.findIndex((g) => fits(g, false)));
   useEffect(() => {
     if (!line) return;
     const el = box.current?.children[first]?.querySelector('details');
@@ -196,10 +198,13 @@ export function RoutePage({ idx, id, line }: X & { id: string; line?: string }) 
           </a>
         )}
       </div>
-      <RouteLine idx={idx} list={list} next={cur ? next : undefined} to={(l) => `/route/${id}/${l}`} />
-      <h2>Every lesson, in order</h2>
+      {!parts.length && <RouteLine idx={idx} list={list} next={cur ? next : undefined} to={(l) => `/route/${id}/${l}`} />}
+      <h2>{parts.length ? `${parts.length} stages, in order` : 'Every lesson, in order'}</h2>
       <ol className="legs" ref={box}>
-        {way.map((g, i) => (
+        {parts.map((g, i) => (
+          <StageRow key={g.name} idx={idx} g={g} open={i === first} st={st} next={cur ? next : undefined} />
+        ))}
+        {(parts.length ? [] : way).map((g, i) => (
           <Stretch
             key={`${g.line}${g.ls[0].id}`}
             idx={idx}
@@ -211,6 +216,122 @@ export function RoutePage({ idx, id, line }: X & { id: string; line?: string }) 
           />
         ))}
       </ol>
+    </div>
+  );
+}
+/** One stage of a long route: what you can do afterwards, the lessons, and what to build with them. */
+function StageRow({ idx, g, open, st, next }: X & { g: Stage; open: boolean; st: ReturnType<typeof useStations>; next?: LessonMeta }) {
+  const n = g.ls.filter((l) => ['done', 'solid'].includes(st.get(l.id)!)).length,
+    all = n === g.ls.length,
+    here = g.ls.some((l) => l.id === next?.id),
+    lines = [...new Set(g.ls.map((l) => l.line))],
+    build = (g.build ?? []).map((id) => idx.projects.find((p) => p.id === id)).filter((p) => !!p);
+  return (
+    <li>
+      <details className={`leg stage ${here ? 'here' : ''}`} open={open || undefined}>
+        <summary>
+          <Ring v={n / g.ls.length} s={48}>
+            {all ? <Icon n="check" s={20} /> : <b className="num">{g.n}</b>}
+          </Ring>
+          <span className="what">
+            <b>{g.name}</b>
+            <span>{g.can}</span>
+          </span>
+          <span className="howmuch">
+            {here && <em>You're here</em>}
+            <span>
+              {n ? `${n} of ${count(g.ls.length)} done` : count(g.ls.length)}, {time(g.ls)}
+            </span>
+          </span>
+          <Icon n="down" s={20} />
+        </summary>
+        {lines.map((line) => (
+          <section key={line} className={`stageline l-${line}`}>
+            <h3>
+              <Tile id={line} s={30} />
+              {LINE(idx, line).name}
+            </h3>
+            <Lessons ls={g.ls.filter((l) => l.line === line)} st={st} next={next} />
+          </section>
+        ))}
+        {build.length > 0 && (
+          <section className="stageline builds">
+            <h3>
+              <span className="tile plaintile" style={{ '--s': '30px' } as CSSProperties}>
+                <Icon n="build" s={18} />
+              </span>
+              Build with it
+            </h3>
+            <ul>
+              {build.map((p) => (
+                <li key={p.id}>
+                  <a href={`#/project/${p.id}`}>
+                    <span>
+                      <b>{p.title}</b> {p.pitch}
+                    </span>
+                    <small>{p.hours < 1 ? `${p.hours * 60} min` : p.hours === 1 ? '1 hour' : `${p.hours} hours`}</small>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </details>
+    </li>
+  );
+}
+const Lessons = ({ ls, st, next }: { ls: LessonMeta[]; st: ReturnType<typeof useStations>; next?: LessonMeta }) => (
+  <ul>
+    {ls.map((l) => (
+      <li key={l.id}>
+        <a href={`#/learn/${l.id}`} className={l.id === next?.id ? 'next' : ''}>
+          <Dot st={st.get(l.id)!} cap={l.capstone} here={l.id === next?.id} />
+          <span>
+            {l.title}
+            <span className="sr">, {STATE_NAME[st.get(l.id)!]}</span>
+          </span>
+          <small>{l.min} min</small>
+        </a>
+      </li>
+    ))}
+  </ul>
+);
+/** On Today: the stage you're in, what it's for, and how far along the whole route that is. */
+export function StageNow({ idx, r, next }: X & { r: RouteDef; next?: LessonMeta }) {
+  const done = useStore((s) => s.lessons),
+    all = useMemo(() => stages(r, idx), [r, idx]),
+    k = Math.max(
+      0,
+      all.findIndex((g) => g.ls.some((l) => l.id === next?.id)),
+    ),
+    g = all[k],
+    n = g.ls.filter((l) => done[l.id]).length;
+  return (
+    <div className="stagenow">
+      <a href={`#/route/${r.id}`}>
+        <small>
+          Stage {g.n} of {all.length}
+        </small>
+        <b>{g.name}</b>
+        <span>{g.can}</span>
+      </a>
+      <ol aria-label="Stages">
+        {all.map((x, i) => {
+          const m = x.ls.filter((l) => done[l.id]).length;
+          return (
+            <li key={x.name} className={i === k ? 'here' : ''} title={x.name}>
+              <i style={{ '--v': m / x.ls.length } as CSSProperties} />
+              <span className="sr">
+                {x.name}, {m} of {x.ls.length} done
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p>
+        {n ? `${n} of ${g.ls.length} lessons done in this stage.` : `${count(g.ls.length)} in this stage, about ${time(g.ls)}.`}
+        {all[k + 1] && ` Then: ${all[k + 1].name}.`}
+      </p>
     </div>
   );
 }
@@ -247,20 +368,7 @@ function Stretch({
           {units.map((u) => (
             <section key={u.name}>
               <h3>{u.name}</h3>
-              <ul>
-                {u.ls.map((l) => (
-                  <li key={l.id}>
-                    <a href={`#/learn/${l.id}`} className={l.id === next?.id ? 'next' : ''}>
-                      <Dot st={st.get(l.id)!} cap={l.capstone} here={l.id === next?.id} />
-                      <span>
-                        {l.title}
-                        <span className="sr">, {STATE_NAME[st.get(l.id)!]}</span>
-                      </span>
-                      <small>{l.min} min</small>
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              <Lessons ls={u.ls} st={st} next={next} />
             </section>
           ))}
         </div>

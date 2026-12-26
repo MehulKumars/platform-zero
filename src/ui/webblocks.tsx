@@ -70,6 +70,7 @@ export function FileView({ files, title }: { files: Files; title: string }) {
   );
 }
 
+const rows = (...all: Files[]) => Math.max(...all.flatMap((f) => Object.values(f)).map((x) => x.trimEnd().split('\n').length));
 export function WebBlock({ s }: { s: WebStep }) {
   const st = useSt(s.id),
     help = useHelp(s.id, s.hints, !!st?.ok),
@@ -84,6 +85,7 @@ export function WebBlock({ s }: { s: WebStep }) {
         id={s.id}
         kit={s.kit}
         base={s.files}
+        rows={s.kit === 'html' ? rows(s.files, s.solution) : undefined}
         locked={s.locked}
         open={s.open}
         url={s.url}
@@ -121,6 +123,7 @@ export const DemoBlock = ({ s }: { s: DemoStep }) => (
       id={s.id}
       kit={s.kit}
       base={s.files}
+      rows={s.kit === 'html' ? rows(s.files) : undefined}
       open={s.open}
       url={s.url}
       title={s.title}

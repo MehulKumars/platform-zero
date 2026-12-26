@@ -15,7 +15,7 @@
 - [CSS for JavaScript Developers](https://css-for-js.dev/): quirks of flow layout, avoiding z-index conflicts, overflow, typography and fonts, "how the grid algorithm works".
 
 ## Units
-1. How pages work | From an address to a page that means something. | how-the-web, first-page, meaning, links-pictures, forms
+1. How pages work | Write a page, give it colour, and see how it reaches a screen. | first-page, first-css, links-pictures, how-the-web, meaning, forms
 2. How CSS decides | Which rule wins, how big a box is, and how to find out why. | selectors, cascade, units, box-model, flow, debug-css
 3. Layout | Positioning, rows, grids and every screen. | positioning, flexbox, grid, responsive
 4. Polish | Named values, motion and newer CSS. | tokens, motion, modern-css

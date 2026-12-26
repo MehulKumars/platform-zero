@@ -69,7 +69,7 @@ const ahead = (hash: string) => {
   if (!id) return;
   const quiet = () => {};
   if (kind === 'learn') {
-    loadLesson(id).catch(quiet);
+    loadLesson(id.split('/').slice(0, 2).join('/')).catch(quiet);
     import('./ui/lesson.tsx').catch(quiet);
   }
   if (kind === 'project') {

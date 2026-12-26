@@ -1,6 +1,6 @@
 /** Routes: which courses they pass through, and the ones learners make themselves. */
 import { stops } from './progress.ts';
-import type { ContentIndex, LessonMeta, RouteDef } from './types.ts';
+import type { ContentIndex, LessonMeta, RouteDef, StageDef } from './types.ts';
 
 export interface Leg { line: string; ls: LessonMeta[] }
 export type OwnRoute = { id: string; name: string; stops: string[] };
@@ -28,6 +28,16 @@ export function complete(r: RouteDef, lessons: LessonMeta[]): string[] {
   const idx = { lessons } as ContentIndex, by = new Map(lessons.map((l) => [l.id, l])), known = new Set(r.knows ? stops({ ...r, stops: r.knows }, idx).map((l) => l.id) : []), out: LessonMeta[] = [];
   const put = (l?: LessonMeta) => { if (!l || out.includes(l)) return; for (const n of l.needs) if (!known.has(n)) put(by.get(n)); out.push(l); };
   for (const l of stops(r, idx)) put(l); return toStops(legs(out), idx);
+}
+/** "web/{lists,links}" is short for two lessons. */
+export const spread = (list: string[]) => list.flatMap((x) => { const m = /^(.*)\{(.+)\}$/.exec(x); return m ? m[2].split(',').map((y) => m[1] + y.trim()) : [x]; });
+export interface Stage extends StageDef { n: number; ls: LessonMeta[] }
+/** The lessons of each stage. What had to be put in for a later lesson belongs to the stage of that lesson. */
+export function stages(r: RouteDef, idx: ContentIndex): Stage[] {
+  if (!r.stages) return []; const out = r.stages.map((s, i): Stage => ({ ...s, n: i + 1, ls: [] })), at = new Map<string, number>();
+  r.stages.forEach((s, i) => { for (const l of stops({ ...r, stops: spread(s.stops) }, idx)) if (!at.has(l.id)) at.set(l.id, i); });
+  let wait: LessonMeta[] = []; for (const l of stops(r, idx)) { const k = at.get(l.id); wait.push(l); if (k !== undefined) { out[k].ls.push(...wait); wait = []; } }
+  if (wait.length) out.at(-1)!.ls.push(...wait); return out.filter((s) => s.ls.length);
 }
 /** Lessons of a course that aren't on the route yet. */
 export const left = (way: Leg[], line: string, idx: ContentIndex) => { const on = new Set(way.flatMap((g) => g.ls)); return idx.lessons.filter((l) => l.line === line && !on.has(l)); };

@@ -230,7 +230,7 @@ export function App() {
     addEventListener('keydown', f);
     return () => removeEventListener('keydown', f);
   }, []);
-  const [, a, b, c] = at.split('/');
+  const [, a, b, c, d] = at.split('/');
   const nav = useGlide<HTMLElement>(`${a}${!!idx}${n > 0}`);
   const page = () => {
     if (!idx) return error ? <Failed retry={retry} /> : <Loading />;
@@ -248,7 +248,7 @@ export function App() {
       case 'line':
         return <LinePage idx={idx} id={b} />;
       case 'learn':
-        return idx.lessons.some((l) => l.id === `${b}/${c}`) ? <LessonPage idx={idx} id={`${b}/${c}`} /> : <Missing what="lesson" />;
+        return idx.lessons.some((l) => l.id === `${b}/${c}`) ? <LessonPage idx={idx} id={`${b}/${c}`} at={d} /> : <Missing what="lesson" />;
       case 'problems':
         return <Problems idx={idx} />;
       case 'screens':

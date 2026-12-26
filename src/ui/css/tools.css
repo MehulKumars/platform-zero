@@ -875,7 +875,7 @@
 @container (min-width: 760px) {
   .wsmain {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    height: clamp(420px, 62vh, 640px);
+    height: clamp(300px, calc(var(--rows, 40) * 1.55rem + 8.5rem), max(420px, min(62vh, 640px)));
   }
   .wscode {
     border-right: 1px solid var(--rule);
@@ -915,7 +915,7 @@
     background: var(--bad);
   }
   .wsmain {
-    height: clamp(360px, 58dvh, 560px);
+    height: clamp(270px, calc(var(--rows, 40) * 1.55rem + 9rem), max(360px, min(58dvh, 560px)));
   }
   .wsmain > * {
     grid-area: 1 / 1;
