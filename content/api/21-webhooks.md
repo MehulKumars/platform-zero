@@ -1,29 +1,68 @@
 ---
 title: Webhooks and idempotency
 goal: Receive and send events that may arrive twice, late, out of order or forged.
-min: 30
+min: 20
+v: 2
 needs: api/jobs-webhooks, api/passwords-tokens
 ---
-A customer pays on a payment company's page. A few seconds later the company sends your server `POST /webhooks/payments` to say the money arrived. A **webhook** is this reverse of your usual traffic: another service calls you when something happens on its side.
+A customer pays on a payment company's page. A few seconds later the company has to tell your shop that the money arrived. So it calls you.
 
-The address is public. Anyone who finds it can send `{"order": 812, "paid": true}`.
+@flow Who calls whom
+== between Customer | Payment company | Your server
+== steps
+1 > 2 pays 500
+2 > 3 `POST /webhooks/payments`
+3 . marks the order paid
+3 > 2 `200`
+@end
 
-## Proving who sent it
+A **webhook** is this reverse of your usual traffic: another service calls you when something happens on its side. The address is public, so anyone who finds it can send `{"order": 812, "paid": true}`.
 
-You and the provider share a secret. For every message the provider computes an **HMAC**, a hash that needs a key, over what it's sending, and puts the result in a header. You compute it again. Only someone with the secret gets the same value.
+@word webhook, webhooks :: A request another service sends to your server when something happens on its side, such as a payment.
 
-The layout below follows Standard Webhooks, a shared specification. Providers differ in header names and details, so read yours.
+@quiz Your shop believes that message. What can a stranger do?
++ Get goods without paying, by sending it themselves | Right. The address is all they need, so your server has to check who sent each message.
+- Nothing, only the payment company knows the address | Addresses leak through code, logs and guesses. A secret address isn't a check.
+- Read other customers' payments | They'd be sending, and your reply carries no customer data.
+@end
+
+## Prove who sent it
+
+You and the provider share a secret. For every message the provider computes an **HMAC**, a hash that needs a key, over what it's sending, and puts the result in a header. You compute it again.
+
+@pic Both sides do the same sum
+<svg viewBox="0 0 460 210">
+  <text class="soft" x="110" y="20">the provider</text>
+  <text class="soft" x="350" y="20">your server</text>
+  <rect class="box" x="20" y="34" width="180" height="50" rx="8"/>
+  <text x="110" y="64">secret + message</text>
+  <rect class="box" x="260" y="34" width="180" height="50" rx="8"/>
+  <text x="350" y="64">secret + message</text>
+  <path d="M110 84v30M350 84v30"/>
+  <rect class="main" x="20" y="114" width="180" height="46" rx="8"/>
+  <text class="code" x="110" y="142">v1,K7a2…</text>
+  <rect class="main" x="260" y="114" width="180" height="46" rx="8"/>
+  <text class="code" x="350" y="142">v1,K7a2…</text>
+  <path d="M200 137h60"/>
+  <text x="230" y="130">=?</text>
+  <text class="soft" x="230" y="194">only someone with the secret gets this value</text>
+</svg>
+== alt
+The provider and your server each hash the secret with the message. Your server accepts the message only if the two results match.
+@end
+
+The layout below follows Standard Webhooks, a shared specification. Providers differ in header names, so read yours.
 
 @rule Checking a webhook, in order
-1. Take three things: the `webhook-id` header, the `webhook-timestamp` header (seconds since 1970) and the body **exactly as it arrived**, byte for byte.
+1. Take the `webhook-id` header, the `webhook-timestamp` header (seconds since 1970) and the body **exactly as it arrived**.
 2. Join them with full stops: `id.timestamp.body`.
-3. Compute HMAC-SHA256 of that with your secret, written in base64, and put `v1,` in front.
-4. Compare with `webhook-signature` using `timingSafeEqual`, which takes the same time wherever two values differ. The header may hold several signatures separated by spaces, so that a secret can be changed without a gap. One match is enough.
-5. Refuse a timestamp too far from your clock, either way.
+3. Compute HMAC-SHA256 of that with your secret, in base64, with `v1,` in front.
+4. Compare with `webhook-signature` using `timingSafeEqual`. The header may hold several signatures separated by spaces, so a secret can be changed without a gap. One match is enough.
+5. Refuse a timestamp too far from your clock, either way. This lesson uses 5 minutes.
 6. Only now parse the body.
 @end
 
-The signature covers the timestamp, so a captured message can't be given a fresh one. The specification leaves the allowed difference to you. This lesson uses 5 minutes.
+### The body, byte for byte
 
 Step 1 is where most first attempts fail.
 
@@ -65,11 +104,9 @@ This is what a check on the parsed body would hash.
 The two texts mean the same and aren't the same characters, so their signatures differ.
 @end
 
-## Repeats are normal
+A provider sends a message again until it gets a `2xx` status, with the same `webhook-id`. So store each id you've handled, under a unique key, **in the same transaction** as the change it causes.
 
-The provider resends until it gets a `2xx` status. If your `200` is lost on the way back, you get the same message again, with the same `webhook-id`. So store each id you've handled, under a unique key, **in the same transaction** as the change it causes. Stored before the change, a crash loses the payment, because the resend looks like a repeat. Stored after, a crash applies it twice.
-
-Answer quickly. The sender waits only so long before it counts a failure and tries again, so record the event, queue any slow work as a job, and reply.
+`express.raw` hands you the bytes, `Math.abs` gives a number without its minus sign, `process.env` holds the secret, and `insert or ignore` reports `changes: 0` for an id you've seen.
 
 @web api Trust only signed, fresh events
 The body looks like `{"order": 1}`. Verify it by the rule, with `process.env.WEBHOOK_SECRET`. A missing or wrong signature, or a timestamp more than 300 seconds off, gets `401`. Otherwise mark the order paid once per `webhook-id` and answer `200`, for repeats too.
@@ -257,9 +294,26 @@ Split the signature header at spaces and use `some`. `timingSafeEqual` throws on
 Each check stops a different attack or accident: the signature stops forgeries, the timestamp stops replays of old messages, and the stored id stops the provider's own retries from counting twice.
 @end
 
-## The other direction: a client retrying you
+Answer quickly. The sender waits only so long, so record the event, queue slow work as a job, and reply.
 
-Your caller has the same problem. A phone sends `POST /payments`, the signal drops, and no reply comes. Did the payment happen? Trying again might charge twice. In API design you met the answer: the caller makes up an **idempotency key** once per intended action and sends it with every attempt. Here is everything the server has to do with it.
+## Your callers retry too
+
+A phone sends `POST /payments`, the signal drops, and no reply comes. Did the payment happen? Trying again might charge twice.
+
+The caller makes up an **idempotency key** once per intended action and sends it with every attempt.
+
+@word idempotency key, idempotency keys :: A value the caller makes up once per action and sends with every retry, so the server does the action once.
+
+@flow The same key, twice
+== between Phone | Your server | Bank
+== steps
+1 > 2 pay 500, key `K`
+2 > 3 charge 500
+3 > 2 done
+2 . the reply is lost on the way
+1 > 2 pay 500, key `K` again
+2 > 1 the stored reply, and no new charge
+@end
 
 @walk text One payment, tried three times
 == step
@@ -281,7 +335,7 @@ The charge succeeds. The payment and the reply are saved in one transaction. The
 Attempt 3 arrives. `K` has a stored reply, so the server sends it again and charges nothing.
 @end
 
-@rule What a server does with an idempotency key
+@rule What a server does with the key
 | Situation | Reply |
 |---|---|
 | the endpoint requires a key and none came | `400` |
@@ -290,10 +344,10 @@ Attempt 3 arrives. `K` has a stored reply, so the server sends it again and char
 | same key, first attempt still running | `409` |
 | same key, finished | the stored reply again |
 
-Claiming means **inserting** the key into a column that's unique, and letting the insert fail if it's there. "Look it up, then insert" lets two requests both find nothing.
+Claiming means **inserting** the key into a unique column. "Look it up, then insert" lets two requests both find nothing.
 @end
 
-These status codes come from an IETF draft for an `Idempotency-Key` header. It isn't a standard yet, and existing APIs differ.
+These codes come from an IETF draft for an `Idempotency-Key` header. It isn't a standard yet, and existing APIs differ.
 
 @web api One key, one charge
 `POST /payments` takes `{ "amount": 500 }` and calls `charge(amount)`, which is slow and can fail. Follow the table. If the charge fails, answer `502` and release the key, so a retry can try again. A success is `201` with `{ id, amount }`.
@@ -463,16 +517,30 @@ In `catch`, delete the key row before answering `502`.
 The insert is the lock: only one request can create the row. One gap remains. If the process dies after the bank took the money and before you stored the reply, the key stays "in progress". Real systems pass the same key on to the bank, so asking it again is safe, and a job resolves stuck keys.
 @end
 
-Keys are kept for a while, often a day or more, then deleted. Keep them per account, so two customers can't collide or read each other's replies.
+Keys are kept for a while, often a day or more, per account, so two customers can't read each other's replies.
 
-## Sending webhooks
+## When you're the sender
 
-When you're the sender, you owe the receiver what you wanted from your provider. Sign each message. Keep the same `webhook-id` across retries, and use a fresh timestamp for each attempt, or a late retry is refused as old. Retry with growing, jittered delays over hours, since a receiver can be down for a morning. Log every attempt, so you can answer "did you send it?".
+Now you owe your receiver what you wanted from your provider.
 
-Treat the address as hostile too. A customer types it in, and could type one that points inside your own network. That's SSRF, from the security lesson: require `https`, block private addresses after the name is looked up, and don't follow redirects.
+@flow Delivering until it lands
+== between Your server | Customer's address
+== steps
+1 > 2 event `msg_9`, signed
+2 > 1 `500`
+1 . waits 5 seconds
+1 > 2 `msg_9` again, new timestamp, new signature
+2 > 1 `200`
+@end
+
+Keep the same `webhook-id` across retries, and use a fresh timestamp each time, or a late retry is refused as old. Retry with growing delays over hours. Log every attempt.
+
+A customer types that address in, so treat it as hostile: it's SSRF again. Require `https`, block private addresses, and don't follow redirects.
+
+`send` and `wait` are passed in, so the tests don't need a network or a clock.
 
 @web api Deliver until it lands
-`deliver(url, event, { send, wait })` posts `event.data` as JSON with the three headers. `send(url, { headers, body })` resolves to `{ status }` or rejects. A `2xx` resolves to `'delivered'`. `410` means the receiver is gone: resolve to `'disabled'` at once. Anything else, a redirect included, is retried after waiting 5 s, then 5 min, then 30 min. If the fourth attempt fails, resolve to `'failed'`.
+`deliver(url, event, { send, wait })` sends `event.data` as JSON with the three headers. `send(url, { headers, body })` resolves to `{ status }` or rejects. A `2xx` resolves to `'delivered'`. `410` means the receiver is gone: resolve to `'disabled'` at once. Anything else, a redirect included, is retried after waiting 5 s, then 5 min, then 30 min. If the fourth attempt fails, resolve to `'failed'`.
 == file sender.js
 import { createHmac } from 'node:crypto';
 
@@ -615,7 +683,31 @@ This loop keeps its place in memory, so a restart forgets it. In a real service 
 
 ## Order isn't promised
 
-A retry of `subscription.paused` can arrive after `subscription.resumed`. If you apply events as they come, the older one wins. The sturdy habit is to treat an event as a nudge: ask the provider what the thing looks like **now**, and store that.
+A retry of `subscription.paused` can arrive after `subscription.resumed`. Apply events as they come and the older one wins.
+
+@pic The older news arrives last
+<svg viewBox="0 0 460 170">
+  <text class="start soft" x="10" y="26">happened</text>
+  <path d="M110 40h340"/>
+  <circle class="solid" cx="180" cy="40" r="6"/>
+  <circle class="solid" cx="300" cy="40" r="6"/>
+  <text x="180" y="26">paused</text>
+  <text x="300" y="26">resumed</text>
+  <text class="start soft" x="10" y="146">arrives</text>
+  <path d="M110 130h340"/>
+  <circle class="solid" cx="290" cy="130" r="6"/>
+  <circle class="solid" cx="410" cy="130" r="6"/>
+  <text x="290" y="160">resumed</text>
+  <text x="410" y="160">paused</text>
+  <path class="dash" d="M180 46l230 78M300 46l-10 78"/>
+</svg>
+== alt
+paused happens before resumed, but its retry arrives after resumed, so applying events in arrival order leaves the wrong state.
+@end
+
+So treat an event as a nudge: ask the provider what the thing looks like **now**, and store that.
+
+In the exercise, `fetchSubscription(id)` asks the provider, and `store` keeps what you saved.
 
 @code js The late event
 `createHandler({ fetchSubscription, store })` returns `handle(event)`, where an event is `{ id, subscription }`. Fetch the subscription's current state, `{ status, version }`, and save it with `store.set(subscription, state)` unless the store already holds that version or a newer one. Skip event ids that were handled successfully. If the fetch fails, let the error out, so the provider sends the event again.
@@ -679,12 +771,8 @@ When should an id count as handled? Move `seen.add` to where the work has succee
 Fetching current state removes most ordering problems, and the version check removes the one left: answers that overtake each other. Here `seen` and `store` are in memory. In a service they're tables, written in one transaction.
 @end
 
-@why Why both sides have to assume repeats
-A lost reply and a lost request look the same to the side that's waiting. It can give up, and the event is lost, or send again, and the receiver may get it twice. Senders choose to repeat and hand the receiver a stable id, because a receiver can recognise a repeat and can't recognise something that never came.
-@end
-
 @deep The header's exact form
-In the IETF draft, `Idempotency-Key` is a structured header field whose value is a quoted string: `Idempotency-Key: "8e03978e-40d5-43e8-bc93-6894a57f9324"`. Many APIs that used the idea earlier take the value without quotes, so follow the documentation of the one you call. The draft also makes the fingerprint optional. Without it, a reused key with a different body is treated as a repeat, which hides a client bug.
+In the IETF draft, `Idempotency-Key` is a structured header field whose value is a quoted string: `Idempotency-Key: "8e03978e-40d5-43e8-bc93-6894a57f9324"`. Many APIs that used the idea earlier take the value without quotes, so follow the documentation of the one you call. The draft makes the fingerprint optional. Without it, a reused key with a different body is treated as a repeat, which hides a client bug.
 @end
 
 @ask

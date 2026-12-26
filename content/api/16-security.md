@@ -1,14 +1,31 @@
 ---
 title: Security
 goal: Find the common holes in your own service and close each one for the right reason.
-min: 30
+min: 20
+v: 2
 needs: api/permissions, api/oauth
 ---
-A service can do everything it was asked to and still hand its data to a stranger. Most of the ways that happens come down to two mistakes: **outside data gets treated as code**, or **authority is assumed** that nobody checked. This lesson takes the common attacks one at a time. The Security course goes further into each.
+A help desk app does everything it was asked to. It can still hand its tickets to a stranger. Most of the ways that happens come down to two mistakes: **outside data gets treated as code**, or **authority is assumed** that nobody checked.
 
-Before the attacks, a short **threat model**, which is three questions about your own service. What here is worth something? Who can send it requests? What if this caller, or this input, isn't what I expect? A ticket system holds private complaints and staff accounts, anyone on the internet can reach its login, and a ticket title is text a stranger chose.
+@pic Two mistakes behind most holes
+<svg viewBox="0 0 460 200">
+  <rect class="box" x="10" y="70" width="120" height="60" rx="10"/>
+  <text x="70" y="106">a stranger</text>
+  <path d="M130 90l78-34M130 110l78 34"/>
+  <rect class="bad" x="208" y="24" width="242" height="66" rx="10"/>
+  <text x="329" y="52">data read as code</text>
+  <text class="soft" x="329" y="76">injection, XSS</text>
+  <rect class="bad" x="208" y="112" width="242" height="66" rx="10"/>
+  <text x="329" y="140">power taken on trust</text>
+  <text class="soft" x="329" y="164">CSRF, SSRF, open records</text>
+</svg>
+== alt
+A stranger's request can exploit two mistakes: data being read as code, or power being given without a check.
+@end
 
-The **OWASP Top 10** is a public list of the most serious kinds of weakness in web apps. Its 2025 edition, in order: broken access control, security misconfiguration, software supply chain failures, cryptographic failures, injection, insecure design, authentication failures, software or data integrity failures, security logging and alerting failures, and mishandling of exceptional conditions.
+Before the attacks, ask three questions about your own service, a short **threat model**. What here is worth something? Who can send it requests? What if this caller, or this input, isn't what I expect?
+
+The **OWASP Top 10** is a public list of the most serious holes in web apps. Its 2025 edition starts with broken access control, security misconfiguration and software supply chain failures, and injection is on it too.
 
 Only test systems you own or have written permission to test.
 
@@ -31,16 +48,31 @@ The names matter less than the habit behind them: ask where outside data goes, a
 
 ## Data that turns into code
 
-**Injection** happens when you build text that some other program will read as instructions, and glue a caller's data into it. SQL is the case you know. A shell command is the same problem with a different reader.
+**Injection** happens when you build text that another program reads as instructions, and glue a caller's data into it. SQL is the case you know.
 
-@rule Keeping data as data
+@pic The same input, two ways of sending it
+<svg viewBox="0 0 460 210">
+  <text class="soft" x="230" y="20">glued into the query</text>
+  <rect class="bad" x="10" y="34" width="440" height="50" rx="10"/>
+  <text class="code" x="230" y="64">title like '%' or 1=1 --%'</text>
+  <text class="soft" x="230" y="108">sent as a parameter</text>
+  <rect class="good" x="10" y="122" width="200" height="50" rx="10"/>
+  <text class="code" x="110" y="152">title like ?</text>
+  <text class="big" x="230" y="153">+</text>
+  <rect class="box" x="250" y="122" width="200" height="50" rx="10"/>
+  <text class="code" x="350" y="152">' or 1=1 --</text>
+  <text class="soft" x="350" y="198">stays plain text</text>
+</svg>
+== alt
+Glued into the query, the input becomes part of the command. Sent as a parameter, it travels beside the query and stays text.
+@end
+
 | Where it goes | What to do |
 |---|---|
 | SQL value | a `?` parameter |
 | SQL column, table, `asc` or `desc` | pick from your own list |
-| Running a program | prefer a library that does the job. Otherwise `execFile` with a list of arguments, never a shell string |
+| Running a program | `execFile` with a list of arguments, never a shell string |
 | An HTML page | escape for the exact place it lands |
-@end
 
 @web api Fix the ticket search
 This search glues two values into SQL. Make the search text a parameter. A column name can't be a parameter, so allow `sort` only from a list you wrote: `id` (the default) or `title`.
@@ -149,29 +181,43 @@ test('a sort value you did not list is never run as SQL', async () => {
 Escaping quotes by hand is how this goes wrong. Parameters send values apart from the query. For the parts that can't be parameters, choose from your own list, never from the caller's text.
 @end
 
-@spot js A thumbnail route runs an image tool. Which line lets a file name run commands?
-== code
-const name = req.body.fileName;  ~~ Reading input is unavoidable. What matters is where it goes.
-if (typeof name !== 'string') return res.status(400).end();  ~~ A type check is worth having.
-exec(`convert uploads/${name} -resize 200x200 thumbs/${name}`, done); //!!
-log.info('thumbnail requested', { name });  ~~ Recording the request is fine.
-== why
-`exec` hands the whole string to a shell, and a shell reads `;` as "now run this too". A name such as `a.png; id` runs `id`. `execFile('convert', ['uploads/' + name, ...])` passes each argument to the program directly, with no shell to interpret it. Check the name against what you allow as well: an argument that starts with `-` can still be read as an option.
+### A shell is another reader
+
+@anatomy js Running a program, safely and not
+exec(`convert ${name} out.png`);
+execFile('convert', [name, 'out.png']);
+== part exec :: A shell reads it | A shell treats `;` as "now run this too", so a file called `a.png; id` runs `id`.
+== part execFile #1 :: No shell | Each item in the list reaches the program as one argument.
+== part [name, 'out.png'] :: Arguments | A name starting `-` can still be read as an option, so check names too.
 @end
 
 ## Text that becomes a script
 
-**Cross-site scripting** (XSS) is injection into a page: your site sends a visitor's text as part of its HTML, and another visitor's browser runs it. In **stored** XSS the text is saved first, as in a comment. In **reflected** XSS it comes from the request and goes straight back, as in "no results for ...", so the attacker sends the victim a crafted link. The script then acts as the victim on your site.
+**Cross-site scripting**, or **XSS**, is injection into a page: your site sends a visitor's text as part of its HTML, and another visitor's browser runs it.
 
-The fix is **escaping**: writing a special character so the browser shows it and doesn't obey it. Which characters are special depends on the place.
+@flow Stored XSS
+== between Attacker | Your server | Victim's browser
+== steps
+1 > 2 sends a comment containing a `<script>`
+2 . saves it as it is
+3 > 2 opens the page
+2 > 3 the page, script included
+3 . runs it, signed in as the victim
+@end
+
+In **reflected** XSS nothing is saved: the text comes from the request and goes straight back, as in "no results for ...", so the attacker sends the victim a crafted link.
+
+### Escape for the place
+
+**Escaping** writes a special character so the browser shows it and doesn't obey it.
 
 | Place | What's needed |
 |---|---|
-| Between tags | turn `&` and `<` into `&amp;` and `&lt;` |
+| In the text of the page | turn `&` and `<` into `&amp;` and `&lt;` |
 | Inside a quoted attribute | those, and the quotes |
-| A link's `href` | also allow only `http:` and `https:`, because `javascript:` runs code with no special characters at all |
+| A link's `href` | also allow only `http:` and `https:`, because `javascript:` runs code |
 
-Template engines and frameworks such as React escape text for you. The holes open where you build HTML as a string or switch escaping off.
+Most tools that build pages escape text for you. The holes open where you build HTML as a string or switch escaping off.
 
 @web api A guest book that can't be taken over
 `GET /guestbook` renders the entries. Escape the name in both places it appears, escape the message, and turn a website that isn't `http:` or `https:` into `#`.
@@ -292,9 +338,26 @@ For the link, `new URL(text).protocol` comes back in lower case, so compare it w
 Escape when the text goes **out**, for the place it goes, and store what the person typed. The same name may later go into an email or a spreadsheet, where HTML escapes would be wrong.
 @end
 
-## A path that climbs out
+## A name that reaches too far
 
-If a caller names a file, `../` means "up one folder", and enough of them reach any file the server can read. This is **path traversal**. Build the full path first, let it be resolved, and then check that it's still inside your folder.
+If a caller names a file, `../` means "up one folder", and enough of them reach any file the server can read. This is **path traversal**.
+
+@pic Where the path really leads
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="10" width="440" height="50" rx="10"/>
+  <text class="code" x="230" y="40">/srv/shop/public/../.env</text>
+  <path d="M230 60v34"/>
+  <path class="solid" d="M222 94l8 12 8-12z"/>
+  <text class="soft start" x="248" y="88">resolved</text>
+  <rect class="bad" x="90" y="112" width="280" height="50" rx="10"/>
+  <text class="code" x="230" y="142">/srv/shop/.env</text>
+  <text class="soft" x="230" y="182">outside the public folder</text>
+</svg>
+== alt
+A path with two dots inside the public folder resolves to the .env file outside it.
+@end
+
+Build the full path, let `path.join` resolve it, and then check that it's still inside your folder. `.startsWith()` asks whether a text begins a certain way. The exercise's `readFile` is a pretend disk.
 
 @web api Serve one folder and nothing else
 `GET /files?name=...` must only return files inside `/srv/shop/public`. Anything that resolves outside it gets `400`, a missing file `404`.
@@ -397,35 +460,20 @@ test('a missing file is 404', async () => {
 Checking the input for bad pieces is a guessing game. Checking the finished path asks the only question that matters: where would this open? Better still, don't let callers name files: look up an id in a table and use the path you stored.
 @end
 
-## Requests your visitor didn't mean to send
+### A server that fetches for strangers
 
-A browser attaches your cookie to a request for your site even when another site's page caused it. **CSRF** (cross-site request forgery) uses that.
+A link preview asks your server to visit an address. Your server can reach things the visitor can't.
 
-@walk text A forged form post, and what stops it
-You're signed in to `bank.example`. You open a page on `evil.test` that submits a hidden form to `bank.example/transfer`.
-== step
-| row Request: POST /transfer | Origin: https://evil.test
-The browser builds an ordinary form post. The attacker chose the fields.
-== step
-| row Request: POST /transfer | Origin: https://evil.test | cookie left off
-If the session cookie is `SameSite=Lax`, a cross-site POST doesn't carry it, so the server sees a stranger.
-== step
-| ask: The attacker controls blog.bank.example instead. Does SameSite still help? :: No, it's the same site, so the cookie goes | Yes, it's a different host | Yes, forms can't post across hosts
-| row Request: POST /transfer | Origin: https://blog.bank.example | cookie attached
-`SameSite` compares sites, and a subdomain is the same site. This is why it isn't the only layer.
-== step
-| row Server: Origin is not https://bank.example | 403
-Browsers send `Origin` on cross-origin POSTs, and a page can't fake it. The server compares it exactly.
-== step
-| row Server: form has no valid CSRF token | 403
-A **CSRF token** is a random value your own pages put in the form and the server checks. The other site can't read your pages, so it can't know it. Frameworks provide this.
+@flow Server-side request forgery
+== between Stranger | Your server | Private address
+== steps
+1 > 2 preview `http://169.254.169.254/keys`
+2 > 3 fetches it, from inside your network
+3 > 2 cloud credentials
+2 > 1 here's your preview
 @end
 
-None of this helps if your page has XSS: a script running on your own site passes every one of these checks.
-
-## A server that fetches for strangers
-
-A link preview asks your server to visit an address. Your server sits inside your network and can reach things the visitor can't, such as an admin page, or a cloud provider's credential service at `169.254.169.254`. Making it do so is **server-side request forgery** (SSRF).
+That's **SSRF** (server-side request forgery). `new URL(text)` splits an address into `.protocol` and `.hostname`, and `fetchPage(url, { redirect: 'manual' })` doesn't follow redirects.
 
 @web api Preview only what you meant to
 Only `https` addresses on `blog.example.com` may be fetched. Anything else gets `400`. Don't follow redirects, because an allowed page can send you somewhere that isn't.
@@ -548,155 +596,71 @@ Pass `{ redirect: 'manual' }` and treat anything but `200` as a failure.
 Listing what's allowed beats listing what's forbidden, since there are many ways to write a private address. A `startsWith` or `includes` test on the text isn't a list: compare the parsed host name exactly.
 @end
 
-The list works because you know the hosts. If you must accept any host, you have to resolve the name to its IP addresses, refuse private ones, and connect to that same address, since a name can answer differently a moment later.
+The list works because you know the hosts. If you must accept any host, resolve the name to its IP addresses, refuse private ones, and connect to that same address.
 
-## Settings, failures and packages
+## Requests your visitor didn't send
 
-A few defaults belong on every service. So does the habit of **failing closed**: when a check can't be made, the answer is no. A service inside your network isn't safe because of where it sits, and HTTPS only protects data on the way, so give internal services the same treatment.
+A browser attaches your cookie to a request for your site even when another site's page caused it. **CSRF** (cross-site request forgery) uses that.
 
-@web api Tighten the defaults
-Send three headers on every reply, errors included: `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'` and `Strict-Transport-Security: max-age=31536000`. Stop advertising Express. Refuse bodies over `10kb`. Broken input keeps its `4xx` status, and anything unexpected becomes a plain `500`.
-== file server.js
-import express from 'express';
-
-const app = express();
-app.use(express.json());
-
-app.post('/echo', (req, res) => res.json(req.body ?? {}));
-
-app.get('/report', () => {
-  throw new Error('could not open /srv/shop/private/report.csv');
-});
-
-app.listen(3000);
-== solve server.js
-import express from 'express';
-
-const app = express();
-app.disable('x-powered-by');
-
-app.use((req, res, next) => {
-  res.set({
-    'X-Content-Type-Options': 'nosniff',
-    'Content-Security-Policy': "default-src 'none'",
-    'Strict-Transport-Security': 'max-age=31536000',
-  });
-  next();
-});
-app.use(express.json({ limit: '10kb' }));
-
-app.post('/echo', (req, res) => res.json(req.body ?? {}));
-
-app.get('/report', () => {
-  throw new Error('could not open /srv/shop/private/report.csv');
-});
-
-app.use((err, req, res, next) => {
-  const status = err.status >= 400 && err.status < 500 ? err.status : 500;
-  if (status === 500) console.error(err);
-  res.status(status).json({ error: status === 500 ? 'Something went wrong' : 'Bad request' });
-});
-
-app.listen(3000);
-== wrong server.js | adding the headers after the parser, so rejected bodies go out without them
-import express from 'express';
-
-const app = express();
-app.disable('x-powered-by');
-app.use(express.json({ limit: '10kb' }));
-
-app.use((req, res, next) => {
-  res.set({ 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'", 'Strict-Transport-Security': 'max-age=31536000' });
-  next();
-});
-
-app.post('/echo', (req, res) => res.json(req.body ?? {}));
-app.get('/report', () => { throw new Error('could not open /srv/shop/private/report.csv'); });
-
-app.use((err, req, res, next) => {
-  const status = err.status ?? 500;
-  res.status(status).json({ error: status === 500 ? 'Something went wrong' : 'Bad request' });
-});
-
-app.listen(3000);
-== wrong server.js | answering every failure with 500
-import express from 'express';
-
-const app = express();
-app.disable('x-powered-by');
-app.use((req, res, next) => {
-  res.set({ 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'", 'Strict-Transport-Security': 'max-age=31536000' });
-  next();
-});
-app.use(express.json({ limit: '10kb' }));
-
-app.post('/echo', (req, res) => res.json(req.body ?? {}));
-app.get('/report', () => { throw new Error('could not open /srv/shop/private/report.csv'); });
-
-app.use((err, req, res, next) => res.status(500).json({ error: 'Something went wrong' }));
-
-app.listen(3000);
-== tests
-const check = (r) => {
-  expect(r.headers['x-content-type-options']).toBe('nosniff');
-  expect(r.headers['content-security-policy']).toContain("default-src 'none'");
-  expect(r.headers['strict-transport-security']).toContain('max-age=');
-};
-const raw = (body) => api.post('/echo', body, { 'content-type': 'application/json' });
-
-test('ordinary replies carry the three headers', async () => {
-  check(await api.post('/echo', { a: 1 }));
-});
-test('error replies carry them too', async () => {
-  check(await raw('{"broken'));
-});
-test('the reply does not say it is Express', async () => {
-  expect((await api.post('/echo', {})).headers['x-powered-by']).toBeUndefined();
-});
-test('broken JSON gets 400 and a huge body gets 413', async () => {
-  expect((await raw('{"broken')).status).toBe(400);
-  expect((await api.post('/echo', { note: 'x'.repeat(20000) })).status).toBe(413);
-});
-test('an unexpected error reveals nothing', async () => {
-  const r = await api.get('/report');
-  expect(r.status).toBe(500);
-  expect(r.text).not.toContain('private');
-});
-== hint
-`app.disable('x-powered-by')` handles the advert, and `express.json({ limit: '10kb' })` the size.
-== hint
-A small middleware placed first can `res.set` all three headers before anything can fail.
-== hint
-Errors from the body parser carry `err.status`. Keep it when it's between 400 and 499.
-== why
-In a real project the `helmet` package sets these and more. An HTML site needs a longer content policy than an API, because it has scripts and styles to allow.
+@flow A forged transfer
+== between Evil page | Your browser | bank.example
+== steps
+1 > 2 here's a hidden form, submit it
+2 > 3 `POST /transfer`, maybe with your cookie
+3 . must tell this apart from a real one
 @end
 
-@spot js The permission service goes down for an hour. Which line turns that into a disaster?
-== code
-async function canRefund(user) {
-  try {
-    const rules = await loadRules();  ~~ Rules can live in another service.
-    return rules.refunders.includes(user.id);  ~~ Only listed people pass.
-  } catch (err) {
-    console.error('rules unavailable', err);  ~~ Recording the failure is right.
-    return true; //!!
-  }
+@walk text A forged form post, and what stops it
+You're signed in to `bank.example`. You open a page on `evil.test` that submits a hidden form to `bank.example/transfer`.
+== step
+| row Request: POST /transfer | Origin: https://evil.test
+The browser builds an ordinary form submission. The attacker chose the fields.
+== step
+| row Request: POST /transfer | Origin: https://evil.test | cookie left off
+If the session cookie is `SameSite=Lax`, a cross-site form submission doesn't carry it, so the server sees a stranger.
+== step
+| ask: The attacker controls blog.bank.example instead. Does SameSite still help? :: No, it's the same site, so the cookie goes | Yes, it's a different host | Yes, forms can't post across hosts
+| row Request: POST /transfer | Origin: https://blog.bank.example | cookie attached
+`SameSite` compares sites, and a subdomain is the same site. This is why it isn't the only layer.
+== step
+| row Server: Origin is not https://bank.example | 403
+Browsers send `Origin` with cross-origin form submissions, and a page can't fake it. The server compares it exactly.
+== step
+| row Server: form has no valid CSRF token | 403
+A **CSRF token** is a random value your own pages put in the form and the server checks. The other site can't read your pages, so it can't know it. Frameworks provide this.
+@end
+
+None of this helps if your page has XSS: a script running on your own site passes every one of these checks.
+
+@quiz Your cookie is `SameSite=Lax`. An attacker controls `blog.bank.example`. What still stops their forged request?
+- Nothing can, it's the same site | The cookie does go along, but the server can still look at what arrived.
++ The server comparing `Origin` with its own, or checking a CSRF token | Right. Both tell your pages apart from anybody else's, subdomains included.
+- The `HttpOnly` flag | It stops scripts reading the cookie. The browser still sends it.
+@end
+
+## A whole small app
+
+A few defaults belong on every service, and so does **failing closed**: when a check can't be made, the answer is no.
+
+```js
+try {
+  return (await loadRules()).refunders.includes(user.id);
+} catch {
+  return false; // "true" here would let everyone refund
 }
-== why
-This **fails open**: when the check breaks, everyone passes. Fail closed with `return false`, and alert someone.
+```
+
+@rule Defaults worth having
+1. Send `X-Content-Type-Options: nosniff`, `Content-Security-Policy` and `Strict-Transport-Security`. The `helmet` package sets these and more.
+2. Limit body size, and answer unexpected errors with a plain 500.
+3. Commit the lockfile, install with `npm ci`, and read what a package is before approving its install script.
+4. Treat internal services the same way. HTTPS only protects data on the way.
 @end
 
-@quiz Which habits lower your risk from packages? Choose all that apply.
-+ Commit the lockfile and install with `npm ci` in builds | Right. You get exactly the versions you reviewed.
-- Always install the newest version the same day | Many hijacked releases are spotted within days. Waiting a little helps.
-+ Read what a package is before approving its install script | Right. npm 12 doesn't run dependencies' install scripts unless you approve them.
-- Treat a clean `npm audit` as proof of safety | It only knows about problems somebody has already reported.
-
-@end
+Now find the holes. One is new: looping over whatever fields the caller sent is called **mass assignment**, because any column becomes writable. SQL's `coalesce(?, name)` keeps the old value when the new one is missing.
 
 @web api Review a small app
-This profile service was written in a hurry. Fix it. Keep `POST /profile` working for `name` and `city` only. Refuse a POST whose `Origin` is present and isn't `https://club.example.com` (`403`). Make `GET /search` safe to show and safe to query. Errors must not describe your insides.
+This profile service was written in a hurry. Fix it. Keep `POST /profile` working for `name` and `city` only. Refuse a request to it whose `Origin` is present and isn't `https://club.example.com` (`403`). Make `GET /search` safe to show and safe to query. Errors must not describe your insides.
 == file server.js
 import express from 'express';
 import { db } from './db.js';
@@ -859,8 +823,8 @@ Letting the caller's object choose the columns is **mass assignment**: any field
 No. Validation narrows what you accept, and it's worth doing. O'Brien is a valid name and still contains a quote. Parameters and escaping are what keep it data.
 ? Where do secrets go?
 In environment variables or your host's secret store, never in the repository. If one is committed, replace it, because deleting the line leaves it in the history.
-? What should I log?
-Failed logins, refused requests and server errors, with who and when. Never passwords, tokens or session ids. Then make sure something alerts a person.
+? An interviewer asks you to name a few attacks. What makes a good answer?
+For each one, say the steps of the attack and the rule that stops it: "XSS: a visitor's text runs as script, so escape for the place it lands."
 @end
 
 @card How do you stop SQL injection, including in ORDER BY? :: Values go in parameters. Column names come from your own list.

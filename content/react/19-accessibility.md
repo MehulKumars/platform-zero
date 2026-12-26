@@ -1,7 +1,8 @@
 ---
 title: Accessible React
 goal: Keep names, focus and announcements right when the screen changes without a page load.
-min: 30
+min: 20
+v: 2
 needs: react/refs, react/routing
 ---
 Some people use your app with a keyboard and no mouse. Some use a **screen reader**, a program that reads the page aloud or sends it to a braille display. Click through this drawn screen and find what would stop them.
@@ -33,11 +34,28 @@ input :: A box named only by its placeholder | The hint disappears as soon as yo
 Each of these looks fine to a mouse user with good sight. A browser builds a second description of the page for assistive tools, and it can only describe what the HTML says.
 @end
 
-## Start with the right element
+@pic The browser builds two views
+<svg viewBox="0 0 460 190">
+  <rect class="main" x="150" y="10" width="160" height="42" rx="8"/>
+  <text x="230" y="37">your HTML</text>
+  <rect class="box" x="30" y="110" width="160" height="60" rx="10"/>
+  <text x="110" y="146">the pixels</text>
+  <rect class="good" x="270" y="110" width="160" height="60" rx="10"/>
+  <text x="350" y="138">names, roles</text>
+  <text x="350" y="160">and states</text>
+  <path d="M205 52L120 110M255 52L340 110"/>
+  <text class="soft" x="110" y="90">you see</text>
+  <text class="soft" x="350" y="90">tools read</text>
+</svg>
+== alt
+From your HTML the browser draws pixels, and also builds a description with names, roles and states that screen readers read.
+@end
 
-A `<button>` can be reached with Tab, pressed with Enter or Space, and is announced as a button. A `<div onClick>` does none of that. To rebuild it you'd add `role="button"`, `tabIndex={0}` and two key handlers, and you'd still be likely to get one wrong. Use `<button>` for actions, `<a>` or `<Link>` for going somewhere, and `<input>`, `<select>` and `<label>` for forms.
+## The right element, with a name
 
-Every control needs a **name**: the words a screen reader says for it, and the words a voice control user speaks to press it.
+A `<button>` can be reached with Tab, pressed with Enter or Space, and is announced as a button. A `<div onClick>` does none of that. Use `<button>` for actions, `<a>` or `<Link>` for going somewhere, and `<input>`, `<select>` and `<label>` for forms.
+
+Every control needs a **name**: what a screen reader says for it, and what a voice control user speaks to press it.
 
 @rule Where a control gets its name
 | Control | Name it with |
@@ -46,13 +64,21 @@ Every control needs a **name**: the words a screen reader says for it, and the w
 | Button with only an icon | `aria-label="..."`, and `aria-hidden="true"` on the icon |
 | Text box, select, checkbox | a `<label>` around it, or `<label htmlFor={id}>` |
 | Dialog, tab list, region | `aria-label`, or `aria-labelledby={idOfAHeading}` |
-
-In JSX, `for` is written `htmlFor`. The `aria-*` attributes keep their hyphens, unlike most props.
 @end
 
-Ids must be unique on the page, and a component may be drawn twice. `useId()` gives each copy its own, so write `const id = useId()` and build from it: `id`, `id + '-error'`.
+### Ids, extra text and state
 
-Two more attributes describe what's going on. `aria-describedby` points at the id of extra text, such as an error message, which is read after the name. A button that shows and hides something, called a **disclosure**, says which state it's in with `aria-expanded={open}`.
+A component may be drawn twice, so make ids with `useId()`: `id`, `id + '-error'`. `aria-describedby` points at extra text, such as an error, read after the name. `aria-invalid` marks a box whose value is wrong.
+
+@anatomy jsx Three attributes on real controls
+<input id={id} aria-invalid={true} aria-describedby={id + '-error'} />
+<button aria-expanded={open}>Delivery times</button>
+== part aria-invalid :: State | The value in this box is wrong.
+== part aria-describedby :: Description | The id of text to read after the name.
+== part aria-expanded :: Open or closed | For a button that shows and hides something.
+@end
+
+@word ~disclosure, disclosures :: A button that shows and hides something, and says which state it's in with `aria-expanded`.
 
 @web react Names, errors and a disclosure
 The app draws this postcode checker twice. Give each box a **Postcode** label of its own, name the icon button **Check postcode**, link the error to its box and mark the box invalid, and turn **Delivery times** into a real disclosure button.
@@ -219,9 +245,27 @@ The labels, the description and the states are all plain HTML. React's part is `
 
 ## Say what changed
 
-When a sighted person adds something to a basket, a number in the corner changes and they see it. A screen reader reads what you're on, so a change elsewhere passes silently. A **live region** is an element whose changes are read out. `role="status"` waits for a pause, which suits "Saved" or "3 results". `role="alert"` interrupts, so keep it for errors.
+When a sighted person adds something to a basket, a number in the corner changes and they see it. A screen reader reads what you're on, so a change elsewhere passes silently.
 
-One catch matters in React. The region has to be on the page **before** its text changes, because the screen reader watches an element it already knows about. `{saved && <p role="status">Saved</p>}` adds the region and the words in the same commit, and it often goes unannounced. Keep the element and change what's inside it. `role="alert"` is the exception: it's usually announced even when it arrives with its message.
+A **live region** is an element whose changes are read out. `role="status"` waits for a pause, which suits "Saved". `role="alert"` interrupts, so keep it for errors.
+
+@word live region, live regions :: An element, such as `<p role="status">`, whose changes a screen reader announces.
+
+### It has to be there first
+
+@flow Why the region stays on the page
+== between React | Screen reader
+== steps
+1 . draws an empty status region
+1 > 2 the region exists
+1 . later changes its text
+1 > 2 new words appear in a known region
+2 . reads them out
+== note
+A region added together with its words often goes unannounced. `role="alert"` is usually announced either way.
+@end
+
+So don't write `{saved && <p role="status">Saved</p>}`. Keep the element and change what's inside it.
 
 @web react A basket that speaks
 Name each **+** button after its product, for example "Add Rye loaf". The count must be announced from the very first item.
@@ -344,7 +388,28 @@ React keeps the same DOM node and changes its text, which is what a screen reade
 
 ## Don't lose the keyboard's place
 
-**Focus** is the element that receives key presses. A keyboard user's place on the page *is* the focused element. When React removes that element, focus falls back to the whole page, and the next Tab may start again from the top. Nothing in React moves it for you.
+**Focus** is the element that receives key presses. It's a keyboard user's place on the page. When React removes that element, focus falls back to the whole page, and nothing moves it for you.
+
+@word ~focus :: The element that receives key presses, which is a keyboard user's place on the page.
+
+@pic After deleting a row
+<svg viewBox="0 0 460 190">
+  <text x="115" y="20">nothing moves focus</text>
+  <rect class="box" x="30" y="32" width="170" height="38" rx="6"/>
+  <text x="115" y="57">Atlas</text>
+  <rect class="box" x="30" y="78" width="170" height="38" rx="6"/>
+  <text x="115" y="103">Clouds</text>
+  <text class="soft" x="115" y="160">focus: on the page</text>
+  <text x="345" y="20">you move it</text>
+  <rect class="box" x="260" y="32" width="170" height="38" rx="6"/>
+  <text x="345" y="57">Atlas</text>
+  <rect class="mark" x="260" y="78" width="170" height="38" rx="6"/>
+  <text x="345" y="103">Clouds</text>
+  <text class="soft" x="345" y="160">focus: next row</text>
+</svg>
+== alt
+Two lists after the middle row was removed. On the left focus has dropped to the page. On the right it sits on the next row.
+@end
 
 @walk jsx Deleting the middle row
 A reading list with a Remove button on each row. The reader presses Enter on the second one.
@@ -371,7 +436,7 @@ Clouds' button is already on the page and will still be there afterwards, so it 
 React removes the Bees row. Its `key` tells React that Clouds is the same row as before, so that button stays, with focus on it.
 @end
 
-If the place to go **doesn't exist yet**, such as a row you're about to add, you have to wait for the commit. Use `flushSync` around the update and focus on the next line, or focus from an Effect.
+If the place to go doesn't exist yet, such as a row you're about to add, wait for the commit: use `flushSync` around the update, or focus from an effect.
 
 @web react Remove without getting lost
 After removing a place, focus the next place's Remove button, or the previous one if it was last. When none are left, focus the **Saved places** heading.
@@ -542,19 +607,23 @@ Keep a `Map` of buttons in a ref. The heading needs a ref and `tabIndex={-1}`, s
 The reader stays where they were working. Three removals take three presses of Enter, with no Tabbing in between.
 @end
 
-A change of route is the same problem, only bigger. When a browser loads a new page it announces it and starts from the top. A single-page app does neither, so you set the title and focus the new page's heading, as you did in the routing lesson.
-
-@quiz A colleague adds `autoFocus` to the first box of every panel, so focus "is always somewhere sensible". When does moving focus on its own help?
-- On every screen, because a keyboard user saves a Tab press | On a page that just loaded, it skips the heading and whatever explains the form, and on a phone it may open the keyboard over half the screen.
-+ Right after the person asks for something that needs typing, such as pressing "Add a note" | They asked for the box, so taking them there is what they expect.
-- Whenever new content appears, so it gets noticed | Stealing focus while someone types elsewhere is worse than silence. A live region announces without moving them.
-@end
+A change of route is the same problem, only bigger. Set the title and focus the new page's heading, as in the routing lesson. And don't scatter `autoFocus`: move focus only after someone asks for something that needs typing.
 
 ## Dialogs
 
-The `<dialog>` element does most of the work if you open it with `showModal()`. That's a method on the DOM node, so you need a ref. A modal dialog moves focus to the first control inside it, so put the safe choice first. It also keeps Tab away from the page behind it, closes on Escape, and returns focus to where it was when it closes.
+The `<dialog>` element does most of the work if you open it with `showModal()`. That's a method on the DOM node, so you need a ref.
 
-The `open` attribute shows the box without any of that. And if you remove an open dialog from the page without calling `close()`, focus isn't returned.
+@flow What a modal dialog does for you
+== between You | The dialog
+== steps
+1 > 2 dialog.current.showModal()
+2 . moves focus inside, to the first control
+2 . keeps Tab away from the page behind
+2 . closes on Escape
+2 > 1 focus returns where it was
+@end
+
+Put the safe choice first. The `open` attribute shows the box without any of this, and removing an open dialog without `close()` doesn't return focus.
 
 @web react Ask before cancelling
 Replace the home-made box with a `<dialog>` named by its heading. **Keep booking** and Escape close it, and it must open again afterwards. **Yes, cancel it** removes the booking, shows "Booking cancelled" in a status region, and puts focus somewhere that still exists: the main heading.
@@ -724,29 +793,32 @@ test('cancelling announces it and focus lands on the heading', async () => {
 
 ## Keys for bigger widgets
 
-Some widgets have agreed keyboard behaviour, written down in the W3C's ARIA Authoring Practices. In a set of **tabs**, Tab enters the list once and the arrow keys move between the tabs. To make that work, only the selected tab has `tabIndex={0}` and the others have `tabIndex={-1}`, a pattern called **roving tabindex**. A list drawn top to bottom uses Up and Down, with `aria-orientation="vertical"`.
+Some widgets have agreed keyboard behaviour, written in the W3C's ARIA Authoring Practices. In a set of **tabs**, Tab enters the list once and the arrow keys move between the tabs.
 
-Moving past either end should wrap around, which is a job for `%`.
-
-@predict js What does this print?
-const count = 3;
-
-console.log((0 - 1) % count);
-console.log((0 - 1 + count) % count);
-console.log((2 + 1) % count);
-== options
-2\n2\n0
--1\n2\n0
--1\n2\n3
-== output
--1
-2
-0
-== why
-In JavaScript `%` keeps the sign of the number on the left, so going up from the first tab gives -1, which is no tab at all. Adding `count` before the `%` keeps the result between 0 and 2.
+@pic One Tab stop, then arrows
+<svg viewBox="0 0 460 140">
+  <rect class="box" x="10" y="20" width="130" height="44" rx="8"/>
+  <text x="75" y="47">Delivery</text>
+  <rect class="mark" x="165" y="20" width="130" height="44" rx="8"/>
+  <text x="230" y="47">Returns</text>
+  <rect class="box" x="320" y="20" width="130" height="44" rx="8"/>
+  <text x="385" y="47">Payment</text>
+  <text class="code" x="75" y="90">-1</text>
+  <text class="code" x="230" y="90">0</text>
+  <text class="code" x="385" y="90">-1</text>
+  <text class="soft" x="230" y="124">tabIndex: only the selected tab is a Tab stop</text>
+</svg>
+== alt
+Three tabs. The selected one has tabIndex 0 and the others minus 1, so Tab stops once and the arrows move between them.
 @end
 
-The arrows can **select** as they move, which is right when panels appear at once. When a panel is slow to show, the arrows only move focus, and Enter or Space selects.
+@word roving tabindex :: One item in a group has `tabIndex={0}` and the others -1, so Tab enters once and arrow keys move inside.
+
+### Wrapping around
+
+Moving past either end should wrap, with `%`. In JavaScript `%` keeps the sign of the left number, so going up from the first tab needs `(i - 1 + count) % count`.
+
+The arrows can **select** as they move when panels appear at once. When a panel is slow, arrows only move focus, and Enter or Space selects. A list drawn top to bottom uses Up and Down, with `aria-orientation="vertical"`.
 
 @web react Vertical tabs, by keyboard
 Turn these buttons into vertical tabs. Up and Down move focus and wrap, Home and End jump to the ends, and only Enter, Space or a click changes the panel. Tab leaves the list after one stop.
@@ -939,9 +1011,9 @@ Each panel gets `role="tabpanel"`, `aria-labelledby` with its tab's id, `tabInde
 Two separate things now exist: which tab has focus, which the browser remembers, and which tab is selected, which is your state. Mistakes here come from treating them as one.
 @end
 
-## Movement
+### Movement
 
-React 19.3 has a `<ViewTransition>` component that animates what changes during a transition. Some people feel sick when large things slide around, and set their system to reduce motion. React doesn't switch its animations off for them, so you do. CSS can read the setting:
+React 19.3 has a `<ViewTransition>` component that animates changes during a transition. Some people feel sick when large things slide around, and set their system to reduce motion. React doesn't switch its animations off for them. CSS can:
 
 ```css
 @media (prefers-reduced-motion: reduce) {
@@ -953,13 +1025,11 @@ React 19.3 has a `<ViewTransition>` component that animates what changes during 
 }
 ```
 
-Add the same kind of rule for your other animations. The screen still changes, only without the travel.
-
 @ask
 ? Is adding ARIA always an improvement?
 No. A wrong role or label hides what the element really is. Use the native element first, and add ARIA for what HTML can't say, such as `aria-expanded` or tabs.
 ? How do I test this without a screen reader?
-Put the mouse away and use the page with the keyboard. Then run an automatic checker such as the one in your browser's developer tools. It finds missing names, but it can't judge whether focus went somewhere sensible, so try a screen reader for flows that matter. Windows has Narrator built in, and Apple devices have VoiceOver.
+Use the page with the keyboard only. Then run an automatic checker such as the one in your browser's developer tools. It finds missing names, but can't judge whether focus went somewhere sensible. Windows has Narrator built in, and Apple devices have VoiceOver.
 ? Do component libraries handle all of this?
 Headless libraries such as React Aria or Radix handle much of the focus and key behaviour. You still write the names, and you still decide where focus goes after your own actions.
 @end

@@ -1,9 +1,11 @@
 ---
 title: When another site acts through your visitor
 goal: Stop forged requests and hidden framing.
-min: 30
+min: 20
+v: 2
+needs: sec/cookies, api/express
 ---
-Ada is signed in to Toolshed. She opens a page on `other.example`, and that page contains this form:
+Ada is signed in to Toolshed. She opens a page on `other.example`, and it has a button that says "Show the photos". This is what's behind it.
 
 ```html
 <form method="post" action="https://toolshed.example/account/email">
@@ -12,29 +14,61 @@ Ada is signed in to Toolshed. She opens a page on `other.example`, and that page
 </form>
 ```
 
-She presses the button. Her browser sends the request **to Toolshed**, so it attaches the cookies that the rules of the last lesson allow. If Toolshed accepts it, password reset mail now goes to a stranger.
-
-This is **cross-site request forgery**, or CSRF: another site makes the visitor's browser send a change, and the visitor's sign-in goes along.
-
-@rule When a request can be forged
-All three must be true:
-
-1. The browser proves who the visitor is **by itself**, usually with a cookie.
-2. The request **changes something**.
-3. Another site can **build the whole request**: every value in it is known or guessable.
-
-Break any one of the three and the forgery fails.
+@flow She presses the button
+== between other.example | Ada's browser | Toolshed
+== steps
+1 > 2 a page with a hidden form
+2 . Ada presses the button
+2 > 3 `POST /account/email`, with her cookie
+3 . changes her email address
+== note
+Password reset mail now goes to a stranger.
 @end
 
+This is **cross-site request forgery**, or CSRF: another site makes the visitor's browser send a change, and her sign-in goes along.
+
+@quiz How does Toolshed see this request?
+- As coming from the other site's server, with no cookie | The request is sent by Ada's own browser, so her cookie goes by the usual rules.
++ As a request from Ada's browser, carrying her cookie | Right. A look at the cookie says it's Ada. It can't say she meant it.
+- It never arrives, because the browser blocks other sites | Forms have always been able to send to anywhere.
+@end
+
+@word CSRF :: Cross-site request forgery: another site makes your visitor's browser send a change to your site, signed in as them.
+
+## Three things a forgery needs
+
+@pic All three, or no forgery
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="20" width="135" height="90" rx="10"/>
+  <text x="77" y="54">browser signs</text>
+  <text x="77" y="76">in by itself</text>
+  <text x="154" y="72">+</text>
+  <rect class="box" x="163" y="20" width="135" height="90" rx="10"/>
+  <text x="230" y="54">request</text>
+  <text x="230" y="76">changes data</text>
+  <text x="307" y="72">+</text>
+  <rect class="box" x="316" y="20" width="134" height="90" rx="10"/>
+  <text x="383" y="54">other site can</text>
+  <text x="383" y="76">write all of it</text>
+  <path d="M230 116v24"/>
+  <path class="solid" d="M223 138l7 10 7-10z"/>
+  <text x="230" y="174">forged request</text>
+</svg>
+== alt
+A forgery needs all three: the browser proves who the visitor is by itself, the request changes something, and another site can build the whole request.
+@end
+
+"By itself" usually means a cookie. "Write all of it" means every value in the request is known or guessable. Break any one and the forgery fails.
+
 @quiz Ada is signed in with a cookie that has `SameSite=None`. Which of these can another site make her browser do? Choose all that apply.
-+ `POST /loans/7/cancel` with no body | A form can send it, and nothing in it is secret. "It's only a POST" protects nothing.
++ `POST /loans/7/cancel` with no body | A form can send it, and nothing in it is secret. "It's only a `POST`" protects nothing.
 + `POST /account/email` with form fields | All three ingredients are there.
 - `POST /account/password`, which needs the current password in the body | The other site doesn't know the password, so it can't build the request.
 - `DELETE /loans/7`, where Toolshed sends no CORS headers | A `DELETE` needs a preflight, the preflight gets no permission, and the request is never sent.
 - `GET /tools`, which lists the tools | It changes nothing, and the other page can't read the reply.
 @end
 
-## A GET must not change anything
+### A GET must not change anything
 
 `SameSite=Lax` still sends the cookie when another site moves the tab to your address with a `GET`. A link is enough. So a `GET` should only read.
 
@@ -50,7 +84,16 @@ Cancelling is a change hiding behind `GET`. Make it a `POST`, and then defend th
 
 ## Ask where the request came from
 
-Current browsers label each request to an `https` address with `Sec-Fetch-Site`, and page scripts can't set or change it.
+@flow The browser says who asked
+== between Some page | Browser | Toolshed
+== steps
+1 > 2 send this form to Toolshed
+2 > 3 the form, plus `Sec-Fetch-Site: cross-site`
+3 . refuses: not one of our pages
+3 > 2 `403`
+@end
+
+Current browsers label each request to an `https` address with a header called `Sec-Fetch-Site`. Page scripts can't set or change it.
 
 | Value | The request was caused by |
 |---|---|
@@ -60,6 +103,8 @@ Current browsers label each request to an `https` address with `Sec-Fetch-Site`,
 | `none` | the visitor directly, for example from a bookmark |
 
 When the header is missing, as with an old browser or plain `http`, fall back to `Origin`. Browsers send it with `POST`, `PUT`, `PATCH` and `DELETE`.
+
+The starter reads form fields with `express.urlencoded()`.
 
 @web api Refuse changes from elsewhere
 Protect `POST /account/email`. When `Sec-Fetch-Site` is present, accept only `same-origin` or `none`. When it's absent, accept only an `Origin` that is exactly `https://toolshed.example`. Refuse everything else with `403`, including a request with neither header. Reading with `GET /account` stays open to links from anywhere.
@@ -175,11 +220,33 @@ The check names what's allowed, so a missing or strange value fails closed. A pr
 
 ## A value the other site can't know
 
-The second defence breaks ingredient 3. Your own page receives a **CSRF token** and sends it back with each change. Another site can't read your replies, so it can't learn the token.
+The second defence breaks the third ingredient. Your page receives a **CSRF token** and sends it back with each change. Another site can't read your replies, so it can't learn it.
 
-The server can store a random token in each session and compare. To store nothing, it can **sign** one with HMAC: a fingerprint of some text that only someone with a secret key can compute. The token is a random part plus the HMAC of the session id and that part. A token made for one session then fails for every other.
+@flow A token, there and back
+== between Your page | Toolshed
+== steps
+1 > 2 `GET /token`
+2 > 1 a token made for this session
+1 > 2 `POST`, with the token in a header
+2 . checks the token, then changes
+@end
 
-A tempting shortcut is to put a random value in a cookie and accept any request whose header matches it. That's **naive double submit**. A sibling subdomain can plant a cookie for the whole site, so someone who controls one chooses both halves.
+@word CSRF token, token :: A secret value your page sends with each change, which another site has no way to read.
+
+### Signed, so nothing is stored
+
+The server can keep a random token in each session and compare. To store nothing, it **signs** one with **HMAC**: a fingerprint only someone with a secret key can compute.
+
+The token is a random part plus the HMAC of the session id and that part. A token from one session fails in every other.
+
+A tempting shortcut is **naive double submit**: a random value in a cookie, and any request whose header matches is accepted. A sibling subdomain can plant a cookie for the whole site, and then chooses both halves.
+
+`timingSafeEqual` compares two values in the same time wherever they differ.
+
+| Code in the exercise | What it does |
+|---|---|
+| `sessionId(req)` | returns this request's session id, or `null` |
+| `createHmac('sha256', secret).update(text).digest('hex')` | makes the HMAC of the text |
 
 @web api Tokens bound to the session
 `GET /token` should answer `{ token }`, made of a random part, a dot, and the HMAC-SHA256 (in hex) of `sessionId + '.' + random`. `POST /account/email` accepts a change only with a valid token for **this** session in the `x-csrf-token` header. No session gets `401`, a bad token `403`.
@@ -324,16 +391,14 @@ To check, split the token at the dot, sign the random part again **with the sess
 The server recomputes instead of remembering. `timingSafeEqual` takes the same time wherever the first difference is, so response times don't reveal how much of a guess was right.
 @end
 
-## Two more layers
+### Each layer in turn
 
-If a change only accepts `application/json`, or requires a custom header such as `x-csrf-token`, another origin needs a preflight, and your strict CORS settings refuse it. This works only while the server refuses requests that lack them and CORS stays strict.
-
-`SameSite` is the last layer and an extra one. It trusts sibling subdomains, and a browser's default may not be what you assume.
+A change that only accepts `application/json`, or needs a custom header, forces a preflight that your CORS settings refuse. `SameSite` is one more layer, never the only one.
 
 @walk text The forged email form meets each layer
 == step
 | row Checks: SameSite=Lax | Sec-Fetch-Site | token
-The form from the top of the page posts from `other.example`.
+The form from the top of the page is sent from `other.example`.
 == step
 | cookie = not sent
 `Lax` withholds the cookie from a cross-site `POST`, so Toolshed sees a stranger.
@@ -350,18 +415,49 @@ And if the header check had a bug, the form has no token and the blog can't read
 @end
 
 @quiz A teammate says: "We don't need CSRF defences. We have no CORS headers, so other sites are blocked." What's wrong?
-- Nothing, CORS blocks other sites from calling the API | It blocks them from **reading**. A form post arrives and runs.
-+ A simple request such as a form post is sent without asking, and the server acts on it | CORS guards replies and preflighted requests. Forgery only needs the request to arrive.
+- Nothing, CORS blocks other sites from calling the API | It blocks them from **reading**. A form `POST` arrives and runs.
++ A simple request such as a form `POST` is sent without asking, and the server acts on it | CORS guards replies and preflighted requests. Forgery only needs the request to arrive.
 - CORS headers should be `*` to prevent CSRF | That loosens reading rules and defends nothing.
 @end
 
-Sign-in forms can be forged too. A stranger signs Ada's browser in to **their** account, and what she then types, such as her address, lands there. Give the sign-in request the same checks. And know the limit of all of this: a script injected into your own page is same-origin and can read tokens, so it walks past every CSRF defence.
+Sign-in forms can be forged too: a stranger signs Ada's browser in to **their** account, and what she types lands there. Check them the same way. A script injected into your own page passes every CSRF defence, because it can read the token.
 
 ## Clicks on a page you can't see
 
-Another site can also put your real page in a **frame**, a window inside its own page, make it transparent, and place its own button underneath. The visitor thinks they're pressing that button and presses yours. This is **clickjacking**, and the request comes from your own page, so the header and token checks pass.
+Another site can also put your real page in a **frame**, a window inside its page, make it see-through and put its own button underneath.
 
-The fix is to say who may frame you, with the header `Content-Security-Policy: frame-ancestors 'none'`, or a list of allowed origins. Add `X-Frame-Options: DENY` for old browsers. It has to be a header, because `frame-ancestors` is ignored in a `<meta>` tag.
+@pic What she sees, and what she clicks
+<svg viewBox="0 0 460 210">
+  <rect class="box" x="10" y="20" width="200" height="140" rx="10"/>
+  <text class="soft" x="110" y="52">their page</text>
+  <rect class="main" x="45" y="80" width="130" height="44" rx="8"/>
+  <text x="110" y="108">Win a drill</text>
+  <text x="110" y="192">what she sees</text>
+  <rect class="box" x="250" y="20" width="200" height="140" rx="10"/>
+  <text class="soft" x="350" y="52">their page</text>
+  <rect class="dash" x="262" y="66" width="176" height="78" rx="8"/>
+  <rect class="bad" x="285" y="80" width="130" height="44" rx="8"/>
+  <text x="350" y="108">Delete</text>
+  <text x="350" y="192">what gets the click</text>
+</svg>
+== alt
+On the left, the button the visitor sees. On the right, an invisible frame holding Toolshed's Delete button lies over it and gets the click.
+@end
+
+This is **clickjacking**. The request comes from your own page, so the origin and token checks pass.
+
+@word clickjacking :: Showing someone's page invisibly inside yours, so that a click meant for your button presses theirs.
+
+The fix is to say who may frame you, with a **header**.
+
+```http
+Content-Security-Policy: frame-ancestors 'none'
+X-Frame-Options: DENY
+```
+
+The second line is for old browsers. It must be a header: `frame-ancestors` is ignored inside `<meta>`. `default-src` has no say over framing.
+
+A route can take a header off again with `res.removeHeader()`.
 
 @web api Refuse frames, with one exception
 No other page may frame Toolshed, and that goes for every reply, unknown addresses included. The one exception is `/widget/tools`, which `https://library.example` shows in a frame on its site. Old browsers can't express that exception with `X-Frame-Options`, so leave that header off the widget.
@@ -458,6 +554,29 @@ For an unknown address Express writes its own page with its own `Content-Securit
 == why
 Start closed and open the one door you need. `default-src` has no say over framing, so a strict looking policy without `frame-ancestors` can still be framed by anyone.
 @end
+
+## Unit checkpoint
+
+@pic Three questions, three fixes
+<svg viewBox="0 0 460 170">
+  <rect class="main" x="10" y="30" width="140" height="90" rx="10"/>
+  <text x="80" y="66">who may</text>
+  <text class="soft" x="80" y="92">read?</text>
+  <rect class="main" x="160" y="30" width="140" height="90" rx="10"/>
+  <text x="230" y="66">who may</text>
+  <text class="soft" x="230" y="92">change?</text>
+  <rect class="main" x="310" y="30" width="140" height="90" rx="10"/>
+  <text x="380" y="66">who may</text>
+  <text class="soft" x="380" y="92">frame?</text>
+  <text x="80" y="150">CORS</text>
+  <text x="230" y="150">CSRF</text>
+  <text x="380" y="150">headers</text>
+</svg>
+== alt
+Three separate questions: who may read, which CORS answers, who may change, which the CSRF check answers, and who may frame, which headers answer.
+@end
+
+One server, three holes from the last three lessons. No new ideas here. Its `signedIn(req)` says whether the request carries Ada's session.
 
 @web api Unit checkpoint: three holes in one server
 This server has three separate problems from this unit. Fix all three. Only `https://kiosk.toolshed.example` may read replies from another origin, with cookies. Returning a loan becomes a `POST` that only Toolshed's own pages can make: `Sec-Fetch-Site: same-origin`, or, when that header is absent, the `Origin` `https://toolshed.example`. No page may frame any reply to the routes below.

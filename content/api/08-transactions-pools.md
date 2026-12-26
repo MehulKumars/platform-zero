@@ -1,10 +1,24 @@
 ---
 title: Transactions and pools
 goal: Keep writes of several steps correct when requests overlap, and share database connections safely.
-min: 30
+min: 20
+v: 2
 needs: api/sql-from-code
 ---
-One seat is left for tonight's show. Noor and Kai press **Book** at almost the same moment. The code reads the number of seats, takes a moment to do other work, then writes the new number.
+One seat is left for tonight's show. Noor and Kai press **Book** at almost the same moment. The server reads the number of seats, waits for the payment service, then writes the new number.
+
+@flow Two requests, one seat
+== between Noor | Server and database | Kai
+== steps
+1 > 2 book
+2 . reads 1 seat, waits
+3 > 2 book
+2 . reads 1 seat, waits
+2 > 1 you got it
+2 > 3 you got it
+@end
+
+Here is that server in a few lines. `seats` stands for the number in the database, and `wait(10)` for the payment service.
 
 @predict js What does the box office print?
 let seats = 1;
@@ -54,32 +68,60 @@ Kai resumes. His `seen` is still the old 1, so he also writes 0. Noor's sale is 
 Two people hold a ticket for one seat.
 @end
 
+A counter that says 0 looks fine, and two people hold a ticket for one seat. This lesson is about making the database stop that.
+
 ## All of it or none of it
 
-Start with a different problem. Booking a seat takes two writes: add a row to `bookings`, and take one from `seats_left`. If the server crashes or the second write fails, the first must not stay.
+Booking a seat takes two writes: add a row to `bookings`, and take one from `seats_left`. If the second one fails, the first must not stay.
 
 A **transaction** groups statements so that the database treats them as one change. `begin` opens it, `commit` keeps everything since `begin`, and `rollback` throws all of it away.
 
-```js
+@word ~transaction, transactions :: Several statements that are saved together or not at all, such as taking a seat and recording who took it.
+
+@walk js A booking that fails halfway
+== code
 db.exec('begin');
 try {
-  db.prepare('insert into bookings (email) values (?)').run(email);
-  db.prepare('update shows set seats_left = seats_left - 1 where id = ?').run(showId);
+  takeSeat(showId);
+  addBooking(email);
   db.exec('commit');
 } catch (error) {
   db.exec('rollback');
   throw error;
 }
-```
+== step 1
+| seats_left (saved) = 1
+| bookings (saved) = none
+The transaction opens.
+== step 3
+| seats_left (in this transaction) = 0
+The seat is taken, but only inside the transaction.
+== step 4
+| ask: This email already has a booking, so the insert fails. What happens to the seat? :: nothing yet, until the code commits or rolls back | it is given back at once | it is saved
+| error = UNIQUE constraint failed
+The insert throws. A failed statement doesn't end the transaction.
+== step 7
+| seats_left (in this transaction) gone
+| seats_left (saved) = 1
+`rollback` throws away everything since `begin`. The seat is free again.
+@end
 
 @rule What a transaction promises
 1. After `commit`, every change in it is saved. After `rollback`, or a crash before `commit`, none of them is.
 2. Other connections don't see the changes before `commit`.
-3. A failed statement doesn't close the transaction. It stays open until `commit` or `rollback`, so put `rollback` in `catch`.
+3. A failed statement may leave it open. Always put `rollback` in `catch`.
 4. It does **not** promise that nothing else changed between your read and your write.
 @end
 
-Point 4 is the one people miss. A transaction around Noor's read and write can still lose an update, depending on the database and its settings. You need one of the fixes below.
+A **connection** here is one open line from a program to the database. Point 4 is the one people miss, and the next part shows it.
+
+## A transaction isn't enough
+
+This is Noor and Kai again, each with a transaction of their own, on PostgreSQL with its normal settings. PostgreSQL is a database that runs as a server of its own.
+
+While a transaction changes a row, the database **locks** it: others who want to change that row wait.
+
+@word ~lock, locks, locked :: A hold on a row or table that makes others wait until its owner is done.
 
 @walk sql Two transactions, one seat, in PostgreSQL
 A and B are two connections to PostgreSQL, a database that runs as a server of its own, with its normal settings. A **connection** is one open line from your program to the database.
@@ -112,30 +154,31 @@ B tries to update the same row, so it has to wait for the lock.
 A commits. B wakes and writes what it decided earlier, `seats_left = 0`. Both buyers are told yes.
 @end
 
-## Four ways to stop a lost update
+Both reads happened before either write. The two requests read the same value, each worked out a new one from it, and one write covered the other. This is a **lost update**.
 
-**Let one statement do the read and the write.** Put the rule in `where`, and count the rows changed.
+### Let one statement read and write
 
-```js
-const result = db
-  .prepare('update shows set seats_left = seats_left - 1 where id = ? and seats_left > 0')
-  .run(showId);
-if (result.changes === 0) { /* sold out */ }
-```
+@anatomy sql The rule travels with the write
+update shows set seats_left = seats_left - 1 where id = 7 and seats_left > 0;
+== part seats_left - 1 :: Subtract in SQL | The database works it out from the value it has now.
+== part seats_left > 0 :: The rule | No seat left means no row is changed.
+@end
 
-The database reads the current value while it holds the row. In PostgreSQL, a second update that had to wait checks its `where` again against the new row, finds `seats_left = 0` and changes nothing. The subtraction must be in the SQL: `set seats_left = ?` with a number your code worked out brings the bug back.
+0 rows changed means sold out. In Node, that's `result.changes`.
 
-**Let a constraint refuse the second write.** "One booking per email per show" is `unique (show_id, email)`. No amount of overlap gets two such rows in.
+The database reads the current value while it holds the row. The subtraction must be in the SQL: `set seats_left = ?` with a number your code worked out brings the bug back.
 
-**Check a version number.** A person may spend ten minutes editing a page, far too long to hold anything locked. Store a `version` column, send it with the page, and write only if it hasn't moved:
+### Three other fixes
 
-```sql
-update pages set body = ?, version = version + 1 where id = ? and version = ?
-```
+| Fix | How | Fits |
+|---|---|---|
+| A constraint | `unique (show_id, email)` | "one of these per person" |
+| A version column | `... where id = ? and version = ?` | a person editing for minutes |
+| `select ... for update` | locks the row as you read it | a decision too big for one `where` |
 
-If `changes` is 0, someone saved first. Reply `409` and let the person look at the new text. This is called **optimistic** locking: you don't stop others, you detect them.
+With a version column, each save also adds 1 to it. A save that changes 0 rows means someone else got there first, so reply `409`. This is **optimistic** locking: you detect others and don't stop them.
 
-**Lock the row when you read it.** PostgreSQL and MySQL have `select ... for update`. The row is locked from the read until your transaction ends, so a second `for update` on it waits and then sees the new value. It suits decisions too involved for one `where`. SQLite has no such clause; it lets only one connection write at a time.
+SQLite has no `for update`. It lets only one connection write at a time.
 
 @quiz Two editors open a recipe and both press Save, five minutes apart. The second save silently wipes the first. What fits best?
 + A version column checked in the `where` of the update | Right. The second save changes 0 rows, and you can tell that editor instead of losing work.
@@ -144,6 +187,25 @@ If `changes` is 0, someone saved first. Reply `409` and let the person look at t
 - A `unique` constraint on the recipe's title | It stops two recipes with one title. It says nothing about two saves of one recipe.
 
 @end
+
+## One connection, shared by everyone
+
+The workspace's server has **one** connection, and a transaction belongs to a connection, not to a request. Watch what an `await` inside it does.
+
+@flow An await lets another request in
+== between Request A | The one connection | Request B
+== steps
+1 > 2 begin
+1 . await the price
+3 > 2 begin
+2 > 3 error: already in a transaction
+3 > 2 rollback
+2 . A's work is thrown away
+@end
+
+So with a shared connection, finish slow work first, then run `begin` to `commit` without any `await` between them. Then nothing else can run in the middle.
+
+Even with a connection to yourself, don't wait for a payment or an email inside a transaction. Your locks stay held all that time. A `rollback` can't unsend the email either.
 
 @web api The last seat
 `POST /bookings` with `{"email"}` books one seat. It first asks `quote()` for the price, which takes a moment. Reply `201` when booked, `409` when sold out or when that email already has a booking. A refused request changes nothing. Five requests may arrive together.
@@ -288,52 +350,28 @@ The insert can fail on a repeated email after the seat is taken. A `rollback` gi
 The guard stops overselling, and the transaction ties the seat to the booking. There is no `await` between `begin` and `commit`, so no other request can run in between.
 @end
 
-That last rule matters here because this server has **one** database connection, and a transaction belongs to a connection, not to a request. If you `await` after `begin`, another request's queries run on the same connection and join your transaction. Its `begin` fails with `cannot start a transaction within a transaction`, and your `rollback` can throw away its writes.
+## Borrow and give back
 
-Even with a connection to yourself, don't wait for a payment service or an email inside a transaction. Your locks stay held the whole time, and everyone who needs those rows queues behind you. A `rollback` can't unsend the email either.
+Opening a connection to a server database takes several messages and a new process on the database's side. So you don't open one per request, and requests can't safely share one.
 
-## Isolation levels
+A **pool** keeps a few connections open and lends them out.
 
-**Isolation** is how much overlapping transactions can see of each other. Stronger isolation rules out more surprises and makes the database refuse more work. These are PostgreSQL's levels.
+@word ~pool, pools :: A set of open database connections that requests borrow and give back.
 
-| Level | A second read in the same transaction can show | On a clash of writes |
-|---|---|---|
-| Read Committed (the default) | newer rows that others have committed | the later update waits, then works on the new row |
-| Repeatable Read | the same data as the first | the later transaction fails with error `40001` |
-| Serializable | the same data, and the result is as if transactions had run one at a time | any that would break that fails with `40001` |
-
-`40001` is a **serialization failure**: the database is saying that it can't fit your transaction in with the others. Nothing of it is saved. Roll back and run the **whole** transaction again, including the reads, because the values you decided on are out of date. The SQL course goes through each kind of surprise in detail.
-
-## The pool
-
-A server database such as PostgreSQL accepts connections over the network. Opening one takes several messages back and forth and a new process on the database's side, so you don't want one per request. You also can't share a single connection between requests, for the reason you just saw.
-
-A **pool** keeps a few connections open and lends them out. This is how the `pg` package (node-postgres) does it. It isn't available in this workspace, so run it on your own machine.
-
-```js
-const client = await pool.connect();      // borrow one
-try {
-  await client.query('begin');
-  await client.query('update shows set seats_left = seats_left - 1 where id = $1', [7]);
-  await client.query('commit');
-} catch (error) {
-  await client.query('rollback');
-  throw error;
-} finally {
-  client.release();                       // give it back, whatever happened
-}
-```
-
-PostgreSQL writes its parameters as `$1`, `$2` instead of `?`.
-
-@rule Using a pool
-1. A single query on its own: `pool.query(...)`. It borrows, runs and returns a connection for you.
-2. A transaction: borrow one client with `pool.connect()` and send **every** statement, from `begin` to `commit`, through that client. Two `pool.query` calls may use two different connections.
-3. Release in `finally`, so that errors and early returns give the connection back.
-4. The `pg` pool holds at most 10 connections by default. When all are lent out, `connect()` waits, and by default it waits with no time limit. Set `connectionTimeoutMillis` so you get an error instead.
+@anatomy js The pg package, on your own machine
+const client = await pool.connect();
+await client.query('begin');
+client.release();
+== part connect() :: Borrow | Waits while all are lent out.
+== part client.query :: Same line | Every statement of a transaction goes through this one.
+== part release() :: Give back | Belongs in <code>finally</code>.
 @end
 
-A connection that is never released is a **leak**. Ten leaks later the pool is empty, and every request that needs the database hangs. No error appears, because waiting is what the pool was asked to do.
+A single query on its own can use `pool.query(...)`, which borrows and returns for you. A transaction can't: two `pool.query` calls may use two different connections.
+
+The `pg` pool holds at most 10 by default. When all are out, `connect()` waits with no time limit unless you set `connectionTimeoutMillis`.
+
+A connection that's never released is a **leak**. Ten leaks later, every request that needs the database hangs, with no error.
 
 @spot js After a few hours this server stops answering. Which line causes it?
 == code
@@ -349,106 +387,19 @@ async function renameList(listId, userId, title) {
 The early `return` leaves with the client still borrowed. Each attempt to rename someone else's list costs one connection. Put everything after `connect()` in `try`, and `client.release()` in `finally`.
 @end
 
-@code js Build a small pool
-`createPool(connections)` gets an array of connections. `connect()` returns a promise of one, waiting while all are borrowed, and the one who asked first is served first. `release(c)` gives it back. `use(work)` borrows one, returns what `await work(c)` returns, and always gives it back.
-== starter
-function createPool(connections) {
-  const free = [...connections];
-  return {
-    async connect() {
-      return free.pop();
-    },
-    release(c) {
-      free.push(c);
-    },
-    async use(work) {
-      const c = await this.connect();
-      const result = await work(c);
-      this.release(c);
-      return result;
-    },
-  };
-}
-== solution
-function createPool(connections) {
-  const free = [...connections];
-  const waiting = [];
-  return {
-    connect() {
-      if (free.length > 0) return Promise.resolve(free.pop());
-      return new Promise((resolve) => waiting.push(resolve));
-    },
-    release(c) {
-      const next = waiting.shift();
-      if (next) next(c);
-      else free.push(c);
-    },
-    async use(work) {
-      const c = await this.connect();
-      try {
-        return await work(c);
-      } finally {
-        this.release(c);
-      }
-    },
-  };
-}
-== tests
-const pool = createPool(["c1"]);
-const got = [];
-const first = await pool.connect();
-pool.connect().then((c) => got.push("second:" + c));
-pool.connect().then((c) => got.push("third:" + c));
-await sleep(5);
-check("nobody else gets one while it is borrowed", got, []);
-pool.release(first);
-await sleep(5);
-check("the one who asked first is served first", got, ["second:c1"]);
-pool.release("c1");
-await sleep(5);
-check("then the next one", got, ["second:c1", "third:c1"]);
-const small = createPool(["c1"]);
-check("use returns what the work returns", await small.use(async () => 42), 42);
-let message = "";
-try { await small.use(async () => { throw new Error("boom"); }); } catch (e) { message = e.message; }
-check("the error still reaches the caller", message, "boom");
-let again = "nothing";
-small.connect().then((c) => (again = c));
-await sleep(5);
-check("after an error the connection is free again", again, "c1");
-== wrong
-function createPool(connections) {
-  const free = [...connections];
-  const waiting = [];
-  return {
-    connect() {
-      if (free.length > 0) return Promise.resolve(free.pop());
-      return new Promise((resolve) => waiting.push(resolve));
-    },
-    release(c) {
-      const next = waiting.pop();
-      if (next) next(c);
-      else free.push(c);
-    },
-    async use(work) {
-      const c = await this.connect();
-      try {
-        return await work(c);
-      } finally {
-        this.release(c);
-      }
-    },
-  };
-}
-== hint
-A waiting caller is a promise that hasn't been resolved yet. Keep each one's `resolve` function in an array.
-== hint
-`release` has two cases. If someone is waiting, hand them the connection directly. Otherwise put it in `free`.
-== hint
-In `use`, wrap the work in `try` and release in `finally`. Write `return await work(c)`, so the release happens after the work ends.
-== why
-Waiting callers are served from the front of the queue, so nobody is overtaken for ever. A real pool also opens connections as needed, drops broken ones and gives up waiting after a time limit.
-@end
+## When the database says try again
+
+**Isolation** is how much overlapping transactions can see of each other. Stronger isolation rules out more surprises and makes the database refuse more work. These are PostgreSQL's levels.
+
+| Level | When two of them clash |
+|---|---|
+| Read Committed (the default) | the later update waits, then works on the new row |
+| Repeatable Read | reads stay as they first were, and the later writer fails |
+| Serializable | the result is as if they ran one at a time, or one fails |
+
+A failure of this kind has the code `40001`, a **serialization failure**. Nothing of that transaction is saved. Roll back and run the **whole** transaction again, reads included, because what you decided on is out of date.
+
+The last task has less help. Write that retry, with a pool.
 
 @code js Retry a transfer that lost the race
 `inTransaction(pool, work, tries)` runs `work(client)` between `begin` and `commit` and returns its result. If anything, including `commit`, fails with `error.code === '40001'`, roll back and run the whole transaction again, at most `tries` attempts in total. Any other error rolls back and is thrown at once. Never keep a client you've finished with.
@@ -586,11 +537,11 @@ It could put all transactions in a single line, which is correct and slow. Isola
 It's a sound choice for some apps, and you then have to retry `40001` on every transaction. Many apps stay on Read Committed and protect the few risky writes with a guarded update, a constraint or `for update`.
 ? How big should the pool be?
 Small. Start with the default and measure. The database has its own limit on connections, shared by every copy of your server, so ten copies with a pool of 10 need 100.
-? Does a transaction slow things down?
-A short one costs very little. A long one is the problem, because it holds locks and a connection, so keep slow work outside.
+? An interviewer asks how you'd stop two people buying the last item. What do I say?
+Name the lost update, then the guarded update: subtract in SQL with the condition in <code>where</code>, and check the rows changed. Mention constraints and version columns, and say that a transaction alone may not be enough.
 @end
 
-@card What is a lost update? :: Two requests read the same value, each writes a result based on it, and the second wipes out the first.
+@card What is a lost update? :: Two requests read the same value, each writes a result based on it, and one write wipes out the other.
 @card How do you take one from a stock count safely? :: One update that subtracts in SQL with the condition in <code>where</code>, then check the number of rows changed.
 @card Why must a transaction on a pool use one client? :: A transaction belongs to a connection, and <code>pool.query</code> may use a different one each time.
 @card What do you do on error 40001? :: Roll back and run the whole transaction again, reads included.

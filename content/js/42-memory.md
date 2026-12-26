@@ -1,9 +1,12 @@
 ---
 title: Memory and speed
 goal: Find why a program holds on to memory or runs slowly.
-min: 24
+min: 20
+v: 2
 needs: js/closures, js/maps-sets, js/async
 ---
+A dashboard on a warehouse wall runs all day. In the morning it's quick. By evening it stutters, and a reload fixes it. Something has been piling up. To find it, you need to know when JavaScript lets go of a value.
+
 @predict js The code throws a player away. Or does it?
 let player = { name: "Noor" };
 const team = [player];
@@ -21,19 +24,50 @@ Noor
 `player = null` changes what one **name** holds. It does nothing to the object. The array still holds a reference to it, so the object is still there, with its name.
 @end
 
-Every object you create takes up **memory**, the working space the computer gives your program. You never hand that space back yourself. A part of the engine called the **garbage collector** does it, and this lesson is about how it decides what to take.
-
-It can't read your mind about what you're finished with. It asks a question it can answer: could any code still get to this object?
-
-@rule What stays in memory
-1. The **roots** are where code starts looking: global variables, and the local variables of every call that's running now.
-2. An object a root refers to is **reachable**. So is every object a reachable object refers to, and so on down the chain.
-3. A function refers to the outer variables it uses, so a reachable function keeps those reachable too.
-4. The browser or Node keeps hold of callbacks it still has to call, such as a pending timer, a running interval, or a listener on something that's still around.
-5. An object that's unreachable **may** be freed, whenever the engine chooses. You can't order it.
+@pic Two ways in, and you closed one
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="20" width="150" height="48" rx="8"/>
+  <text class="code" x="85" y="50">player</text>
+  <rect class="dash" x="200" y="20" width="90" height="48" rx="8"/>
+  <text class="code soft" x="245" y="50">null</text>
+  <path d="M160 44h40"/>
+  <rect class="box" x="10" y="122" width="150" height="48" rx="8"/>
+  <text class="code" x="85" y="152">team[0]</text>
+  <rect class="main" x="270" y="122" width="180" height="48" rx="8"/>
+  <text class="code" x="360" y="152">name: "Noor"</text>
+  <path d="M160 146h98"/>
+  <path class="solid" d="M258 138l12 8-12 8z"/>
+</svg>
+== alt
+The variable player now holds null. The first item of team still points at the object with the name Noor.
 @end
 
-The collector works in two passes, called **mark and sweep**. It marks everything it can reach from the roots, then sweeps away whatever has no mark. Step through what happens when a program runs `draft = null`, where `draft` and another object, `notes`, point at each other.
+## What the collector takes
+
+Every object you create takes up **memory**, the working space the computer gives your program. You never hand it back yourself. A part of the engine called the **garbage collector** does that.
+
+It can't know what you're finished with. So it asks a question it can answer: could any code still get to this object?
+
+@word garbage collector :: The part of the JavaScript engine that frees the memory of objects no code can reach any more.
+
+### Start at the roots
+
+The **roots** are where code starts looking: global variables, and the variables of every call that's running now. An object you can get to from a root, in any number of steps, is **reachable**.
+
+@word ~reachable :: An object is reachable when code can get to it from a global or a running call, by following references.
+
+@rule What stays in memory
+1. Whatever a root refers to.
+2. Whatever a reachable object refers to, and so on down the chain.
+3. The outer variables that a reachable function uses.
+4. Callbacks the browser or Node still has to call: a pending timer, a running interval, a listener on something that's still around.
+
+An unreachable object **may** be freed, whenever the engine chooses. You can't order it.
+@end
+
+### Mark, then sweep
+
+The collector marks everything it can reach from the roots, then sweeps away whatever has no mark. Watch what happens to two objects that point at each other.
 
 @viz Which of these objects survive?
 Arrows are references. Watch the two objects on the right.
@@ -57,12 +91,6 @@ edges = [(a, b) for a, b in edges if a in at and b in at]
 show(pic(edges, ok=marked), note="**Sweep**: the unmarked objects are gone. A loop of references doesn't keep itself alive, because the only question is whether a root leads there.")
 @end
 
-@why Why you can't free memory yourself
-In languages such as C you allocate memory and free it by hand. Free it too early and other code reads rubbish or crashes. Forget to free it and it piles up.
-
-Automatic collection removes the first kind of mistake entirely. The price is that your only control is through references: to let something go, you have to make it unreachable. You also don't choose when the collector spends time doing its work.
-@end
-
 @quiz After these lines, which objects can be freed? `let a = { id: "A" }; let b = { id: "B" }; a.pal = b; b.pal = a; const keep = a; a = null; b = null;`
 - Both, since `a` and `b` are now `null` | `keep` still refers to the first object. Setting other names to `null` doesn't touch it.
 - Only `B`, since no variable refers to it any more | No variable does, but the object in `keep` has a `pal` property that does. Reachable through an object counts.
@@ -70,16 +98,50 @@ Automatic collection removes the first kind of mistake entirely. The price is th
 - Neither ever can, since they refer to each other in a loop | They're alive because of `keep`. Without it, the loop would not save them.
 @end
 
-## A leak is something you forgot you were holding
+@why Why you can't free memory yourself
+In languages such as C you allocate memory and free it by hand. Free it too early and other code reads rubbish or crashes. Forget to free it and it piles up.
 
-A **memory leak** is memory your program will never use again but can still reach, so the collector must keep it. It tends to happen in four places:
+Automatic collection removes the first kind of mistake. The price is that your only control is through references: to let something go, you have to make it unreachable. You also don't choose when the collector does its work.
+@end
 
-- A **cache** (saved results, so you don't compute them twice) that only ever grows.
-- A **listener** added to a list and never removed.
-- An **interval** nobody clears. Its callback, and everything that callback uses, stays.
-- A **closure** that uses one small fact about a big thing and so keeps the whole thing.
+## Leaks: things you still hold
 
-In a browser there's a fifth: an element removed from the page stays in memory while a variable still refers to it.
+A **memory leak** is memory your program will never use again but can still reach, so the collector has to keep it. It's almost always a chain that starts somewhere long-lived.
+
+@word ~memory leak, leak, leaks :: Memory a program will never use again but still refers to, so it can't be freed.
+
+@pic One forgotten listener keeps it all
+<svg viewBox="0 0 460 254">
+  <rect class="box" x="10" y="12" width="200" height="44" rx="8"/>
+  <text class="code" x="110" y="40">listeners</text>
+  <text class="soft start" x="230" y="40">lives as long as the app</text>
+  <path d="M110 56v18"/>
+  <path class="solid" d="M102 74l8 10 8-10z"/>
+  <rect class="mark" x="10" y="84" width="200" height="44" rx="8"/>
+  <text x="110" y="112">one panel's callback</text>
+  <text class="soft start" x="230" y="112">never removed</text>
+  <path d="M110 128v18"/>
+  <path class="solid" d="M102 146l8 10 8-10z"/>
+  <rect class="bad" x="10" y="156" width="200" height="44" rx="8"/>
+  <text x="110" y="184">5,000 price points</text>
+  <text class="soft start" x="230" y="184">the panel is closed</text>
+  <text class="soft" x="230" y="236">Cut the top arrow and the rest can go.</text>
+</svg>
+== alt
+A long-lived set of listeners points to a callback, which points to a large array of price points. The panel they belonged to is closed, but the chain keeps them.
+@end
+
+### Where they usually start
+
+A **cache** is a store of saved answers, kept so that nothing is worked out twice. It's the first thing to check.
+
+| What | Why it holds on |
+|---|---|
+| a cache of saved results | it only ever grows |
+| a listener | nobody removes it |
+| an interval | nobody calls `clearInterval` |
+| a closure | it uses one small fact of a big thing |
+| a removed part of the page | a variable still refers to it |
 
 @quiz `rows` is a huge array of row objects, made inside a function. In which cases can most of it be freed once that function has returned? Choose all.
 - It returns `() => rows.length` | The returned function uses `rows`, so the whole array stays for as long as the function does.
@@ -104,7 +166,30 @@ function openPanel(history) {
 `close` never calls `stop()`. The set, which lives as long as the program, still holds the listener, and the listener holds `points`. Every panel you ever opened is still there and still being fed prices. The fix is for `close` to call `stop()`.
 @end
 
-A cache needs a way out too. A `Map` remembers the order its keys were added, so `map.keys().next().value` is the key that has been there longest.
+## Give a cache a ceiling
+
+A cache with no limit grows for as long as the program runs. So give it a ceiling, and when it's full, drop the entry that has been there longest.
+
+A `Map` keeps its keys in the order they were added. That makes `map.keys().next().value` the oldest key.
+
+@pic Full at three, and a fourth key arrives
+<svg viewBox="0 0 460 150">
+  <rect class="bad" x="10" y="40" width="96" height="50" rx="8"/>
+  <text class="code" x="58" y="71">"a"</text>
+  <rect class="box" x="116" y="40" width="96" height="50" rx="8"/>
+  <text class="code" x="164" y="71">"b"</text>
+  <rect class="box" x="222" y="40" width="96" height="50" rx="8"/>
+  <text class="code" x="270" y="71">"c"</text>
+  <rect class="good" x="354" y="40" width="96" height="50" rx="8"/>
+  <text class="code" x="402" y="71">"d"</text>
+  <path d="M350 65h-22"/>
+  <path class="solid" d="M332 58l-10 7 10 7z"/>
+  <text class="soft" x="58" y="124">oldest, goes</text>
+  <text class="soft" x="402" y="124">new</text>
+</svg>
+== alt
+Three saved keys a, b and c, and a new key d. The oldest one, a, is dropped to make room.
+@end
 
 @code js A cache with a ceiling
 `remember(fn, max)` returns a function that saves the results of `fn(key)`. It keeps at most `max` results. To make room for a new one, it drops the one saved longest ago. `size()` says how many it holds.
@@ -192,16 +277,18 @@ The memory this cache can use now has a limit, whatever keys arrive. `has` matte
 
 ## Slow usually means too many steps
 
-Speed problems in ordinary programs mostly come from doing far more work than the data calls for. These are the usual sources:
+Speed problems in ordinary programs mostly come from doing far more work than the data needs. Some lines look like one step and are many.
 
-| Operation | Work for a list of n items |
+| You write | Work for n items |
 |---|---|
-| `list.includes(x)`, `indexOf`, `find` | up to n comparisons, one item after another |
-| `set.has(x)`, `map.get(k)` | about the same however big it is |
-| `list.shift()`, `unshift` | every other item moves to a new position |
+| `list.includes(x)`, `indexOf`, `find` | up to n comparisons |
+| `set.has(x)`, `map.get(k)` | about the same at any size |
+| `list.shift()`, `unshift` | every other item moves |
 | `[...list, x]` | copies all n items |
 
-Any of the slow ones is fine once. Put it **inside a loop** over the same data and the work is n times n, called **quadratic**.
+Any of the slow ones is fine once. Put it **inside a loop** over the same data and the work is n times n. That's called **quadratic**.
+
+@word quadratic :: Work that grows with the square of the input: ten times the items, a hundred times the steps.
 
 @walk js Removing repeats, counting the looks
 Eight ids, none repeated, which is the worst case for searching.
@@ -234,35 +321,6 @@ The third needs two comparisons. Each new id costs one more than the last.
 == step 8 9
 | out: 8
 A `Set` handles each id once, without walking through the ones before it. For 10,000 ids that's about 10,000 steps instead of 50 million.
-@end
-
-@predict js How many items get copied while building a list of four?
-let copied = 0;
-const result = ["a", "b", "c", "d"].reduce((list, name) => {
-  copied += list.length;
-  return [...list, name];
-}, []);
-console.log(copied);
-== output
-6
-== why
-Each round copies everything gathered so far to add one item: 0, then 1, 2 and 3. It's the same growing sum as before, so 1,000 items would mean 499,500 copies. `list.push(name); return list;` copies nothing.
-== step 1
-| copied = 0
-| list = []
-Nothing has been copied yet. The first round will spread an empty list.
-== step 3 4
-| copied = 1
-| list = ["a", "b"]
-The second round copies `"a"` into a new list.
-== step 3 4
-| copied = 3
-| list = ["a", "b", "c"]
-The third copies two items.
-== step 6
-| copied = 6
-| out: 6
-The fourth copies three.
 @end
 
 @code js Untangle the join
@@ -309,9 +367,9 @@ Make a `Map` from id to name outside the `map` over orders, then use `get`.
 One pass builds the index and one pass uses it, so 500 of each costs about 1,000 steps instead of about 125,000. Building the `Map` inside the loop uses the right tool in the wrong place: it redoes all the work for every order.
 @end
 
-## Measure before you change anything
+## Measure before you change
 
-Guessing where a program is slow goes wrong often enough that professionals don't do it. Time the suspect with `performance.now()`, which gives milliseconds as a decimal number:
+Guessing where a program is slow goes wrong often enough that professionals don't do it. `performance.now()` gives the time in milliseconds, with decimals. Take it before and after the suspect.
 
 ```js
 const start = performance.now();
@@ -319,7 +377,19 @@ buildReport(rows);
 console.log(performance.now() - start, "ms");
 ```
 
-For a whole page, the browser's developer tools have a **profiler** (the Performance panel) that shows which functions took the time, and a Memory panel that lists what's held. To hunt a leak, take a memory snapshot, do the suspect action ten times, take another and see what grew by ten.
+### For a whole page
+
+The browser's developer tools have a Performance panel that shows which functions took the time, and a Memory panel that lists what's held. To hunt a leak, compare two snapshots.
+
+@flow Hunting a leak
+== between You | The Memory panel
+== steps
+1 > 2 take a snapshot
+1 . open and close the panel ten times
+1 > 2 take another
+2 > 1 these objects grew by ten
+1 . find what still refers to them
+@end
 
 Fix the number of steps first. Shaving a little off each step of a quadratic loop leaves it quadratic.
 
@@ -342,6 +412,8 @@ About `shift`: engines have shortcuts that can make it cheaper than the table sa
 @end
 
 @ask
+? An interviewer asks how garbage collection works in JavaScript. What do I say?
+Say the engine frees what can no longer be reached from the roots, by marking what it can reach and sweeping the rest. Add that loops of references don't matter, and give one leak you'd look for, such as a listener that's never removed.
 ? Does setting a variable to `null` free the memory?
 It removes one reference. If that was the last way to reach the object, the collector may free it later. If anything else refers to it, nothing happens.
 ? Do I need to think about this for a small script?

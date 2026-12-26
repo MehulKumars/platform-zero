@@ -1,16 +1,30 @@
 ---
 title: Data that gets read as code
 goal: Keep what people type apart from your queries and commands.
-min: 28
+min: 20
+v: 2
 needs: sec/threat-model, sql/select, api/express
 ---
-Toolshed, a neighbourhood tool library, has a box where staff look up a member by name. The server builds the query by gluing text together:
+Toolshed has a box where staff look up a member by name. The server builds the query by gluing text together.
 
 ```js
 const sql = "select name from members where name = '" + typed + "'";
 ```
 
-Someone types `x' or '1'='1` into the box. Here is the query that reaches the database.
+@pic What one input does to the query
+<svg viewBox="0 0 460 200">
+  <text class="soft" x="230" y="26">someone types</text>
+  <rect class="mark" x="135" y="38" width="190" height="40" rx="8"/>
+  <text class="code" x="230" y="64">x' or '1'='1</text>
+  <path d="M230 84v24"/>
+  <path class="solid" d="M223 106l7 10 7-10z"/>
+  <text class="soft" x="230" y="144">the database receives</text>
+  <rect class="box" x="10" y="156" width="440" height="36" rx="8"/>
+  <text class="code" x="230" y="179">where name = 'x' or '1'='1'</text>
+</svg>
+== alt
+The typed text x' or '1'='1 lands between the quotes of the query, so the query becomes a condition with two halves.
+@end
 
 @predict sql Which rows come back?
 create table members(name text, staff integer);
@@ -29,13 +43,32 @@ Carla
 The database never saw "a name that somebody typed". It saw a condition with two halves. `name = 'x'` is false for everyone, but `'1'='1'` is true for everyone, and `or` needs only one of them. The quote mark in the typed text closed your string early, and everything after it was read as SQL.
 @end
 
-This is **injection**. An **interpreter** is a program that reads text and does what it says: a database reading SQL, a shell reading a command line, a browser reading HTML. You build that text by joining your code to somebody else's data. The interpreter gets one string, and it has no way to tell which characters you wrote.
+This is **injection**. An **interpreter** reads text and does what it says, like a database reading SQL. It gets one string, and can't tell which characters you wrote.
 
-Test these things only on programs you own, or have written permission to test. Everything here runs against your own preview.
+@word ~injection :: Somebody's data gets read as part of your code, such as a name that changes what a query does.
+@word ~interpreter, interpreters :: A program that reads text and does what it says, such as a database reading SQL.
 
-## Keeping the two apart
+Test these things only on programs you own, or have written permission to test.
 
-A database library can take the query and the values separately. You write `?` where a value goes, and hand the value over on its own. The `?` is called a **placeholder**, and filling it is called **binding** a value. A query built this way is **parameterised**.
+## Send query and value apart
+
+A database library can take the query and the values separately. You write `?` where a value goes and hand the value over on its own.
+
+@flow One string, or two channels
+== between Your server | Database
+== steps
+1 > 2 query: `where name = ?`
+2 . reads it: one comparison, one value to come
+1 > 2 value: `O'Brien`
+2 . compares it, never reads it as SQL
+2 > 1 the matching rows
+@end
+
+The `?` is a **placeholder**, and filling it is called **binding**. A query built this way is **parameterised**.
+
+@word ~placeholder, placeholders :: The `?` in a query that stands for a value sent separately.
+
+In Node's SQLite, `db.prepare()` takes the query, and `.all()` takes the values.
 
 @walk js The same search with O'Brien, glued and then bound
 == code
@@ -64,15 +97,28 @@ An interpreter's ordinary input is one string, so the only thing separating your
 Parameters give the database two channels instead, one for the query and one for values. The query's shape is fixed before any value is looked at. The cost is small: a placeholder can only stand where a value can stand, so some parts of a query need another method.
 @end
 
-So handle input in two separate steps. When it arrives, **validate** it: check the type, the length and, where you can, that it is one of the allowed values. When you use it, **parameterise** it, or encode it for the place it's going. Validation narrows what you accept. It doesn't stop injection, because `O'Brien` is a valid name with a quote in it.
+## Parts a placeholder can't stand for
 
-@rule Keeping data out of your SQL
-1. Every **value** goes in a placeholder.
-2. A table name, a column name, `asc` and `desc` can't be placeholders. Pick them from a list **you** wrote, and use your word, never the caller's text.
-3. In a `like` pattern, `%` means "any text" and `_` means "any one character", even inside a bound value. If the typed text should be matched as written, put `\` before each `%`, `_` and `\` in it, and add `escape '\'` after the pattern.
-4. A value you read back from your own database is still data. Bind it again.
-5. Give the program's database account only the rights it needs, so a mistake can reach less.
+A placeholder can only stand where a **value** can stand. Some parts of a query need another method.
+
+@anatomy sql One query, two kinds of part
+select name from tools where name like ? order by deposit desc
+== part ? :: Value | Bind it.
+== part deposit :: Column | Pick it from your own list.
+== part desc :: Direction | Pick it from your own list.
 @end
+
+| Part of the query | What to do |
+|---|---|
+| a value | bind it |
+| table name, column name, `asc`, `desc` | pick from a list **you** wrote, and use your word |
+| a `like` pattern | bind it, and escape `%`, `_` and `\` if they're ordinary text |
+
+In `like`, `%` means "any text" and `_` "any one character", even inside a bound value. To match them as written, put `\` before them and add `escape '\'` after the pattern.
+
+When text arrives, also **validate** it: check its type and length. Validation narrows what you accept. It doesn't stop injection, because `O'Brien` is a valid name.
+
+Also give the program's database account only the rights it needs, so a mistake reaches less.
 
 @web api Search and sort the tool list
 `GET /tools` searches tools by name and sorts them. Make it safe and correct:
@@ -204,9 +250,28 @@ Three different tools for three kinds of thing: a placeholder for the value, you
 
 ## Data that waited in your database
 
-Saving a value safely doesn't make it safe for later. Binding stores `O'Brien` exactly as typed, quote included. If some other code glues that stored name into a query next week, the same thing happens, only now the person who typed it is long gone. This is called **second-order injection**.
+Saving a value safely doesn't make it safe later. Binding stores `O'Brien` exactly as typed. If other code glues that stored name into a query next week, it breaks then. This is **second-order injection**.
 
-Query helpers can reopen the hole too. Many libraries that hide SQL also offer a "raw" call for when you need your own. In Prisma, for example, `$queryRaw` with a template literal binds the values, and `$queryRawUnsafe` with a glued string doesn't.
+@pic Safe on the way in, unsafe on the way out
+<svg viewBox="0 0 460 180">
+  <rect class="box" x="10" y="50" width="120" height="70" rx="10"/>
+  <text x="70" y="90">form</text>
+  <path d="M136 85h34"/>
+  <path class="solid" d="M168 78l10 7-10 7z"/>
+  <rect class="main" x="180" y="40" width="120" height="90" rx="10"/>
+  <text x="240" y="90">database</text>
+  <path d="M306 85h34"/>
+  <path class="solid" d="M338 78l10 7-10 7z"/>
+  <rect class="bad" x="350" y="50" width="100" height="70" rx="10"/>
+  <text x="400" y="90">report</text>
+  <text class="soft" x="153" y="156">bound: fine</text>
+  <text class="soft" x="375" y="156">glued: breaks</text>
+</svg>
+== alt
+A name is bound safely on its way from a form into the database. Weeks later a report glues the same name into a query, and that is where it breaks.
+@end
+
+Libraries that hide SQL often offer a "raw" call, which can reopen the hole. In Prisma, `$queryRaw` with a template literal binds the values. `$queryRawUnsafe` with a glued string doesn't.
 
 @web api The history page
 Members choose their own display name. The history page reads an old loans ledger that stores borrowers by name. Fix the query so every name, however odd, shows only its own loans.
@@ -316,9 +381,18 @@ The insert is already safe. Look at the query that uses what was inserted.
 + No, the value sits where SQL is read directly, so bind it | Right. Checking that `id` is a whole number is good too, and the placeholder is what protects the query.
 @end
 
-## Commands are another interpreter
+## Programs read text too
 
-Toolshed shrinks tool photos with a command line program called `resize`. There are two ways to start a program from Node. `exec` takes one string and gives it to a **shell**, the program that reads command lines. `execFile` takes the program's name and an array of **arguments**, and starts the program with no shell in between.
+Toolshed shrinks photos with a program called `resize`, started from a **command line**. Node has two ways to start it.
+
+| Call | What you give | A shell? |
+|---|---|---|
+| `exec` | one string | yes, it reads the string |
+| `execFile` | the program and an array of **arguments** | no |
+
+A **shell** is the program that reads command lines, so it's one more interpreter.
+
+@word ~shell, shells :: The program that reads command lines and runs them.
 
 @walk js A file name in a command line, then in an array
 == code
@@ -337,9 +411,13 @@ To a shell, `;` ends one command and starts the next. It runs `resize`, then run
 No shell reads this. Each array item arrives as one argument, spaces and semicolon included. `resize` looks for a file with that odd name and doesn't find it.
 @end
 
-The best choice is often to run no program at all and call a library that does the job. When you must run one, use `execFile` with an array. Allow only the values you expect, written down as a list or a pattern called an **allowlist**. And remember that an argument starting with `-` is usually read as an **option**, a setting that changes what the program does. Many programs treat `--` as "no more options after this".
+### Allow only what you expect
 
-Don't try to escape shell text by hand. Shells differ, and the array removes the need. On Windows, `.bat` and `.cmd` files need a shell to run, so check what you're really starting.
+Calling a library beats running a program. When you must run one, use an array, and write down the values you accept in an **allowlist**.
+
+An argument starting with `-` is usually read as an **option**, a setting that changes what the program does. Many programs treat `--` as "no more options". On Windows, `.bat` and `.cmd` files need a shell.
+
+@word allowlist, allowlists :: The list of values you accept, with everything else refused.
 
 @web api Resize without a shell
 The preview can't start real programs, so `shell.js` only records what you ask for. Change `/thumbnails` to call `execFile` so that `resize` receives `--width`, the width, `--` and `photos/` plus the file name. Allow widths `200` and `800`. A file name is letters, digits, `_` or `-`, then `.jpg` or `.png`, and doesn't start with `-`. Refuse everything else with `400`.
@@ -448,16 +526,26 @@ test('other widths are refused', async () => {
 The array keeps the shell out, and the allowlist limits what reaches the program: without it, a value could still be an option, or a path you never meant. `--` is a third layer, for programs that support it.
 @end
 
-@spot js Staff search the loan log. No shell is involved. Which line still hands the visitor some control of the program?
-== code
-app.get('/staff/log', requireStaff, (req, res) => {  ~~ Only staff reach this route.
-  const term = String(req.query.term ?? '').slice(0, 60);  ~~ A type and length check, which is fine as far as it goes.
-  const file = 'logs/loans.log';  ~~ A fixed path written by the developer.
-  execFile('grep', [term, file], (err, out) => res.type('text').send(out));  //!!
-});
-== why
-`grep` is a program that prints the lines of a file that match a pattern. With no shell, `;` is harmless, but a `term` starting with `-` is read by `grep` as an option instead of the text to look for. Write `['--', term, file]`, so whatever follows `--` is treated as the pattern and the file.
+## Which treatment, where?
+
+The same text needs a different treatment for SQL than for a program. Ask where each value is going.
+
+@pic Where the value goes decides
+<svg viewBox="0 0 460 220">
+  <rect class="mark" x="10" y="85" width="120" height="50" rx="10"/>
+  <text x="70" y="116">a value</text>
+  <path d="M134 110h40M174 110V39h24M174 110v71h24M174 110h24"/>
+  <rect class="box" x="204" y="14" width="246" height="50" rx="10"/>
+  <text x="327" y="45">SQL value: placeholder</text>
+  <rect class="box" x="204" y="85" width="246" height="50" rx="10"/>
+  <text x="327" y="116">SQL word: your list</text>
+  <rect class="box" x="204" y="156" width="246" height="50" rx="10"/>
+  <text x="327" y="187">program: array item</text>
+</svg>
+== alt
+A value going into SQL gets a placeholder, a word of SQL comes from your own list, and a value for a program is one item of an array.
 @end
+
 
 @sort What keeps each of these values out of the code?
 == buckets
@@ -475,73 +563,17 @@ Item in an argument array
 The question is always where the value is going. The same text needs a different treatment for SQL than for a program.
 @end
 
-The hard version of rule 2 is a filter screen, where the visitor picks the columns and comparisons themselves.
+In this last one, `res.type('text')` sends the reply as plain text.
 
-@code py A filter built from the visitor's choices
-Write `build_filter(filters)`. Each filter is a tuple `(field, op, value)`. Return `(where, params)`.
-
-- Fields: `name`, `branch`, `deposit`, written in SQL as `tools.name`, `tools.branch`, `tools.deposit`.
-- Ops: `is` gives `tools.branch = ?`, `under` gives `tools.deposit < ?`, `contains` gives `tools.name like ? escape '\'`, with the value wrapped in `%` and any `%`, `_` or `\` in it preceded by `\`.
-- Join the parts with `" and "`. No filters gives `"1 = 1"`.
-- An unknown field or op raises `ValueError`.
-== starter
-def build_filter(filters):
-    parts = []
-    for field, op, value in filters:
-        parts.append(f"{field} {op} '{value}'")
-    return " and ".join(parts), []
-== solution
-FIELDS = {"name": "tools.name", "branch": "tools.branch", "deposit": "tools.deposit"}
-OPS = {"is": "= ?", "under": "< ?", "contains": "like ? escape '\\'"}
-
-def literal(text):
-    for ch in ("\\", "%", "_"):
-        text = text.replace(ch, "\\" + ch)
-    return text
-
-def build_filter(filters):
-    parts = []
-    params = []
-    for field, op, value in filters:
-        if field not in FIELDS or op not in OPS:
-            raise ValueError("unknown filter")
-        parts.append(f"{FIELDS[field]} {OPS[op]}")
-        if op == "contains":
-            value = f"%{literal(value)}%"
-        params.append(value)
-    return " and ".join(parts) or "1 = 1", params
-== tests
-def refused(filters):
-    try:
-        build_filter(filters)
-    except ValueError:
-        return True
-    return False
-
-check("no filters", build_filter([]), ("1 = 1", []))
-check("one value is bound", build_filter([("branch", "is", "Eastside")]), ("tools.branch = ?", ["Eastside"]))
-check("two filters", build_filter([("branch", "is", "O'Hare"), ("deposit", "under", 30)]), ("tools.branch = ? and tools.deposit < ?", ["O'Hare", 30]))
-check("wildcards are escaped", build_filter([("name", "contains", "50%_a")]), ("tools.name like ? escape '\\'", ["%50\\%\\_a%"]))
-check("a backslash is escaped once", build_filter([("name", "contains", "a\\b")])[1], ["%a\\\\b%"])
-check("an unknown field is refused", refused([("1=1 --", "is", "x")]), True)
-check("an unknown op is refused", refused([("name", "or", "x")]), True)
-== wrong
-FIELDS = ["name", "branch", "deposit"]
-OPS = {"is": "= ?", "under": "< ?", "contains": "like ? escape '\\'"}
-
-def build_filter(filters):
-    parts = []
-    params = []
-    for field, op, value in filters:
-        parts.append(f"tools.{field} {OPS[op]}")
-        params.append(f"%{value}%" if op == "contains" else value)
-    return " and ".join(parts) or "1 = 1", params
-== hint
-Two dictionaries, one from field to column and one from op to SQL, mean the returned text is made only of your own words.
-== hint
-Escape the backslash first. If you do it last, you also double the backslashes you added for `%` and `_`.
+@spot js Staff search the loan log. No shell is involved. Which line still hands the visitor some control of the program?
+== code
+app.get('/staff/log', requireStaff, (req, res) => {  ~~ Only staff reach this route.
+  const term = String(req.query.term ?? '').slice(0, 60);  ~~ A type and length check, which is fine as far as it goes.
+  const file = 'logs/loans.log';  ~~ A fixed path written by the developer.
+  execFile('grep', [term, file], (err, out) => res.type('text').send(out));  //!!
+});
 == why
-The visitor's words are only used to look things up. Every character of the SQL comes from your two dictionaries, and every value goes in `params`. That stays true however many filters they add.
+`grep` is a program that prints the lines of a file that match a pattern. With no shell, `;` is harmless, but a `term` starting with `-` is read by `grep` as an option instead of the text to look for. Write `['--', term, file]`, so whatever follows `--` is treated as the pattern and the file.
 @end
 
 @ask

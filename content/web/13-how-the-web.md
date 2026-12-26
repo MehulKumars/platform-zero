@@ -45,8 +45,8 @@ The answers come back in any order. Whichever is ready first arrives first.
 That's why pictures sometimes pop in a moment after the text.
 
 @word server, servers :: A computer that waits for requests and sends back files or other answers.
-@word request, requests :: One question from a browser to a server: "can I have this file?"
-@word response, responses :: The server's answer to one request.
+@word ~request, requests :: One question from a browser to a server: "can I have this file?"
+@word ~response, responses :: The server's answer to one request.
 
 @quiz A page has one style sheet and three pictures. How many requests does it take?
 - 1 | That only brings the HTML. The browser finds the other files in it and asks for each one.
@@ -61,7 +61,7 @@ An address has a job: it says how to ask, who to ask, and what to ask for. The p
 
 @anatomy text A URL, taken apart
 https://corner-cafe.example/menu/bread.html
-== part https :: How | The way the browser and the server talk. The `s` means nobody on the way can read along.
+== part https :: How | The way the browser and the server talk, called **HTTPS**. The `s` means nobody on the way can read along.
 == part corner-cafe.example :: Who | The name of the website. It's called the domain name.
 == part /menu/bread.html :: What | Which file you'd like. It's called the path.
 @end

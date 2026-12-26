@@ -545,7 +545,7 @@ The wait for attempt 1, 2, 3 is `500 * 2 ** (attempt - 1)`. `Math.min` caps it.
 == hint
 `response.headers.get('retry-after')` is a string or `null`. `Number(null)` is 0, so check for more than 0.
 == why
-This is called **exponential backoff**. Use it for reads. Retry a `POST` only if the server can recognise a repeat, often by an idempotency key, a unique id you send with each order.
+This is called **exponential backoff**. Use it for reads. Retry a `POST` only if the server can recognise a repeat, often by an **idempotency key**, a unique id you send with each order.
 @end
 
 ## Cancelling and time limits

@@ -1,10 +1,11 @@
 ---
 title: Lists and keys
 goal: Draw, change and filter a list without mixing up its rows.
-min: 30
-needs: react/rendering
+min: 20
+v: 2
+needs: react/forms, react/rendering
 ---
-Three customers are waiting at a coffee counter, and you keep a note next to each name. What happens to the notes when the first customer moves to the back of the line?
+Three customers wait at a coffee counter, and you keep a note next to each name. What happens to the notes when the first customer moves to the back of the line?
 
 @demo react Watch the notes
 Type a different note next to each customer. Then press **Send first to the back**, and check who each note belongs to now.
@@ -48,19 +49,44 @@ test('with the index as key, the note stays in its place while the names move', 
 The names moved and the typed text didn't. Change `key={i}` to `key={name}` and try again.
 @end
 
-## Why the notes stayed behind
+## How React tells rows apart
 
-You draw a list by turning an array of data into an array of elements, usually with `map`. After a state change, React has the old array of elements and the new one, and it must work out which is which. Is the first `li` of the new list the same row as the first `li` of the old one, or a different row that moved there?
+To draw a list you turn an array of data into an array of elements with `map`. After a change React has the old array and the new one, and must work out which row is which. It goes by the `key` on each element.
 
-It can't know from the data. It goes by the `key` you give each element.
+@word ~key, keys :: A name you give an element in a list, such as `key={ticket.id}`, so React can tell it from its neighbours after a change.
 
-@rule How React matches items in a list
-1. Among the children of one parent, React pairs an old element with a new one that has the **same key and the same type**.
-2. Without a key, it pairs by **position**: first with first, second with second.
-3. A paired component keeps its state and its DOM. Only what differs is updated.
-4. An old element with no partner is removed with its state. A new one with no partner is created fresh.
-5. Keys must be unique among **siblings**. Two different lists may both use `1`.
-6. `key` is for React only. The component doesn't receive it as a prop.
+@pic Keys that are positions
+<svg viewBox="0 0 460 200">
+  <text class="soft start" x="10" y="22">before</text>
+  <rect class="box" x="10" y="34" width="140" height="56" rx="8"/>
+  <text class="soft" x="80" y="56">key 0</text>
+  <text x="80" y="78">Priya, latte</text>
+  <rect class="box" x="160" y="34" width="140" height="56" rx="8"/>
+  <text class="soft" x="230" y="56">key 1</text>
+  <text x="230" y="78">Tom</text>
+  <rect class="box" x="310" y="34" width="140" height="56" rx="8"/>
+  <text class="soft" x="380" y="56">key 2</text>
+  <text x="380" y="78">Lena</text>
+  <text class="soft start" x="10" y="124">after Priya goes to the back</text>
+  <rect class="bad" x="10" y="136" width="140" height="56" rx="8"/>
+  <text class="soft" x="80" y="158">key 0</text>
+  <text x="80" y="180">Tom, latte</text>
+  <rect class="box" x="160" y="136" width="140" height="56" rx="8"/>
+  <text class="soft" x="230" y="158">key 1</text>
+  <text x="230" y="180">Lena</text>
+  <rect class="box" x="310" y="136" width="140" height="56" rx="8"/>
+  <text class="soft" x="380" y="158">key 2</text>
+  <text x="380" y="180">Priya</text>
+</svg>
+== alt
+With positions as keys, the typed word latte stays in the first row while the names move, so it ends up beside Tom.
+@end
+
+@rule How React matches items
+1. Among one parent's children, React pairs an old element with a new one that has the **same key and type**. Without a key it pairs by **position**.
+2. A paired component keeps its state and its DOM. Only what differs is updated.
+3. An old element with no partner is removed with its state. A new one is created fresh.
+4. Keys must be unique among **siblings** only.
 @end
 
 @walk text A new customer joins at the front
@@ -87,10 +113,24 @@ The keys say that Priya and Tom are the rows they were. React builds one new row
 @quiz Which makes a good key for a row of support tickets?
 - The position in the array | It stays with the position, not the ticket, as you've seen.
 - `Math.random()` | Every drawing gets new keys, so React throws each row away and builds it again. Typed text and focus are lost.
-+ The ticket's `id` from the database | Right. It belongs to that ticket and never changes.
++ The ticket's own `id` | Right. It belongs to that ticket and never changes.
 - The ticket's title | Two customers can write the same title, and keys must be unique among siblings.
 
 @end
+
+## Put the key where the list is made
+
+The key goes on the outermost thing that `map` returns. It's for React only, and the component doesn't receive it as a prop. If a component needs the id, pass it twice: `<Row key={t.id} id={t.id} />`.
+
+@anatomy jsx A keyed list
+{tickets.map((ticket) => (
+  <Row key={ticket.id} ticket={ticket} />
+))}
+== part map :: One each | Makes one element per ticket.
+== part key={ticket.id} :: Name | Read by React when it compares.
+== part ticket={ticket} :: Data | The prop the component reads.
+@end
+
 @spot jsx React warns that each child needs a unique key. Which line should have it and doesn't?
 == code
 function Row({ ticket }) {
@@ -110,57 +150,11 @@ function Tickets({ tickets }) {
 The key goes on the outermost thing `map` returns: `<Row key={ticket.id} ticket={ticket} />`. It's for React only and doesn't arrive in `Row` as a prop.
 @end
 
-@why Why React needs you to name the rows
-Comparing two arrays by position is one quick pass and needs no help from you. It's right when nothing moves, and wrong as soon as something does.
+`Math.random()` silences that warning and is worse than no key. Every render hands out new names, so React finds no partner for any row. It builds them all again, and typed text and focus are lost.
 
-React could try to guess by comparing contents, but two rows may look identical while one holds typed text and the other doesn't. Only your data knows which is which. A key is how you pass that knowledge on.
-@end
+## Change a list by making a new one
 
-
-People sometimes silence the warning with `Math.random()`. The warning goes, and every render now hands out new names, so React finds no partner for any row.
-
-@demo react Keys that never match
-Type in either box.
-== file src/App.jsx
-import { useState } from 'react';
-
-export default function App() {
-  const [presses, setPresses] = useState(0);
-  return (
-    <>
-      <button onClick={() => setPresses(presses + 1)}>Ring the bell ({presses})</button>
-      <ul>
-        {['Priya', 'Tom'].map((name) => (
-          <li key={Math.random()}>
-            <input aria-label={`Note for ${name}`} />
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-== lock src/main.jsx
-import { createRoot } from 'react-dom/client';
-import App from './App.jsx';
-
-createRoot(document.getElementById('root')).render(<App />);
-== tests
-test('every render throws the rows away, typed text included', async () => {
-  const first = screen.getByLabelText('Note for Tom');
-  await user.type(first, 'oat milk');
-  await user.click(screen.getByRole('button'));
-  const now = screen.getByLabelText('Note for Tom');
-  expect(now).toHaveValue('');
-  expect(now === first).toBe(false);
-});
-== why
-Press the button after typing. A new key means "a different row", so rule 4 removes the old input and builds another. Change the key to `name` and the text survives. The waste costs speed, but losing what people typed is the real damage.
-@end
-
-
-## Change the list by making a new one
-
-The rule for objects in state holds for arrays: don't edit the one you have. Some familiar methods edit it anyway.
+The rule for state holds for arrays: don't edit the one you have. Some familiar methods edit it anyway.
 
 @predict js What does this print?
 const queue = [3, 1, 2];
@@ -178,188 +172,35 @@ true
 == why
 `sort` rearranges the original and returns that same array, so React would see no change. `toSorted`, `toReversed` and `toSpliced` return new ones. So do `map`, `filter` and `[...spread]`.
 @end
-@fill js Remove one task and tick another, without editing the original array.
-== code
-const tasks = [
-  { id: 1, title: 'Order beans', done: false },
-  { id: 2, title: 'Fix grinder', done: false },
-  { id: 3, title: 'Pay rent', done: false },
-];
 
-const left = tasks.[[filter]]((t) => t.id !== 1);
-const ticked = left.[[map]]((t) => (t.id === 3 ? { ...t, done: [[!t.done||true]] } : t));
+| Instead of | Use |
+|---|---|
+| `sort`, `reverse`, `splice` | `toSorted`, `toReversed`, `toSpliced` |
+| `push` | `[...items, extra]` |
+| `items[2] = changed` | `map`, returning the new object for that one |
 
-console.log(ticked.map((t) => `${t.title} ${t.done}`).join(', '));
-console.log(tasks.length, tasks[2].done);
-== output
-Fix grinder false, Pay rent true
-3 false
-== why
-`filter` removes, `map` replaces one and keeps the rest, and `[...tasks, extra]` adds. Each gives a new array.
+An updated item keeps its id, so React keeps its row and changes only what differs.
+
+## Show part of a list
+
+A search box tempts you to keep a second array in state called `shown`. Then there are two lists to keep in step. Keep the full list and the search text, and work out what to show while rendering.
+
+@pic One list in state, one worked out
+<svg viewBox="0 0 460 140">
+  <rect class="main" x="10" y="16" width="150" height="44" rx="8"/>
+  <text x="85" y="44">all bikes</text>
+  <rect class="main" x="10" y="76" width="150" height="44" rx="8"/>
+  <text x="85" y="104">"cargo"</text>
+  <path d="M160 38h50v30M160 98h50v-30M210 68h48"/>
+  <path class="solid" d="M270 68l-12-7v14z"/>
+  <rect class="good" x="270" y="46" width="180" height="44" rx="8"/>
+  <text x="360" y="74">shown bikes</text>
+</svg>
+== alt
+The full list and the search text are state. The shown list is calculated from them.
 @end
 
-To change one item, `map` over the list and return a new object for that item and the old object for the rest, as you saw in the state lesson. The key stays the same, so React keeps the row and updates what differs.
-
-@web react Put the queue right
-A repair shop keeps a note against each job. Give every row **Move up** and **Remove** buttons. A note must stay with its job, and new jobs from the form must work the same way.
-== file src/App.jsx
-import { useState } from 'react';
-
-export default function App() {
-  const [jobs, setJobs] = useState([
-    { id: 'j1', title: 'Flat tyre' },
-    { id: 'j2', title: 'New chain' },
-    { id: 'j3', title: 'Brake check' },
-  ]);
-
-  function add(data) {
-    setJobs([...jobs, { id: crypto.randomUUID(), title: data.get('title') }]);
-  }
-
-  return (
-    <main>
-      <ul>
-        {jobs.map((job, i) => (
-          <li key={i}>
-            {job.title} <input aria-label={`Note for ${job.title}`} />
-          </li>
-        ))}
-      </ul>
-      <form action={add}>
-        <label>
-          New job <input name="title" required />
-        </label>
-        <button>Add</button>
-      </form>
-    </main>
-  );
-}
-== lock src/main.jsx
-import { createRoot } from 'react-dom/client';
-import App from './App.jsx';
-
-createRoot(document.getElementById('root')).render(<App />);
-== solve src/App.jsx
-import { useState } from 'react';
-
-export default function App() {
-  const [jobs, setJobs] = useState([
-    { id: 'j1', title: 'Flat tyre' },
-    { id: 'j2', title: 'New chain' },
-    { id: 'j3', title: 'Brake check' },
-  ]);
-
-  function add(data) {
-    setJobs([...jobs, { id: crypto.randomUUID(), title: data.get('title') }]);
-  }
-
-  function moveUp(i) {
-    if (i === 0) return;
-    const next = [...jobs];
-    [next[i - 1], next[i]] = [next[i], next[i - 1]];
-    setJobs(next);
-  }
-
-  return (
-    <main>
-      <ul>
-        {jobs.map((job, i) => (
-          <li key={job.id}>
-            {job.title} <input aria-label={`Note for ${job.title}`} />
-            <button onClick={() => moveUp(i)}>Move up</button>
-            <button onClick={() => setJobs(jobs.filter((j) => j.id !== job.id))}>Remove</button>
-          </li>
-        ))}
-      </ul>
-      <form action={add}>
-        <label>
-          New job <input name="title" required />
-        </label>
-        <button>Add</button>
-      </form>
-    </main>
-  );
-}
-== wrong src/App.jsx | adding the buttons but keeping the position as the key
-import { useState } from 'react';
-
-export default function App() {
-  const [jobs, setJobs] = useState([
-    { id: 'j1', title: 'Flat tyre' },
-    { id: 'j2', title: 'New chain' },
-    { id: 'j3', title: 'Brake check' },
-  ]);
-
-  function add(data) {
-    setJobs([...jobs, { id: crypto.randomUUID(), title: data.get('title') }]);
-  }
-
-  function moveUp(i) {
-    if (i === 0) return;
-    const next = [...jobs];
-    [next[i - 1], next[i]] = [next[i], next[i - 1]];
-    setJobs(next);
-  }
-
-  return (
-    <main>
-      <ul>
-        {jobs.map((job, i) => (
-          <li key={i}>
-            {job.title} <input aria-label={`Note for ${job.title}`} />
-            <button onClick={() => moveUp(i)}>Move up</button>
-            <button onClick={() => setJobs(jobs.filter((j) => j.id !== job.id))}>Remove</button>
-          </li>
-        ))}
-      </ul>
-      <form action={add}>
-        <label>
-          New job <input name="title" required />
-        </label>
-        <button>Add</button>
-      </form>
-    </main>
-  );
-}
-== tests
-const row = (title) => screen.getByLabelText(`Note for ${title}`).closest('li');
-const titles = () => $$('li input').map((x) => x.getAttribute('aria-label').replace('Note for ', ''));
-
-test('Move up swaps a job with the one above', async () => {
-  await user.click(within(row('Brake check')).getByRole('button', { name: 'Move up' }));
-  expect(titles()).toEqual(['Flat tyre', 'Brake check', 'New chain']);
-});
-test('a note travels with its job', async () => {
-  await user.type(screen.getByLabelText('Note for New chain'), 'call first');
-  await user.click(within(row('New chain')).getByRole('button', { name: 'Move up' }));
-  expect(screen.getByLabelText('Note for New chain')).toHaveValue('call first');
-  expect(screen.getByLabelText('Note for Flat tyre')).toHaveValue('');
-});
-test('Remove takes away that job and no note jumps to another', async () => {
-  await user.type(screen.getByLabelText('Note for New chain'), 'call first');
-  await user.click(within(row('Flat tyre')).getByRole('button', { name: 'Remove' }));
-  expect(titles()).toEqual(['New chain', 'Brake check']);
-  expect(screen.getByLabelText('Note for New chain')).toHaveValue('call first');
-});
-test('an added job can be removed too', async () => {
-  await user.type(screen.getByLabelText('New job'), 'Lamp{Enter}');
-  await waitFor(() => expect(titles()).toHaveLength(4));
-  await user.click(within(row('Lamp')).getByRole('button', { name: 'Remove' }));
-  expect(titles()).toHaveLength(3);
-});
-== hint
-Each job already has an `id`. Use it as the key.
-== hint
-To move up, copy the array with `[...jobs]`, then swap items `i - 1` and `i` in the copy. The first job has nowhere to go.
-== why
-The keys decide which row keeps which input. With `key={job.id}`, React moves the whole row, note and all.
-@end
-
-## Don't store the filtered list
-
-A search box tempts you to keep a second array in state called `shown`. Then there are two lists to keep in step. Keep the full list and the search text, and work out what to show while rendering. Sorting is the same: `toSorted` during render, with only the chosen order in state.
-
-A row that's filtered out leaves the tree, so by rule 4 any state **inside** it is gone when it comes back. If a note or a tick must survive filtering, keep it in the data in the parent.
+A row that's filtered out leaves the tree, and any state **inside** it goes too. If a note must survive filtering, keep it with the data in the parent.
 
 @web react The bike that goes missing
 At this rental desk, a bike added during a search doesn't show up, even when it matches. It appears only after you type in the box again. Fix it so there's one list in state.
@@ -496,15 +337,15 @@ test('a bike added during a search appears if it matches', async () => {
 == hint
 Delete the `shown` state and write `const shown = bikes.filter(...)` in the body.
 == why
-There's nothing to keep in step any more. Filtering a few hundred items on each drawing is quick. For very large lists, React has ways to cache the result, and you should measure before reaching for them.
+There's nothing to keep in step any more. Filtering a few hundred items on each drawing is quick. For very large lists, React has ways to keep the result, and you should measure before reaching for them.
 @end
 
-## Put the unit together
+## Put it all together
 
-This last one uses everything from the first five lessons: components and props, state updates that copy, controlled inputs, a form and keys.
+This uses the whole unit: components and props, updates that copy, controlled inputs, a form and keys. Before you write, decide where each fact lives.
 
 @web react The rota
-A shop manager keeps a rota. Build it in `App.jsx`, with a `Row` component in `Row.jsx` if you like.
+A shop manager keeps a rota. Build it in `App.jsx`, with a `Row` component in `Row.jsx` if you like. A row can report a change to its parent through a prop such as `onChange(person)`.
 
 - Each person in `people.js` is a list item showing their name, a text box labelled **Note for NAME** and a button **Rename NAME**.
 - A form with a box **New name** and a button **Add** adds a person. Ignore an empty or all-space name. Empty the box afterwards.
@@ -535,7 +376,7 @@ export default function App() {
 // Optional: one person's row.
 == file src/style.css
 li { margin-bottom: 8px; }
-label { margin-right: 8px; }
+label { display: block; margin-bottom: 8px; }
 == lock src/people.js
 export const people = [
   { id: 'a', name: 'Meera', note: '' },
@@ -816,16 +657,13 @@ The note lives in the data, so it survives anything done to the list's appearanc
 
 @ask
 ? Is the index ever fine as a key?
-Yes, when the list never reorders and never gains or loses items anywhere but the end, and you know it'll stay that way. It saves little, so prefer an id when you have one.
+Yes, when the list never reorders and gains or loses items only at the end. Say that in an interview, and add that an id is safer when you have one.
 ? My data has no id. What do I do?
 Give each item one when it enters your app, with `crypto.randomUUID()` in the code that creates or loads it. Never call it while rendering.
 ? How do I give a key when each item is two elements?
 Use the long form of a fragment, `<Fragment key={id}>`, imported from `react`. The short `<>` can't take props.
-? My component needs the id. Can it read `key`?
-No. Pass it twice: `<Row key={t.id} id={t.id} />`.
 @end
 
 @card What goes wrong with the array index as a key when a list is reordered? :: React matches rows by position, so typed text and component state stay put while the data moves.
 @card Where does the <code>key</code> go? :: On the outermost element or component that <code>map</code> returns.
-@card Why is <code>Math.random()</code> a bad key? :: Every render gives new keys, so every row is destroyed and rebuilt, losing what was in it.
 @card How do you filter or sort a list for display? :: Keep the full list and the choice in state, and work out the shown list while rendering.

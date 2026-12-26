@@ -1,10 +1,20 @@
 ---
 title: Stories and acceptance criteria
 goal: Write requirements small enough to build and clear enough to test.
-min: 28
+min: 20
+v: 2
 needs: ship/discovery
 ---
-A bike rental shop asks for one thing: *"Customers should be able to cancel easily."* Two developers build it. One refunds everything, any time. The other refuses cancellations on the day.
+A bike rental shop asks for one thing: *"Customers should be able to cancel easily."* Two developers build it.
+
+@flow One sentence, two products
+== between Customer | Developer A's shop | Developer B's shop
+== steps
+1 > 2 cancels on the day of the ride
+2 > 1 all your money back
+1 > 3 cancels on the day of the ride
+3 > 1 too late, refused
+@end
 
 @quiz Which sentence would have stopped them disagreeing?
 - "Cancelling should be quick and user friendly." | Both developers would say theirs is.
@@ -12,27 +22,30 @@ A bike rental shop asks for one thing: *"Customers should be able to cancel easi
 + "A customer who cancels 24 hours or more before pickup gets all their money back." | Right. You can set up that situation, try it, and get a yes or no.
 @end
 
-A **requirement** is something the product must do or be. Teams often write one as a **user story**:
+A **requirement** is something the product must do or be. Teams often write one as a **user story**, which names who, what and why:
 
 > As a customer, I want to cancel my booking, so that I don't pay for a ride I can't take.
 
-It names who, what and why. It's a reminder to have a conversation, and it leaves the detail out on purpose. The detail goes into **acceptance criteria**: the checks that decide whether the story is finished. A common shape is **given** a situation, **when** something happens, **then** this result.
+It's a reminder to have a conversation, and it leaves the detail out on purpose. The detail goes into **acceptance criteria**: the checks that decide whether the story is finished.
 
-```
-Given a paid booking with pickup in 3 hours
-When the customer cancels
-Then half of the money is refunded
-```
+@anatomy text A criterion in the given, when, then shape
+Given pickup is in 3 hours,
+when the customer cancels,
+then half of the money is refunded.
+== part pickup is in 3 hours :: The situation | What's already true. It names exact values.
+== part the customer cancels :: The action | The one thing that happens.
+== part half of the money is refunded :: The result | What you can look for afterwards.
+@end
 
 @why Why write it as a test
 "Cancel easily" reads as finished, and it isn't. Writing "given pickup is in 3 hours" forces a question the sentence hid: what happens at 3 hours? Then someone asks about 30 hours, and about after pickup.
 
-A test case has to name a situation and a result, so every gap shows up as a blank you can't fill. Filling it costs a question to the owner now. Found later, it costs a refund argument with a customer.
+Every gap shows up as a blank you can't fill. Filling it now costs a question to the owner. Found later, it costs a refund row with a customer.
 @end
 
-## Several conditions need a table
+## When two things decide, use a table
 
-When the result depends on more than one thing, sentences start to overlap. A **decision table** has one column per condition, one column for the result, and one row per case. The shop owner agrees to this one. A dash means "doesn't matter", and you read from the top until a row fits.
+When the result depends on more than one thing, sentences start to overlap. A **decision table** has a column for each thing that matters, a column for the result and a row per case. You read from the top until a row fits.
 
 | Already cancelled? | Time left before pickup | Result |
 |---|---|---|
@@ -41,7 +54,7 @@ When the result depends on more than one thing, sentences start to overlap. A **
 | no | 24 hours or more | full refund |
 | no | less than 24 hours | half, rounded down |
 
-The table is finished when every possible situation lands on a row. The mistakes hide at the **boundaries**, the exact values where one row hands over to the next.
+The table is finished when every possible situation lands on a row. Mistakes hide at the **boundaries**, the exact values where one row hands over to the next.
 
 @walk text Testing the table at its boundaries
 A booking cost 901 rupees. Pickup is on Wednesday at 09:00.
@@ -67,119 +80,56 @@ The second row says "none, or pickup has passed", so the moment of pickup is alr
 The first row wins whatever the clock says. Without it, pressing the button twice could pay twice.
 @end
 
-@code js Make the criteria pass
-`cancel(booking, now)` returns `{ ok, refund }`, following the table above. A refusal is `{ ok: false, refund: 0 }`.
+These are **edge cases**. To hunt for them, ask about each input: zero, one, many, the exact limit, twice, too late, somebody else's, and the network dropping halfway.
 
-`booking` looks like `{ pickup: "2027-03-10T09:00:00Z", paid: 900, status: "paid" }`, and `status` is `"cancelled"` once it has been cancelled. `now` is text in the same form as `pickup`.
-== starter
-function cancel(booking, now) {
-  return { ok: true, refund: booking.paid };
-}
-== solution
-function cancel(booking, now) {
-  const hoursLeft = (Date.parse(booking.pickup) - Date.parse(now)) / 3600000;
-  if (booking.status === "cancelled" || hoursLeft <= 0) {
-    return { ok: false, refund: 0 };
-  }
-  const refund = hoursLeft >= 24 ? booking.paid : Math.floor(booking.paid / 2);
-  return { ok: true, refund };
-}
-== tests
-const b = { pickup: "2027-03-10T09:00:00Z", paid: 901, status: "paid" };
-check("two days before: everything back", cancel(b, "2027-03-08T09:00:00Z"), { ok: true, refund: 901 });
-check("exactly 24 hours before: still everything", cancel(b, "2027-03-09T09:00:00Z"), { ok: true, refund: 901 });
-check("a minute later: half, rounded down", cancel(b, "2027-03-09T09:01:00Z"), { ok: true, refund: 450 });
-check("at pickup time: refused", cancel(b, "2027-03-10T09:00:00Z"), { ok: false, refund: 0 });
-check("after pickup: refused", cancel(b, "2027-03-11T09:00:00Z"), { ok: false, refund: 0 });
-check("twice: no second refund", cancel({ ...b, status: "cancelled" }, "2027-03-08T09:00:00Z"), { ok: false, refund: 0 });
-== wrong
-function cancel(booking, now) {
-  const hoursLeft = (Date.parse(booking.pickup) - Date.parse(now)) / 3600000;
-  if (booking.status === "cancelled" || hoursLeft < 0) return { ok: false, refund: 0 };
-  return { ok: true, refund: hoursLeft > 24 ? booking.paid : Math.floor(booking.paid / 2) };
-}
-== hint
-Work out the hours left first. `Date.parse` turns the text into milliseconds.
-== hint
-Deal with the refusals before the refunds, and look hard at `>` against `>=`.
-== why
-The bugs live on the edges: exactly 24 hours, exactly pickup time, the second click. These are **edge cases**. Leaving them to whoever writes the code means the developer invents the shop's refund policy at midnight.
-@end
+@sort The shop now delivers bikes. What's the charge in rupees?
+The first row that fits wins.
 
-To hunt for edge cases, ask about each input: zero, one, many, the exact limit, twice, too late, someone else's, and the network dropping halfway.
-
-@code js Turn another table into code
-The shop now delivers bikes. Charges are in rupees, and the first row that fits wins.
-
-| Collects from shop? | Order total | Outside town? | Delivery charge |
+| Collects from shop? | Order total | Outside town? | Charge |
 |---|---|---|---|
 | yes | any | any | 0 |
 | no | 999 or more | no | 0 |
 | no | 999 or more | yes | 80 |
 | no | under 999 | no | 60 |
 | no | under 999 | yes | 140 |
-
-Write `deliveryCharge(order)`, where `order` is `{ collects, total, outside }`.
-== starter
-function deliveryCharge(order) {
-  if (order.total >= 999) return 0;
-  return 60;
-}
-== solution
-function deliveryCharge({ collects, total, outside }) {
-  if (collects) return 0;
-  if (total >= 999) return outside ? 80 : 0;
-  return outside ? 140 : 60;
-}
-== tests
-const o = (collects, total, outside) => ({ collects, total, outside });
-check("collecting is free, however small the order", deliveryCharge(o(true, 100, true)), 0);
-check("999 exactly, in town", deliveryCharge(o(false, 999, false)), 0);
-check("999 exactly, out of town", deliveryCharge(o(false, 999, true)), 80);
-check("998, in town", deliveryCharge(o(false, 998, false)), 60);
-check("998, out of town", deliveryCharge(o(false, 998, true)), 140);
-check("a big order out of town", deliveryCharge(o(false, 5000, true)), 80);
-== wrong
-function deliveryCharge({ collects, total, outside }) {
-  if (total > 999) return outside ? 80 : 0;
-  if (collects) return 0;
-  return outside ? 140 : 60;
-}
-== hint
-Handle the top row first and return. After that line, nobody collects.
-== hint
-Split on the total next, then let `outside` choose between two numbers. Check which side 999 itself is on.
+== buckets
+0
+60
+80
+140
+== items
+1 Collects, order of 100, lives outside town | The first row. Collecting is free, however small the order.
+1 Delivery in town, order of exactly 999 | "999 or more" includes 999.
+3 Delivery outside town, order of exactly 999 | The same boundary, on the outside town row.
+2 Delivery in town, order of 998 | One rupee short of the free row.
+4 Delivery outside town, order of 998 | Under 999 and outside town.
+3 Delivery outside town, order of 5,000 | A big order still pays for the distance.
 == why
-Five rows, five kinds of order, and a test for each one plus the boundary. When the owner changes a price, she changes a cell, and you know which line and which test to change with it.
+These six make a good set of test cases: every row once, and both sides of the boundary. When the owner changes a price, she changes one cell, and you know which case changes with it.
 @end
 
-## What it does, and how well
+## Say how well, with numbers
 
-**Functional** requirements say what the product does. **Non-functional** ones say how well: speed, security, **accessibility** (whether people with disabilities can use it), behaviour under load. Nobody asks for them until they're missing, so write them down with numbers.
+**Functional** requirements say what the product does. **Non-functional** ones say how well: speed, security, behaviour under heavy use, and **accessibility** (whether people with disabilities can use it). Nobody asks for them until they're missing.
 
-"Fast" isn't a requirement. Say how fast, for what, and for how many requests. An average hides the slow ones, so speed is usually written as a **percentile**: "95 percent of searches answer within 800 milliseconds". To test it, time many searches, sort the times, and read the value 95 percent of the way along.
+"Fast" isn't a requirement. Say how fast, for what, and for how many. An average hides the slow ones, so speed is usually written as a **percentile**: "95 percent of searches answer within 800 milliseconds".
 
-@predict js Does this run meet "95 percent within 800 ms"?
-const times = [120, 90, 100, 110, 95, 130, 105, 115, 98, 102,
-               125, 108, 99, 101, 93, 97, 104, 111, 2400, 3100];
-const sorted = [...times].sort((a, b) => a - b);
-const average = times.reduce((s, t) => s + t, 0) / times.length;
-const p95 = sorted[Math.ceil((95 * sorted.length) / 100) - 1];
-console.log(Math.round(average), average <= 800);
-console.log(p95, p95 <= 800);
-== options
-370 true\n2400 false
-370 true\n3100 false
-370 false\n2400 false
-105 true\n130 true
-== output
-370 true
-2400 false
-== why
-Two of the 20 searches took seconds. The average, 370 ms, still looks fine. 95 percent of 20 is 19, so the 95th percentile is the 19th time in order, which is 2400 ms. One user in ten waited that long, and only the percentile says so.
+@viz Does this pass "95 percent within 800 ms"?
+Twenty searches, timed, then sorted from fastest to slowest. The dashed line is the limit.
+== draw
+times = [120, 90, 100, 110, 95, 130, 105, 115, 98, 102, 125, 108, 99, 101, 93, 97, 104, 111, 2400, 3100]
+ordered = sorted(times)
+average = round(sum(times) / len(times))
+pos = (95 * len(ordered) + 99) // 100
+def chart(values):
+    return plot(bars=[(i + 1, v) for i, v in enumerate(values)], lines=[([(0, 800), (21, 800)], "800 ms")], x="search", y="ms", box=(0, 21, 0, 3200))
+show(chart(times), vars(searches=len(times)), note="Each bar is one search, in the order they happened. Two took seconds.")
+show(chart(times), vars(average_ms=average), note=f"The average is **{average} ms**, comfortably under 800. It looks like a pass.")
+show(chart(ordered), note="Now sorted, fastest first. To find the 95th percentile, walk 95 percent of the way along.", ask=("95 percent of 20 searches is how many?", ["19", "18", "20"]))
+show(chart(ordered), vars(position=pos, value_ms=ordered[pos - 1]), note=f"The 19th search in order took **{ordered[pos - 1]} ms**. That's the 95th percentile, and it fails. One search in ten took over two seconds, and only the percentile says so.")
 @end
 
-Accessibility can be written the same way: "a customer can search, book and cancel using only a keyboard". Test it by putting the mouse away and using Tab, Enter and Escape.
+Accessibility can be written the same way: "a customer can search, book and cancel using only a keyboard". Test it by putting the mouse away.
 
 @sort Sort the shop's wishes.
 == buckets
@@ -192,7 +142,7 @@ Can't be tested yet
 3 The app should feel modern | Two people would judge it differently. Ask for an example.
 2 Every booking step works with a keyboard alone | Accessibility, a quality of all the features.
 1 Staff can mark a bike as being repaired | A feature.
-3 The system must be secure | True and no help. Which data, safe from whom? Say: "A customer can only see their own bookings."
+3 The system must be secure | True and no help. Say: "A customer can only see their own bookings."
 == why
 A requirement is testable when you can say what you'd do and what you'd expect to see. If you can't, it's still a conversation.
 @end
@@ -206,9 +156,7 @@ Bill Wake's **INVEST** list gives six things to look for in a story. Four do mos
 - **Small**: it fits in a few days.
 - **Testable**: you can write its checks now.
 
-The other two are *negotiable* (the details are still open to discussion) and *estimable* (you know enough to guess its size).
-
-A story that's too big can be split in ways that keep each part valuable. Split by **step** (search, then book, then pay), by **rule** (free cancellation first, half refunds next), by **kind of data** (bikes first, then helmets), or do the **happy path** first, the run where nothing goes wrong, and add the failures after.
+The other two are *negotiable* (details are still open) and *estimable* (you know enough to guess its size).
 
 @quiz Which story is ready to be built this week?
 - "As a user, I want a better dashboard, so that I have insights." | Which user, which decision, and what counts as better?
@@ -217,12 +165,33 @@ A story that's too big can be split in ways that keep each part valuable. Split 
 + "As a mechanic, I want to mark a bike as out of service, so that nobody can book it. Criteria: it vanishes from search, and its existing bookings are listed for staff." | Right. Small, has a reason, and has checks. You know when you're done.
 @end
 
+### Splitting a big one
+
+Split so that every piece is still useful to someone.
+
+@pic Four ways to cut a story
+<svg viewBox="0 0 460 250">
+  <rect class="box" x="10" y="10" width="440" height="50" rx="8"/>
+  <text class="start" x="26" y="41">by step: search, then book, then pay</text>
+  <rect class="box" x="10" y="70" width="440" height="50" rx="8"/>
+  <text class="start" x="26" y="101">by rule: free cancel first, half refunds next</text>
+  <rect class="box" x="10" y="130" width="440" height="50" rx="8"/>
+  <text class="start" x="26" y="161">by kind of data: bikes first, then helmets</text>
+  <rect class="main" x="10" y="190" width="440" height="50" rx="8"/>
+  <text class="start" x="26" y="221">happy path first, then the failures</text>
+</svg>
+== alt
+Four ways to split: by step, by rule, by kind of data, or doing the happy path first and the failures afterwards.
+@end
+
+The **happy path** is the run where nothing goes wrong.
+
 @open The owner asks: "As a customer, I want to book bikes online for my group." It's far too big. Split it into at least four stories, in the order you'd build them, and say how you split.
 == model
 1. **Book one bike for one day and pay at the shop.** The happy path, usable on day one.
 2. **See only bikes that are free on that day.** A rule that stops double bookings, and I'd insist it ships together with the first.
 3. **Book several bikes in one go**, up to six. The group part.
-4. **Pay online.** A step added to a flow that already works.
+4. **Pay online.** A step added to a path that already works.
 5. **Children's bikes and helmets.** Other kinds of data.
 6. **One bike in the group is taken while you're paying.** A failure, handled after the normal run.
 
@@ -234,7 +203,26 @@ I split by happy path, rule, step and kind of data. Each story ends with somethi
 - Failures and unusual cases appear as their own items, not forgotten
 @end
 
-@open The shop wants: "As a customer, I want to keep the bike for longer." Write three or four acceptance criteria, including one edge case and one non-functional one.
+## Write the criteria yourself
+
+The shop's next wish: *"As a customer, I want to keep the bike for longer."*
+
+@pic Where an extension can collide
+<svg viewBox="0 0 460 130">
+  <rect class="main" x="10" y="40" width="200" height="44" rx="8"/>
+  <text x="110" y="67">your rental</text>
+  <rect class="dash" x="210" y="40" width="100" height="44" rx="8"/>
+  <text x="260" y="67">more?</text>
+  <rect class="mark" x="310" y="40" width="140" height="44" rx="8"/>
+  <text x="380" y="67">next booking</text>
+  <text class="soft" x="210" y="112">17:00</text>
+  <text class="soft" x="310" y="112">18:00</text>
+</svg>
+== alt
+Your rental ends at 17:00. Somebody else has the same bike from 18:00, so there is only one free hour to extend into.
+@end
+
+@open Write three or four acceptance criteria for it, including one edge case and one non-functional one.
 == model
 1. Given a rental that ends at 17:00 and a bike nobody has booked after, when I extend to 19:00, then I see the extra price before I pay, and the new end time after.
 2. Given someone else has the bike from 18:00, when I ask for 19:00, then I'm told it's only free until 18:00.
@@ -253,7 +241,7 @@ Whoever knows the need drafts them, and the people who build and test it questio
 ? What's the difference from a definition of done?
 Acceptance criteria belong to one story. A definition of done applies to every piece of work, for example reviewed, tested and released.
 ? Should the story say which database to use?
-Usually not. Say what must be true for the user and leave the how to the people building it, unless it's a real constraint.
+Usually not. A **database** is where the app keeps its data, and choosing one is part of the how. Say what must be true for the user and leave that to the people building it, unless it's a real constraint.
 @end
 
 @card When is a requirement testable? :: When you can say what you'd do and what you'd expect to see.

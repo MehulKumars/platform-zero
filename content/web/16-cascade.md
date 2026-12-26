@@ -107,7 +107,7 @@ p {
 
 This weighing is called **specificity**. Count the ids in a selector. If two selectors tie, count the classes, and then the tags. A pseudo-class such as `:hover` counts as a class.
 
-@word id, ids :: A name for one element on a page, written `id="alert"` in HTML and picked with `#alert` in CSS.
+@word ~id, ids :: A name for one element on a page, written `id="alert"` in HTML and picked with `#alert` in CSS.
 @word specificity :: How exactly a selector points at its element. Ids count most, then classes, then tags.
 
 @quiz Which colour does `<p class="note">` get from these two rules?

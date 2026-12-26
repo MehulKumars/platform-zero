@@ -66,7 +66,7 @@ Three boxes, outer, middle and inner. The capture trip goes down the left side f
 
 The trip down is **capture** and the trip up is **bubble**. A listener waits for the trip up, unless you add it with `{ capture: true }`.
 
-@word capture, capture phase :: The trip of an event from `window` down to the target, before it bubbles back up.
+@word ~capture, capture phase :: The trip of an event from `window` down to the target, before it bubbles back up.
 
 @walk text Three boxes, six listeners
 `outer` holds `middle`, which holds `inner`. Each has a capture listener and a bubble listener, and you click `inner`.
@@ -261,7 +261,7 @@ Without `closest`, the click lands on the `span` and your check misses it. This 
 
 A few events don't bubble, `focus` and `blur` among them. To delegate those, listen for `focusin` and `focusout`.
 
-@word delegation :: One listener on a parent that handles the events of everything inside it.
+@word ~delegation :: One listener on a parent that handles the events of everything inside it.
 
 ## Stopping the travel or the default
 

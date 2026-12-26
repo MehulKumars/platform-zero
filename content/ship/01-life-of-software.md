@@ -1,9 +1,24 @@
 ---
 title: The life of a product
 goal: Name the stages a product goes through, and choose how a team should work through them.
-min: 25
+min: 18
+v: 2
 ---
 A gym pays to have a class booking app built. It opens in March, and members use it for the next five years.
+
+@pic Building is the short part
+<svg viewBox="0 0 460 150">
+  <rect class="main" x="10" y="45" width="90" height="56" rx="8"/>
+  <text x="55" y="79">build</text>
+  <rect class="box" x="100" y="45" width="350" height="56" rx="8"/>
+  <text x="275" y="79">in use, and being changed</text>
+  <text class="soft" x="55" y="128">months</text>
+  <text class="soft" x="275" y="128">years</text>
+  <text class="soft" x="100" y="28">March: it opens</text>
+</svg>
+== alt
+A short bar for building, a few months, followed by a long bar for using and changing the app, several years.
+@end
 
 @quiz Over those five years, where does most of the money usually go?
 - Writing the first version | It's the part people picture and budget for, but it ends in a few months. The app lives for years.
@@ -11,28 +26,58 @@ A gym pays to have a class booking app built. It opens in March, and members use
 - Testing it before launch | Testing matters, but it's a slice of building, and building isn't the biggest slice.
 @end
 
-The work after release is called **maintenance**. Robert Glass, who spent decades writing about what goes wrong in software projects, put it at 40 to 80 percent of what software costs. By his figures, most of that is adding and changing things, with bug fixes the smaller part. So a choice that saves a week now and makes every later change slower is rarely a saving.
+The work after release is called **maintenance**. Robert Glass, who spent decades writing about what goes wrong in software projects, put it at 40 to 80 percent of what software costs.
 
-## Eight stages, and what each one leaves behind
+By his figures, most of that is adding and changing things, with bug fixes the smaller part. So a choice that saves a week now and slows every later change is rarely a saving.
+
+@word maintenance :: Everything done to a product after it's released: fixes, changes and keeping it running.
+
+## Each stage leaves something behind
 
 A stage is finished when it leaves something another person can read or run. That written or working thing is its **output**.
 
+@pic The life of a product
+<svg viewBox="0 0 460 250">
+  <rect class="box" x="10" y="15" width="100" height="44" rx="8"/>
+  <text x="60" y="43">Discover</text>
+  <rect class="box" x="126" y="15" width="100" height="44" rx="8"/>
+  <text x="176" y="43">Define</text>
+  <rect class="box" x="242" y="15" width="100" height="44" rx="8"/>
+  <text x="292" y="43">Design</text>
+  <rect class="box" x="358" y="15" width="92" height="44" rx="8"/>
+  <text x="404" y="43">Build</text>
+  <rect class="box" x="358" y="105" width="92" height="44" rx="8"/>
+  <text x="404" y="133">Test</text>
+  <rect class="mark" x="242" y="105" width="100" height="44" rx="8"/>
+  <text x="292" y="133">Release</text>
+  <rect class="main" x="126" y="105" width="100" height="44" rx="8"/>
+  <text x="176" y="133">Run</text>
+  <rect class="box" x="10" y="105" width="100" height="44" rx="8"/>
+  <text x="60" y="133">Retire</text>
+  <path d="M110 37h16M226 37h16M342 37h16M404 59v46M358 127h-16M242 127h-16M126 127h-16"/>
+  <path class="dash" d="M176 149v40h116v-40"/>
+  <text class="soft" x="230" y="215">while it runs, it keeps changing</text>
+</svg>
+== alt
+Eight stages in order: discover, define, design, build, test, release, run and retire. A dashed line from run back to release shows that changes keep being released while the product runs.
+@end
+
 | Stage | The question | What comes out |
 |---|---|---|
-| 1. Discover | What hurts, and for whom? | a **brief**, one page about the problem |
-| 2. Define | What must be true when it works? | **acceptance criteria**, checks that give a yes or a no |
-| 3. Design | What do people see, and how do the parts fit? | screens and a **decision record**, which says what was chosen and why |
-| 4. Build | Write it | code |
-| 5. Test | Does it do what was agreed? | a **tested build**, a runnable version that passed its checks |
-| 6. Release | How do people get it? | the running product and a **release note**, which says what changed |
-| 7. Run | Is it still working? | fixes, changes and a **runbook**, the steps for when something breaks |
-| 8. Retire | How does it end without harming anyone? | a **retirement plan** |
+| Discover | What hurts, and for whom? | a **brief**, one page about the problem |
+| Define | What must be true when it works? | **acceptance criteria**, checks with a yes or no answer |
+| Design | What do people see, and how do the parts fit? | screens, and a **decision record** of what was chosen and why |
+| Build | Can we make it? | code |
+| Test | Does it do what was agreed? | a **tested build**, a runnable version that passed |
+| Release | How do people get it? | the running product and a **release note** of what changed |
+| Run | Is it still working? | fixes, and a **runbook**: steps for when something breaks |
+| Retire | How does it end without harm? | a **retirement plan** |
 
-The whole loop is called the **software development life cycle**, or SDLC. A team of two blurs the stages, but somebody still has to answer each question. Later lessons take them one at a time.
+The whole journey is called the **software development life cycle**, or SDLC. A team of two blurs the stages, but somebody still has to answer each question.
 
-Release is near the middle of the story. The app's longest stage is the one after it.
+### Retiring has steps too
 
-Retiring has its own steps, in this order: tell people the date, give them a way to **export** their data (download it in a form something else can read), move whatever must be kept, delete the rest, then switch off servers and paid services. Data you no longer need can still leak, and a forgotten server still sends bills.
+Tell people the date. Let them **export** their data, which means download it in a form something else can read. Move whatever must be kept, delete the rest, then switch off servers and paid services. Data you no longer need can still leak, and a forgotten server still sends bills.
 
 @sort The gym's app, five years in one list. Where does each job belong?
 == buckets
@@ -48,38 +93,103 @@ End it
 3 Turn booking on for one studio first | A careful release.
 3 Write down what to do when reminders stop arriving | A runbook. It's written for the person who gets the message at 7 am.
 4 Email members a file of their booking history before the old app closes | Retiring includes letting people take their data with them.
-4 Delete stored card references and cancel the server | Data you no longer need is only a risk, and unused servers still cost money.
+4 Delete stored card details and cancel the server | Data you no longer need is only a risk, and unused servers still cost money.
 == why
 The last bucket is the one plans forget. Every product ends, and ending it well is work that needs a date and an owner.
 @end
 
-## What ways of working really differ in
+## Find out sooner
 
-Every method goes through these questions. They differ most in **feedback time**: how long passes between deciding something and finding out whether it was right.
+Every way of working goes through those questions. They differ most in **feedback time**: how long passes between deciding something and finding out whether it was right.
 
-**Waterfall** finishes each stage before starting the next, so users may see nothing for months. **Agile** is a set of values, not a schedule: build in small pieces, show working software often, and change the plan when you learn something.
+@pic When do users first see it?
+<svg viewBox="0 0 460 190">
+  <text class="start" x="10" y="24">Waterfall</text>
+  <rect class="box" x="10" y="36" width="380" height="34" rx="6"/>
+  <text class="soft" x="200" y="58">define, design, build, test</text>
+  <circle class="solid" cx="420" cy="53" r="9"/>
+  <text class="start" x="10" y="108">Agile</text>
+  <rect class="main" x="10" y="120" width="92" height="34" rx="6"/>
+  <rect class="main" x="126" y="120" width="92" height="34" rx="6"/>
+  <rect class="main" x="242" y="120" width="92" height="34" rx="6"/>
+  <circle class="solid" cx="114" cy="137" r="9"/>
+  <circle class="solid" cx="230" cy="137" r="9"/>
+  <circle class="solid" cx="346" cy="137" r="9"/>
+  <text class="soft" x="230" y="180">a dot is a moment users see working software</text>
+</svg>
+== alt
+Waterfall is one long bar with a single dot at the end. Agile is several short bars, each followed by a dot, so users see working software many times.
+@end
+
+**Waterfall** finishes each stage before starting the next, so users may see nothing for months. **Agile** is a set of values: build in small pieces, show working software often, and change the plan when you learn something.
 
 Agile teams still plan. They plan the next two weeks in detail and next year loosely, because they expect to learn things that change next year.
 
-@why Why short loops
+@why Why short rounds
 Suppose you assume members book a week ahead, and in fact they book on the way to the gym. Found on day three, that costs you one screen. Found in month eight, it has reminders, the waiting list and the refund rules built on top of it, and all of them need changing.
 
-The cost of a wrong assumption grows with what's been built on it. So the less sure you are about what's needed, the shorter the loop you want. Winston Royce's 1970 paper is often credited with inventing waterfall. It called the plain version, with testing left to the end, "risky and invites failure".
+Winston Royce's 1970 paper is often credited with inventing waterfall. It called the plain version, with testing left to the end, "risky and invites failure".
 @end
 
 Waterfall still has a place. When the rules are fixed and a late change is very expensive, such as software certified for a medical device, careful work up front is sensible.
 
+@quiz You're building something new, and nobody knows yet how members will book. Which plan finds a wrong guess soonest?
+- Write a detailed specification of every screen, then build it all | The wrong guess is in the specification, and it surfaces after everything is built on it.
++ Put a one-screen booking page in front of a few members in week two | Right. They use it, you watch, and the guess is tested while it's still cheap to change.
+- Test everything thoroughly before anyone sees it | Testing checks that it does what you decided. It can't tell you the decision was wrong.
+@end
+
 ## Scrum and Kanban
 
-**Scrum** is one way to be agile. Its official guide is short and names three roles, five events and three artifacts.
+**Scrum** is one way to be agile. Work happens in **Sprints**: fixed periods of a month or less, each with a goal and something usable at the end.
 
-| | What Scrum has |
+| | What Scrum's official guide names |
 |---|---|
-| Roles (the guide says *accountabilities*) | the **Product Owner** orders the work by value, the **Scrum Master** helps the team use Scrum well, the **Developers** build |
-| Events | the **Sprint**, a fixed period of one month or less, holding Sprint Planning, a short Daily Scrum, a Sprint Review (show the result) and a Retrospective (improve how you work) |
-| Artifacts (the things it keeps) | the **Product Backlog** (everything wanted, in order), the **Sprint Backlog** (this Sprint's goal and work) and the **Increment** (the usable result) |
+| Roles (it says *accountabilities*) | the **Product Owner** orders the work by value, the **Scrum Master** helps the team use Scrum well, the **Developers** build |
+| Events | the Sprint, holding Sprint Planning, a short Daily Scrum, a Sprint Review (show the result) and a Retrospective (improve how you work) |
+| Artifacts, the things it keeps | the **Product Backlog** (everything wanted, in order), the **Sprint Backlog** (this Sprint's goal and work), the **Increment** (the usable result) |
 
-**Kanban** has no Sprints. Cards move across a board with columns such as "to do", "doing" and "done", and the team limits how many may be started and unfinished at once. That limit is the **work in progress limit**, or WIP limit.
+**Kanban** has no Sprints. Cards move across a board, and the team limits how many may be started and unfinished at once. That's the **work in progress limit**, or WIP limit.
+
+@pic A Kanban board with a limit
+<svg viewBox="0 0 460 200">
+  <rect class="box" x="10" y="10" width="136" height="180" rx="10"/>
+  <text x="78" y="36">to do</text>
+  <rect class="mark" x="162" y="10" width="136" height="180" rx="10"/>
+  <text x="230" y="36">doing, max 2</text>
+  <rect class="box" x="314" y="10" width="136" height="180" rx="10"/>
+  <text x="382" y="36">done</text>
+  <rect class="box" x="24" y="52" width="108" height="34" rx="6"/>
+  <text x="78" y="74">search</text>
+  <rect class="box" x="24" y="96" width="108" height="34" rx="6"/>
+  <text x="78" y="118">export</text>
+  <rect class="main" x="176" y="52" width="108" height="34" rx="6"/>
+  <text x="230" y="74">refunds</text>
+  <rect class="main" x="176" y="96" width="108" height="34" rx="6"/>
+  <text x="230" y="118">reminders</text>
+  <rect class="good" x="328" y="52" width="108" height="34" rx="6"/>
+  <text x="382" y="74">waitlist</text>
+</svg>
+== alt
+Three columns. Doing holds two cards, which is its limit, so search and export wait in to do. Waitlist is done.
+@end
+
+@sort Which way of working fits each team best?
+== buckets
+Waterfall
+Scrum
+Kanban
+== items
+1 Software for an infusion pump, where a regulator approves a fixed specification | Changes after approval are slow and costly, so settle them first.
+2 A new tutoring product, where the team learns what parents want as it goes | Regular short goals, with a review of working software at the end of each, suit discovery.
+3 A support team fixing whatever customers report today | Priorities change daily. A two week plan would be wrong by Tuesday.
+3 Two people keeping a shop's website up to date | A board and a limit is all the process they need.
+2 Five developers who want a fixed rhythm for planning and for showing the owner progress | The Sprint gives that rhythm.
+== why
+Teams mix them too: Sprints for new features, with a separate row on the board for urgent fixes. Pick by how fast you need to learn and how often priorities change.
+@end
+
+## Start less, finish sooner
 
 A limit sounds like it would slow you down. Watch one developer spend a week on five cards, each needing one day of work, first with no limit and then with a limit of one.
 
@@ -125,111 +235,43 @@ show(part(s, f, 4), vars(finished=5, average_days=sum(times) / 5), note="Friday.
 
 Real life is worse for the first plan, because switching between five things costs time of its own.
 
-Three **flow measures** describe a board:
+### Three numbers describe a board
 
 - **Work in progress**: cards started and not finished.
 - **Throughput**: cards finished per unit of time, such as 5 a week.
 - **Cycle time**: how long one card takes from started to finished.
+
+@word throughput :: How many pieces of work get finished in a given time, such as 5 cards a week.
+@word cycle time :: How long one piece of work takes from being started to being finished.
 
 @rule Little's law, for a board
 Over a long stretch in which cards arrive and finish at a steady rate:
 
 **average cycle time = average work in progress ÷ average throughput**
 
-With no limit above, 5 cards were in progress and throughput was 1 a day, so 5 ÷ 1 = 5 days. With the limit, 1 ÷ 1 = 1 day. To make cards finish sooner, you either finish more per day or have fewer started.
+With no limit, 5 cards were in progress and throughput was 1 a day, so 5 ÷ 1 = 5 days. With the limit, 1 ÷ 1 = 1 day. To make cards finish sooner, you either finish more per day or have fewer started.
 @end
 
-@fill js Measure the gym team's board
-`start` and `done` are dates. A card started on the 1st and finished on the 4th took 3 days. Fill the two blanks: the days one card took, then Little's law for a team that keeps 6 cards in progress and finishes 2 a day.
-== code
-const cards = [
-  { start: "2027-03-01", done: "2027-03-04" },
-  { start: "2027-03-02", done: "2027-03-09" },
-  { start: "2027-03-30", done: "2027-04-01" },
-];
-const day = 24 * 60 * 60 * 1000;
-const days = cards.map((c) => ([[Date.parse(c.done) - Date.parse(c.start)||Date.parse(c.done)-Date.parse(c.start)]]) / day);
-console.log(days.join(" "));
-console.log(days.reduce((sum, d) => sum + d, 0) / days.length);
-console.log([[6 / 2]]);
-== output
-3 7 2
-4
-3
-== why
-`Date.parse` gives milliseconds since 1970, so the difference divided by the length of a day is a number of days, even across the end of March. The average of 3, 7 and 2 is 4. For the other team, 6 in progress ÷ 2 a day means a card takes 3 days on average.
+@quiz The gym's team keeps 6 cards in progress and finishes 2 a day. They cut the limit to 4 and still finish 2 a day. What's the average cycle time now?
++ 2 days, down from 3 | Right. 4 ÷ 2 is 2, and before it was 6 ÷ 2, which is 3.
+- 3 days, because they finish just as many | They finish as many per day, but each card now waits behind fewer others.
+- 8 days | That multiplies the two. Cycle time is work in progress divided by throughput.
 @end
 
-@code js A board that says no
-`move(board, card, to, limits)` returns a new board with the card moved to column `to`. If that column already holds its limit, return the board unchanged. A column without a limit takes any number. Don't change the board you were given.
-== starter
-function move(board, card, to, limits) {
-  const next = {};
-  for (const [name, cards] of Object.entries(board)) {
-    next[name] = cards.filter((c) => c !== card);
-  }
-  next[to].push(card);
-  return next;
-}
-== solution
-function move(board, card, to, limits) {
-  const limit = limits[to];
-  if (limit !== undefined && board[to].length >= limit) return board;
-  const next = {};
-  for (const [name, cards] of Object.entries(board)) {
-    next[name] = cards.filter((c) => c !== card);
-  }
-  next[to].push(card);
-  return next;
-}
-== tests
-const limits = { doing: 2 };
-const fresh = () => ({ todo: ["waitlist", "refunds"], doing: ["reminders"], done: [] });
-check("there's room, so it moves", move(fresh(), "waitlist", "doing", limits).doing, ["reminders", "waitlist"]);
-check("and leaves its old column", move(fresh(), "waitlist", "doing", limits).todo, ["refunds"]);
-const full = { todo: ["refunds"], doing: ["reminders", "waitlist"], done: [] };
-check("a full column takes nothing more", move(full, "refunds", "doing", limits), full);
-const finished = move(full, "reminders", "done", limits);
-check("done has no limit", finished.done, ["reminders"]);
-check("finishing makes room", move(finished, "refunds", "doing", limits).doing, ["waitlist", "refunds"]);
-const before = fresh();
-move(before, "waitlist", "doing", limits);
-check("the old board is untouched", before, fresh());
-== wrong
-function move(board, card, to, limits) {
-  if (board[to].length > limits[to]) return board;
-  const next = {};
-  for (const [name, cards] of Object.entries(board)) {
-    next[name] = cards.filter((c) => c !== card);
-  }
-  next[to].push(card);
-  return next;
-}
-== hint
-`limits[to]` is `undefined` when the column has no limit.
-== hint
-Full means the number of cards is already **equal to** the limit, so compare with `>=` before moving anything.
-== why
-A full column is a signal. If "doing" holds two cards and both are stuck, the useful move is to unstick one, not to start a third.
-@end
+## The owner wants a plan
 
-@sort Which way of working fits each team best?
-== buckets
-Waterfall
-Scrum
-Kanban
-== items
-1 Software for an infusion pump, where a regulator approves a fixed specification | Changes after approval are slow and costly, so settle them first.
-2 A new tutoring product, where the team learns what parents want as it goes | Regular short goals, with a review of working software at the end of each, suit discovery.
-3 A support team fixing whatever customers report today | Priorities change daily. A two week plan would be wrong by Tuesday.
-3 Two people keeping a shop's website up to date | A board and a limit is all the process they need.
-2 Five developers who want a fixed rhythm for planning and for showing the owner progress | The Sprint gives that rhythm.
-== why
-Teams mix them too: Sprints for new features, with a separate Kanban row for urgent fixes. Pick by how fast you need to learn and how often priorities change.
+Farah owns the gym. She has paid for software before and was let down. Now she wants every feature listed, dated and priced for twelve months before you start.
+
+@flow Why she asks
+== between Farah | Her last supplier
+== steps
+1 > 2 pays up front
+2 . builds for eight months
+2 > 1 something the front desk refuses to use
 @end
 
 @chat The gym owner wants the whole plan
-Farah owns the gym. She wants every feature listed, dated and priced for the next twelve months before you start.
+Answer her so that she keeps control, without guessing at what neither of you can know.
 == goal
 4
 == script
@@ -255,14 +297,14 @@ A detailed year-long plan feels safe to the person paying. Early working softwar
 
 @ask
 ? Do I need daily standups and story points to be agile?
-No. Those are habits some teams find useful. The core is short loops: build something small, show it, adjust.
+No. Those are habits some teams find useful. The core is short rounds: build something small, show it, adjust.
 ? We're two people. Do we need any of this?
 A list, a limit of one or two things in progress each, and a weekly look at what you shipped. Add more when something hurts.
 ? How do teams know whether their way of working is any good?
-They measure it. How long a change takes to reach users and how often releases go wrong are two common measures, and the pipelines lesson covers them.
+They measure it. How long a change takes to reach users and how often releases go wrong are two common measures.
 @end
 
 @card Where does most of a software product's cost usually fall? :: After release, in changing and running it.
 @card What do ways of working mainly differ in? :: Feedback time: how long until you learn whether a decision was right.
 @card Little's law for a team's board? :: Average cycle time = average work in progress ÷ average throughput.
-@card What's the difference between Scrum and Kanban? :: Scrum works in fixed-length Sprints with a goal. Kanban is a continuous flow with limits on work in progress.
+@card What's the difference between Scrum and Kanban? :: Scrum works in fixed Sprints with a goal. Kanban is a continuous flow with limits on work in progress.

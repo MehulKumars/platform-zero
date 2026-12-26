@@ -1,13 +1,59 @@
 ---
 title: Terminus: build a reactive store
 goal: Build state that updates whatever depends on it.
-min: 30
+min: 40
+v: 2
 capstone: yes
 needs: js/closures, js/maps-sets, js/errors
 ---
 A spreadsheet cell that adds up two others changes when either of them does. You never tell it to. Many UI libraries give values in a program the same ability, usually under the name **signals**.
 
-You'll build it in five steps from things you know: closures, a `Set` of functions and `finally`. Work each step the way you'd work a classic: say what it promises, list the awkward cases, then write it.
+@pic Change one, and the total follows
+<svg viewBox="0 0 460 176">
+  <rect class="box" x="10" y="14" width="150" height="50" rx="8"/>
+  <text class="code" x="85" y="45">price: 100</text>
+  <rect class="box" x="10" y="112" width="150" height="50" rx="8"/>
+  <text class="code" x="85" y="143">qty: 2</text>
+  <rect class="main" x="290" y="63" width="160" height="50" rx="8"/>
+  <text class="code" x="370" y="94">total: 200</text>
+  <path d="M160 39l116 40M160 137l116-40"/>
+  <path class="solid" d="M290 84l-16 2 5-13zM290 92l-16-2 5 13z"/>
+</svg>
+== alt
+Two values, price and qty, each with an arrow to total, which is worked out from them.
+@end
+
+@quiz In plain JavaScript you write `let total = price * qty;` and then change `qty`. What happens to `total`?
+- It's worked out again | A spreadsheet would do that. A variable holds the number that was computed at the time.
++ Nothing, it keeps the old number | Right. To follow a change, something has to remember to run the sum again. That's what you're building.
+- It becomes `undefined` | Changing one variable never empties another.
+@end
+
+You'll build this in five steps from things you know: closures, a `Set` of functions and `finally`. Work each step like a classic: say what it promises, list the awkward cases, then write it.
+
+## Step 1: a signal
+
+A **signal** is a value that can tell others when it changes. You read it with `get`, change it with `set`, and ask to be told with `subscribe`.
+
+@word ~signal, signals :: A value that keeps a list of who to tell when it changes.
+
+@pic What one signal holds
+<svg viewBox="0 0 460 196">
+  <rect class="box" x="140" y="12" width="310" height="172" rx="12"/>
+  <text class="soft" x="295" y="38">inside signal(100)</text>
+  <rect class="main" x="165" y="58" width="120" height="46" rx="8"/>
+  <text class="code" x="225" y="87">value</text>
+  <rect class="mark" x="305" y="58" width="120" height="46" rx="8"/>
+  <text class="code" x="365" y="87">listeners</text>
+  <text class="code" x="295" y="140">get  set</text>
+  <text class="code" x="295" y="166">subscribe</text>
+  <text class="start" x="10" y="140">your code</text>
+  <path d="M96 135h96"/>
+  <path class="solid" d="M192 127l14 8-14 8z"/>
+</svg>
+== alt
+The value and the set of listeners are closed inside. Your code only reaches the functions get, set and subscribe.
+@end
 
 @code js Step 1: a signal
 `signal(value)` returns an object with `get()`, `set(next)` and `subscribe(fn)`. `subscribe` returns a function that stops the subscription. Setting the same value again tells nobody, where "same" means `Object.is`.
@@ -68,7 +114,13 @@ Keep the listeners in a `Set`. `subscribe` adds one and returns a function that 
 The value and the listeners live in the closure, so the only way to change the value is `set`, and `set` is where the news goes out. `set` loops over a copy of the listeners, since a listener may add or remove one while you're looping.
 @end
 
-Subscribing by hand means listing every value a piece of code uses, and keeping that list right as the code changes. The program can make the list itself. It keeps one shared variable, `active`, holding the function that's running now, and every `get` looks at it.
+## Step 2: effects
+
+Subscribing by hand means listing every value a piece of code uses, and keeping that list right as the code changes. The program can make the list itself.
+
+An **effect** is a function that runs again when something it read changes. One shared variable, `active`, holds the function that's running now, and every `get` looks at it.
+
+@word ~effect, effects :: A function that runs again when a value it read changes.
 
 @walk js How a read leaves a trace
 == code
@@ -98,6 +150,10 @@ Afterwards, clear it, so a later read by other code isn't recorded.
 | out: price is 120
 `set` runs every recorded function. Nobody subscribed by name.
 @end
+
+### Finding your own dependencies
+
+`effect(fn)` runs `fn` at once, and again when any signal it read changes. An effect may create another effect inside it, and `fn` may throw.
 
 @code js Step 2: effects that find their own dependencies
 `effect(fn)` runs `fn` at once and again when any signal it read changes. An effect may create another effect inside it, and `fn` may throw.
@@ -190,6 +246,27 @@ Save the old value of `active` first and restore it in `finally`. Setting it to 
 Restoring the old value makes `active` behave like a stack of running effects. `finally` means a thrown error can't leave a dead effect in `active`, collecting every later read.
 @end
 
+## Step 3: computed values
+
+A **computed** value is worked out from signals and keeps itself up to date. It reads like a signal but has no `set`.
+
+@pic A computed value sits in the middle
+<svg viewBox="0 0 460 146">
+  <rect class="box" x="10" y="20" width="110" height="48" rx="8"/>
+  <text class="code" x="65" y="50">price</text>
+  <rect class="box" x="10" y="80" width="110" height="48" rx="8"/>
+  <text class="code" x="65" y="110">qty</text>
+  <rect class="main" x="170" y="50" width="120" height="48" rx="8"/>
+  <text class="code" x="230" y="80">total</text>
+  <rect class="box" x="340" y="50" width="110" height="48" rx="8"/>
+  <text class="code" x="395" y="80">effect</text>
+  <path d="M120 44l50 24M120 104l50-24M290 74h50"/>
+  <text class="soft" x="230" y="128">listens and tells</text>
+</svg>
+== alt
+price and qty feed total, and total feeds an effect. total listens to its inputs and is listened to by whoever reads it.
+@end
+
 @code js Step 3: computed values
 Add `computed(fn)`: a read-only signal, with `get` alone, whose value comes from other signals. `signal` and `effect` are given.
 == starter
@@ -263,7 +340,28 @@ Make a signal, run an effect that does `result.set(fn())`, and return an object 
 A computed value is a listener on one side and a signal on the other, so chains of them work with no extra code. `{ get: fn }` would give right numbers, but it recalculates on every read and tells readers about changes even when the result stayed the same.
 @end
 
-Step 2 only ever **adds** listeners. An effect that reads `nick` today and not tomorrow stays on `nick`'s list, reruns for changes it doesn't care about, and can't be collected while `nick` lives.
+## Step 4: forget old dependencies
+
+Step 2 only ever **adds** listeners. An effect that reads `nick` today and not tomorrow stays on `nick`'s list. It reruns for changes it doesn't care about, and it can't be collected while `nick` lives.
+
+@pic Links have to work both ways
+<svg viewBox="0 0 460 172">
+  <rect class="box" x="10" y="56" width="140" height="56" rx="8"/>
+  <text x="80" y="90">one effect</text>
+  <rect class="good" x="300" y="12" width="150" height="48" rx="8"/>
+  <text class="code" x="375" y="42">name</text>
+  <rect class="bad" x="300" y="108" width="150" height="48" rx="8"/>
+  <text class="code" x="375" y="138">nick</text>
+  <path d="M150 74l150-38"/>
+  <path class="dash" d="M150 94l150 38"/>
+  <text class="soft" x="212" y="40">reads now</text>
+  <text class="soft" x="212" y="150">read last time</text>
+</svg>
+== alt
+An effect is still linked to nick, which it read last time, although it now reads name. The old link has to be cut.
+@end
+
+So before each rerun, the effect leaves every list it joined last time, and joins again as it reads. For that it has to know its lists. `clear()` empties a `Set` in one go.
 
 @code js Step 4: forget old dependencies, and stop
 Before each rerun, an effect leaves every list it joined last time, then joins again as it reads. `effect` also returns a `stop` function that leaves them for good.
@@ -358,7 +456,20 @@ To leave a list, the effect has to know which lists it's on. Give `run` a `Set` 
 The links now go both ways: a signal knows its listeners and a listener knows its lists. The copy in `set` matters even more here. Looping over the live `Set` while `run` deletes itself and adds itself back would visit it again and again, for ever.
 @end
 
-Setting two signals that one effect reads runs it twice, and the first run sees a half-finished update. A **batch** holds the effects back until all the writes are done.
+## Step 5: batch
+
+Setting two signals that one effect reads runs it twice, and the first run sees a half-finished update.
+
+@flow Two writes, without and with a batch
+== between Your code | The effect
+== steps
+1 > 2 set first name: it runs, sees a mix
+1 > 2 set last name: it runs again
+1 . batch: set both
+1 > 2 runs once, sees both new values
+@end
+
+A **batch** holds effects back until all the writes are done. A counter of how deep you are lets batches sit inside batches.
 
 @code js Step 5: batch
 `batch(fn)` runs `fn`. Values change at once, but effects wait until the outermost batch ends, then each runs once. If `fn` throws, the waiting effects still run and later writes behave normally.
@@ -459,6 +570,8 @@ Count how deep you are, rather than using `true` and `false`. Lower the count in
 The `Set` removes repeats for free, and the counter makes an inner batch leave the delivery to the outer one. Copy and clear the waiting list before running it, so writes made by those effects start fresh.
 @end
 
+### What you'd say about it
+
 @why Why signals track reads
 The other approach to keeping a screen current is to redraw everything and compare the result with what was there. That's predictable, and its cost grows with the size of the screen. Signals do work only for code that read the value that changed. The price is bookkeeping in memory, and dependencies you can't see by looking at a list.
 @end
@@ -474,7 +587,9 @@ Redrawing everything is simpler and often fast enough, and React does a version 
 @end
 
 @deep What real libraries add
-In your version a computed value recalculates whenever its inputs change, even if nobody reads it, and reading it inside a batch gives the old result. Libraries often calculate on demand instead: a write marks the value as out of date, and the next read works it out. That also handles the "diamond", where an effect reads both a signal and something computed from it and could otherwise run twice, once with a mismatched pair.
+In your version a computed value recalculates whenever its inputs change, even if nobody reads it, and reading it inside a batch gives the old result.
+
+Libraries often calculate on demand instead: a write marks the value as out of date, and the next read works it out. That also handles the "diamond", where an effect reads both a signal and something computed from it and could otherwise run twice, once with a mismatched pair.
 @end
 
 @ask
@@ -483,7 +598,7 @@ Each write that changes the value runs it again. If the value never settles, you
 ? Why don't reads after an `await` get tracked?
 `effect` puts `active` back as soon as `fn` returns, and an async function returns at its first `await`. Reads made later find `active` empty.
 ? Can these have types?
-Yes. A typed `signal<T>` is a good exercise after the TypeScript course: the code stays the same and the types stop you putting text into a number signal.
+Yes. Typing it as `signal<T>` is a good next exercise: the code stays the same and the types stop you putting text into a number signal.
 @end
 
 @card How does an effect know what it depends on? :: While it runs, it's stored in a shared variable. Each signal it reads adds it to its listeners.

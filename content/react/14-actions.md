@@ -1,10 +1,23 @@
 ---
 title: Actions and transitions
 goal: Handle submissions and slow updates with actions and transitions.
-min: 28
+min: 20
+v: 2
 needs: react/forms, react/server-data
 ---
-You've given a form a function: `<form action={send}>`. React calls it with the **FormData**, waits if it's `async`, and then resets the form's uncontrolled fields.
+A café takes table bookings through a form. You've given a form a function before: `<form action={send}>`. React calls it with the **FormData**, waits if it's `async`, and then resets the form's uncontrolled boxes.
+
+@flow One press of Book
+== between The guest | React | Your function
+== steps
+1 > 2 submits the form
+2 > 3 calls it with the FormData
+3 . waits for the café's server
+3 > 2 finishes
+2 > 1 resets the boxes
+== note
+The last line is the one that surprises people.
+@end
 
 @quiz A café's booking form has uncontrolled boxes. The action refuses the booking because the table is too big, and shows a message. What's in the boxes now?
 - What the guest typed, because it was refused | React can't tell a refusal from a success. Your function finished, so it resets.
@@ -12,22 +25,27 @@ You've given a form a function: `<form action={send}>`. React calls it with the 
 - Nothing, since React removes the form until you reset it | The form stays on screen. Only the field values change.
 @end
 
-A function that React runs this way is called an **Action**. Around every submission you need the same three things: a flag that says it's running, somewhere to keep what came back, and a guarantee that two submissions don't trample each other. `useActionState` gives you all three.
+A function that React runs this way is called an **Action**.
 
-```jsx
-const [state, formAction, isPending] = useActionState(book, initialState);
-```
+@word ~action, actions :: A function that React runs for you on a form or in a transition, such as the one in `<form action={send}>`.
 
-@rule How useActionState runs your action
-1. Your function receives **the previous state first**, then whatever was passed to `formAction`. For a form that's the FormData: `async function book(previous, formData)`.
-2. What it returns becomes the new `state`.
-3. Calls **queue**. The second one doesn't start until the first has finished, and it receives the first one's result as `previous`.
-4. `isPending` is true while anything in the queue is unfinished.
-5. If your function **throws**, the calls still waiting are cancelled and the nearest **error boundary** takes over. That's a component that catches crashes below it, and it's the next lesson.
-6. Call `formAction` from an action: pass it to `action`, or call it inside `startTransition`, which is further down this page.
+## One hook for the answer
+
+Around every submission you need the same three things: a flag that says it's running, somewhere to keep what came back, and no two submissions trampling each other. `useActionState` gives you all three.
+
+@anatomy jsx The hook, piece by piece
+const [state, formAction, isPending] = useActionState(book, {});
+<form action={formAction}>
+== part state :: What came back | The last thing your function returned.
+== part formAction :: The sender | Hand it to the form's `action`.
+== part isPending :: Running | True while anything is unfinished.
+== part book :: Your function | Gets the previous state first, then the FormData.
+== part {} :: Start | The state before anything happened.
 @end
 
-So return the problems you expect, such as "the table is full", as part of the state. Keep throwing for the ones you didn't expect.
+So `book` is written `async function book(previous, formData)`. What it returns becomes `state`.
+
+### Calls queue up
 
 @walk js Two quick presses on "Add one"
 A basket's action adds one and returns the new quantity. The person presses twice before the server has answered once.
@@ -45,7 +63,7 @@ Nothing has been pressed. The state is the initial 1.
 == step 1
 | row Queue: press 1
 | isPending = true
-The first press calls `addOne(1)`. It's now waiting on the server.
+The first press calls `addOne(1)`, which now waits on the server.
 == step 1
 | row Queue: press 1 | press 2
 The second press doesn't call anything yet. It joins the queue.
@@ -57,10 +75,33 @@ After one second the first call returns 2. Only now does React start the second,
 | row Queue:
 | quantity = 3
 | isPending = false
-A second later the queue is empty. Two presses gave 3. Had both calls read the quantity on screen, 1, both would have saved 2.
+A second later the queue is empty. Two presses gave 3. Had both read the quantity on screen, both would have saved 2.
 @end
 
+@rule If the action throws
+- Calls still waiting are **cancelled**, and the nearest **error boundary** (a component that catches crashes below it) takes over.
+- So **return** the problems you expect, such as "the table is full", as part of the state.
+- Call `formAction` from a form's `action`, or inside `startTransition`.
+@end
+
+## A form that answers back
+
 A button inside a form often needs to know the form is busy. `useFormStatus`, from `react-dom`, lets a component **inside** a `<form>` ask: `const { pending } = useFormStatus();`.
+
+@pic The hook reads the form above it
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="30" y="14" width="400" height="160" rx="12"/>
+  <text class="code" x="230" y="40">EditProfile renders the form</text>
+  <rect class="main" x="90" y="60" width="280" height="86" rx="10"/>
+  <text class="code" x="230" y="86">&lt;form&gt;</text>
+  <rect class="good" x="140" y="100" width="180" height="34" rx="8"/>
+  <text class="code" x="230" y="122">SubmitButton</text>
+</svg>
+== alt
+EditProfile holds a form, and SubmitButton sits inside that form. A hook inside SubmitButton can see the form. A hook in EditProfile can't, since no form is above EditProfile.
+@end
+
+In the exercises, a file `api.js` stands in for the server. Here its `bookTable()` takes half a second and refuses big tables.
 
 @web react A booking that answers back
 Show the server's message: success in a `role="status"`, a refusal in a `role="alert"`. While sending, the button is disabled and says so. After a refusal, the typed values must still be there.
@@ -206,19 +247,40 @@ function EditProfile({ save }) {
 `useFormStatus` reads the nearest form **above** the component. `EditProfile` renders the form, so it isn't inside it. Move the button into its own component.
 @end
 
-The reset happens because a form that sends a message should usually come back empty. If you call your action yourself, from `onSubmit` inside `startTransition`, nothing is reset. `requestFormReset(form)`, also from `react-dom`, asks for the same reset when you want it.
+### About that reset
 
-@why Why actions exist
-Before them, every submit handler rebuilt the same things by hand: `setLoading(true)`, `try`, `setError`, `finally`, and a flag to stop double clicks. Each copy could forget one step, and two fast submits could finish in the wrong order, leaving the older answer on screen.
-
-Giving React the whole function, not only the click, lets it see when the work starts and ends. So it can provide the pending flag, run queued calls in order and send crashes to one place. The price is a new set of rules, such as the reset and the queue.
-@end
+A form that sends a message should usually come back empty, so React resets after every action. If you call your action yourself, from `onSubmit` inside `startTransition`, nothing is reset. `requestFormReset(form)`, from `react-dom`, asks for the reset when you want it.
 
 ## Show it before it's saved
 
-When an action will almost surely work, waiting feels slow. `useOptimistic` gives you a copy of a value that you can change at once, inside an action. The change lasts only as long as the action. Then React shows the real value again, whatever it is by then. A refusal needs no undo code, because you never changed the real value.
+When an action will almost surely work, waiting feels slow. `useOptimistic` gives you a copy of a value that you can change at once, inside an action.
 
-One catch: after an `await`, React no longer knows that your `setState` belongs to the action. Wrap it in `startTransition`.
+@pic The optimistic copy lasts as long as the action
+<svg viewBox="0 0 460 170">
+  <text class="soft start" x="10" y="40">real list</text>
+  <rect class="box" x="100" y="20" width="150" height="30" rx="6"/>
+  <rect class="good" x="250" y="20" width="200" height="30" rx="6"/>
+  <text x="175" y="41">1 message</text>
+  <text x="350" y="41">2 messages</text>
+  <text class="soft start" x="10" y="90">shown</text>
+  <rect class="mark" x="100" y="70" width="150" height="30" rx="6"/>
+  <rect class="good" x="250" y="70" width="200" height="30" rx="6"/>
+  <text x="175" y="91">2, one sending</text>
+  <text x="350" y="91">2 messages</text>
+  <path class="dash" d="M250 10v110"/>
+  <text class="soft" x="250" y="150">action ends</text>
+</svg>
+== alt
+While the action runs, the shown list has an extra message marked sending. When the action ends, the shown list is the real list again.
+@end
+
+Then React shows the real value again, whatever it is by then. A refusal needs no undo code, because you never changed the real value.
+
+### After an await
+
+After an `await`, React no longer knows that your `setState` belongs to the action. Wrap it in `startTransition`, explained below, and it does.
+
+Here `sendMessage()` is the slow server call.
 
 @web react Send without the wait
 The message should appear at once, marked "Sending…". If it's refused, it should disappear and the alert should explain. Links are refused.
@@ -415,18 +477,27 @@ You never remove the optimistic item. On failure, leave `messages` alone and set
 The optimistic list is thrown away when the action ends. Success adds the saved message to real state. Failure adds nothing.
 @end
 
-## Transitions: updates that can wait
+## Updates that can wait
 
-A **transition** is a state update that you've marked as not urgent. Typing and clicking are urgent, because people notice at once when they lag. Redrawing a chart of 5,000 points can wait a moment.
+A **transition** is a state update you've marked as not urgent. Typing and clicking are urgent, because people notice at once when they lag. Redrawing a chart of 5,000 points can wait a moment.
 
-@rule What a transition does
-1. `startTransition(fn)` calls `fn` **immediately**. It doesn't delay it.
-2. State updates made **while `fn` runs** are marked as transitions. Updates from a later `setTimeout`, or after an `await`, aren't, unless wrapped in `startTransition` again.
-3. React draws a transition in the background and can **interrupt** it: an urgent update goes first, then the background drawing starts over with the newest values.
-4. A transition can't drive a text box. The box's own value must update urgently.
-5. `const [isPending, startTransition] = useTransition();` gives the same thing with a flag that's true until the transition reaches the screen.
-6. Since React 19.3, separate transitions are drawn independently, so a slow one no longer holds up an unrelated one.
+@word ~transition, transitions :: A state update marked as not urgent, so React can draw it in the background and interrupt it for something urgent.
+
+@flow A transition gives way
+== between Keyboard | React
+== steps
+1 > 2 change tab (as a transition)
+2 . starts drawing the slow tab
+1 > 2 you type a letter (urgent)
+2 . stops, draws the letter first
+2 . starts the tab again
 @end
+
+### The rules
+
+`startTransition(fn)` calls `fn` **immediately**. Only updates made **while `fn` runs** are marked, not ones from a later timer or after an `await`. `const [isPending, startTransition] = useTransition();` adds a flag that stays true until the change is on screen.
+
+A transition can't drive a text box. The box's own value must update urgently. Since React 19.3, separate transitions are drawn independently.
 
 @quiz Which of these updates are transitions? Choose all.
 + `startTransition(() => setTab('prices'))` | The update happens while the function runs, so it's marked.
@@ -436,7 +507,9 @@ A **transition** is a state update that you've marked as not urgent. Typing and 
 - `onClick={() => setOpen(true)}` | A plain update in an event handler is urgent.
 @end
 
-`useDeferredValue` reaches the same goal from the receiving end. It's for when you can't wrap the `set` call, for instance because the value arrives as a prop. It hands you a version of the value that lags behind when drawing is slow.
+### From the receiving end
+
+`useDeferredValue` is for when you can't wrap the `set` call, for instance because the value arrives as a prop. It hands you a version that lags behind when drawing is slow.
 
 @demo react A slow list, a quick box
 Type quickly. The box keeps up, and the list catches up after. `memo` around `SlowList` tells React to skip it while its props are the same.
@@ -473,9 +546,28 @@ test('the list catches up with the box', async () => {
 `memo` matters here. Without it the list would redraw with the old value on every key press, and block typing anyway. Deferring doesn't make the work faster.
 @end
 
-`useDeferredValue` has no fixed delay, and it doesn't reduce the number of requests if the slow part fetches data. To send fewer requests, wait for a pause in typing with a timer (a "debounce").
+It has no fixed delay, and it doesn't send fewer requests. For that, wait for a pause in typing with a timer (a "debounce").
 
-Now put the pieces together. Several presses, a server that's slow and sometimes refuses, and a number that must always end up truthful.
+## Put it together
+
+Several presses, a server that's slow and sometimes refuses, and a number that must always end up truthful.
+
+@pic Two counts, one screen
+<svg viewBox="0 0 460 120">
+  <rect class="box" x="10" y="35" width="140" height="50" rx="10"/>
+  <text x="80" y="65">saved: 1</text>
+  <text x="165" y="66" class="big">+</text>
+  <rect class="mark" x="185" y="35" width="140" height="50" rx="10"/>
+  <text x="255" y="65">in flight: 2</text>
+  <text x="340" y="66" class="big">=</text>
+  <rect class="main" x="360" y="35" width="90" height="50" rx="10"/>
+  <text x="405" y="65">shows 3</text>
+</svg>
+== alt
+What the screen shows is the saved count plus the presses still waiting. When nothing is waiting, the two agree.
+@end
+
+`sendClap()` in `api.js` sends one clap and answers with the new total.
 
 @web react Claps that never lie
 Each press of **Clap** must raise the number at once. Send the claps to the server **one at a time**. The third request the server receives fails: take that clap off the number, say "One clap was not saved" in a `role="alert"`, and still send the ones behind it.
@@ -632,6 +724,12 @@ Both calls go in one `startTransition`: `addOne(); send();`. The optimistic upda
 If the action throws, the queue is cancelled. Catch inside it and return `{ claps: previous.claps, failed: true }`. The fourth clap succeeds after the third fails, so its result mustn't erase the message: copy the old state, `{ ...previous, claps }`.
 == why
 The real number changes only when the server says so, and the optimistic one is that number plus the presses still in flight. When the queue empties there are none left, so the two agree. Catching the error keeps the queue alive.
+@end
+
+@why Why actions exist
+Before them, every submit handler rebuilt the same things by hand: `setLoading(true)`, `try`, `setError`, `finally`, and a flag to stop double clicks. Two fast submits could finish in the wrong order.
+
+Giving React the whole function lets it see when the work starts and ends. So it can provide the pending flag, run queued calls in order and send crashes to one place. The price is new rules, such as the reset.
 @end
 
 @ask

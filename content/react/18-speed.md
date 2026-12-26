@@ -1,7 +1,8 @@
 ---
 title: Speed
 goal: Find out why a screen is slow, then fix the cause with the smallest change.
-min: 28
+min: 20
+v: 2
 needs: react/rendering, react/reducers-context
 ---
 A dashboard's search box stutters. Each key press changes one short string, yet the letters lag behind the fingers. Nothing about the search is expensive, so something else must be running on every press.
@@ -12,9 +13,37 @@ A dashboard's search box stutters. Each key press changes one short string, yet 
 - Only if it reads some state of its own | Its own state would be one more reason to render, and it isn't the only one.
 @end
 
-You met this rule in the rendering lesson: React calls the component whose state changed, then everything that component renders, whether or not their props changed. Usually nobody notices, because calling a function and comparing what it returns takes well under a millisecond.
+@flow What one key press sets off
+== between You | React | The page
+== steps
+1 > 2 a letter
+2 . calls `App`, `Chart` and everything below
+2 . compares the result with last time
+2 > 3 changes only what differs
+== note
+The call is the **render**. Changing the page is the **commit**.
+@end
 
-A **render** is that call. It doesn't mean the page changed. After rendering, React compares the new elements with the last ones and touches the DOM only where they differ, which is the **commit**.
+A render doesn't mean the page changed. Calling a function and comparing what it returns usually takes well under a millisecond, so extra renders matter only when one is slow, or there are thousands.
+
+## Measure first
+
+Guessing which part is slow wastes hours. Use the React DevTools extension on your own computer.
+
+@flow Recording one slow action
+== between You | The Profiler tab
+== steps
+1 > 2 press record
+1 . do the slow thing once
+1 > 2 press stop
+2 > 1 one bar for each commit
+1 > 2 click a tall bar
+2 > 1 which components rendered, and for how long
+== note
+Coloured components rendered and grey ones didn't. A wider coloured bar took longer.
+@end
+
+The Profiler's settings have an option to record why each component rendered. Development mode runs much slower than the built app, so confirm anything important on a production build.
 
 @quiz A table has 200 rows. A clock in the same component ticks, so React renders all 200 rows again. Their text is the same as before. What happens to the 200 rows in the DOM?
 + Nothing, because React finds no difference and leaves them alone | Right. The cost was 200 function calls and a comparison. The browser has nothing to redraw in those rows.
@@ -22,17 +51,32 @@ A **render** is that call. It doesn't mean the page changed. After rendering, Re
 - Each one has its text set again, to the same value | React compares its new description with its previous one, not with the page, and writes nothing where they match.
 @end
 
-So an extra render is only a problem when it's slow, or when there are thousands of them. **Measure before you change anything.** With the React DevTools extension on your own computer:
+## Move state before reaching for tools
 
-1. Open your browser's developer tools and pick the **Profiler** tab that React added.
-2. Press the record button, do the slow thing once, and press it again to stop.
-3. Each bar in the chart is a commit. Click a tall one. In the chart below, the coloured components rendered and the grey ones didn't. The wider a coloured bar, the longer it took.
+A state change renders only the component that owns the state, and what's below it. So the first fix is to own the state lower down.
 
-In the Profiler's settings you can also tick the option to record why each component rendered. Development mode runs much slower than the built app, so confirm anything important on a production build.
-
-## Move the state before you reach for tools
-
-A state change only renders the component that owns the state, and what's below it. So the first fix is to own the state lower down.
+@pic The same state, owned lower down
+<svg viewBox="0 0 460 190">
+  <text class="soft" x="110" y="20">state in App</text>
+  <rect class="mark" x="50" y="32" width="120" height="44" rx="8"/>
+  <text x="110" y="59">App</text>
+  <path d="M90 76L60 120M130 76l30 44"/>
+  <rect class="mark" x="10" y="120" width="100" height="44" rx="8"/>
+  <text x="60" y="147">input</text>
+  <rect class="bad" x="120" y="120" width="100" height="44" rx="8"/>
+  <text x="170" y="147">Chart</text>
+  <text class="soft" x="345" y="20">state in Search</text>
+  <rect class="box" x="285" y="32" width="120" height="44" rx="8"/>
+  <text x="345" y="59">App</text>
+  <path d="M325 76l-30 44M365 76l30 44"/>
+  <rect class="mark" x="240" y="120" width="100" height="44" rx="8"/>
+  <text x="290" y="147">Search</text>
+  <rect class="box" x="350" y="120" width="100" height="44" rx="8"/>
+  <text x="400" y="147">Chart</text>
+</svg>
+== alt
+With state in App, a keystroke renders App, the input and the slow chart. With state in Search, only Search renders.
+@end
 
 @web react Make typing fast again
 `Chart` is slow and has nothing to do with the search. Change `App.jsx` so that typing never renders it. The console shows each time it does.
@@ -123,7 +167,15 @@ Which component really needs `query`? Give that part its own component, with the
 State that lives lower down renders less. No caching, nothing to keep in step.
 @end
 
-Sometimes the state belongs to a box that has to *contain* the slow part, such as a panel that changes its own width. You can't move the slow part out of the box. You can still move **who creates it**.
+### When the box must contain the slow part
+
+A panel that changes its own width has to hold the slow part. You can't move that part out. You can still move who creates it.
+
+@anatomy jsx Who writes the element
+<Panel><Timetable /></Panel>
+== part Panel :: Wrapper | Owns the width. It receives an element in `children`.
+== part <Timetable /> :: Element | Made by the parent, which doesn't render when the width changes.
+@end
 
 @web react Widen the panel without redrawing the week
 `Panel` has a **Wide** button. `Timetable` is slow and doesn't care how wide the panel is, but every press renders it again. Keep the button working and keep the timetable inside the panel, without using `memo`.
@@ -217,9 +269,9 @@ Let `Panel` take `children` and draw them. Write `<Timetable />` between `<Panel
 `<Timetable />` is an element, an object made where the JSX is written. `App` made it, and `App` doesn't render when the panel's state changes. `Panel` renders, finds the very same object in `children` as last time, and React skips it.
 @end
 
-## memo, and why it often seems to do nothing
+## memo, and why it seems to do nothing
 
-When you can't move state or elements, `memo(Component)` asks React to check the props first. When the parent renders, React compares each new prop with the previous one using `Object.is`. If all of them are the same, it skips the component.
+When you can't move state or elements, `memo(Component)` asks React to check the props first. If each new prop is the same as before by `Object.is`, React skips the component.
 
 @rule When a memo component renders again
 1. Its own state changes.
@@ -229,7 +281,9 @@ When you can't move state or elements, `memo(Component)` asks React to check the
 If none of these happens, React may skip it. Treat that as a speed-up React is allowed to ignore, so your code must still be correct if the component renders anyway.
 @end
 
-Rule 3 is where it goes wrong. Watch one prop undo the whole thing.
+@word memo :: A function that wraps a component so React can skip rendering it when its props haven't changed.
+
+### One prop undoes it
 
 @walk js One new array, one wasted memo
 `Menu` is wrapped in `memo`. These are the props it gets on two renders of its parent.
@@ -254,30 +308,21 @@ React checks the first prop. `items` was created once, outside the render, so bo
 The titles are two arrays with equal contents, and `Object.is` doesn't look inside. One prop differs, so `Menu` renders, and so does everything inside it.
 @end
 
-A value that never changes can live outside the component. For one that's built from props or state, two hooks keep the result between renders: `useMemo(() => value, deps)` for a calculated value and `useCallback(fn, deps)` for a function. Each gives back last time's result while every dependency passes `Object.is`. React may also throw a cached result away and calculate it again, so neither is a place to store something you can't rebuild.
+### Keeping props the same
 
-@spot jsx `Menu` is wrapped in `memo`, yet it renders on every key press. Which line undoes it?
-== code
-const Menu = memo(function Menu({ items, title, onPick }) { /* ... */ });
+A value that never changes can live outside the component. For values built from props or state, two hooks keep a result between renders.
 
-function Till({ items }) {
-  const [note, setNote] = useState('');
-  const pick = useCallback((id) => console.log(id), []);  ~~ This function is kept between renders.
-  return (
-    <>
-      <input value={note} onChange={(e) => setNote(e.target.value)} />  ~~ This changes note, which is what you want.
-      <Menu items={items} onPick={pick}
-        title={['Drinks', 'today']} //!!
-      />
-    </>
-  );
-}
-== why
-The array is new each time, so one prop differs and `memo` renders anyway. Define it outside the component, since it never changes.
-@end
+| Hook | Keeps | Written as |
+|---|---|---|
+| `useMemo` | a value | `useMemo(() => value, deps)` |
+| `useCallback` | a function | `useCallback(fn, deps)` |
+
+Each gives back last time's result while every dependency passes `Object.is`. React may throw a cached result away, so never store what you can't rebuild.
+
+@word useCallback :: A hook that hands back the same function on every render until a dependency changes.
 
 @web react Pin one, render one
-Pinning a ticket renders all three rows. Make it render only the row that changed.
+Each row is given an `onPin` function, and pinning a ticket renders all three rows. Make it render only the row that changed.
 == file src/App.jsx
 import { useState } from 'react';
 
@@ -430,264 +475,34 @@ If `pin` reads `tickets`, it has to change when they do. Use `setTickets((list) 
 Unchanged tickets are the same objects as before, and `pin` is the same function, so those rows are skipped.
 @end
 
-@why Why React doesn't skip for you
-Calling a component again is the simplest rule that can't show stale data: whatever the function reads, it reads fresh. Skipping is only safe when nothing the output depends on has changed, and JavaScript lets a component read things React can't watch. So React made skipping something you ask for, and accepted that some renders are wasted.
+## Load later, draw less
 
-The cost of asking by hand is code that's noisy and breaks quietly, as you've seen. **React Compiler** was built to take that work over.
+Two kinds of slowness aren't about rendering again. A first visit can download code the reader never uses. A long list can create thousands of elements at once.
+
+For the first, `lazy` with `Suspense`, from the lesson on boundaries, downloads a screen's code when it's opened.
+
+```jsx
+const Report = lazy(() => import('./Report.jsx')); // outside the component
+```
+
+### Draw only the rows in view
+
+@pic A window onto a long list
+<svg viewBox="0 0 460 220">
+  <rect class="dash" x="120" y="10" width="220" height="200" rx="8"/>
+  <text class="soft" x="230" y="36">space for 5,000 rows</text>
+  <rect class="main" x="90" y="70" width="280" height="84" rx="8"/>
+  <text x="230" y="98">Booking #101</text>
+  <text x="230" y="120">Booking #102</text>
+  <text x="230" y="142">Booking #103</text>
+  <text class="soft" x="230" y="190">nothing drawn here</text>
+  <text class="soft" x="420" y="116">in view</text>
+</svg>
+== alt
+A tall empty space stands for all the rows. Only the few rows inside the visible window are real elements.
 @end
 
-**React Compiler** is a tool you add to your build. It rewrites your components and hooks, before they reach the browser, so that values, functions and elements are reused when their inputs haven't changed. It works with React 17, 18 and 19, and it relies on your code following the Rules of React, such as not changing props or state in place.
-
-It only looks inside components and hooks. A slow helper function called from three components is still calculated in each of them, because their caches are separate. It can't fix state that sits too high either, or a list of 5,000 rows. It doesn't run on this site.
-
-## Three causes on one screen
-
-A real slow screen often has more than one fault, and each needs its own fix.
-
-@web react The slow front desk
-Three things lag here. Typing a note draws the floor plan and the guest list. Pressing **Dim** draws the floor plan. Picking a guest draws the guest list, although the list itself didn't change. Fix all three in `App.jsx` and keep the screen working.
-== file src/App.jsx
-import { useState } from 'react';
-import FloorPlan from './FloorPlan.jsx';
-import GuestList from './GuestList.jsx';
-
-const GUESTS = [
-  { id: 1, name: 'Ines', left: false },
-  { id: 2, name: 'Omar', left: false },
-  { id: 3, name: 'Kofi', left: true },
-];
-
-function Dimmer() {
-  const [dim, setDim] = useState(false);
-  return (
-    <section style={{ opacity: dim ? 0.4 : 1 }}>
-      <button aria-pressed={dim} onClick={() => setDim(!dim)}>Dim</button>
-      <FloorPlan />
-    </section>
-  );
-}
-
-export default function App() {
-  const [note, setNote] = useState('');
-  const [picked, setPicked] = useState('nobody');
-
-  return (
-    <main>
-      <label>
-        Note <input value={note} onChange={(e) => setNote(e.target.value)} />
-      </label>
-      <p>{note.length} characters</p>
-      <p>Picked: {picked}</p>
-      <GuestList guests={GUESTS.filter((g) => !g.left)} onPick={(name) => setPicked(name)} />
-      <Dimmer />
-    </main>
-  );
-}
-== lock src/FloorPlan.jsx
-export default function FloorPlan() {
-  console.log('draw plan');
-  const start = performance.now();
-  while (performance.now() - start < 40) {}
-  return <p>Floor plan, 30 tables</p>;
-}
-== lock src/GuestList.jsx
-import { memo } from 'react';
-
-export default memo(function GuestList({ guests, onPick }) {
-  console.log('draw guests');
-  const start = performance.now();
-  while (performance.now() - start < 40) {}
-  return (
-    <ul>
-      {guests.map((g) => (
-        <li key={g.id}><button onClick={() => onPick(g.name)}>{g.name}</button></li>
-      ))}
-    </ul>
-  );
-});
-== lock src/main.jsx
-import { createRoot } from 'react-dom/client';
-import App from './App.jsx';
-
-createRoot(document.getElementById('root')).render(<App />);
-== solve src/App.jsx
-import { useState } from 'react';
-import FloorPlan from './FloorPlan.jsx';
-import GuestList from './GuestList.jsx';
-
-const GUESTS = [
-  { id: 1, name: 'Ines', left: false },
-  { id: 2, name: 'Omar', left: false },
-  { id: 3, name: 'Kofi', left: true },
-];
-const HERE = GUESTS.filter((g) => !g.left);
-
-function Note() {
-  const [note, setNote] = useState('');
-  return (
-    <>
-      <label>
-        Note <input value={note} onChange={(e) => setNote(e.target.value)} />
-      </label>
-      <p>{note.length} characters</p>
-    </>
-  );
-}
-
-function Dimmer({ children }) {
-  const [dim, setDim] = useState(false);
-  return (
-    <section style={{ opacity: dim ? 0.4 : 1 }}>
-      <button aria-pressed={dim} onClick={() => setDim(!dim)}>Dim</button>
-      {children}
-    </section>
-  );
-}
-
-export default function App() {
-  const [picked, setPicked] = useState('nobody');
-
-  return (
-    <main>
-      <Note />
-      <p>Picked: {picked}</p>
-      <GuestList guests={HERE} onPick={setPicked} />
-      <Dimmer>
-        <FloorPlan />
-      </Dimmer>
-    </main>
-  );
-}
-== wrong src/App.jsx | keeping the function with useCallback while the filtered array is still new each time
-import { useCallback, useState } from 'react';
-import FloorPlan from './FloorPlan.jsx';
-import GuestList from './GuestList.jsx';
-
-const GUESTS = [
-  { id: 1, name: 'Ines', left: false },
-  { id: 2, name: 'Omar', left: false },
-  { id: 3, name: 'Kofi', left: true },
-];
-
-function Note() {
-  const [note, setNote] = useState('');
-  return (
-    <>
-      <label>
-        Note <input value={note} onChange={(e) => setNote(e.target.value)} />
-      </label>
-      <p>{note.length} characters</p>
-    </>
-  );
-}
-
-function Dimmer({ children }) {
-  const [dim, setDim] = useState(false);
-  return (
-    <section style={{ opacity: dim ? 0.4 : 1 }}>
-      <button aria-pressed={dim} onClick={() => setDim(!dim)}>Dim</button>
-      {children}
-    </section>
-  );
-}
-
-export default function App() {
-  const [picked, setPicked] = useState('nobody');
-  const pick = useCallback((name) => setPicked(name), []);
-
-  return (
-    <main>
-      <Note />
-      <p>Picked: {picked}</p>
-      <GuestList guests={GUESTS.filter((g) => !g.left)} onPick={pick} />
-      <Dimmer>
-        <FloorPlan />
-      </Dimmer>
-    </main>
-  );
-}
-== wrong src/App.jsx | fixing the props and the note, but leaving the dimmer to create the floor plan
-import { useState } from 'react';
-import FloorPlan from './FloorPlan.jsx';
-import GuestList from './GuestList.jsx';
-
-const HERE = [
-  { id: 1, name: 'Ines' },
-  { id: 2, name: 'Omar' },
-];
-
-function Note() {
-  const [note, setNote] = useState('');
-  return (
-    <>
-      <label>
-        Note <input value={note} onChange={(e) => setNote(e.target.value)} />
-      </label>
-      <p>{note.length} characters</p>
-    </>
-  );
-}
-
-function Dimmer() {
-  const [dim, setDim] = useState(false);
-  return (
-    <section style={{ opacity: dim ? 0.4 : 1 }}>
-      <button aria-pressed={dim} onClick={() => setDim(!dim)}>Dim</button>
-      <FloorPlan />
-    </section>
-  );
-}
-
-export default function App() {
-  const [picked, setPicked] = useState('nobody');
-
-  return (
-    <main>
-      <Note />
-      <p>Picked: {picked}</p>
-      <GuestList guests={HERE} onPick={setPicked} />
-      <Dimmer />
-    </main>
-  );
-}
-== tests
-const count = (what) => logs().filter((l) => l === what).length;
-test('the screen still works', async () => {
-  await user.type(screen.getByLabelText('Note'), 'vip');
-  expect(screen.getByText('3 characters')).toBeVisible();
-  await user.click(screen.getByRole('button', { name: 'Omar' }));
-  expect(screen.getByText('Picked: Omar')).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Kofi' })).toBeNull();
-  expect(screen.getByText('Floor plan, 30 tables')).toBeVisible();
-});
-test('typing a note draws nothing slow', async () => {
-  const plan = count('draw plan'), guests = count('draw guests');
-  await user.type(screen.getByLabelText('Note'), 'vip');
-  expect(count('draw plan') - plan).toBe(0);
-  expect(count('draw guests') - guests).toBe(0);
-});
-test('dimming does not draw the floor plan', async () => {
-  const plan = count('draw plan');
-  await user.click(screen.getByRole('button', { name: 'Dim' }));
-  expect(count('draw plan') - plan).toBe(0);
-});
-test('picking a guest does not draw the guest list', async () => {
-  const guests = count('draw guests');
-  await user.click(screen.getByRole('button', { name: 'Ines' }));
-  await user.click(screen.getByRole('button', { name: 'Omar' }));
-  expect(count('draw guests') - guests).toBe(0);
-});
-== hint
-Take them one at a time. Who needs `note`? Where is `<FloorPlan />` written? `GuestList` is already a memo component, so which of its two props is new on every render?
-== hint
-Both are new. The filtered array can be built once, outside `App`. A state setter such as `setPicked` is already the same function on every render.
-== why
-Three causes, three small fixes: state moved down, an element created higher up, and two props that stopped changing. No new library and only the `memo` that was already there.
-@end
-
-## Send less, and draw less
-
-The other two kinds of slowness aren't about re-rendering. A first visit can download code the reader never uses, and a long list can create thousands of elements at once. You met `lazy` and `Suspense` with boundaries. Use them here.
+This is **windowing**. The list keeps its full height, so the scrollbar stays honest, and only the rows in view exist.
 
 @web react Load the report when asked
 The yearly report is rarely opened, but its code loads for everyone. Use `lazy` and `Suspense` so it loads on the first press.
@@ -766,8 +581,51 @@ test('pressing the button shows the report', async () => {
 A dynamic `import()` lets the build tool put that file in a separate download. Declare the lazy component outside `App`, or it's recreated on every render.
 @end
 
+The price is that page search and screen readers can't reach rows that don't exist. Try paging first, or a library such as TanStack Virtual when rows differ in height.
+
+@sort What would you try first?
+== buckets
+Move or split state
+Load later
+Render fewer elements
+== items
+1 Typing in one field re-renders a whole settings page | The field's state is probably too high.
+2 The first visit downloads a chart library used on one rare screen | Load that screen's code when it's opened.
+3 A table of 20,000 rows takes seconds to appear | Paging or windowing. Memo doesn't help a first render.
+2 An emoji picker adds weight to every page | Import it when someone opens it.
+== why
+Name the symptom first. A slow start, a slow interaction and a slow list have different fixes.
+@end
+
+## The compiler, and a real screen
+
+**React Compiler** is a tool you add to your build. It rewrites your components and hooks so that values, functions and elements are reused when their inputs haven't changed. It works with React 17, 18 and 19, and it relies on your code following the Rules of React. It doesn't run on this site.
+
+@pic What it can do, and what it can't
+<svg viewBox="0 0 460 190">
+  <rect class="good" x="10" y="12" width="210" height="166" rx="10"/>
+  <text x="115" y="40">it does</text>
+  <text x="115" y="80">reuse values</text>
+  <text x="115" y="112">reuse functions</text>
+  <text x="115" y="144">reuse elements</text>
+  <rect class="bad" x="240" y="12" width="210" height="166" rx="10"/>
+  <text x="345" y="40">it can't</text>
+  <text x="345" y="80">move state down</text>
+  <text x="345" y="112">shorten a list</text>
+  <text x="345" y="144">share a cache</text>
+</svg>
+== alt
+The compiler reuses values, functions and elements. It can't move state down, shorten a long list or share a cache between components.
+@end
+
+It looks only inside components and hooks. A slow helper called from three components is still worked out in each, because their caches are separate.
+
+### Three causes on one screen
+
+A slow screen often has more than one fault, and each needs its own fix.
+
 @web react Five thousand bookings
-The list creates 5,000 elements to show ten. Render only the rows in view, plus a few spare. Keep the scrollbar honest: it should still be as long as all the rows.
+The list creates 5,000 elements to show ten. Render only the rows in view, plus a few spare. Keep the scrollbar honest: it should still be as long as all the rows. `Math.floor` rounds a number down and `Math.ceil` rounds it up.
 == file src/App.jsx
 import { useState } from 'react';
 
@@ -887,29 +745,21 @@ Give the `ul` a height of `ROWS.length * ROW` and `position: 'relative'`, then p
 This is **windowing**, and libraries such as TanStack Virtual handle the awkward parts, like rows of different heights. The cost: page search and screen readers can't reach rows that don't exist, so try paging first.
 @end
 
-@sort What would you try first?
-== buckets
-Move or split state
-Load later
-Render fewer elements
-== items
-1 Typing in one field re-renders a whole settings page | The field's state is probably too high.
-2 The first visit downloads a chart library used on one rare screen | Load that screen's code when it's opened.
-3 A table of 20,000 rows takes seconds to appear | Paging or windowing. Memo doesn't help a first render.
-2 An emoji picker adds weight to every page | Import it when someone opens it.
-== why
-Name the symptom first. A slow start, a slow interaction and a slow list have different fixes.
+@why Why React doesn't skip for you
+Calling a component again is the simplest rule that can't show stale data: whatever the function reads, it reads fresh. Skipping is only safe when nothing the output depends on has changed, and JavaScript lets a component read things React can't watch. So React made skipping something you ask for, and accepted that some renders are wasted.
+
+The cost of asking by hand is code that's noisy and breaks quietly, as you've seen. **React Compiler** was built to take that work over.
 @end
 
 @ask
+? An interviewer asks: "A screen is slow. What do you do?"
+Name the symptom first: slow to load, slow to react or slow to scroll. Then say you'd measure with the Profiler on a production build, find the cause, and make the smallest fix: move state, pass elements, stabilise a prop, then memo. Finish by measuring again.
+? An interviewer asks: "What makes a component render?"
+Its own state, a context it reads, or its parent rendering. Props changing isn't on the list: without `memo`, a child renders with its parent even when its props are equal. Say that a render isn't a DOM change.
 ? Why not wrap everything in `memo`?
-Comparing props costs a little, one unstable prop makes the comparison wasted work, and the code gets harder to read. Add it where the Profiler showed a slow component, or let the compiler do it.
-? My component renders twice on load. Is that the problem?
-In development, `StrictMode` renders twice on purpose to catch side effects. The built app renders once.
+Comparing props costs a little, one unstable prop makes it wasted work, and the code gets harder to read. Add it where the Profiler showed a slow component, or let the compiler do it.
 ? Does `memo` help when the slow part is a context change?
-No. A component that reads a context renders whenever its value changes, memo or not. Split the context, or read it higher up and pass a smaller prop down.
-? Is a slow page always React's fault?
-Often not. Large images, big downloads and slow requests are common causes. Check the browser's performance and network tools too.
+No. A component that reads a context renders whenever its value changes. Split the context, or read it higher up and pass a smaller prop down.
 @end
 
 @card By default, when does a component render again? :: When its state or a context it reads changes, or when its parent renders.

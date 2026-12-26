@@ -1,19 +1,25 @@
 ---
 title: Build the classics
 goal: Build standard utilities yourself and defend the edge cases.
-min: 30
+min: 20
+v: 2
 needs: js/closures, js/this, js/prototypes, js/promises, js/maps-sets
 ---
-Interviewers like to ask you to write something the language or a library already has. A first version takes three lines. The marks are in knowing what those three lines get wrong.
+"Could you write `bind` for me?" Interviewers like to ask you to build something the language or a library already has. A first version takes three lines. The marks are in knowing what those three lines get wrong.
 
-@rule The method, in order
-1. Say the **contract**: what goes in, what comes out, and what happens when.
-2. List the **edge cases**: empty, repeated, failing, called with `new`, called twice.
-3. Write a check for each.
-4. Then write code, and run the checks against each version.
+@flow How a good answer goes
+== between You | Interviewer
+== steps
+1 > 2 what goes in, what comes out, when?
+2 > 1 yes. And it must work with `new`
+1 . lists the edge cases out loud
+1 . writes the simplest version
+1 > 2 here's where this one breaks
+== note
+What goes in and out, and what happens when, is called the **contract**.
 @end
 
-Say those steps out loud if someone is listening. They show how you think before there's any code.
+The **edge cases** are the unusual inputs: empty, repeated, failing, called twice. Say them before you write code, and check each version against them. It shows how you think.
 
 @quiz You're asked to "write `Promise.all`". Which questions belong to the contract and are worth settling before any code? Choose all.
 + In what order do the results come back? | Yes. Input order and finishing order differ, and the choice shapes the whole function.
@@ -24,7 +30,20 @@ Say those steps out loud if someone is listening. They show how you think before
 
 ## bind
 
-The contract of `myBind(fn, thisArg, ...preset)`: return a new function that calls `fn` with `thisArg` as `this`, the `preset` arguments first and the later ones after. Used with `new`, it must build a real instance of `fn`, ignoring `thisArg`.
+`myBind(fn, thisArg, ...preset)` returns a new function. It calls `fn` with `thisArg` as `this`, the `preset` arguments first and the later ones after.
+
+@anatomy js The contract, on one call
+const hello = myBind(greet, user, "Hi");
+hello("!");
+== part greet :: fn | The function that will really run.
+== part user :: thisArg | What `this` is inside it.
+== part "Hi" :: preset | Arguments fixed now. They go first.
+== part "!" :: later | Arguments from the call. They go after.
+@end
+
+### The catch is new
+
+Used with `new`, the bound function must build a real instance of `fn` and ignore `thisArg`. Inside a function, `new.target` tells you which way you were called: it's `undefined` in a plain call and holds a function after `new`.
 
 @walk js Three versions, three holes
 `new.target` is `undefined` in a plain call, and holds a function when the call used `new`.
@@ -105,42 +124,38 @@ When `new.target` is set, return `Reflect.construct(fn, args, fn)`. Otherwise us
 Passing `fn` as the new target gives the object `fn.prototype`, which is what the built-in `bind` does. Two differences remain: `made instanceof Bug` is `false` here and `true` with real `bind`, and real bound functions have a `name` like `"bound Tag"` and a shorter `length`. Say so if asked.
 @end
 
-## debounce
+## debounce and throttle
 
-The contract: calls to the new function wait until `ms` milliseconds pass without another call. Then `fn` runs **once**, with the latest arguments and `this`. `cancel()` drops a waiting call.
+Both wrap a function so that it runs less often. **Debounce** waits until calls have stopped for `ms` milliseconds, then runs once with the latest arguments and `this`. **Throttle** runs at most once per `ms` while calls keep coming.
 
-@walk js From broken to nearly right
-== code
-function v1(fn, ms) {
-  return (x) => setTimeout(() => fn(x), ms);
-}
-function v2(fn, ms) {
-  let timer;
-  return (x) => {
-    clearTimeout(timer);
-    timer = setTimeout(() => fn(x), ms);
-  };
-}
-const slow1 = v1((x) => console.log("v1", x), 20);
-slow1("c");
-slow1("ca");
-await sleep(60);
-const box = {
-  id: "search",
-  run: v2(function (x) { console.log(this?.id, x); }, 20),
-};
-box.run("c");
-box.run("ca");
-await sleep(60);
-== step 12 13 14
-| out: v1 c
-| out: v1 ca
-**Version 1 only delays.** Each call starts its own timer and none is stopped, so both run.
-== step 7 8 19 20
-| ask: box.run("c") then box.run("ca"), with version 2. What prints? :: one line: undefined ca | one line: search ca | two lines
-| out: undefined ca
-Version 2 clears the old timer, so one call survives. But the arrow ignores the `this` of `box.run(...)`, and `fn(x)` is a plain call, so `this` is lost. It also handles one argument only, and there's no way to cancel.
+@pic The same six calls
+<svg viewBox="0 0 460 190">
+  <text class="start" x="10" y="39">calls</text>
+  <text class="start" x="10" y="95">debounce</text>
+  <text class="start" x="10" y="151">throttle</text>
+  <path d="M110 34h340M110 90h340M110 146h340"/>
+  <circle class="solid" cx="130" cy="34" r="7"/>
+  <circle class="solid" cx="160" cy="34" r="7"/>
+  <circle class="solid" cx="190" cy="34" r="7"/>
+  <circle class="solid" cx="220" cy="34" r="7"/>
+  <circle class="solid" cx="250" cy="34" r="7"/>
+  <circle class="solid" cx="280" cy="34" r="7"/>
+  <rect class="main" x="366" y="76" width="28" height="28" rx="6"/>
+  <rect class="good" x="116" y="132" width="28" height="28" rx="6"/>
+  <rect class="good" x="206" y="132" width="28" height="28" rx="6"/>
+  <rect class="good" x="296" y="132" width="28" height="28" rx="6"/>
+  <text class="soft" x="380" y="68">after quiet</text>
+  <text class="soft" x="230" y="182">a steady pace</text>
+</svg>
+== alt
+Six quick calls. Debounce runs the function once, some time after the last call. Throttle runs it three times at even steps while the calls go on.
 @end
+
+A search box wants debounce. Scrolling and mouse moves want throttle.
+
+### What to promise
+
+`cancel()` drops a waiting call, and `flush()` runs it right now. With nothing waiting, both do nothing. A version with an arrow and `fn(x)` loses `this` and every argument but one, which is the first thing an interviewer checks.
 
 @code js Debounce with cancel and flush
 Add one thing interviewers often ask for next: `flush()` runs the waiting call right now. With nothing waiting, `flush` and `cancel` do nothing.
@@ -215,9 +230,7 @@ Write one `run` that takes the waiting call, sets the variable to `null`, then c
 The variable is the single record of "something is waiting". Forgetting to empty it after running or cancelling is the usual bug: a later `flush` repeats an old call.
 @end
 
-## throttle
-
-Debounce waits for quiet. **Throttle** runs at most once every `ms` while calls keep coming, which suits scrolling or a mouse move.
+### Throttle loses the last value
 
 @walk js The last value goes missing
 `performance.now()` gives the time in milliseconds.
@@ -264,7 +277,26 @@ The trailing call runs and starts a new gap. It still needs `this`, several argu
 
 ## Promise.all
 
-The contract: take any iterable. Fulfil with the results **in input order** once all have fulfilled, or reject with the first rejection. Plain values count as already fulfilled, and an empty input fulfils with `[]`.
+Take any iterable. Fulfil with the results **in input order** once all have fulfilled, or reject with the first rejection. Plain values count as already fulfilled, and an empty input gives `[]`.
+
+@pic Each result has its own slot
+<svg viewBox="0 0 460 176">
+  <rect class="box" x="10" y="20" width="150" height="48" rx="8"/>
+  <text x="85" y="50">30 ms: "slow"</text>
+  <rect class="box" x="10" y="108" width="150" height="48" rx="8"/>
+  <text x="85" y="138">10 ms: "fast"</text>
+  <rect class="main" x="300" y="20" width="150" height="48" rx="8"/>
+  <text class="code" x="375" y="50">out[0]</text>
+  <rect class="main" x="300" y="108" width="150" height="48" rx="8"/>
+  <text class="code" x="375" y="138">out[1]</text>
+  <path d="M160 44h128M160 132h128"/>
+  <path class="solid" d="M288 36l12 8-12 8zM288 124l12 8-12 8z"/>
+  <text class="soft" x="228" y="32">lands second</text>
+  <text class="soft" x="228" y="120">lands first</text>
+</svg>
+== alt
+The first item is slower and fills slot 0 later. The second item finishes first and fills slot 1. The order of the slots follows the input, whatever finishes first.
+@end
 
 @walk js Where does each result go?
 `later(value, ms)` fulfils with `value` after `ms` milliseconds. The first is the slower one.
@@ -299,27 +331,7 @@ console.log(early);
 `early` is the very array version 2 keeps writing into. Look again a little later and it's complete, so a bug like this can pass a careless test.
 @end
 
-Rejecting is the other half. Every item gets the chance to reject the one promise you return, so check what a promise does when it's told more than once.
-
-@predict js One promise, settled three times?
-const p = new Promise((resolve, reject) => {
-  reject("first");
-  resolve("second");
-  reject("third");
-});
-await p.then(
-  (v) => console.log("fulfilled", v),
-  (e) => console.log("rejected", e),
-);
-== options
-rejected first
-fulfilled second
-rejected third
-== output
-rejected first
-== why
-A promise settles once. The later calls do nothing and raise no error. So `promiseAll` can hand the same `reject` to every item and not keep track of which failed first.
-@end
+A promise settles **once**. Later calls to `resolve` or `reject` do nothing and raise no error. So you can hand the same `reject` to every item and not track which failed first.
 
 @code js Count what's left
 Write `promiseAll(input)` to the full contract.
@@ -385,7 +397,7 @@ A loop with `await` looks right and keeps the order, but it looks at the promise
 
 ## Deep clone
 
-The contract: copy a value so that changing any part of the copy leaves the original alone. Decide which types you support and say so. `structuredClone` is the built-in one, and it drops class prototypes and refuses functions.
+Copy a value so that changing any part of the copy leaves the original alone. Say which types you support. `structuredClone` is the built-in one. It drops class prototypes and refuses functions.
 
 @walk js Two cheap tries
 == code
@@ -413,6 +425,30 @@ Recursion copies arrays and plain objects. But a `Date` has no keys of its own, 
 | out: RangeError
 To copy `me` it copies `me.self`, which is `me`, for ever. The cure is a `WeakMap` from each original to its copy, filled **before** you go inside.
 @end
+
+### The record that stops the loop
+
+Keep a `WeakMap` from each original to its copy. Before copying anything, look there. Record the empty copy **before** you go inside it.
+
+@pic An object that points at itself
+<svg viewBox="0 0 460 170">
+  <path d="M60 70C30 14 140 14 110 70"/>
+  <rect class="box" x="20" y="70" width="130" height="50" rx="8"/>
+  <text x="85" y="101">original</text>
+  <path d="M350 70C320 14 430 14 400 70"/>
+  <rect class="good" x="310" y="70" width="130" height="50" rx="8"/>
+  <text x="375" y="101">copy</text>
+  <path d="M156 95h134"/>
+  <path class="solid" d="M290 87l14 8-14 8z"/>
+  <text class="soft" x="228" y="82">seen</text>
+  <text class="soft" x="85" y="152">self: original</text>
+  <text class="soft" x="375" y="152">self: copy</text>
+</svg>
+== alt
+The original has a property self that points back at itself. The seen map leads from the original to its copy, and the copy's self points at the copy.
+@end
+
+For the types: `Array.isArray` spots arrays, `instanceof` spots the rest, and `new Date(d.getTime())` copies a date, since `getTime()` gives its milliseconds.
 
 @code js Clone with types and cycles
 Handle primitives and functions (returned as they are), arrays, `Date`, `Map`, `Set` and objects. An object keeps the prototype of the original. Something referenced twice is copied once.
@@ -488,7 +524,27 @@ Recording after filling is too late: the recursion goes round the cycle before t
 
 ## Event emitter
 
-The contract of `createEmitter()`: `on(name, fn)` adds a listener, `off(name, fn)` removes it, `once(name, fn)` adds one that runs a single time, and `emit(name, ...args)` calls the listeners in the order they were added.
+`createEmitter()` gives an object with four methods. `on(name, fn)` adds a listener, `off(name, fn)` removes it, and `once(name, fn)` adds one that runs a single time. `emit(name, ...args)` calls them in the order they were added.
+
+@pic What the emitter keeps
+<svg viewBox="0 0 460 170">
+  <rect class="box" x="10" y="60" width="100" height="50" rx="8"/>
+  <text class="code" x="60" y="91">"go"</text>
+  <path d="M112 85h32"/>
+  <path class="solid" d="M144 77l12 8-12 8z"/>
+  <rect class="main" x="162" y="40" width="136" height="90" rx="10"/>
+  <text class="code" x="230" y="76">fn: a</text>
+  <text class="code" x="230" y="108">once: true</text>
+  <rect class="main" x="314" y="40" width="136" height="90" rx="10"/>
+  <text class="code" x="382" y="76">fn: b</text>
+  <text class="code" x="382" y="108">once: false</text>
+  <text class="soft" x="306" y="158">called left to right</text>
+</svg>
+== alt
+The event name go leads to a list of two records. Each holds a function and whether it runs only once.
+@end
+
+The list's `findIndex` method gives the position of the first item that passes a test, or `-1`. That `-1` is half of the next bug.
 
 @walk js A listener gets skipped
 `splice(i, 1)` removes the item at index `i` and moves the later ones down.
@@ -610,6 +666,8 @@ Keeping the original function in the record means `off` needs no special case. R
 Use the built-ins: `bind`, `Promise.all`, `structuredClone`. For debounce and throttle, a well-tested library handles more cases than yours will. You write them to learn what they promise.
 ? What if I get stuck in an interview?
 Say the contract and write the simplest version. Then name a case it fails. Finding your own bug out loud counts for more than a silent perfect answer.
+? What do they ask after debounce?
+Often `cancel` and `flush`, or the difference from throttle. Say which one you'd use for a search box and which for scrolling, and why.
 @end
 
 @card What must <code>new</code> on a bound function do? :: Build a real instance of the original function, ignoring the bound <code>this</code> and keeping the preset arguments.

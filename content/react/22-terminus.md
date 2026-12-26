@@ -1,13 +1,46 @@
 ---
 title: "Terminus: an issue tracker"
 goal: Build a tracker with shareable filters, server validation, instant updates and keyboard control.
-min: 30
+min: 45
+v: 2
 needs: react/routing, react/server-data, react/actions, react/own-hooks, react/boundaries, react/accessibility, react/tests
 capstone: yes
 ---
-A support team tracks bugs in a spreadsheet. It loses track of who changed what, nobody can send a link to "everything still open", and closing a bug with no owner means it's forgotten. You're building the replacement in four steps, and then making it hold up when things go wrong.
+A support team tracks bugs in a spreadsheet. It loses track of who changed what, nobody can send a link to "everything still open", and closing a bug with no owner means it's forgotten. You're building the replacement.
 
-The server, `server.js`, is written and locked. So is `api.js`, whose functions return data or throw an error. Read both before you start, as you would on a new team.
+@pic The screen you're building
+<svg viewBox="0 0 460 260">
+  <rect class="box" x="10" y="10" width="440" height="240" rx="12"/>
+  <rect class="main" x="28" y="28" width="200" height="34" rx="6"/>
+  <text x="128" y="50">Search</text>
+  <rect class="main" x="240" y="28" width="192" height="34" rx="6"/>
+  <text x="336" y="50">Status: open</text>
+  <rect class="open" x="28" y="76" width="404" height="34" rx="6"/>
+  <text class="start" x="42" y="98">Login button does nothing</text>
+  <rect class="open" x="28" y="116" width="404" height="34" rx="6"/>
+  <text class="start" x="42" y="138">Dark mode text is hard to read</text>
+  <rect class="mark" x="28" y="170" width="280" height="34" rx="6"/>
+  <text x="168" y="192">new issue title</text>
+  <rect class="good" x="320" y="170" width="112" height="34" rx="6"/>
+  <text x="376" y="192">Add issue</text>
+  <text class="soft" x="230" y="234">/ searches, n starts a new issue</text>
+</svg>
+== alt
+A tracker screen with a search box, a status filter, a list of issues, and a form to add one.
+@end
+
+### Four steps, then make it hold
+
+| Step | You add |
+|---|---|
+| 1 | a list with filters in the address |
+| 2 | creating issues, checked by the server |
+| 3 | status changes that show at once |
+| 4 | keyboard shortcuts |
+
+Then you make it survive things going wrong.
+
+The server, `server.js`, is written and locked. So is `api.js`, whose functions return data or throw an error. Read both before you start, as you would on a new team. It has `getIssues()`, `createIssue()` and `updateStatus()`, and a small hook in `useLocalStorage.js`, `useLocalStorage()`, keeps a setting between visits.
 
 @open Before any code: where should each of these live? The status filter, the search text, the list of issues, the half-typed new title, and whether shortcuts are on.
 == model
@@ -22,6 +55,25 @@ Filter and search text go in the address, so they can be shared and survive a re
 ## Where everything lives
 
 Before the milestones, follow one visit through the finished app and watch which place holds each fact.
+
+@pic Three places for facts
+<svg viewBox="0 0 460 170">
+  <rect class="main" x="10" y="20" width="140" height="130" rx="10"/>
+  <text x="80" y="48">address</text>
+  <text class="soft" x="80" y="92">filter</text>
+  <text class="soft" x="80" y="118">search</text>
+  <rect class="good" x="160" y="20" width="140" height="130" rx="10"/>
+  <text x="230" y="48">query cache</text>
+  <text class="soft" x="230" y="92">the issues</text>
+  <text class="soft" x="230" y="118">from server</text>
+  <rect class="mark" x="310" y="20" width="140" height="130" rx="10"/>
+  <text x="380" y="48">local state</text>
+  <text class="soft" x="380" y="92">half-typed</text>
+  <text class="soft" x="380" y="118">title</text>
+</svg>
+== alt
+The address holds the filter and search. The query cache holds the issues from the server. Local state holds the half-typed title.
+@end
 
 @walk text A visit to Terminus
 == step
@@ -49,8 +101,29 @@ The list is fetched again and the form empties. There was never a second list to
 
 ## The list
 
+The address is the only copy of the filters. The list reads them, and they become part of the query key.
+
+@flow Where the filters go
+== between Address | IssueList | Server
+== steps
+1 > 2 q and status
+2 . key: ['issues', { q, status }]
+2 > 3 get matching issues
+3 > 2 the list
+@end
+
 @web react Filters you can send to a colleague
-Add a search box labelled **Search** and a select labelled **Status** (All, open, doing, done), both kept in the address as `q` and `status`. In `IssueList`, show the matching issues in a list with `aria-label="Issues"`, with loading, empty and error states. The empty state says **No issues match**. The error state has a **Try again** button.
+**Controls**, both kept in the address as `q` and `status`:
+
+- a box labelled **Search**
+- a select labelled **Status**: All, open, doing, done
+
+**In `IssueList`**:
+
+- a list with `aria-label="Issues"` holding the matching issues
+- a loading state
+- an empty state that says **No issues match**
+- an error state with a **Try again** button
 == file src/App.jsx
 export default function App() {
   return (
@@ -363,8 +436,26 @@ The address holds what you're looking at, and the cache holds what the server sa
 
 ## New issues
 
+Only the server can know whether a title is already taken, since it has every issue. The form's job is to show the answer where the person is looking.
+
+@flow A refused title
+== between Form | Server
+== steps
+1 > 2 add "abc"
+2 . checks the rules
+2 > 1 errors.title: too short
+1 . shows it by the box and keeps the text
+@end
+
 @web react Create, with the server's answer
-In `NewIssue`, make a form with **Title**, **Priority** (low, medium, high) and an **Add issue** button. The server checks everything, including that no unfinished issue has the same title. Show its title message beside the box and mark the box invalid. Keep what was typed until it succeeds, then empty the title. Pressing the button twice must add one issue.
+**The form**, in `NewIssue`: **Title**, **Priority** (low, medium, high) and an **Add issue** button.
+
+**The rules**:
+
+- the server checks everything, also that no unfinished issue has the same title
+- show its title message beside the box and mark the box invalid
+- keep what was typed until it succeeds, then empty the title
+- pressing the button twice adds one issue
 == file src/NewIssue.jsx
 export default function NewIssue() {
   return null;
@@ -798,8 +889,28 @@ The rule about duplicates needs every issue, so only the server can enforce it. 
 
 ## Status changes
 
+While a save is pending you already know what you asked for. You can show that, and never write it into the real data.
+
+@pic What a row shows
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="14" width="200" height="50" rx="8"/>
+  <text x="110" y="45">saving: show "done"</text>
+  <rect class="good" x="250" y="14" width="200" height="50" rx="8"/>
+  <text x="350" y="45">saved: "done"</text>
+  <rect class="bad" x="250" y="84" width="200" height="50" rx="8"/>
+  <text x="350" y="115">refused: "open"</text>
+  <path d="M210 39h40M180 64L250 109"/>
+</svg>
+== alt
+While saving, the row shows the new value. If the save works, it stays. If it's refused, the old value shows again.
+@end
+
 @web react Instant, and honest when it fails
-Give each row a select labelled `Status of` plus the title. A change must show at once, although saving takes a while. The server refuses to close an issue that has no owner. On any failure, put the old value back and explain in a `role="alert"`.
+Give each row a select labelled `Status of` plus the title.
+
+- a change shows at once, although saving takes a while
+- the server refuses to close an issue that has no owner
+- on any failure, put the old value back and explain in a `role="alert"`
 == file src/IssueRow.jsx
 export default function IssueRow({ issue }) {
   return (
@@ -1158,13 +1269,35 @@ While a mutation is pending, `change.variables` is what you sent. Show that, and
 == hint
 There's nothing to undo: once the mutation fails it isn't pending, so the real value shows again. Return the promise from `invalidateQueries`, or the old value flashes back after a success.
 == why
-You never wrote to the real data, so there's no rollback code to get wrong. When several parts of the screen need the optimistic value, edit the query cache in `onMutate` and restore it in `onError`.
+You never wrote to the real data, so there's no undo code to get wrong. When several parts of the screen need the optimistic value, edit the query cache in `onMutate` and restore it in `onError`.
 @end
 
 ## The keyboard
 
+People triage all day, so keys help. Single letters must not get in the way of typing.
+
+@flow One key press
+== between Person | The window listener
+== steps
+1 > 2 presses n
+2 . typing in a field? then stop
+2 . Ctrl, Alt or Cmd held? then stop
+2 . shortcuts off? then stop
+2 > 1 focuses the new title
+@end
+
+For the last part, `.closest()` finds the nearest matching element around the key's target, and `.removeEventListener()` takes the listener off again in the effect's clean-up.
+
 @web react Hands on the keys
-People triage all day. `/` focuses search and `n` focuses the new title, but never while typing in a field or holding Ctrl, Alt or Command. Add a checkbox labelled **Single-key shortcuts** that turns them off and is remembered. Escape empties the search. After adding an issue, focus the title again and announce "Issue added" in a `role="status"`.
+| Key | Does |
+|---|---|
+| `/` | focuses search |
+| `n` | focuses the new title |
+| Escape | empties the search |
+
+- never while typing in a field, or holding Ctrl, Alt or Cmd
+- a checkbox labelled **Single-key shortcuts** turns them off, and is remembered
+- after adding an issue, focus the title again and announce "Issue added" in a `role="status"`
 == file src/useShortcuts.js
 import { useEffect } from 'react';
 
@@ -1670,8 +1803,35 @@ People who use voice control can trigger single-letter shortcuts by speaking, wh
 
 ## When something goes wrong
 
+A fault you didn't plan for shouldn't take the whole screen, and a removed row shouldn't lose the keyboard's place.
+
+@pic A boundary around the list only
+<svg viewBox="0 0 460 200">
+  <rect class="box" x="10" y="10" width="440" height="180" rx="12"/>
+  <rect class="main" x="30" y="28" width="400" height="34" rx="6"/>
+  <text x="230" y="50">filters stay</text>
+  <rect class="bad" x="30" y="74" width="400" height="60" rx="8"/>
+  <text x="230" y="100">list: broke</text>
+  <text class="soft" x="230" y="124">Reload the list</text>
+  <rect class="good" x="30" y="144" width="400" height="34" rx="6"/>
+  <text x="230" y="166">new issue form stays</text>
+</svg>
+== alt
+Only the list area is replaced by the error message and a reload button. The filters and the form keep working.
+@end
+
+`.resetQueries()` throws away a cached answer and asks again, and `.querySelectorAll()` finds every matching element on the page. The boundary's `onReset` prop is how it tells its parent to reload.
+
 @web react Nothing gets lost
-Two last faults. If the server ever sends something odd, drawing the list throws and the whole page goes blank: put an error boundary around the list only, with a **Reload the list** button that fetches afresh. And when a row leaves a filtered list after a status change, move focus to the status box now in its place (or the one before it, or the **Issues** heading you'll add above the list), unless the person has already moved elsewhere.
+**A crash in the list.** If the server sends something odd, drawing the list throws and the page goes blank. Put an error boundary around the list only, with a **Reload the list** button that fetches afresh.
+
+**A row that leaves.** When a status change removes a row from a filtered list, focus moves to:
+
+1. the status box now in its place, or
+2. the one before it, or
+3. an **Issues** heading that you'll add above the list
+
+Unless the person has already moved elsewhere.
 == file src/ErrorBoundary.jsx
 // Catches errors thrown while its children render.
 export default function ErrorBoundary({ children }) {
@@ -2480,13 +2640,13 @@ A boundary covers faults nobody planned for, and it's placed so that someone can
 
 @ask
 ? What would this need before a real team used it?
-Sign-in, permissions checked on the server, a database, paging for long lists, and some handling for two people editing one issue.
-? How do I deploy it?
-The React part builds to static files. The API needs somewhere that runs Node, and a database that outlives a restart. The array in `server.js` forgets everything.
+Sign-in, permissions checked on the server, lasting storage for the data, paging for long lists, and some handling for two people editing one issue.
+? How do I put it online?
+The React part builds to static files. The API needs somewhere that runs Node, and a data store that outlives a restart. The array in `server.js` forgets everything.
 ? What should I write about it in a portfolio?
-One or two decisions and their trade-offs, such as why filters live in the address. That gives an interviewer something to ask about.
+One or two decisions and what each one cost, such as why filters live in the address. That gives an interviewer something to ask about.
 @end
 
 @card Where should a view's filters live, and why? :: In the address, so people can reload, go back and share them.
-@card What's the simplest optimistic update with TanStack Query? :: While pending, show `mutation.variables`. If it fails, the real data shows again by itself.
+@card What's the simplest optimistic update with TanStack Query? :: While pending, show <code>mutation.variables</code>. If it fails, the real data shows again by itself.
 @card What must single-key shortcuts respect? :: Typing in fields, modifier keys, and a way to turn them off or remap them.

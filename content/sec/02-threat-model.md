@@ -1,31 +1,65 @@
 ---
 title: Drawing what can go wrong
 goal: Draw a feature, mark where trust changes, and list its threats with STRIDE.
-min: 28
+min: 20
+v: 2
+needs: sec/risk, api/express
 ---
-Toolshed is adding online borrowing. A member picks a drill, pays a deposit through a payment company, and collects the drill at their branch. Before anyone writes the code, the team has an hour to ask what could go wrong.
+Toolshed is adding online borrowing. A member picks a drill, pays a deposit through a payment company and collects it at their branch. Before anyone writes code, the team has an hour to ask what could go wrong.
 
-"Think about security" isn't a method. People in that hour tend to find the one problem they already had in mind and stop. **Threat modelling** gives the hour an order.
+The page sends this to the server:
 
-@rule The four questions
-1. **What are we working on?** Draw it.
-2. **What can go wrong?** Go through the drawing and list threats.
-3. **What are we going to do about it?** Give every threat an answer from the last lesson, and a test or a ticket.
-4. **Did we do a good enough job?** Check that the drawing matches what was built, and that the answers were carried out.
+```json
+{ "toolId": 1, "memberId": 7, "deposit": 40 }
+```
+
+@quiz The member opens the browser's tools. Which of these values can they change before it's sent?
+- Only `toolId`, since they pick the tool | They can change that one, and the others too.
+- None, because your own JavaScript builds the request | Your code runs on their computer. They can edit it, or send a request without it.
++ All three | Right. Everything that leaves the browser is under its owner's control.
 @end
 
-## Drawing the feature
+"Think about security" isn't a plan for that hour. People find the one problem they already had in mind and stop. **Threat modelling** gives the hour an order.
 
-A **data flow diagram** shows where data goes. It has four kinds of part, and no code.
+@pic Four questions, in order
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="14" width="210" height="64" rx="10"/>
+  <text x="115" y="42">1. What are we</text>
+  <text x="115" y="64">working on?</text>
+  <path d="M226 46h8"/>
+  <path class="solid" d="M232 39l10 7-10 7z"/>
+  <rect class="box" x="250" y="14" width="200" height="64" rx="10"/>
+  <text x="350" y="42">2. What can</text>
+  <text x="350" y="64">go wrong?</text>
+  <path d="M350 82v20"/>
+  <path class="solid" d="M343 100l7 10 7-10z"/>
+  <rect class="box" x="250" y="112" width="200" height="64" rx="10"/>
+  <text x="350" y="140">3. What will we</text>
+  <text x="350" y="162">do about it?</text>
+  <path d="M244 144h-8"/>
+  <path class="solid" d="M238 137l-10 7 10 7z"/>
+  <rect class="box" x="10" y="112" width="210" height="64" rx="10"/>
+  <text x="115" y="140">4. Did we do a</text>
+  <text x="115" y="162">good enough job?</text>
+</svg>
+== alt
+Four boxes followed clockwise: what are we working on, what can go wrong, what will we do about it, and did we do a good enough job.
+@end
+
+## Draw the feature
+
+Question one is answered with a **data flow diagram**. It shows where data goes, and no code.
 
 | Part | What it is | In the borrow feature |
 |---|---|---|
-| Outside entity | a person or system you don't run | the member's browser, the payment company |
-| Process | code of yours that does work | the Toolshed server, a reminder worker |
-| Data store | somewhere data waits | the database, a queue of emails to send |
-| Flow | data moving from one part to another | "borrow request", "payment result" |
+| Outside entity | a person or system you don't run | the browser, the payment company |
+| Process | code of yours that does work | the server, a reminder worker |
+| Data store | somewhere data waits | the database, a queue |
+| Flow | data moving between parts | "borrow request" |
 
-A **queue** is a list of jobs that one program adds to and another takes from later. Here the server drops "send a reminder" into it, and the worker picks it up.
+A **queue** is a list of jobs that one program adds to and another takes from later. The server drops "send a reminder" in, and the worker picks it up.
+
+@word ~queue, queues :: A list of jobs that one program adds to and another takes from later, such as reminders waiting to be sent.
 
 @viz The borrow feature, one flow at a time
 Watch which parts you run yourself and which you don't.
@@ -48,15 +82,33 @@ step(e, "The server leaves a job in the **queue**, and the **worker** takes it o
 
 ## Where trust changes
 
-Some flows deserve more care than others. A **trust boundary** is any line where data passes from something you control less to something you control more.
+A **trust boundary** is any line where data passes from something you control less to something you control more.
 
-The line between the browser and your server is the clearest one. You wrote the page, but it runs on the member's computer, where they can edit it, or skip it and send requests with another program. So a price, a member id or a "deposit paid" flag arriving from the browser is a claim.
-
-@rule What happens at a boundary
-Everything that crosses is checked **on the receiving side**, the side you control more. A check on the sending side helps honest users and stops nobody else.
+@pic The line between a browser and your server
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="50" width="140" height="80" rx="10"/>
+  <text x="80" y="86">browser</text>
+  <text class="soft" x="80" y="110">theirs</text>
+  <path class="dash" d="M230 58v108"/>
+  <path d="M158 90h144"/>
+  <path class="solid" d="M300 82l12 8-12 8z"/>
+  <rect class="main" x="320" y="50" width="130" height="80" rx="10"/>
+  <text x="385" y="86">server</text>
+  <text class="soft" x="385" y="110">yours</text>
+  <text class="code" x="230" y="44">deposit: 40</text>
+  <text class="soft" x="230" y="184">trust boundary: the server checks</text>
+</svg>
+== alt
+Data goes from the browser, which the member controls, across a dashed line to your server. The server checks it on arrival.
 @end
 
-The browser line is the one people notice. Others hide: a reply or callback from a payment company, a file someone uploads, a job read back from a queue, rows that another program wrote into your database. Each is data arriving from somewhere with weaker control than the code that reads it.
+@word trust boundary, trust boundaries :: A line where data passes from something you control less to something you control more, such as browser to server.
+
+A price or a "deposit paid" flag arriving from the browser is only what somebody says. Check it on the **receiving side**. A check in the page helps honest users and stops nobody else.
+
+### The boundaries that hide
+
+The browser is the obvious one. A payment company's callback, an uploaded file, a job read from a queue or a row another program wrote also cross a boundary.
 
 @inspect Click every flow that crosses a trust boundary inwards
 Here is the same feature with two extra flows. Click each arrow where the receiving side has to check what arrives.
@@ -85,6 +137,8 @@ Here is the same feature with two extra flows. Click each arrow where the receiv
 The tool page and the new loan row travel from the side you control to a side you control less, or one you've already checked for. They still matter, for example the page mustn't include another member's address, but that's a question of what you send, answered before sending.
 @end
 
+The reminder worker takes jobs from a queue that other programs can write to. Its `findLoan()`, `findMember()` and `sendMail()` are Toolshed's own functions.
+
 @spot js The reminder worker reads jobs from that shared queue. Which line trusts the queue too much?
 == code
 async function sendReminder(job) {
@@ -94,25 +148,48 @@ async function sendReminder(job) {
   await sendMail(job.email, `Your ${loan.toolName} is due back`); //!!
 }
 == why
-The address to write to is taken from the job. Whoever can write to the queue can send Toolshed's mail anywhere. Use `member.email`: take as little as possible from the message, here only an id, and look up the rest.
+The address to write to is taken from the job. Whoever can write to the queue can send Toolshed's mail anywhere. Use `member.email`: take as little as possible from the message, here only `loanId`, and look up the rest.
 @end
 
 ## Six questions for every part
 
-Now question two. **STRIDE** is a checklist of six kinds of threat, named after their first letters. Each one is the loss of a property you want.
+**STRIDE** is a checklist for question two: six kinds of threat, named by their first letters. Each takes away a property you want.
 
 @rule STRIDE
-| Threat | It means | Property it breaks |
+| Threat | It means | What you lose |
 |---|---|---|
-| **S**poofing | pretending to be someone or something else | authentication (knowing who it is) |
-| **T**ampering | changing data or code you shouldn't | integrity |
-| **R**epudiation | doing something and being able to deny it | accountability (being able to show who did what) |
-| **I**nformation disclosure | someone reads what they shouldn't | confidentiality |
-| **D**enial of service | stopping others from using it | availability |
-| **E**levation of privilege | gaining powers you weren't given | authorisation (deciding what each person may do) |
-
-Walk through each part and flow of the drawing, and ask all six of each. Some answers will be "not here", which is fine.
+| **S**poofing | pretending to be someone else | knowing who it is (**authentication**) |
+| **T**ampering | changing what you shouldn't | integrity |
+| **R**epudiation | doing it and denying it | proof of who did what |
+| **I**nformation disclosure | reading what you shouldn't | confidentiality |
+| **D**enial of service | stopping others using it | availability |
+| **E**levation of privilege | gaining powers you weren't given | control of who may do what (authorisation) |
 @end
+
+@pic Every part, six times
+<svg viewBox="0 0 460 210">
+  <rect class="main" x="10" y="75" width="160" height="60" rx="10"/>
+  <text x="90" y="111">one flow</text>
+  <path d="M176 105H214"/>
+  <path class="solid" d="M212 98l12 7-12 7z"/>
+  <rect class="box" x="232" y="14" width="106" height="54" rx="10"/>
+  <text x="285" y="47">S?</text>
+  <rect class="box" x="344" y="14" width="106" height="54" rx="10"/>
+  <text x="397" y="47">T?</text>
+  <rect class="box" x="232" y="78" width="106" height="54" rx="10"/>
+  <text x="285" y="111">R?</text>
+  <rect class="box" x="344" y="78" width="106" height="54" rx="10"/>
+  <text x="397" y="111">I?</text>
+  <rect class="box" x="232" y="142" width="106" height="54" rx="10"/>
+  <text x="285" y="175">D?</text>
+  <rect class="box" x="344" y="142" width="106" height="54" rx="10"/>
+  <text x="397" y="175">E?</text>
+</svg>
+== alt
+Take one flow and ask about it six times, once for each letter of STRIDE.
+@end
+
+Go through each part and flow of the drawing and ask all six. "Not here" is a fine answer.
 
 @sort Which STRIDE letter is each threat?
 == buckets
@@ -131,7 +208,11 @@ Elevation of privilege
 One story can carry several letters: the guessed password is spoofing, and what the intruder does next may be tampering or disclosure. File it under the first thing that goes wrong, and keep walking.
 @end
 
-The two letters missing from that sort are the other two properties from the last lesson. **Information disclosure** breaks confidentiality, and **denial of service** breaks availability.
+The two letters missing from that sort are **information disclosure** and **denial of service**.
+
+## Turn threats into tests
+
+A threat on a list changes nothing. Give each one an answer and a way to check it.
 
 @walk text The borrow flow, one threat per letter
 == step
@@ -160,6 +241,8 @@ Availability can be lost with polite, valid requests. No flood of traffic is nee
 | answer = check the role on the server, test with a member's session
 A button hidden from members doesn't hide the route behind it.
 @end
+
+### Now build two of them
 
 @web api Turn two threats into checks
 The borrow route believes the browser about **who** is borrowing and **how big** the deposit is. Fix both. A real app knows who is signed in from a **session**, the server's own record of your sign-in. In this exercise the `x-user` header stands in for it, and you can trust it. The deposit comes from the tool's own record. A tool that doesn't exist gets `404`, and nobody signed in gets `401`.
@@ -277,6 +360,34 @@ A flaw in the design, such as letting the browser decide the price, is cheap to 
 The six letters are there to push you past your first idea. Someone worried about stolen passwords will find spoofing and stop. Being made to ask "could anyone deny doing this?" finds the missing record of cash refunds. The list doesn't guarantee you find everything.
 @end
 
+## A list that leads to work
+
+A good session ends with owners and tests. A page that only says "fake callbacks, changed prices" records worries.
+
+@pic What turns a worry into work
+<svg viewBox="0 0 460 140">
+  <rect class="mark" x="10" y="30" width="130" height="80" rx="10"/>
+  <text x="75" y="66">threat</text>
+  <text class="soft" x="75" y="92">price of 1</text>
+  <path d="M144 70H156"/>
+  <path class="solid" d="M154 63l12 7-12 7z"/>
+  <rect class="box" x="170" y="30" width="130" height="80" rx="10"/>
+  <text x="235" y="66">answer</text>
+  <text class="soft" x="235" y="92">look it up</text>
+  <path d="M304 70H316"/>
+  <path class="solid" d="M314 63l12 7-12 7z"/>
+  <rect class="good" x="330" y="30" width="120" height="80" rx="10"/>
+  <text x="390" y="66">test</text>
+  <text class="soft" x="390" y="92">send 1</text>
+</svg>
+== alt
+A threat, a price of 1 in the request, gets an answer, the server looks the price up, and a test that sends 1.
+@end
+
+Give each one an owner too, a person such as Arjun who will do it.
+
+### When a colleague disagrees
+
 @chat Arjun doesn't want to check anything in the reminder service
 You've drawn the feature. Arjun, who wrote the reminder service, disagrees with one of your boundaries.
 == goal
@@ -308,15 +419,9 @@ END The boundary came off the drawing. The service still sends any mail it's ask
 "Internal" describes who you **expect** to call. A boundary is about who **can**. Asking for the list of possible callers, then for the worst request among them, turned an opinion into a ticket.
 @end
 
-## A list that leads to work
+### One flow on your own
 
-@quiz After the session, one page says: "Threats: fake callbacks, changed prices, people reading others' loans." What's missing?
-- A longer list | More lines don't help if nothing happens to the ones already there.
-+ For each threat, an answer with an owner, and a test or ticket | Without these the page records worries. Nothing gets safer.
-- A score from 1 to 100 for each | Ranking helps you choose an order, but a ranked worry is still a worry.
-@end
-
-The model also goes out of date. Redo the affected part when the design changes: a new flow, a new outside system, a new kind of data. It usually takes minutes, because most of the drawing stays the same.
+The model goes out of date. Redo the affected part when a flow, an outside system or a kind of data changes.
 
 @open Model the return flow. A member brings a tool back, a volunteer marks it returned on the desk tablet, and the server asks the payment company to refund the deposit. Name the boundaries, then give one threat per STRIDE letter with an answer. Put the two most serious first, using likelihood and impact.
 == model

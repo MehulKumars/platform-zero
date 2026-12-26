@@ -162,6 +162,7 @@
       "debugging",
       "debugger",
       "modules",
+      "testing",
       "iterators"
      ]
     },
@@ -1163,6 +1164,48 @@
    "deep": true
   },
   {
+   "id": "lead",
+   "name": "Senior work",
+   "short": "LEAD",
+   "color": "#76663e",
+   "dark": "#cfc1a0",
+   "about": "Decide what to build, choose between designs, lead a piece of work and make others better.",
+   "terminus": "A project led from a vague request to the release",
+   "area": "craft",
+   "level": 3,
+   "units": [
+    {
+     "name": "Deciding",
+     "about": "What changes when you're senior, and how to choose well.",
+     "lessons": [
+      "what-changes",
+      "trade-offs",
+      "choosing-tech",
+      "design-docs"
+     ]
+    },
+    {
+     "name": "Getting it done",
+     "about": "Plan the unknown, change old code, pay the right debts.",
+     "lessons": [
+      "planning",
+      "changing-old-code",
+      "tech-debt"
+     ]
+    },
+    {
+     "name": "With other people",
+     "about": "Lead when it breaks, help others grow, disagree well.",
+     "lessons": [
+      "when-it-breaks",
+      "growing-others",
+      "disagreeing",
+      "terminus"
+     ]
+    }
+   ]
+  },
+  {
    "id": "dsa",
    "name": "Algorithms",
    "short": "DSA",
@@ -1341,6 +1384,63 @@
     }
    ],
    "deep": true
+  },
+  {
+   "id": "hire",
+   "name": "Interviews",
+   "short": "HIRE",
+   "color": "#934689",
+   "dark": "#eba9e1",
+   "about": "Every round of a web developer's interviews, with the coding in JavaScript.",
+   "terminus": "A whole day of interviews",
+   "area": "interview",
+   "level": 2,
+   "units": [
+    {
+     "name": "Before the first call",
+     "about": "What they look for, and how to show it.",
+     "lessons": [
+      "how-hiring-works",
+      "cv-and-projects",
+      "stories"
+     ]
+    },
+    {
+     "name": "Coding rounds",
+     "about": "A method that works under pressure, then the patterns that come back.",
+     "lessons": [
+      "coding-round",
+      "counting-cost",
+      "lookup-tables",
+      "two-ends",
+      "stacks-queues",
+      "trees-graphs",
+      "halving-sorting",
+      "remembering"
+     ]
+    },
+    {
+     "name": "Web rounds",
+     "about": "The rounds that are about your job.",
+     "lessons": [
+      "quick-questions",
+      "build-a-widget",
+      "server-round",
+      "front-end-design",
+      "system-round"
+     ]
+    },
+    {
+     "name": "The last rounds",
+     "about": "Work at home, somebody else's bug, and the offer.",
+     "lessons": [
+      "take-home",
+      "debugging-round",
+      "offer",
+      "terminus"
+     ]
+    }
+   ]
   },
   {
    "id": "ai",
@@ -1761,7 +1861,7 @@
       "react/{components,state,rendering,forms,lists,effects,no-effect,refs,sharing-state,reducers-context,own-hooks,patterns}",
       "ts/typing-real-code",
       "react/{server-data,actions,boundaries,routing,accessibility}",
-      "work/testing",
+      "js/testing",
       "react/{tests,terminus}"
      ],
      "build": [
@@ -1832,6 +1932,7 @@
      "can": "Decide what to build, choose between designs, lead a piece of work and use AI with judgement.",
      "stops": [
       "ship/{life-of-software,discovery,stories,scope,architecture}",
+      "lead/*",
       "ts/{building-types,types-that-compute}",
       "work/{reading-code,writing}",
       "pair/{how-it-answers,context,tasks-and-plans,give-it-a-check,confident-mistakes,reviewing,agents,agent-safety}"
@@ -1841,10 +1942,20 @@
      "name": "Interviews",
      "can": "Get through the coding, front-end, back-end, system design and people rounds.",
      "stops": [
+      "hire/{how-hiring-works,cv-and-projects,stories}",
+      "hire/{coding-round,counting-cost,lookup-tables,two-ends,stacks-queues,trees-graphs,halving-sorting,remembering}",
       "js/{interview,reactive-store}",
-      "sys/{consistency,sharding,rate-limiting,design-links,design-chat,design-feed}"
+      "hire/{quick-questions,build-a-widget,server-round,front-end-design,system-round}",
+      "sys/{consistency,sharding,rate-limiting,design-links,design-chat,design-feed}",
+      "hire/{take-home,debugging-round,offer,terminus}"
      ]
     }
+   ],
+   "knows": [
+    "work/files",
+    "work/errors",
+    "work/debugging",
+    "work/testing"
    ]
   },
   {
@@ -1862,7 +1973,7 @@
     "react/*",
     "next/*",
     "frame/*",
-    "work/testing",
+    "js/testing",
     "pair/*",
     "sec/origins",
     "sec/cookies",
@@ -1989,7 +2100,7 @@
     "sql/aggregate",
     "sql/joins",
     "work/git-basics",
-    "work/testing",
+    "js/testing",
     "work/http",
     "pair/*",
     "ai/*",
@@ -2022,7 +2133,7 @@
     "ai/embeddings",
     "ai/evals",
     "work/git-basics",
-    "work/testing"
+    "js/testing"
    ]
   },
   {
@@ -2389,6 +2500,49 @@
    "from": "fde",
    "to": "sys",
    "why": "You often have to say whether their system can take it."
+  },
+  {
+   "from": "ship",
+   "to": "lead",
+   "first": true,
+   "why": "You learn to deliver your own work before you lead other people's."
+  },
+  {
+   "from": "work",
+   "to": "lead",
+   "why": "Leading work is mostly reviews, plain writing and calm debugging."
+  },
+  {
+   "from": "js",
+   "to": "hire",
+   "first": true,
+   "why": "The coding rounds here are in JavaScript."
+  },
+  {
+   "from": "react",
+   "to": "hire",
+   "why": "Front-end rounds usually ask you to build something small in React.",
+   "first": true
+  },
+  {
+   "from": "hire",
+   "to": "dsa",
+   "why": "The coding rounds start with the patterns. The algorithms course goes all the way."
+  },
+  {
+   "from": "hire",
+   "to": "sys",
+   "why": "One of the rounds is a system design interview."
+  },
+  {
+   "from": "react",
+   "to": "sec",
+   "why": "React stops one kind of attack by itself, and leaves the others to you."
+  },
+  {
+   "from": "api",
+   "to": "hire",
+   "why": "The back-end round asks you to design and defend a small API."
   }
  ]
 }

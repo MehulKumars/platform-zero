@@ -32,9 +32,9 @@ The program did its job and the design didn't. **Feedback** is the answer a scre
 
 The answer a screen gives to an action is called **feedback**. To give it, a few older words help, from Don Norman's book *The Design of Everyday Things*.
 
-@word feedback :: The answer a screen gives to an action: what happened, where the person can notice it.
+@word ~feedback :: The answer a screen gives to an action: what happened, where the person can notice it.
 @word ~signifier, signifiers :: What shows you that something can be done, such as a handle or an underline.
-@word mapping :: Which control changes which thing, and how clearly you can tell.
+@word ~mapping :: Which control changes which thing, and how clearly you can tell.
 
 A **signifier** shows that something can be done. A row you can swipe, with nothing to say so, might as well not have the feature.
 

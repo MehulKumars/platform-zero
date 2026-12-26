@@ -1,19 +1,44 @@
 ---
 title: NULL and three truths
 goal: Predict what any condition does when some values are unknown.
-min: 25
+min: 20
+v: 2
 ---
+A club has 10 members on file, and asks for two lists: those over 30, and those 30 or under. Together they should hold everyone.
+
+@pic Ten members, two lists
+<svg viewBox="0 0 460 100">
+  <rect class="box" x="12" y="14" width="136" height="70" rx="10"/><text class="big" x="80.0" y="46">4</text><text class="soft" x="80.0" y="70">age > 30</text>
+  <rect class="box" x="162" y="14" width="136" height="70" rx="10"/><text class="big" x="230.0" y="46">4</text><text class="soft" x="230.0" y="70">age <= 30</text>
+  <rect class="mark" x="312" y="14" width="136" height="70" rx="10"/><text class="big" x="380.0" y="46">2</text><text class="soft" x="380.0" y="70">in neither</text>
+</svg>
+== alt
+Of ten members, four are on the over 30 list, four on the 30 or under list, and two are on neither.
+@end
+
 @quiz A table has 10 people. `where age > 30` returns 4 of them and `where age <= 30` returns 4. Where are the other two?
 - That can't happen | It can, and it catches people who have written SQL for years.
 + Their age isn't recorded, and they fail both tests | Right. A missing value can't be shown to be over 30, or to be 30 or under.
 - They're exactly 30 | Those are covered by `<=`.
 @end
 
-## What NULL is
+## NULL means no value
 
-`NULL` is what a row holds in a column when there is **no value**: the age wasn't given, the parcel hasn't arrived so it has no arrival date. It isn't the number 0, and it isn't the empty text `''`. A score of 0 is a known score.
+`NULL` is what a row holds in a column when there's **no value**: the age wasn't given, or a parcel hasn't arrived so it has no arrival date.
 
-The useful way to read it in a calculation is **unknown**.
+@pic Three things that look empty
+<svg viewBox="0 0 460 100">
+  <rect class="box" x="12" y="14" width="136" height="70" rx="10"/><text class="big" x="80.0" y="46">0</text><text class="soft" x="80.0" y="70">a number</text>
+  <rect class="box" x="162" y="14" width="136" height="70" rx="10"/><text class="big" x="230.0" y="46">''</text><text class="soft" x="230.0" y="70">text, no letters</text>
+  <rect class="main" x="312" y="14" width="136" height="70" rx="10"/><text class="big" x="380.0" y="46">NULL</text><text class="soft" x="380.0" y="70">no value at all</text>
+</svg>
+== alt
+Three cards: 0 is a number, two quote marks are a text with no letters, and NULL is no value at all.
+@end
+
+It isn't the number 0, and it isn't the empty text `''`. A score of 0 is a known score. In a calculation, read `NULL` as **unknown**.
+
+@word ~NULL :: The mark for "no value here". An age nobody typed in is `NULL`, not 0.
 
 @predict sql What do these give?
 select null + 5, null = null, '' = null;
@@ -33,9 +58,37 @@ Suppose Ira's age and Tom's age are both missing. "Are they the same age?" Nobod
 The price is a logic with three answers instead of two, which many people find confusing, and it has critics. It is what SQL does, in SQLite and PostgreSQL alike, so it's worth learning exactly.
 @end
 
-## Three answers
+## The third answer: unknown
 
-A condition can therefore be **true**, **false** or **unknown**, and unknown is written `NULL`. `and`, `or` and `not` follow one idea: if the answer would be the same whatever the unknown turned out to be, you get that answer. Otherwise it stays unknown.
+A condition can be **true**, **false** or **unknown**, and unknown is written `NULL`.
+
+`where` keeps a row only when its condition is **true**. An unknown condition drops the row, the same as a false one.
+
+@pic Only true gets through where
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="12" width="150" height="34" rx="7"/>
+  <text x="85" y="34">true</text>
+  <path d="M168 29L258.0 29.0"/><path class="solid" d="M266 29L256.0 23.0L256.0 35.0z"/>
+  <rect class="good" x="278" y="12" width="172" height="34" rx="7"/>
+  <text x="364" y="34">row kept</text>
+  <rect class="box" x="10" y="58" width="150" height="34" rx="7"/>
+  <text x="85" y="80">false</text>
+  <path d="M168 75L258.0 75.0"/><path class="solid" d="M266 75L256.0 69.0L256.0 81.0z"/>
+  <rect class="bad" x="278" y="58" width="172" height="34" rx="7"/>
+  <text x="364" y="80">row dropped</text>
+  <rect class="box" x="10" y="104" width="150" height="34" rx="7"/>
+  <text x="85" y="126">NULL</text>
+  <path d="M168 121L258.0 121.0"/><path class="solid" d="M266 121L256.0 115.0L256.0 127.0z"/>
+  <rect class="bad" x="278" y="104" width="172" height="34" rx="7"/>
+  <text x="364" y="126">row dropped</text>
+</svg>
+== alt
+A row is kept when the condition is true. It is dropped when the condition is false and also when it is NULL.
+@end
+
+### and, or, not with an unknown
+
+One idea covers them: if the answer would be the same whatever the unknown turned out to be, you get that answer. Otherwise it stays unknown.
 
 @rule The three-valued logic
 | a | b | a and b | a or b |
@@ -46,10 +99,10 @@ A condition can therefore be **true**, **false** or **unknown**, and unknown is 
 
 `not NULL` is `NULL`. With two known values, `and`, `or` and `not` work as before.
 
-`where` keeps a row only when its condition is **true**. A row whose condition is `NULL` is dropped, the same as a false one. `having` and the `on` of a join, both in later lessons, follow the same rule.
+`where` keeps a row only when its condition is **true**. A row whose condition is `NULL` is dropped, the same as a false one. The same goes for `having` and `on`, which come later.
 @end
 
-Take `false and NULL`. Whatever the unknown is, `and` needs both sides true and one is already false, so the answer is false. In `true or NULL`, one side is already true, and that's enough.
+Take `false and NULL`. `and` needs both sides true, and one is already false. In `true or NULL`, one true side is already enough.
 
 @predict sql Fill in the truth table yourself
 select null and 0, null or 1, null and 1, not null;
@@ -75,18 +128,18 @@ If the unknown were true the answer would be true, and if false, false. So it's 
 The opposite of something unknown is unknown.
 @end
 
-## Asking about NULL
+## Testing for NULL
 
-Since `= NULL` gives `NULL` for every row, `where phone = null` keeps nothing at all. SQL has separate words that always answer true or false.
+`where phone = null` keeps nothing at all, because the test is unknown for every row. SQL has other words that always answer true or false.
 
 | Written | True when |
 |---|---|
 | `x is null` | `x` holds no value |
 | `x is not null` | `x` holds a value |
-| `a is distinct from b` | they differ, counting `NULL` as a value of its own |
-| `a is not distinct from b` | they're equal, or both are `NULL` |
+| `a is distinct from b` | they differ, counting `NULL` as a value |
+| `a is not distinct from b` | they're equal, or both `NULL` |
 
-`<>` leaves `NULL` rows out too. `plan <> 'free'` is unknown for someone whose plan is missing.
+`<>` leaves `NULL` rows out too.
 
 @viz Who is not on the free plan?
 A query worked out clause by clause on rows with a gap.
@@ -136,11 +189,9 @@ There are two different kinds of missing here, so you need two tests joined with
 `NULL` and `''` are different things to the database, though a person means "no phone" by both. Real tables often mix them, so look at your data before you decide what missing looks like.
 @end
 
-## Swapping NULL for something else
+### A stand-in for a missing value
 
-`coalesce(a, b, c)` returns the first of its values that isn't `NULL`. `coalesce(nickname, name, 'friend')` gives the nickname if there is one, the name if not, and `'friend'` if both are missing.
-
-`nullif(a, b)` goes the other way. It returns `NULL` when `a` equals `b`, and otherwise returns `a`. So `nullif(phone, '')` turns empty text into `NULL` and leaves real numbers alone.
+`coalesce(a, b, c)` gives the first of its values that isn't `NULL`. `nullif(a, b)` goes the other way: it gives `NULL` when `a` equals `b`, and otherwise `a`.
 
 @fill sql Show "none" for both kinds of missing phone
 == code
@@ -157,33 +208,40 @@ Cat | none
 Work from the inside out. `nullif` turns Bob's `''` into `NULL` and leaves the others as they are. Then `coalesce` replaces every `NULL` with `'none'`.
 @end
 
-## Where NULLs count as one value
-
-Comparisons say two NULLs aren't known to be equal. A few operations have to put rows in piles or in an order, and they can't answer "unknown". They make their own rule:
-
-- `distinct` treats all NULLs as the same, and keeps one of them. Grouping and `union`, both later, do the same.
-- A **unique** column, one that refuses repeated values (the lesson on keys), treats NULLs as different, so it accepts many of them.
-- `order by` puts NULLs **first** in ascending order in SQLite and **last** in PostgreSQL. In both, you can write `nulls first` or `nulls last` to choose.
-
-@predict sql What comes back, in order?
-create table t (x integer);
-insert into t values (2), (null), (1), (null), (2);
-select distinct x from t order by x;
-== options
-NULL\n1\n2
-1\n2
-NULL\nNULL\n1\n2
-== output
-NULL
-1
-2
-== why
-`distinct` leaves one `NULL` and one `2`. Then this database, SQLite, sorts `NULL` before every number. PostgreSQL would show it at the end.
+@pic nullif, then coalesce
+<svg viewBox="0 0 460 178">
+  <text class="soft" x="55" y="20">phone</text>
+  <text class="soft" x="223" y="20">nullif</text>
+  <text class="soft" x="398" y="20">coalesce</text>
+  <text class="code" x="55" y="54">'123'</text>
+  <path d="M108 49L160.0 49.0"/><path class="solid" d="M168 49L158.0 43.0L158.0 55.0z"/>
+  <rect class="box" x="178" y="32" width="90" height="34" rx="7"/>
+  <text class="code" x="223" y="54">'123'</text>
+  <path d="M276 49L328.0 49.0"/><path class="solid" d="M336 49L326.0 43.0L326.0 55.0z"/>
+  <rect class="main" x="346" y="32" width="104" height="34" rx="7"/>
+  <text class="code" x="398" y="54">'123'</text>
+  <text class="code" x="55" y="102">''</text>
+  <path d="M108 97L160.0 97.0"/><path class="solid" d="M168 97L158.0 91.0L158.0 103.0z"/>
+  <rect class="box" x="178" y="80" width="90" height="34" rx="7"/>
+  <text class="code" x="223" y="102">NULL</text>
+  <path d="M276 97L328.0 97.0"/><path class="solid" d="M336 97L326.0 91.0L326.0 103.0z"/>
+  <rect class="main" x="346" y="80" width="104" height="34" rx="7"/>
+  <text class="code" x="398" y="102">'none'</text>
+  <text class="code" x="55" y="150">NULL</text>
+  <path d="M108 145L160.0 145.0"/><path class="solid" d="M168 145L158.0 139.0L158.0 151.0z"/>
+  <rect class="box" x="178" y="128" width="90" height="34" rx="7"/>
+  <text class="code" x="223" y="150">NULL</text>
+  <path d="M276 145L328.0 145.0"/><path class="solid" d="M336 145L326.0 139.0L326.0 151.0z"/>
+  <rect class="main" x="346" y="128" width="104" height="34" rx="7"/>
+  <text class="code" x="398" y="150">'none'</text>
+</svg>
+== alt
+The value 123 passes through both. Empty text becomes NULL through nullif and then none through coalesce. NULL becomes none.
 @end
 
-## The list with a NULL in it
+## Where NULL hides whole results
 
-`x in (1, 2)` is shorthand for `x = 1 or x = 2`. So `x not in (1, 2)` means `x <> 1 and x <> 2`. Put a `NULL` in the list and follow the logic.
+`x in (1, 2)` is short for `x = 1 or x = 2`. So `x not in (1, 2)` means `x <> 1 and x <> 2`. Put a `NULL` in the list and follow the logic.
 
 @walk sql 3 not in (1, 2, null)
 == step
@@ -201,12 +259,14 @@ The first two comparisons are true. The third compares with `NULL`, so it's unkn
 The unknown item might be 3. So nobody can say that 3 is missing from the list, and `where` would drop the row.
 @end
 
-This has a strange result: if the list holds a `NULL`, `not in` **can never be true**. A value that's in the list gives false, and any other value gives `NULL`. `in` still works for finding matches: `1 in (1, null)` is true, because `or` needs only one true side.
+So if the list holds a `NULL`, `not in` **can never be true**. A value in the list gives false, and any other gives `NULL`. `in` still finds matches, since `or` needs only one true side.
 
-The list is often produced by another query written in brackets, which is how the `NULL` gets in without anyone typing it. If that query returns no rows at all, `x in (...)` is false and `x not in (...)` is true, even when `x` is `NULL`.
+### A list made by a query
+
+The list is often produced by another query written in brackets, and that's how a `NULL` gets in without anyone typing it. If that query returns no rows, `x in (...)` is false and `x not in (...)` is true.
 
 @code sql Fix the empty report
-A library wants the `name` of every member who has **no book out**. A loan is out while `returned_on` is `NULL`. Some loans are for walk-in readers, so their `member_id` is `NULL`. The report below is always empty. Make it right. (The query inside the brackets produces the list of member ids for books that are out.)
+A book club wants the `name` of every member who has **no book out**. A loan is out while `returned_on` is `NULL`. Some loans are for walk-in readers, so their `member_id` is `NULL`. The report below is always empty. Make it right. (The query inside the brackets produces the `member_id` of each book that is out.)
 == seed
 create table members(id integer primary key, name text);
 create table loans(id integer primary key, member_id integer, returned_on text);
@@ -247,6 +307,40 @@ Add `and member_id is not null` inside the brackets.
 The list was `1, NULL, 3`, so for Ben the test was `2 <> 1 and 2 <> null and 2 <> 3`, which is unknown. Filtering the `NULL` out of the list fixes it. The habit: whenever you write `not in` with a query, ask whether that column can be `NULL`. A later lesson shows `not exists`, which doesn't have this trap.
 @end
 
+## Everything together
+
+Some steps have to put rows in piles or in order, and they can't answer "unknown". They make their own rule.
+
+- `distinct` treats all NULLs as the same, and keeps one.
+- `order by` puts NULLs **first** going up in SQLite and **last** in PostgreSQL. `nulls first` or `nulls last` lets you choose.
+
+@see sql One NULL is kept, and it comes first here
+create table t (x integer);
+insert into t values (2), (null), (1), (null), (2);
+select distinct x from t order by x;
+== output
+NULL
+1
+2
+@end
+
+@pic Where NULLs land, smallest first
+<svg viewBox="0 0 460 120">
+  <text class="soft" x="70" y="36">SQLite</text>
+  <text class="soft" x="70" y="92">PostgreSQL</text>
+  <rect class="mark" x="160" y="14" width="70" height="34" rx="7"/><text x="195" y="36">NULL</text>
+  <rect class="box" x="240" y="14" width="70" height="34" rx="7"/><text x="275" y="36">1</text>
+  <rect class="box" x="320" y="14" width="70" height="34" rx="7"/><text x="355" y="36">2</text>
+  <rect class="box" x="160" y="70" width="70" height="34" rx="7"/><text x="195" y="92">1</text>
+  <rect class="box" x="240" y="70" width="70" height="34" rx="7"/><text x="275" y="92">2</text>
+  <rect class="mark" x="320" y="70" width="70" height="34" rx="7"/><text x="355" y="92">NULL</text>
+</svg>
+== alt
+Sorted from smallest, SQLite puts NULL before 1 and 2, and PostgreSQL puts it after them.
+@end
+
+The last job uses the whole lesson: two columns with gaps, and each gap means something different.
+
 @code sql Renewal letters
 From `accounts(name, plan, credit)`, find everyone who should get a letter: their plan is **not** `'free'`, **including people whose plan is unknown**, and their credit is under 100. A missing credit means they have no credit at all, so treat it as 0. Show `name` and that credit figure, sorted by name.
 == seed
@@ -280,6 +374,10 @@ The credit needs replacing in **two** places: in the test and in what you show. 
 `where plan is distinct from 'free' and coalesce(credit, 0) < 100`
 == why
 `where` and `select` each work from the stored value, so the `coalesce` appears in both. Without it in `where`, `NULL < 100` is unknown and the people with no credit, who need the letter most, are left out.
+@end
+
+@deep NULL in groups and unique columns
+Grouping and `union`, both later, treat all NULLs as one value, as `distinct` does. A **unique** column, one that refuses repeated values, treats them as different, so it accepts many of them. The lesson on keys covers that.
 @end
 
 @ask

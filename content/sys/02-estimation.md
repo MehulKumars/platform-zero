@@ -1,10 +1,23 @@
 ---
 title: Estimating, number by number
 goal: Estimate traffic, storage, bandwidth, memory and money from stated assumptions.
-min: 30
+min: 20
+v: 2
 needs: sys/method
 ---
-Step 3 of a design asks how big the thing is. Start with a guess.
+Step 3 of a design asks how big the thing is. Someone says "a million requests a day", and everyone in the room nods as if they know whether that's a lot.
+
+@pic Spread a million over one day
+<svg viewBox="0 0 460 170">
+  <rect class="box" x="10" y="20" width="440" height="50" rx="8"/>
+  <text x="230" y="51">1,000,000 requests</text>
+  <rect class="main" x="10" y="90" width="440" height="50" rx="8"/>
+  <text x="230" y="121">one day = 86,400 seconds</text>
+  <text class="soft" x="230" y="164">how many land in each second?</text>
+</svg>
+== alt
+A bar of one million requests above a bar of one day, which is 86,400 seconds.
+@end
 
 @quiz An app gets 1 million requests in a day, spread evenly. About how many arrive each second?
 - About 12,000 | That would be about a thousand million requests a day. A lot of people guess this high, and then design a system a thousand times too big.
@@ -14,41 +27,44 @@ Step 3 of a design asks how big the thing is. Start with a guess.
 
 @end
 
-A million sounds large, and 12 a second is something one small server handles without noticing. Estimation exists to catch this kind of gap between how a number sounds and what it means.
+A million sounds large, and 12 a second is something one small server handles without noticing. Estimating catches this gap between how a number sounds and what it means.
 
-## Rates, sizes and a few rules
+## From users to requests a second
 
-An estimate starts from **assumptions**, which are numbers you choose and say out loud: how many people, how often each does something, how big each thing is. Everything else is multiplication and division.
+### Start from numbers you choose
 
-@rule The formulas
-| What | How to work it out |
-|---|---|
-| average rate | actions per day / 86,400 |
-| peak rate | average × a peak factor you state (2 to 5 is a common assumption) |
-| read to write ratio | reads per second / writes per second |
-| storage | new items per day × bytes each × days kept × copies, then add room for indexes |
-| bandwidth | rate × size of each reply, and × 8 to turn bytes into bits |
-| cache memory | number of popular items × size of each |
-| things in flight | arrival rate × time each one spends (Little's law) |
+An estimate starts from **assumptions**: how many people, how often each does something, how big each thing is. You choose them and say them out loud. Everything after that is multiplying and dividing.
 
-Units go by thousands: 1 KB = 1,000 bytes, then MB, GB, TB, PB, each 1,000 of the one before.
+@flow A rate, in three moves
+== between Assumptions | Per day | Per second
+== steps
+1 > 2 users × actions each a day
+2 > 3 divide by 86,400
+3 . multiply by a peak factor
+== note
+The **peak factor** is how much busier the busiest time is than the average.
 @end
 
-In your head, round the day to 100,000 seconds. Dividing by a bigger number gives a smaller rate, so this shortcut reads about 14% low. That's fine for deciding between designs, and you can use 86,400 when you have a calculator.
+@word assumption, assumptions :: A number you choose and say out loud so you can calculate with it, such as "each user views 50 photos a day".
+@word ~peak factor, peak factors :: How many times busier the busiest time is than the average. 2 to 5 is a common assumption.
 
-@fill py Turn requests per day into a rate, then into a peak with a factor of 4.
+### Try the first move
+
+@fill js Turn 30 million requests a day into a rate a second, then into a peak with a factor of 4.
 == code
-per_day = 30_000_000
-average = per_day [[/]] [[86_400||86400||(24 * 60 * 60)||(24 * 3600)]]
-peak = average [[*]] 4
-print(round(average), round(peak))
+const perDay = 30_000_000;
+const average = perDay [[/]] [[86_400||86400||(24 * 60 * 60)||(24 * 3600)]];
+const peak = average [[*]] 4;
+console.log(Math.round(average), Math.round(peak));
 == output
 347 1389
 == why
-30 million a day is about 350 a second on average and about 1,400 at the busiest. With the head shortcut you'd get 300 and 1,200, which would lead you to the same design.
+30 million a day is about 350 a second on average and about 1,400 at the busiest.
 @end
 
-## Where the peak comes from
+In your head, round the day to 100,000 seconds. You divide by a bigger number, so the answer comes out about 14% low: 300 and 1,200 here. You'd still pick the same design.
+
+## The busy hour
 
 Traffic isn't flat. People sleep, and then they all look at their phones at lunch. Watch one day of an app that gets 8.64 million requests, chosen so that the average is exactly 100 a second.
 
@@ -67,11 +83,50 @@ top = max(rate); at = rate.index(top)
 show(plot(points=[(at, top)], lines=[(pts, "requests per second"), (avg, "average", "hi")], x="hour of day", y="req/s", box=box), vars(peak=top, factor=top / 100), note=f"The hour starting at {at}:00 takes 9% of the day: 777,600 requests in 3,600 seconds, or {top} a second. The **peak factor** here is {top / 100:.2f}. Servers must be sized for this hour, not for the average.")
 @end
 
-So the peak decides how many machines you need. It does **not** decide how much disk you need: a disk fills with everything that was stored, and the total for a day is the same however it was spread. Storage uses the average, and anything that has to keep up right now uses the peak.
+So the **peak** decides how many machines you need. It does **not** decide how much disk you need. A disk fills with everything that was stored, and a day's total is the same however it was spread.
 
-## A photo app, all the way through
+@pic Which rate to use where
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="10" width="215" height="130" rx="10"/>
+  <text class="big" x="117" y="42">average</text>
+  <text x="117" y="80">what piles up</text>
+  <text class="soft" x="117" y="112">disk, monthly bill</text>
+  <rect class="main" x="235" y="10" width="215" height="130" rx="10"/>
+  <text class="big" x="342" y="42">peak</text>
+  <text x="342" y="80">what happens now</text>
+  <text class="soft" x="342" y="112">servers, network links</text>
+</svg>
+== alt
+Average is for things that pile up, such as disk and the monthly bill. Peak is for things that must keep up right now, such as servers and network links.
+@end
 
-The assumptions: 10 million daily users. Each views 50 photos and uploads 0.2 (one upload every five days). An upload is stored at 2 MB, and a view sends a smaller 200 KB version.
+## Disk, network and money
+
+### Three more sums
+
+@rule Sizes and rates
+| What | How to work it out |
+|---|---|
+| storage | new items a day × bytes each × days kept × copies |
+| bandwidth | replies a second × bytes each, then × 8 for bits |
+| read to write ratio | reads a second ÷ writes a second |
+@end
+
+Sizes go by thousands: 1 KB is 1,000 bytes, then MB, GB, TB and PB, each 1,000 of the one before. **Bandwidth** is how many bytes a second go over the network.
+
+@word bandwidth :: How much data goes over a network link each second.
+
+### A photo app
+
+The assumptions: 10 million daily users. Each views 50 photos and uploads 0.2 a day (one upload every five days). An upload is stored at 2 MB, and a view sends a smaller 200 KB copy.
+
+@anatomy text One line of an estimate
+10M users × 0.2 uploads × 2 MB = 4 TB a day
+== part 10M users :: Who | An assumption.
+== part 0.2 uploads :: How often | An assumption about each user.
+== part 2 MB :: How big | An assumption about each item.
+== part 4 TB a day :: Result | Keep the unit, so the next line can use it.
+@end
 
 @walk text From assumptions to numbers that matter
 == step
@@ -101,158 +156,230 @@ Network links are sold in **bits** per second, and files are measured in **bytes
 **Egress** is data leaving a cloud provider for the internet, and you pay for each GB. At about $0.10 a GB, sending the photos costs far more than anything else in this design.
 @end
 
-## Money, roughly
+@word egress :: Data leaving a cloud provider for the internet. You pay for each GB.
 
-A design that costs more than it earns is wrong, so put a price on it. These are approximate list prices as of late 2026. Check your provider before you promise anyone a figure.
+### Put a price on it
+
+These are approximate list prices as of late 2026. Check your provider before you promise anyone a figure.
 
 | Thing | About |
 |---|---|
 | one vCPU (one processor core you rent) | $25 a month |
-| blob storage (files kept by name, such as S3) | $0.02 per GB a month |
+| blob storage (files kept by name) | $0.02 per GB a month |
 | data sent out to the internet | $0.10 per GB |
 
-A year of photos, 1,460,000 GB, costs about $29,000 a month to keep, and sending them costs ten times that. So the first thing to look at is making the replies smaller or serving them from somewhere cheaper, not saving disk.
+A year of photos, 1,460,000 GB, costs about $29,000 a month to keep. Sending the views costs about ten times that. So first make the replies smaller or serve them from somewhere cheaper.
 
-Blob storage already keeps several copies for you inside that price. A database that you run with two replicas (live copies on other machines) needs three times the disk, and you must multiply that yourself.
+Blob storage keeps several copies for you inside that price. A database that you run with two **replicas** (live copies on other machines) needs three times the disk, and you multiply that yourself.
 
-@code py Back of the envelope
-Write `estimate`. Return peak views per second, peak uploads per second, and new storage per year in **TB** (1 TB = 1,000,000 MB, 365 days), each rounded to a whole number. `views` and `uploads` are per user per day, `mb` is the size of one upload and `peak` is the peak factor. Storage is before extra copies.
+@code js Back of the envelope
+Write `estimate`. Return an object with peak views a second, peak uploads a second and new storage a year in **TB** (1 TB = 1,000,000 MB, 365 days), each rounded to a whole number. `views` and `uploads` are per user a day, `mb` is the size of one upload, and `peak` is the peak factor. Storage is before extra copies.
 == starter
-def estimate(users, views, uploads, mb, peak):
-    views_per_s = 0
-    uploads_per_s = 0
-    tb_per_year = 0
-    return views_per_s, uploads_per_s, tb_per_year
+function estimate(users, views, uploads, mb, peak) {
+  return { viewsPerSec: 0, uploadsPerSec: 0, tbPerYear: 0 };
+}
 
-print(estimate(10_000_000, 50, 0.2, 2, 3))
+console.log(estimate(10_000_000, 50, 0.2, 2, 3));
 == solution
-def estimate(users, views, uploads, mb, peak):
-    day = 86_400
-    views_per_s = round(users * views / day * peak)
-    uploads_per_s = round(users * uploads / day * peak)
-    tb_per_year = round(users * uploads * mb * 365 / 1_000_000)
-    return views_per_s, uploads_per_s, tb_per_year
+function estimate(users, views, uploads, mb, peak) {
+  const day = 86_400;
+  return {
+    viewsPerSec: Math.round((users * views / day) * peak),
+    uploadsPerSec: Math.round((users * uploads / day) * peak),
+    tbPerYear: Math.round((users * uploads * mb * 365) / 1_000_000),
+  };
+}
 
-print(estimate(10_000_000, 50, 0.2, 2, 3))
+console.log(estimate(10_000_000, 50, 0.2, 2, 3));
 == tests
-check("the photo app", estimate(10_000_000, 50, 0.2, 2, 3), (17361, 69, 1460))
-check("a smaller one", estimate(86_400, 10, 1, 1, 1), (10, 1, 32))
-check("the peak changes rates, not storage", estimate(86_400, 10, 1, 1, 5), (50, 5, 32))
+check("the photo app", estimate(10_000_000, 50, 0.2, 2, 3), { viewsPerSec: 17361, uploadsPerSec: 69, tbPerYear: 1460 });
+check("a smaller one", estimate(86_400, 10, 1, 1, 1), { viewsPerSec: 10, uploadsPerSec: 1, tbPerYear: 32 });
+check("the peak changes rates, not storage", estimate(86_400, 10, 1, 1, 5), { viewsPerSec: 50, uploadsPerSec: 5, tbPerYear: 32 });
 == wrong
-def estimate(users, views, uploads, mb, peak):
-    day = 86_400
-    v = round(users * views / day * peak)
-    u = round(users * uploads / day * peak)
-    return v, u, round(users * uploads * peak * mb * 365 / 1_000_000)
+function estimate(users, views, uploads, mb, peak) {
+  const day = 86_400;
+  return {
+    viewsPerSec: Math.round((users * views / day) * peak),
+    uploadsPerSec: Math.round((users * uploads / day) * peak),
+    tbPerYear: Math.round((users * uploads * peak * mb * 365) / 1_000_000),
+  };
+}
 == hint
-Work out the totals per day first: users × views and users × uploads.
+Work out the totals a day first: users × views and users × uploads.
 == hint
-A rate is a per-day total divided by 86,400, then multiplied by the peak.
+A rate is a day's total divided by 86,400, then multiplied by the peak.
 == hint
-Storage is uploads per day × mb × 365, divided by 1,000,000. The peak isn't in it.
+Storage is uploads a day × mb × 365, divided by 1,000,000. The peak isn't in it.
 == why
-These three numbers are the point of step 3: 17,000 reads a second against 70 writes, and petabytes of files. You can already say that reads need copies close to users and that photos don't belong in the database.
+17,000 views a second against 70 uploads, and over a thousand TB of files a year. You can already say that reads need copies close to users and that photos don't belong in the database.
 @end
 
-## How much fits in memory
+## What to keep in memory
 
-Reading from memory is far faster than reading from disk, so it pays to keep popular things there. This is a **cache**: a smaller, faster copy of some of the data. You seldom need to hold everything, because interest is uneven and a few items get most of the reads.
+### The popular few
 
-To size it, decide what share of reads memory should answer, then count how many of the most popular items it takes to reach that share. Those items are the **hot set**.
+Reading from memory is far faster than reading from disk. A **cache** is a smaller, faster copy of some of the data. You seldom need all of it, because a few items get most of the reads. Those are the **hot set**.
 
-@code py Size a cache from the hot set
-`reads` lists how often each item was read today, in no particular order. Every item is `item_kb` KB. Return how many of the most popular items you must keep to cover at least `share` of all reads, and their total size in KB.
+@pic A few items take most of the reads
+<svg viewBox="0 0 460 190">
+  <rect class="main" x="30" y="30" width="50" height="110" rx="4"/>
+  <rect class="main" x="90" y="70" width="50" height="70" rx="4"/>
+  <rect class="box" x="150" y="112" width="50" height="28" rx="4"/>
+  <rect class="box" x="210" y="120" width="50" height="20" rx="4"/>
+  <rect class="box" x="270" y="126" width="50" height="14" rx="4"/>
+  <rect class="box" x="330" y="128" width="50" height="12" rx="4"/>
+  <rect class="box" x="390" y="130" width="50" height="10" rx="4"/>
+  <path d="M30 156h110"/>
+  <text x="85" y="180">hot set</text>
+  <text class="soft" x="290" y="180">everything else</text>
+  <text class="soft" x="290" y="60">reads for each item</text>
+</svg>
+== alt
+A row of bars showing reads for each item. The first two are very tall and are kept in memory. The other five are short.
+@end
+
+@word cache, caches :: A faster copy of some data, kept so that the slow place is asked less often.
+@word hot set :: The most popular items, the ones worth keeping in memory.
+
+@code js Size a cache from the hot set
+`reads` lists how often each item was read today, in no particular order. Every item is `itemKb` KB. Return `[count, kb]`: how many of the most popular items you must keep to cover at least `share` of all reads, and their total size.
 == starter
-def hot_set(reads, item_kb, share):
-    count = len(reads)
-    return count, count * item_kb
+function hotSet(reads, itemKb, share) {
+  return [reads.length, reads.length * itemKb];
+}
 
-print(hot_set([5, 900, 10, 60, 25], 200, 0.95))
+console.log(hotSet([5, 900, 10, 60, 25], 200, 0.95));
 == solution
-def hot_set(reads, item_kb, share):
-    need = sum(reads) * share
-    covered = 0
-    count = 0
-    for r in sorted(reads, reverse=True):
-        if covered >= need:
-            break
-        covered += r
-        count += 1
-    return count, count * item_kb
+function hotSet(reads, itemKb, share) {
+  const need = reads.reduce((sum, r) => sum + r, 0) * share;
+  let covered = 0;
+  let count = 0;
+  for (const r of reads.toSorted((a, b) => b - a)) {
+    if (covered >= need) break;
+    covered += r;
+    count += 1;
+  }
+  return [count, count * itemKb];
+}
 
-print(hot_set([5, 900, 10, 60, 25], 200, 0.95))
+console.log(hotSet([5, 900, 10, 60, 25], 200, 0.95));
 == tests
-check("two items cover 95%", hot_set([5, 900, 10, 60, 25], 200, 0.95), (2, 400))
-check("half needs only one", hot_set([5, 900, 10, 60, 25], 200, 0.5), (1, 200))
-check("even interest needs most of them", hot_set([10, 10, 10, 10], 1, 0.75), (3, 3))
-check("everything", hot_set([3, 1, 2], 10, 1.0), (3, 30))
+check("two items cover 95%", hotSet([5, 900, 10, 60, 25], 200, 0.95), [2, 400]);
+check("half needs only one", hotSet([5, 900, 10, 60, 25], 200, 0.5), [1, 200]);
+check("even interest needs most of them", hotSet([10, 10, 10, 10], 1, 0.75), [3, 3]);
+check("everything", hotSet([3, 1, 2], 10, 1.0), [3, 30]);
 == wrong
-def hot_set(reads, item_kb, share):
-    need = sum(reads) * share
-    covered = count = 0
-    for r in reads:
-        if covered >= need: break
-        covered += r; count += 1
-    return count, count * item_kb
+function hotSet(reads, itemKb, share) {
+  const need = reads.reduce((sum, r) => sum + r, 0) * share;
+  let covered = 0;
+  let count = 0;
+  for (const r of reads) {
+    if (covered >= need) break;
+    covered += r;
+    count += 1;
+  }
+  return [count, count * itemKb];
+}
 == wrong
-def hot_set(reads, item_kb, share):
-    count = int(len(reads) * share)
-    return count, count * item_kb
+function hotSet(reads, itemKb, share) {
+  const count = Math.floor(reads.length * share);
+  return [count, count * itemKb];
+}
 == hint
 Which items would you put in memory first?
 == hint
-Sort from most read to least. Add up reads until you reach `sum(reads) * share`, counting items as you go.
+Sort from most read to least. Add up reads until you reach the total × `share`, counting items as you go.
 == why
-With uneven interest, 2 of 5 items cover 95% of reads. With even interest you need nearly all of them, and a cache buys much less. Answering 95% of reads from memory is a different thing from keeping 95% of the items there.
+With uneven interest, 2 of 5 items cover 95% of reads. With even interest you need nearly all of them, and a cache buys much less.
 @end
 
-## Little's law
+## How many at once
 
-Some limits are about how many things are **happening at once**: open connections, busy threads, requests held in memory. If 2,000 requests arrive each second and each one takes 0.2 s, then at any moment the ones that arrived during the last 0.2 s are still in progress. That's 2,000 × 0.2 = 400.
+### Little's law
 
-This is **Little's law**: items in flight = arrival rate × time each spends. It holds for long-run averages, as long as work isn't piling up faster than it leaves. Notice what it says when something slows down: if those requests start taking 2 s, you need 4,000 places for them, with no extra traffic at all.
+Some limits are about how many things are **happening at once**: open connections, requests held in memory. If 2,000 requests arrive each second and each takes 0.2 s, then those from the last 0.2 s are still in progress.
 
-@code py Size a connection pool
-A server keeps a **pool**, a fixed set of open database connections that requests borrow. Return how many it needs, given `rps` requests per second, `queries` per request run one after another, `query_ms` for each, and a `target` share of the pool that may be busy on average. Round up.
+@pic 2,000 a second, each staying 0.2 seconds
+<svg viewBox="0 0 460 170">
+  <path d="M10 80h80"/>
+  <path class="solid" d="M90 72l12 8-12 8z"/>
+  <text x="54" y="56">2,000 /s</text>
+  <rect class="main" x="115" y="30" width="230" height="100" rx="10"/>
+  <text class="big" x="230" y="76">400 inside</text>
+  <text class="soft" x="230" y="106">each for 0.2 s</text>
+  <path d="M345 80h80"/>
+  <path class="solid" d="M425 72l12 8-12 8z"/>
+  <text x="400" y="56">2,000 /s</text>
+  <text class="soft" x="230" y="160">2,000 × 0.2 = 400</text>
+</svg>
+== alt
+Requests come in at 2,000 a second and leave at the same rate. Because each stays 0.2 seconds, 400 are inside at any moment.
+@end
+
+That is **Little's law**: items in flight = arrival rate × time each one spends. It holds for long-run averages, while work isn't piling up.
+
+Look what a slowdown does. If those requests start taking 2 s, you need room for 4,000, with no extra traffic at all.
+
+A server keeps a **pool**, a fixed set of open database connections that requests borrow and give back. Little's law says how big it must be.
+
+@code js Size a connection pool
+Return how many connections the pool needs, given `rps` requests a second, `queries` per request run one after another, `queryMs` for each, and a `target` share of the pool that may be busy on average. Round up, with `Math.ceil`.
 == starter
-import math
+function poolSize(rps, queries, queryMs, target) {
+  return 0;
+}
 
-def pool_size(rps, queries, query_ms, target):
-    return 0
-
-print(pool_size(2000, 3, 5, 0.75))
+console.log(poolSize(2000, 3, 5, 0.75));
 == solution
-import math
+function poolSize(rps, queries, queryMs, target) {
+  const busy = (rps * queries * queryMs) / 1000;
+  return Math.ceil(busy / target);
+}
 
-def pool_size(rps, queries, query_ms, target):
-    busy = rps * queries * query_ms / 1000
-    return math.ceil(busy / target)
-
-print(pool_size(2000, 3, 5, 0.75))
+console.log(poolSize(2000, 3, 5, 0.75));
 == tests
-check("30 busy on average, 40 in the pool", pool_size(2000, 3, 5, 0.75), 40)
-check("slow queries need far more", pool_size(2000, 3, 50, 0.75), 400)
-check("rounds up", pool_size(100, 1, 25, 0.8), 4)
+check("30 busy on average, 40 in the pool", poolSize(2000, 3, 5, 0.75), 40);
+check("slow queries need far more", poolSize(2000, 3, 50, 0.75), 400);
+check("rounds up", poolSize(100, 1, 25, 0.8), 4);
 == wrong
-def pool_size(rps, queries, query_ms, target):
-    return round(rps * queries * query_ms / 1000 / target)
+function poolSize(rps, queries, queryMs, target) {
+  return Math.round((rps * queries * queryMs) / 1000 / target);
+}
 == wrong
-import math
-def pool_size(rps, queries, query_ms, target):
-    return math.ceil(rps * queries * query_ms / 1000 * target)
+function poolSize(rps, queries, queryMs, target) {
+  return Math.ceil(((rps * queries * queryMs) / 1000) * target);
+}
 == hint
-First the arrival rate of queries: requests per second × queries each.
+First the arrival rate of queries: requests a second × queries each.
 == hint
 Multiply by the time in **seconds** to get connections busy on average.
 == hint
 If 30 are busy and that should be 75% of the pool, the pool is 30 / 0.75.
 == why
-2,000 requests make 6,000 queries a second, each holding a connection for 0.005 s, so 30 are busy on average. The spare quarter is for bursts. Make queries ten times slower and you need ten times the connections, which is how one slow query can exhaust a pool.
+6,000 queries a second, each holding a connection for 0.005 s, keep 30 busy. The spare quarter is for bursts. Make queries ten times slower and you need ten times the connections, which is how one slow query can use up a pool.
 @end
 
-## How exact to be
+## What the numbers tell you
 
-The aim is to tell designs apart. A factor of 2 rarely changes which design you pick, and a factor of 100 always does. Write "about 6,000 a second", never "5,787.04": the extra digits come from assumptions you made up.
+### Round hard, then conclude
+
+The aim is to tell designs apart. A factor of 2 rarely changes which design you pick, and a factor of 100 always does. Write "about 6,000 a second", never "5,787.04".
+
+@pic A number is only useful if it decides something
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="20" width="200" height="50" rx="8"/>
+  <text x="110" y="51">40 GB after 5 years</text>
+  <rect class="box" x="10" y="90" width="200" height="50" rx="8"/>
+  <text x="110" y="121">5 writes a second</text>
+  <path d="M210 45h32l20 30M210 115h32l20-30M262 80h12"/>
+  <path class="solid" d="M274 72l12 8-12 8z"/>
+  <rect class="main" x="290" y="45" width="160" height="70" rx="10"/>
+  <text x="370" y="76">one database</text>
+  <text x="370" y="99">is enough</text>
+</svg>
+== alt
+Two numbers, 40 GB after five years and 5 writes a second, lead to one conclusion: one database is enough.
+@end
 
 @quiz Your estimate says: 2,000 reads a second at peak, 5 writes a second, 40 GB of data after five years. Which conclusion follows?
 - The data must be split across several database machines | 40 GB fits on one disk many times over, and even in the memory of one large machine.
@@ -261,6 +388,10 @@ The aim is to tell designs apart. A factor of 2 rarely changes which design you 
 - Nothing follows until the figures are exact | If the real numbers are double these, every conclusion here still holds.
 
 @end
+
+### In an interview
+
+The interviewer doesn't check your arithmetic to the digit. They listen for stated assumptions, rounded numbers, and one sentence that begins "so". "So reads dominate, and photos need their own store."
 
 @open Estimate a chat app for 5 million daily users. Choose your own assumptions, write each one down, and work out messages per second (average and peak), storage for a year, and how many connections are open at the busiest time. Then say what the numbers tell you.
 == model

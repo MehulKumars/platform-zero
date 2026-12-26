@@ -1,7 +1,8 @@
 ---
 title: Scope, slices and estimates
 goal: Cut work into thin useful pieces, estimate in ranges and protect the date.
-min: 30
+min: 20
+v: 2
 needs: ship/stories
 ---
 A food bank wants volunteers to sign up for shifts online. It opens in six weeks, and you're the only developer.
@@ -12,26 +13,44 @@ A food bank wants volunteers to sign up for shifts online. It opens in six weeks
 - Build every screen first with fake data, then connect them | It looks finished long before it works, and that misleads everyone.
 @end
 
-**Scope** is the list of what you've agreed to build. A **vertical slice** goes through screen, server and data, and does one small useful thing. A **layer** builds one of those across the whole product, and helps nobody until the others exist.
+**Scope** is the list of what you've agreed to build. The safest plan cuts it into **vertical slices**: each goes through screen, server and data, and does one small useful thing.
 
-@sort Slice or layer?
-== buckets
-Vertical slice
-Layer
-== items
-1 A volunteer picks Saturday morning and sees it confirmed | A person gets something done.
-2 Design all the database tables | Necessary work, but nobody can use a table.
-1 A coordinator sees who's coming on Saturday | Small, and useful the day it ships.
-2 Write every API endpoint | All middle, no ends.
-1 A volunteer cancels, and the place opens up again | One whole action.
-2 Style every page | There's nothing to judge until the pages do something.
-== why
-Ask of each piece: could someone use it on Friday? If so, you can show it, learn from it and stop there if you must.
+@pic Slices and layers
+<svg viewBox="0 0 460 230">
+  <text class="soft" x="115" y="22">built in layers</text>
+  <rect class="box" x="10" y="34" width="210" height="44" rx="6"/>
+  <text x="115" y="61">screens: week 5</text>
+  <rect class="box" x="10" y="86" width="210" height="44" rx="6"/>
+  <text x="115" y="113">server: week 3</text>
+  <rect class="box" x="10" y="138" width="210" height="44" rx="6"/>
+  <text x="115" y="165">data: week 1</text>
+  <text class="soft" x="345" y="22">built in slices</text>
+  <rect class="main" x="240" y="34" width="66" height="148" rx="6"/>
+  <text x="273" y="113">sign</text>
+  <rect class="box" x="312" y="34" width="66" height="148" rx="6"/>
+  <text x="345" y="113">full</text>
+  <rect class="box" x="384" y="34" width="66" height="148" rx="6"/>
+  <text x="417" y="113">list</text>
+  <text class="soft" x="230" y="215">each slice can be used the week it's done</text>
+</svg>
+== alt
+On the left, three stacked layers, none usable alone. On the right, three upright slices, each reaching from screen to data.
 @end
 
-## Must, should, could, won't
+## Cut the list
 
-**MoSCoW** sorts work into four piles. **Must**: without it, there's no point releasing. **Should**: important, but there's a painful workaround. **Could**: nice if there's time. **Won't this time**: agreed as out, and written down so it doesn't creep back. The method's own guidance is that musts should typically take no more than 60 percent of the effort, so a surprise eats a "could" and not your deadline.
+Even in slices, six weeks won't hold every wish. **MoSCoW** sorts them into four piles.
+
+@rule The four piles
+| Pile | Means |
+|---|---|
+| **Must** | without it, there's no point releasing |
+| **Should** | important, but there's a painful way round it |
+| **Could** | nice if there's time |
+| **Won't this time** | agreed as out, and written down so it doesn't creep back |
+
+The method's own guidance: musts should typically take no more than 60 percent of the effort. Then a surprise eats a "could" and not your date.
+@end
 
 @sort Six weeks, one developer. Sort the wishes.
 == buckets
@@ -50,32 +69,38 @@ Won't this time
 If everything is a must, you haven't prioritised. Ask: "Would you delay the opening for this?"
 @end
 
-An **MVP**, minimum viable product, is the smallest thing you can release that tests whether your idea works for real people. It does a little, properly: it keeps data safe and works on people's phones.
+The smallest thing you can release that tests whether your idea works for real people is the **MVP**, minimum viable product. It does a little, properly: it keeps data safe and works on people's phones.
 
 ## Estimate in ranges
 
-An **estimate** is a forecast of how long something will take, made before you know. "Three days" sounds like a promise. "Probably three, could be two, could be eight if the old volunteer list is a mess" is the truth, and it names the **risk**: the thing that could go wrong.
+An **estimate** is a forecast made before you know. "Three days" sounds like a date you've sworn to. "Probably three, could be two, could be eight if the old volunteer list is a mess" is the truth, and it names the **risk**: what could go wrong.
 
-@rule How to estimate a piece of work
-1. **Break it down** until each piece is a few days at most. A piece you can't break down is one you don't understand yet.
+@pic Luck isn't even
+<svg viewBox="0 0 460 130">
+  <rect class="good" x="60" y="40" width="50" height="36" rx="4"/>
+  <rect class="bad" x="110" y="40" width="250" height="36" rx="4"/>
+  <circle class="solid" cx="110" cy="58" r="8"/>
+  <text x="60" y="100">2 days</text>
+  <text x="110" y="24">likely 3</text>
+  <text x="360" y="100">8 days</text>
+  <text class="soft" x="235" y="120">1 day of good luck, 5 of bad</text>
+</svg>
+== alt
+A range from 2 to 8 days with the likely value at 3. There is far more room above the likely value than below it.
+@end
+
+So adding up six likely numbers comes out short: it assumes nothing overruns. Adding the high numbers assumes everything goes wrong at once. You want something between, with odds on it.
+
+@rule How to estimate
+1. **Break it down** into pieces of a few days at most.
 2. Give three numbers: **low**, **likely** and **high**.
-3. Compare with the **actuals**, how long similar pieces really took. This is called using a **reference class**.
-4. Separate **effort** (hours of work) from **calendar time** (when it's done). Meetings, reviews, interruptions and waiting for answers all sit between them.
-5. When you can't give a range at all, run a **spike**: a short investigation with a fixed time limit, such as one day trying to import the old list. Its result is knowledge, and the code is thrown away.
+3. Compare with **actuals**, how long similar pieces really took. This is using a **reference class**.
+4. Keep **effort** (hours of work) apart from **calendar time**: meetings, reviews and waiting sit between them.
+5. Can't give a range? Run a **spike**: an investigation with a fixed time limit, whose code is thrown away.
 6. **Re-estimate** whenever you learn something.
 @end
 
-A review of industry surveys found that 60 to 80 percent of software projects ran over their effort or time estimates, by about 30 to 40 percent on average. So your own past actuals are worth more than your optimism today.
-
-@why Why adding the likely numbers comes out short
-Take a task that is likely 3 days, at best 2 and at worst 8. It can finish 1 day early or 5 days late. The good luck is small and the bad luck is big, so over many such tasks the average is well above 3.
-
-Add up six likely numbers and you've assumed that nothing overruns. Unknown work doesn't shrink because somebody promised it would.
-
-The opposite mistake is adding all the high numbers. That assumes everything goes wrong at once, and you'd never be given the job. A range with a stated confidence sits between the two, and you'll compute one below.
-@end
-
-Some teams estimate in **story points**: a number for how big a story is compared with others, so a 4 is about twice a 2. **Velocity** is how many points the team finished in a recent Sprint. It helps a team plan its next one. Points aren't hours, and neither idea is part of the official Scrum Guide.
+Some teams use **story points**: a story's size compared with others, so a 4 is about twice a 2. **Velocity** is how many points a team finished in a recent Sprint, which helps it plan the next. Points aren't hours.
 
 @quiz A manager says: "Team A finishes 30 points a Sprint and team B finishes 45. Team A needs to work harder." What's wrong?
 - Nothing, as long as both teams use the same kind of numbers | Each team decides for itself what a point is. The same numbers don't mean the same sizes.
@@ -83,12 +108,18 @@ Some teams estimate in **story points**: a number for how big a story is compare
 - The manager should convert points to hours first | There's no fixed rate. Points were chosen to avoid claiming that precision.
 @end
 
-## Order and the longest path
+@deep How often estimates miss
+A review of industry surveys by Moløkken and Jørgensen found that 60 to 80 percent of software projects ran over their effort or time estimates, by about 30 to 40 percent on average. So your own past actuals are worth more than your optimism today.
 
-Some pieces can't start until others finish. That's a **dependency**. The longest chain of dependent pieces is the **critical path**: it decides the earliest finish, however many tasks run beside it. Here assume someone is free for each task, so unrelated ones run side by side.
+Story points and velocity aren't part of the official Scrum Guide.
+@end
+
+## The longest chain
+
+Some pieces can't start until others finish. That's a **dependency**. The longest chain of dependent pieces is the **critical path**, and it decides the earliest finish. Here, someone is free for each task, so unrelated ones run side by side.
 
 @viz Six tasks, one finish date
-The number under each task is the day it can finish. Watch which chain sets the last one.
+The number under each task is its length, and then the day it can finish.
 == draw
 days = {"database": 2, "signup": 4, "import": 5, "rota": 3, "reminders": 2, "launch": 1}
 needs = {"database": [], "signup": ["database"], "import": [], "rota": ["signup"], "reminders": ["signup", "import"], "launch": ["rota", "reminders"]}
@@ -117,144 +148,55 @@ show(draw(list(days), path=path, ok=["import", "reminders", "launch"]), note="Th
 
 A day lost on the critical path is a day lost at the end. A task off the path has spare time, called **slack**, until it uses it all up.
 
-Some waits are outside your hands, such as a payment provider approving your account. List who you're waiting for and when you'll chase them, and start those waits on day one, because working harder won't shorten them.
-
-@code js Find the critical path
-Each task is `{ id, days, needs }`, where `needs` lists the ids that must finish first. Return `{ days, path }`: the day the whole project can finish, and the ids on the critical path in the order they're done. There are no circles, and no ties in the tests.
-== starter
-function criticalPath(tasks) {
-  let days = 0;
-  for (const t of tasks) days += t.days;
-  return { days, path: tasks.map((t) => t.id) };
-}
-== solution
-function criticalPath(tasks) {
-  const byId = Object.fromEntries(tasks.map((t) => [t.id, t]));
-  const longest = (id) => {
-    const task = byId[id];
-    let before = { days: 0, path: [] };
-    for (const need of task.needs) {
-      const chain = longest(need);
-      if (chain.days > before.days) before = chain;
-    }
-    return { days: before.days + task.days, path: [...before.path, id] };
-  };
-  let best = { days: 0, path: [] };
-  for (const t of tasks) {
-    const chain = longest(t.id);
-    if (chain.days > best.days) best = chain;
-  }
-  return best;
-}
-== tests
-const task = (id, days, needs = []) => ({ id, days, needs });
-check("a chain adds up", criticalPath([task("a", 1), task("b", 3, ["a"])]), { days: 4, path: ["a", "b"] });
-check("side by side, the longer one counts", criticalPath([task("a", 2), task("b", 4)]), { days: 4, path: ["b"] });
-check("waits for the slower of two", criticalPath([task("form", 2), task("list", 8), task("launch", 1, ["form", "list"])]), { days: 9, path: ["list", "launch"] });
-check("tasks listed out of order", criticalPath([task("b", 2, ["a"]), task("a", 1)]), { days: 3, path: ["a", "b"] });
-check("a long task with nothing around it can be the path", criticalPath([task("a", 1), task("b", 1, ["a"]), task("audit", 7)]), { days: 7, path: ["audit"] });
-check("no tasks", criticalPath([]), { days: 0, path: [] });
-== wrong
-function criticalPath(tasks) {
-  const last = [...tasks].sort((a, b) => b.days - a.days);
-  return last.length ? { days: last[0].days, path: [last[0].id] } : { days: 0, path: [] };
-}
-== hint
-The longest chain ending at a task is the longest chain ending at any of its needs, plus the task itself.
-== hint
-Write `longest(id)` that returns `{ days, path }` and calls itself for each need. Keep the one with most days.
-== why
-The finish is set by one chain. To finish sooner you have to shorten something on it, and after shortening it you look again, because another chain may now be the longest. Do the uncertain tasks on or near that chain first.
+@quiz Your payment provider takes about 10 working days to approve an account. Nothing else is waiting yet. When do you apply?
++ On day one | Right. Working harder won't shorten a wait that's outside your hands, so start it first and note when you'll chase it.
+- When the payment screen is built | Then the whole project sits still for two weeks at the end.
+- When you have a quiet day | The wait runs on the calendar, whether you're busy or not.
 @end
 
 ## A date with odds on it
 
-With a range for each task, you can let the computer play the project thousands of times, drawing a random length for each task every time. Then sort the totals. The **50th percentile** is the total that half the runs beat. The **85th** is one that 85 in 100 runs stay within.
+With a range for each task, a computer can play the project thousands of times, drawing a random length for each task every time. Here are five tasks, each at best 2 days, likely 3, at worst 8, done one after another.
 
-@code js Forecast the finish
-One developer does the tasks one after another. `draw(task, r)`, already written, turns a random number `r` from 0 to 1 into a length between `task.low` and `task.high`, with lengths near `task.likely` coming up most.
-
-Write `forecast(tasks, runs, random)`. In each run, add up one drawn length per task, calling `random()` once for each. Return `{ p50, p85 }`, where the percentile `p` is the total at position `Math.ceil(p * runs / 100)`, counting from 1, in the sorted totals.
-== starter
-function draw({ low, likely, high }, r) {
-  if (high === low) return low;
-  const split = (likely - low) / (high - low);
-  return r < split
-    ? low + Math.sqrt(r * (high - low) * (likely - low))
-    : high - Math.sqrt((1 - r) * (high - low) * (high - likely));
-}
-
-function forecast(tasks, runs, random) {
-  const total = tasks.reduce((sum, t) => sum + t.likely, 0);
-  return { p50: total, p85: total };
-}
-== solution
-function draw({ low, likely, high }, r) {
-  if (high === low) return low;
-  const split = (likely - low) / (high - low);
-  return r < split
-    ? low + Math.sqrt(r * (high - low) * (likely - low))
-    : high - Math.sqrt((1 - r) * (high - low) * (high - likely));
-}
-
-function forecast(tasks, runs, random) {
-  const totals = [];
-  for (let run = 0; run < runs; run++) {
-    totals.push(tasks.reduce((sum, t) => sum + draw(t, random()), 0));
-  }
-  totals.sort((a, b) => a - b);
-  const at = (p) => totals[Math.ceil((p * runs) / 100) - 1];
-  return { p50: at(50), p85: at(85) };
-}
-== tests
-const fixed = (n) => ({ low: n, likely: n, high: n });
-check("no uncertainty, one answer", forecast([fixed(2), fixed(3)], 10, Math.random), { p50: 5, p85: 5 });
-const steps = () => { let i = 0; return () => (((i++ * 37) % 100) + 0.5) / 100; };
-const one = forecast([{ low: 0, likely: 0, high: 10 }], 100, steps());
-check("p50 of one task", Math.round(one.p50 * 10) / 10, 2.9);
-check("p85 of one task", Math.round(one.p85 * 10) / 10, 6.1);
-let seed = 7;
-const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
-const five = forecast(Array(5).fill({ low: 2, likely: 3, high: 8 }), 4000, random);
-check("half the runs take more than the likely days added up (15)", five.p50 > 20 && five.p50 < 23, true);
-check("p85 is later, and far below the worst case (40)", five.p85 > five.p50 && five.p85 < 27, true);
-== wrong
-function draw({ low, likely, high }, r) {
-  return low + r * (high - low);
-}
-
-function forecast(tasks, runs, random) {
-  const totals = [];
-  for (let run = 0; run < runs; run++) {
-    totals.push(tasks.reduce((sum, t) => sum + draw(t, random()), 0));
-  }
-  totals.sort((a, b) => a - b);
-  const at = (p) => totals[Math.ceil((p * runs) / 100) - 1];
-  return { p50: at(50), p85: at(85) };
-}
-== wrong
-function draw({ likely }) {
-  return likely;
-}
-
-function forecast(tasks, runs, random) {
-  const totals = [];
-  for (let run = 0; run < runs; run++) {
-    totals.push(tasks.reduce((sum, t) => sum + draw(t, random()), 0));
-  }
-  return { p50: totals[0], p85: totals[0] };
-}
-== hint
-One run is a `reduce` over the tasks that adds `draw(task, random())`. Do that `runs` times and keep every total.
-== hint
-Sort numbers with `(a, b) => a - b`. Position `k` counting from 1 is index `k - 1`.
-== why
-Take five tasks, each likely 3 days, at best 2 and at worst 8. Half the runs finish within about 21 or 22 days, and you need about 25 to be right 85 times in 100. Now you can say which promise you're making: "I'd bet evens on the 22nd and I'm fairly sure of the 25th".
+@viz 4,000 runs of the same five tasks
+The height of each bar is how many runs ended at that total.
+== draw
+import math
+def draw(low, likely, high, r):
+    split = (likely - low) / (high - low)
+    if r < split:
+        return low + math.sqrt(r * (high - low) * (likely - low))
+    return high - math.sqrt((1 - r) * (high - low) * (high - likely))
+seed = 7
+def rnd():
+    global seed
+    seed = (seed * 48271) % 2147483647
+    return seed / 2147483647
+runs = 4000
+totals = sorted(sum(draw(2, 3, 8, rnd()) for _ in range(5)) for _ in range(runs))
+counts = {d: 0 for d in range(12, 36)}
+for t in totals:
+    counts[min(35, max(12, round(t)))] += 1
+top = max(counts.values())
+def chart(extra=()):
+    return plot(bars=[(d, c) for d, c in counts.items()], lines=[([(x, 0), (x, top)], label) for x, label in extra], x="days", y="runs", box=(11, 36, 0, top + 40))
+p50 = totals[math.ceil(0.50 * runs) - 1]
+p85 = totals[math.ceil(0.85 * runs) - 1]
+show(chart(), vars(runs=runs), note="Each run adds five random lengths. The totals pile up in a hill.", ask=("The likely values add up to 15 days. Where is the middle of the hill?", ["well above 15", "at 15", "below 15"]))
+show(chart([(15, "likely: 15")]), note="15 days, the likely numbers added up, sits far to the left. Very few runs finish that fast.")
+show(chart([(p50, "50th percentile")]), vars(p50=round(p50, 1)), note=f"Half the runs finish within about **{p50:.0f} days**. This is the **50th percentile**, an even bet.")
+show(chart([(p85, "85th percentile")]), vars(p85=round(p85, 1)), note=f"85 runs in 100 finish within about **{p85:.0f} days**. This is the **85th percentile**, the date to give when you want to be fairly sure.")
 @end
 
-## When the date is at risk
+@quiz Joseph asks when those five tasks will be done. Which answer is the most honest?
+- "15 days." | That's the likely values added up, and hardly any run finishes by then.
+- "40 days, to be safe." | That's every task at its worst, all at once. He'd find another developer.
++ "I'd bet evens on 21 working days, and I'm fairly sure of 25." | Right. He can see how sure you are and plan around it.
+@end
 
-Say so as soon as your forecast moves past the date, not in the last week. Early, the owner can still cut a "should", move the date or bring help. Late, the only choices left are bad ones.
+## Say it early
+
+The moment your forecast moves past the date, say so. Early, the owner can still cut a "should", move the date or bring help. Late, only bad choices are left.
 
 @chat "One small thing"
 It's week four. Joseph, who runs the food bank, has an idea.
@@ -285,7 +227,7 @@ Saying no rarely means using the word. Give the cost, name what it would push ou
 == model
 Joseph, I want to tell you now, while there's still room to choose. The old volunteer list needs far more cleaning than I expected, and with everything we agreed, I now expect to finish about ten days after opening.
 
-Signing up and the limit on each shift will be ready on time. My suggestion: open with those, send reminders by hand for two weeks, and let people cancel by message. The alternative is to move the opening by two weeks.
+Signing up and the limit on each shift will be ready on time. My suggestion: open with those, send reminders by hand for two weeks, and let people cancel by message. The other choice is to move the opening by two weeks.
 
 Which do you prefer? I'd like to decide by Friday. I'll update you every Friday until we open.
 == rubric
@@ -307,4 +249,4 @@ No. For a week of work, a range and the biggest risk in words is enough. The sim
 @card What makes a slice vertical? :: It goes through screen, server and data, and lets someone do one useful thing.
 @card What is the critical path? :: The longest chain of dependent tasks. It sets the earliest finish.
 @card Why does adding up likely estimates come out short? :: Tasks overrun by more than they underrun, so the average is above the likely value.
-@card Which part of a plan should you do first? :: The most uncertain one, while there's still time to change course.
+@card When do you say the date is at risk? :: As soon as your forecast moves past it, while there are still good choices.

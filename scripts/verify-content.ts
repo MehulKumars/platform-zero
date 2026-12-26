@@ -123,7 +123,7 @@ function depth(l: (typeof lessons)[number]) {
 /* --map stops after the structure: courses, routes and links between lessons. It takes seconds, so run it before every push. */
 if (process.argv.includes('--map')) {
   for (const l of lessons) depth(l);
-  for (const x of orderProblems(lessons as Lesson[], routes)) { const [at, ...rest] = x.split(' '); say(at, `${rest.join(' ')} before it's explained`); }
+  for (const x of orderProblems({ lessons: lessons as Lesson[], lines, links, routes })) { const [at, ...rest] = x.split(' '); say(at, `${rest.join(' ')} before it's explained`); }
   for (const l of lessons) for (const n of l.needs) if (!ids.has(n)) say(l.id, `needs unknown lesson ${n}`);
   for (const p of projects) for (const n of p.needs) if (!ids.has(n)) say(p.id, `needs unknown lesson ${n}`);
   for (const p of problems) { if (p.lesson && !ids.has(p.lesson)) say(p.id, `unknown lesson ${p.lesson}`); if (!p.cases.length) say(p.id, 'no cases'); }
@@ -147,7 +147,7 @@ for (const [k, l] of lessons.entries()) {
     if (s.t === 'show') { await walk(id, s); if (stale.includes(id)) say(id, `no picture yet: run python3 scripts/frames.py ${l.id}`); }
     if (s.t === 'quiz' && s.options.some((o) => !o.why)) say(id, 'an option has no feedback');
     if (s.t === 'fill') { if (!s.blanks.length) say(id, 'no blanks'); for (let k = 0; k < Math.max(...s.blanks.map((b) => b.length)); k++) await output(id, s.lang, fillBlanks(s.code, s.blanks.map((b) => b[Math.min(k, b.length - 1)])), s.output, `filled code ${k + 1}`); }
-    if (s.t === 'see' && !s.doc) await output(id, s.lang as Lang, s.panes[0].code, s.output ?? '', 'code');
+    if (s.t === 'see' && !s.doc && s.output !== undefined && s.lang in R) await output(id, s.lang as Lang, s.panes[0].code, s.output ?? '', 'code');
     if (s.t === 'order' && s.lang !== 'text') await output(id, s.lang, s.lines.join('\n'), s.output, 'ordered code');
     if (s.t === 'code') await code(id, s);
     if (s.t === 'chat') chat(id, s);

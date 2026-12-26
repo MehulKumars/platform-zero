@@ -1,10 +1,11 @@
 ---
 title: Patterns for larger apps
 goal: Design component APIs and folders that stay changeable.
-min: 30
+min: 20
+v: 2
 needs: react/reducers-context, react/own-hooks
 ---
-A team's `Card` started with a title. Then someone needed an icon, someone else no border, and a year later it looks like this:
+A team's `Card` started with a title. Then someone needed an icon, and someone else no border. A year later it looks like this.
 
 ```jsx
 <Card compact bordered highlighted hasFooter isClickable />
@@ -17,7 +18,24 @@ A team's `Card` started with a title. Then someone needed an icon, someone else 
 - 25 | That's five squared. It's two to the power of five.
 @end
 
-A component's **API** is the set of props it accepts, the promise it makes to whoever uses it. This lesson is about keeping that promise small.
+@pic Each flag doubles what can happen
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="150" width="50" height="24" rx="4"/>
+  <rect class="box" x="100" y="126" width="50" height="48" rx="4"/>
+  <rect class="box" x="190" y="102" width="50" height="72" rx="4"/>
+  <rect class="mark" x="280" y="70" width="50" height="104" rx="4"/>
+  <rect class="bad" x="370" y="14" width="50" height="160" rx="4"/>
+  <text class="soft" x="35" y="140">2</text>
+  <text class="soft" x="125" y="116">4</text>
+  <text class="soft" x="215" y="92">8</text>
+  <text class="soft" x="305" y="60">16</text>
+  <text class="soft" x="440" y="30">32</text>
+</svg>
+== alt
+Five bars for one to five true or false props: 2, 4, 8, 16 and 32 combinations.
+@end
+
+A component's **API** is the set of props it accepts, the promise it makes to whoever uses it. The job is to keep that promise small.
 
 ## Pass elements, not flags
 
@@ -146,18 +164,20 @@ Drop `text`, and render `{children}` directly, with no wrapper that limits what 
 `Panel` now knows about layout and nothing about its contents. An `actions` slot that receives nothing draws nothing, so no flag is needed to hide it.
 @end
 
-## Name the variants
+## One prop for one choice
 
 Some differences are about looks, and a slot can't express them. If the choices exclude each other, use one prop with named values instead of several booleans.
 
 ```jsx
-<Button isPrimary isDanger />       // which colour wins?
-<Button variant="danger" />         // one choice, from a list
+<Button isPrimary isDanger />     // which colour wins?
+<Button variant="danger" />       // one choice, from a list
 ```
 
-With `variant` the impossible combination can't be written. The same idea applied to state is why you replaced three booleans with one `status`.
+With `variant`, the impossible combination can't be written.
 
-A wrapper around a native element should also pass through what that element already understands. Take the props you care about, and spread the rest.
+### Pass through what the element knows
+
+A wrapper around a native element should accept what that element already understands. Take the props you care about, and spread the rest.
 
 @spot jsx The team's button ignores the onClick of everyone who uses it. Which line causes that?
 == code
@@ -174,9 +194,18 @@ function Button({ variant = 'plain', className = '', onClick, ...rest }) {  ~~ T
 The component takes `onClick` out of the props and then never calls it. Call both: `onClick={(e) => { track('click'); onClick?.(e); }}`. Since React 19 `ref` is one of the props, so `...rest` carries it to the button as well.
 @end
 
-## Compound components
+## Parts that work together
 
-Some parts only make sense together, like the tabs of a tab bar and their panels. **Compound components** let the caller arrange the parts, while a shared context keeps them in step.
+Some parts only make sense together, like the tabs of a tab bar and their panels. With **compound components** the caller arranges the parts, and a shared context keeps them in step.
+
+@flow One context, several parts
+== between Tab | Tabs | Panel
+== steps
+1 > 2 a press: `setSelected("helmets")`
+2 . renders with the new `selected`
+2 > 1 context: am I selected?
+2 > 3 context: do I show?
+@end
 
 ```jsx
 <Tabs defaultValue="bikes">
@@ -189,12 +218,32 @@ Some parts only make sense together, like the tabs of a tab bar and their panels
 </Tabs>
 ```
 
-No `selected` prop appears on any of them. `Tabs` holds the value and provides it, and each part reads it.
+No `selected` prop appears on any of them.
 
-Screen readers, programs that read the page aloud, need to be told what these buttons are: roles `tablist`, `tab` and `tabpanel`, and `aria-selected` on the tab. People using a keyboard expect one press of **Tab** to reach the selected tab, and the **arrow keys** to move between tabs. That's done with `tabIndex={0}` on the selected tab and `-1` on the others, which is called a roving tab index.
+### What tabs owe the keyboard
+
+A screen reader, a program that reads the page aloud, must be told what these are. The roles are `tablist`, `tab` and `tabpanel`, and the chosen tab has `aria-selected`.
+
+@pic One Tab stop, then arrows
+<svg viewBox="0 0 460 120">
+  <rect class="main" x="10" y="20" width="130" height="44" rx="8"/>
+  <text x="75" y="47">Bikes</text>
+  <rect class="box" x="165" y="20" width="130" height="44" rx="8"/>
+  <text x="230" y="47">Helmets</text>
+  <rect class="box" x="320" y="20" width="130" height="44" rx="8"/>
+  <text x="385" y="47">Locks</text>
+  <text class="code" x="75" y="94">tabIndex 0</text>
+  <text class="code" x="230" y="94">tabIndex -1</text>
+  <text class="code" x="385" y="94">tabIndex -1</text>
+</svg>
+== alt
+Three tabs. The selected one has tabIndex 0 and the others have tabIndex -1.
+@end
+
+The **Tab** key reaches the selected tab, and the **arrow keys** move between tabs. This is called a roving tab index.
 
 @web react Tabs that work from the keyboard
-The parts draw, but nothing connects them. Give `Tabs` a context. Only the selected tab's panel is shown, a press selects a tab, and Left and Right move the selection and the focus, wrapping at the ends.
+The parts draw, but nothing connects them. Give `Tabs` a context. Only the selected tab's panel is shown, a press selects a tab, and Left and Right move the selection and the focus, wrapping at the ends. Calling `click()` on an element presses it from code.
 == file src/Tabs.jsx
 export function Tabs({ defaultValue, children }) {
   return <div>{children}</div>;
@@ -347,124 +396,24 @@ Put one `onKeyDown` on the tab list. Find all the tabs inside `e.currentTarget`,
 == hint
 The next position is `(i + step + tabs.length) % tabs.length`. Call `focus()` and `click()` on that tab.
 == why
-The caller can reorder tabs, add an icon inside one or put text between the list and the panels, with no new props. A finished version would also link each tab and panel with `aria-controls` and `aria-labelledby`, which the accessibility lesson covers.
+The caller can reorder tabs, add an icon inside one or put text between the list and the panels, with no new props. A finished version would also link each tab and panel with `aria-controls` and `aria-labelledby`, which a later lesson covers.
 @end
 
 ## Behaviour without looks
 
 A **headless hook** holds behaviour and returns the values and props that make it work. The caller writes all the markup.
 
-@web react A headless useDisclosure
-A "disclosure" is anything that shows and hides a region. Write `useDisclosure()`. It returns `open`, `close()`, `buttonProps` (for the button that toggles: `onClick`, `aria-expanded`, `aria-controls`) and `panelProps` (the matching `id`, and `hidden` when closed). Two on one page must not share an id.
-== file src/useDisclosure.js
-import { useId, useState } from 'react';
+```jsx
+const menu = useDisclosure(); // shows and hides a region
+return (
+  <>
+    <button {...menu.buttonProps}>Menu</button>
+    <ul {...menu.panelProps}>...</ul>
+  </>
+);
+```
 
-export function useDisclosure() {
-  return { open: false, close: () => {}, buttonProps: {}, panelProps: {} };
-}
-== lock src/App.jsx
-import { useDisclosure } from './useDisclosure.js';
-
-function Menu() {
-  const menu = useDisclosure();
-  return (
-    <nav>
-      <button {...menu.buttonProps}>Menu</button>
-      <ul {...menu.panelProps}>
-        <li><button onClick={menu.close}>Prices</button></li>
-      </ul>
-    </nav>
-  );
-}
-
-function Help() {
-  const help = useDisclosure();
-  return (
-    <aside>
-      <button {...help.buttonProps}>{help.open ? 'Hide help' : 'Show help'}</button>
-      <p {...help.panelProps}>Ring the bell at the desk.</p>
-    </aside>
-  );
-}
-
-export default function App() {
-  return (
-    <>
-      <Menu />
-      <Help />
-    </>
-  );
-}
-== lock src/main.jsx
-import { createRoot } from 'react-dom/client';
-import App from './App.jsx';
-
-createRoot(document.getElementById('root')).render(<App />);
-== solve src/useDisclosure.js
-import { useId, useState } from 'react';
-
-export function useDisclosure() {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-
-  return {
-    open,
-    close: () => setOpen(false),
-    buttonProps: {
-      onClick: () => setOpen((o) => !o),
-      'aria-expanded': open,
-      'aria-controls': id,
-    },
-    panelProps: { id, hidden: !open },
-  };
-}
-== wrong src/useDisclosure.js | using a fixed id, so both regions get the same one
-import { useState } from 'react';
-
-export function useDisclosure() {
-  const [open, setOpen] = useState(false);
-  const id = 'disclosure';
-
-  return {
-    open,
-    close: () => setOpen(false),
-    buttonProps: {
-      onClick: () => setOpen((o) => !o),
-      'aria-expanded': open,
-      'aria-controls': id,
-    },
-    panelProps: { id, hidden: !open },
-  };
-}
-== tests
-const btn = (name) => screen.getByRole('button', { name });
-const target = (b) => document.getElementById(b.getAttribute('aria-controls'));
-
-test('both start closed', () => {
-  expect(btn('Menu')).toHaveAttribute('aria-expanded', 'false');
-  expect(screen.getByText('Ring the bell at the desk.')).not.toBeVisible();
-});
-test('a press opens one and leaves the other alone', async () => {
-  await user.click(btn('Show help'));
-  expect(screen.getByText('Ring the bell at the desk.')).toBeVisible();
-  expect(btn('Menu')).toHaveAttribute('aria-expanded', 'false');
-});
-test('each button points at its own region', () => {
-  expect(target(btn('Menu'))?.tagName).toBe('UL');
-  expect(target(btn('Show help'))?.tagName).toBe('P');
-});
-test('close() shuts it from inside', async () => {
-  await user.click(btn('Menu'));
-  await user.click(btn('Prices'));
-  expect(btn('Menu')).toHaveAttribute('aria-expanded', 'false');
-});
-== hint
-`useId()` returns a string that's different for every component that calls it.
-== hint
-`buttonProps` is a plain object: `{ onClick, 'aria-expanded': open, 'aria-controls': id }`.
-== why
-A menu and a help note look nothing alike and share every bit of behaviour. A component would have had to guess their markup.
-@end
+A menu and a help note look nothing alike and can share all of this. A component would have had to guess their markup.
 
 @quiz Which API fits each need best? Pick all the good matches.
 + A confirm dialog where each caller writes different body text and buttons: slots | Right. The differences are elements, so let the caller pass them.
@@ -474,7 +423,11 @@ A menu and a help note look nothing alike and share every bit of behaviour. A co
 - A theme colour needed by one child one level down: context | A prop says where the value comes from. Context would hide it for no gain.
 @end
 
-## Where the files go
+### When to build any of this
+
+Make a component general when a second real use shows what differs. An abstraction built from one example guesses, and a wrong guess costs more to undo than a little copying.
+
+## Files, and one last build
 
 Small apps often have folders by kind: `components`, `hooks`, `utils`. As the app grows, one change means visiting all of them. Grouping by **feature** keeps what changes together in one place.
 
@@ -487,7 +440,7 @@ src/
   App.jsx
 ```
 
-`ui` holds pieces that know nothing about the business. Inside a feature, keep **fetching** apart from **displaying**: a hook or parent gets the bookings, and `BookingList` receives them as props. The list is then usable with any source, and testable with a plain array.
+`ui` holds pieces that know nothing about the business. Inside a feature, keep fetching apart from displaying: a hook gets the bookings, and `BookingList` receives them as props. It's then testable with a plain array.
 
 @open A colleague proposes this tree for a clinic app. Review it: what would you change, and why?
 ```text
@@ -507,9 +460,9 @@ Group by feature: `features/appointments`, `features/patients` and `features/inv
 - Suggests a gradual way to get there
 @end
 
-## One component, two ways
+### A shared select
 
-Time to use several of these at once.
+Now use several of these ideas at once, on a native element.
 
 @web react A select for the whole app
 Finish `Select`. It draws a native `<select>` with a visible label, takes `options` as `{ value, label }`, shows an optional `hint` that's linked to the select with `aria-describedby` (an attribute that holds the id of the element describing this one), and passes any other props (`value`, `defaultValue`, `onChange`, `name`, `disabled`, `ref`) to the select. The page has two selects, so they must not share an id.

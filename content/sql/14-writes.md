@@ -1,9 +1,52 @@
 ---
 title: Insert, update, delete
 goal: Change exactly the rows you mean, and see what changed.
-min: 26
+min: 20
+v: 2
 ---
-So far every query has only looked. A shop also has to add a new plant to its list, put a price up and remove a line it no longer sells. Three statements do that, and one missing line in any of them can change every row you have.
+A plant nursery keeps its stock in a table. Today Basil gets dearer, a delivery comes in and one plant is dropped from sale.
+
+| `id` | name | price | stock |
+|---|---|---|---|
+| 1 | Aloe | 90 | 7 |
+| 2 | Basil | 40 | 12 |
+| 3 | Cactus | 150 | 0 |
+
+@pic Three ways to change a table
+<svg viewBox="0 0 460 120">
+  <rect class="good" x="10" y="30" width="140" height="50" rx="8"/><text class="code" x="80" y="60">insert</text><text class="soft" x="80" y="104">adds rows</text>
+  <rect class="mark" x="160" y="30" width="140" height="50" rx="8"/><text class="code" x="230" y="60">update</text><text class="soft" x="230" y="104">changes values</text>
+  <rect class="bad" x="310" y="30" width="140" height="50" rx="8"/><text class="code" x="380" y="60">delete</text><text class="soft" x="380" y="104">removes rows</text>
+</svg>
+== alt
+insert adds rows, update changes values in rows that exist, and delete removes rows.
+@end
+
+@predict sql What is Basil's price afterwards?
+create table plants(id integer primary key, name text, price integer);
+insert into plants values (1,'Aloe',90),(2,'Basil',40);
+update plants set price = price + 5 where id = 2;
+select name, price from plants where id = 2;
+== options
+Basil | 45
+Basil | 40
+Basil | 5
+== output
+Basil | 45
+== why
+`where id = 2` picks Basil's row. The new price is worked out from the old one: 40 plus 5.
+@end
+
+## Change rows that exist
+
+@anatomy sql An update, taken apart
+update plants set price = price + 20 where id = 3;
+== part update plants :: Table | Which table to change.
+== part set price = price + 20 :: New values | Which columns, and what they become.
+== part where id = 3 :: Rows | Which rows. Leave it out and all change.
+@end
+
+Several columns go in one `set`, separated by commas. Every right side reads the row **as it was before the statement**. That has a surprising result.
 
 @predict sql Columns a and b hold 1 and 2. What do they hold afterwards?
 create table pair(a integer, b integer);
@@ -18,21 +61,6 @@ select a, b from pair;
 2 | 1
 == why
 They swap. If you expected `2 | 2`, you read the two assignments as happening one after the other. They don't: the next walkthrough shows why.
-@end
-
-## Changing rows that exist
-
-`update` names a table, says which columns get which new values, and says which rows with `where`.
-
-```sql
-update plants set price = price + 20, stock = stock - 1 where id = 3;
-```
-
-@rule How an update runs
-1. `where` picks the rows. It's the same test, row by row, as in `select`. With no `where`, **every row** is picked.
-2. For each picked row, every expression to the right of an `=` is worked out from the row **as it was before the statement**.
-3. Then all the new values are written into the row together.
-4. If any row would break a rule of the table, such as repeating a primary key, the whole statement fails and no row changes.
 @end
 
 @walk sql Swapping two columns
@@ -59,16 +87,29 @@ Now both new values are written at once. The order you list the assignments in m
 
 The same rule makes `set price = price * 2, old_price = price` safe: `old_price` gets the price from before.
 
-## Deleting rows
+@rule How an update runs
+1. `where` picks the rows. It's the same test, row by row, as in `select`. With no `where`, **every row** is picked.
+2. For each picked row, every expression to the right of an `=` is worked out from the row **as it was before the statement**.
+3. Then all the new values are written into the row together.
+4. If any row would break a rule of the table, such as repeating a primary key, the whole statement fails and no row changes.
+@end
 
-`delete from plants where stock = 0;` removes whole rows. There are no columns to list, because a row goes or stays. `delete from plants;` with nothing after it empties the table.
+## Delete rows, after looking
 
-Neither SQL nor the database asks "are you sure?". The habit that protects you is to **run the condition as a `select` first**:
+`delete from plants where stock = 0;` removes whole rows. `delete from plants;` with nothing after it empties the table.
 
-```sql
-select * from plants where supplier = 'Hill Farm' and stock = 0;   -- read the list
-delete from plants where supplier = 'Hill Farm' and stock = 0;     -- same condition
-```
+The database doesn't ask "are you sure?". The habit that protects you is to **run the condition as a `select` first**.
+
+@pic Look, then change
+<svg viewBox="0 0 460 130">
+  <rect class="box" x="10" y="20" width="200" height="56" rx="8"/><text class="code" x="110" y="45">select * from</text><text class="code" x="110" y="66">plants where …</text>
+  <path d="M212 48h30"/><path class="solid" d="M250 48l-10-6v12z"/>
+  <rect class="bad" x="250" y="20" width="200" height="56" rx="8"/><text class="code" x="350" y="45">delete from</text><text class="code" x="350" y="66">plants where …</text>
+  <text class="soft" x="230" y="112">read the rows first, then keep the same where</text>
+</svg>
+== alt
+A select with a where shows the rows. A delete with the same where removes exactly those.
+@end
 
 @spot sql Hill Farm put its prices up by 10. One line of this script changes rows nobody meant to change. Which?
 == code
@@ -80,15 +121,27 @@ select name, price from plants order by name;  ~~ only reads
 The check on the first line had a `where`, and the update lost it. Every plant from every supplier is now 10 dearer. Copy the condition from your `select`, don't retype it from memory.
 @end
 
-## Adding rows
+### Keeping what you delete
 
-You've written `insert into ... values` since the first lesson. Three things are worth adding.
+A **soft delete** adds a column such as `deleted_at` and writes the date into it with `update`, in place of a `delete`. Old orders can still point at the row.
 
-- **Name the columns.** `insert into plants (name, price) values ('Fern', 120);` still works after someone adds a column to the table.
-- **Columns you leave out get their default.** That's the value given by `default` in `create table`, or NULL if none was given. An `integer primary key` you leave out gets a new number.
-- **Rows can come from a query.** `insert into archive (id, name) select id, name from plants where stock = 0;` inserts one row for each row the `select` returns. One statement can also take many rows: `values (...), (...), (...)`.
+The price is that every query must now say `where deleted_at is null`, and unique rules still count the hidden rows. Delete for real unless you need history or undo, and always when a person asks you to erase their data.
 
-Add `returning` to any of the three statements and it hands back the rows it touched, so you don't need a second query. `insert` and `update` return the new values, and `delete` returns the rows that are now gone. Without it, the database still counts the changed rows. In SQLite you can ask with `select changes();`, and every database library gives you that number after a write.
+## Add rows
+
+@anatomy sql An insert that names its columns
+insert into plants (name, price) values ('Fern', 120), ('Mint', 30);
+== part (name, price) :: Columns | Still right after someone adds a column.
+== part ('Fern', 120), ('Mint', 30) :: Rows | One or many.
+@end
+
+A column you leave out gets the value given by `default` in `create table`, or NULL if none was given. A missing `integer primary key` gets a new number.
+
+Rows can also come from a query: `insert into archive (id, name) select id, name from plants where stock = 0;`
+
+### Seeing what changed
+
+Add `returning` to any of the three statements and it hands back the rows it touched. `insert` and `update` give the new values, and `delete` gives the rows that are now gone. SQLite also has `select changes();` to count them.
 
 @predict sql The nursery fixes a price by deleting the row and inserting it again
 create table plants(id integer primary key, name text, price integer, stock integer default 0);
@@ -103,12 +156,12 @@ select id, name, price, stock from plants where name = 'Aloe';
 == output
 3 | Aloe | 95 | 0
 == why
-The new row is a new row. It gets a new id, and `stock` takes its default because the insert didn't mention it. An `update` would have changed one value and kept the rest, including the id that other tables may point to. Delete and insert is not the same as update.
+The new row is a new row. It gets a new `id`, and `stock` takes its default because the insert didn't mention it. An `update` would have changed one value and kept the rest, including the `id` that other tables may point to. Delete and insert is not the same as update.
 @end
 
-## Updating from another table
+## Change from another table
 
-A delivery arrives as a second table, and each plant's stock should go up by the delivered amount. `update ... from` joins the table being changed to another one.
+A delivery arrives as a second table, and each plant's stock should go up by what came. `update ... from` joins the table being changed to another one.
 
 ```sql
 update plants set stock = plants.stock + d.qty
@@ -116,7 +169,24 @@ from delivery as d
 where d.plant_id = plants.id;
 ```
 
-The `where` does the matching here, so leaving out the join condition is as dangerous as leaving out `where`. One catch: if `delivery` has two rows for the same plant, the plant is updated **once**, with one of the two, and you don't get to choose which. Add the rows up first, with `group by` in a subquery.
+The `where` does the matching, so forgetting it is as dangerous as ever.
+
+@pic Two boxes, one update
+<svg viewBox="0 0 460 150">
+  <text class="code" x="90" y="20">delivery</text>
+  <rect class="box" x="20" y="32" width="140" height="30" rx="6"/><text x="90" y="52">plant 1: 10</text>
+  <rect class="box" x="20" y="70" width="140" height="30" rx="6"/><text x="90" y="90">plant 1: 4</text>
+  <path d="M162 47L282 62"/><path class="solid" d="M290 63l-11 4.700 1.500-11.900z"/>
+  <path class="dash" d="M162 85L290 70"/>
+  <text class="code" x="370" y="20">plants</text>
+  <rect class="main" x="292" y="48" width="156" height="34" rx="7"/><text x="370" y="70">plant 1: 5</text>
+  <text class="soft" x="230" y="134">only one of the two boxes is used, and you can't pick which</text>
+</svg>
+== alt
+Two delivery rows match one plant. The plant is updated only once, with one of them.
+@end
+
+So if a plant can match two rows, add them up first, with `group by` in a subquery.
 
 @code sql Take in a delivery
 `delivery` can hold several boxes of the same plant. Add the total delivered to each plant's `stock`. Plants with no delivery stay as they are.
@@ -147,22 +217,20 @@ Make one row per plant before joining: `select plant_id, sum(qty) as qty from de
 The starter adds only one of plant 1's two boxes. Another idea people try, `set stock = (select sum(qty) ...)` with no `where`, replaces the old stock, and plants that got nothing would be set to NULL, which this `not null` column refuses. Add the boxes up first, then match.
 @end
 
-## Insert, or update if it's already there
+## Insert, or update if it's there
 
-A supplier sends a price list. Some plants are new and some you already sell. Each plant has a product code, `sku`, which is the table's primary key or is marked `unique`, meaning no two rows may share it. So a plain `insert` fails on the plants you have. An **upsert** says what to do instead.
+A supplier sends a price list. Some plants are new and some you sell already. Each has a product code, `sku`, that no two rows may share, so a plain `insert` fails on the old ones. An **upsert** says what to do instead.
 
-```sql
+@word upsert :: An insert that updates the existing row when the new one would repeat its key.
+
+@anatomy sql An upsert
 insert into stock (sku, qty) values ('AL-1', 5)
 on conflict (sku) do update set qty = qty + excluded.qty;
-```
-
-@rule How an upsert decides, for each row to be inserted
-1. Try the insert.
-2. If it would repeat a value in the column named after `on conflict` (which must be a primary key or unique), don't insert. Run the `do update` on the row that's already there.
-3. Inside the `do update`, a bare column such as `qty` means the value already **stored**. `excluded.qty` means the value you **tried to insert**.
-4. `do nothing` in place of `do update ...` leaves the stored row alone.
-5. Other rules a table can have, such as `not null` (a value is required) or `check` (a condition must hold), still fail the statement. An upsert only catches the repeat.
+== part on conflict (sku) :: When | The sku is already there.
+== part qty + excluded.qty :: Sum | Stored value plus the one turned away.
 @end
+
+`do nothing` in place of `do update ...` leaves the stored row alone. Only a repeated key is caught. A broken `not null` or `check` rule still fails.
 
 @walk sql One upsert misses, one hits
 The table already holds `AL-1` with 7.
@@ -188,7 +256,9 @@ No row has the sku `BA-2`, so it's an ordinary insert. The `do update` part is i
 `qty` is the stored 7 and `excluded.qty` is the 5 that was turned away. 7 plus 5 is 12. Writing `set qty = excluded.qty` would have replaced 7 with 5.
 @end
 
-The upsert also works with `insert into ... select`. SQLite has one quirk there: it can't tell whether the word `on` starts a join or your conflict clause, so give the `select` a `where`, if need be `where true`. PostgreSQL has no such problem. It does want `stock.qty` for the stored value where SQLite accepts plain `qty`.
+### From a query
+
+`insert into ... select` can upsert too. SQLite has one quirk: it can't tell whether `on` starts a join or your conflict clause, so give the `select` a `where`, if need be `where true`. PostgreSQL wants `stock.qty` for the stored value.
 
 @code sql Apply the price list
 `price_list` has each `sku` once. Add the new plants to `plants`. For plants you already sell, take the new price and **keep the stock**.
@@ -224,11 +294,7 @@ The starter fails on the first plant you already sell, and then nothing at all i
 Only the columns named after `set` change, so `stock` survives. Deleting and inserting again gets the prices right and sets every old stock to 0.
 @end
 
-## Keeping what you delete
-
-Sometimes a row must disappear from the shop but stay on record, because old orders point to it. A **soft delete** adds a column such as `deleted_at` and writes the date into it with `update`, in place of a `delete`.
-
-The price is that every query now has to say `where deleted_at is null`, and the one that forgets shows dead rows. Unique rules still count those rows too, so a removed email address can't sign up again without extra work. Use soft delete when you have a reason to keep the row, such as history or undo. Delete for real otherwise, and especially when a person has asked you to erase their data.
+### Both jobs at once
 
 @code sql Merge the stock count
 Staff counted the shelves into `count_sheet`. A plant can appear on several lines, one per shelf. Some counted plants aren't in `stock` yet. Make `stock` match the count: **set** each counted plant's `qty` to its total (don't add), insert the new ones, and set `qty` to 0 for plants nobody counted. Delete nothing.
@@ -266,18 +332,18 @@ There are two jobs: plants on the sheet, and plants missing from it. One stateme
 == hint
 For the sheet: group by `sku`, then upsert with `set qty = excluded.qty`. For the rest: `update ... where sku not in (select sku from count_sheet)`.
 == why
-Grouping first matters for the same reason as with the delivery: `AL` is on two lines. `not in` is safe here only because `count_sheet.sku` has no NULLs. If it could, use `not exists`. Running these two statements as one unit, so nobody sees the half-done state, is what transactions are for.
+Grouping first matters for the same reason as with the delivery: `AL` is on two lines. `not in` is safe here only because `count_sheet.sku` has no NULLs. If it could, use `not exists`. Running these two statements as one unit, so nobody sees the half-done state, comes later in this unit.
 @end
 
 @deep Which row counts in "changes"
-`changes()` counts rows the last statement inserted, updated or deleted itself. An update that sets a column to the value it already had still counts the row, because the row was picked and written. Rows changed as a side effect, for example by a foreign key action, aren't counted.
+`changes()` counts rows the last statement inserted, updated or deleted itself. An update that sets a column to the value it already had still counts the row, because the row was picked and written. Rows changed indirectly, for example by a foreign key action, aren't counted.
 
-`returning` promises nothing about order. If you need sorted output, sort it in your program.
+`returning` comes back in no guaranteed order. If you need sorted output, sort it in your program.
 @end
 
 @ask
 ? Can I undo a delete?
-Only inside a transaction that hasn't been committed yet, which comes later in this unit. After that, you need a backup.
+Once the statement has been saved, only from a backup. Holding changes back until you're sure comes later in this unit.
 ? Does `insert or replace` do the same as an upsert?
 No. `or replace` deletes the old row and inserts the new one, so columns you didn't mention go back to their defaults. It's SQLite's own, and the upsert is nearly always what you meant.
 ? How do I empty a huge table quickly?

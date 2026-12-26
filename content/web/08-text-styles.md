@@ -76,7 +76,7 @@ The three lines are shown at the same size, so you can compare the letters. A na
 @end
 
 @word ~font, fonts, typeface :: The design of the letters, such as Georgia or Verdana.
-@word fallback, fallbacks :: The spare choice that's used when the first one isn't there.
+@word ~fallback, fallbacks :: The spare choice that's used when the first one isn't there.
 
 ### One rule for the whole page
 

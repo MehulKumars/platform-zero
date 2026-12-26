@@ -1,110 +1,145 @@
 ---
 title: Right looking, wrong
 goal: Catch invented and outdated things before they ship.
-min: 30
+min: 18
+v: 2
 needs: pair/give-it-a-check
 ---
-@predict js An assistant says this "sorts the scores from lowest to highest". What prints?
-const scores = [9, 30, 4, 100];
-scores.sort();
-console.log(scores.join(" "));
-== options
-4 9 30 100
-100 30 4 9
-100 30 9 4
-== output
-100 30 4 9
-== why
-With nothing in the brackets, `sort` turns each item into text and compares the text. As text, `"100"` comes before `"30"` because `1` comes before `3`. The fix is to say how to compare numbers: `scores.sort((a, b) => a - b)`.
-== step 1
-| scores = [9, 30, 4, 100]
-Four numbers.
-== step 2
-| compared as = "9", "30", "4", "100"
-`sort` has no instructions, so it compares them as text, character by character.
-== step 2
-| scores = [100, 30, 4, 9]
-`"100"` starts with `1`, then come `3`, `4` and `9`.
-== step 3
-| out: 100 30 4 9
-No error appears. With scores such as 5, 2 and 8 the result would even be right.
+An assistant gives you a line and says it "sorts the scores from lowest to highest". The scores are 9, 30, 4 and 100. The line is real code and uses a real function.
+
+@pic What came out
+<svg viewBox="0 0 460 120">
+  <rect class="box" x="10" y="40" width="90" height="44" rx="8"/>
+  <text class="big" x="55" y="69">100</text>
+  <rect class="box" x="130" y="40" width="90" height="44" rx="8"/>
+  <text class="big" x="175" y="69">30</text>
+  <rect class="box" x="250" y="40" width="90" height="44" rx="8"/>
+  <text class="big" x="295" y="69">4</text>
+  <rect class="box" x="370" y="40" width="80" height="44" rx="8"/>
+  <text class="big" x="410" y="69">9</text>
+  <text class="soft" x="230" y="20">the result</text>
+</svg>
+== alt
+The scores came out as 100, 30, 4, 9.
 @end
 
-The line is real JavaScript, uses a real method and matches the sentence beside it. It's wrong for some inputs. That's the pattern to learn to see: the parts that make code **look** right are the parts a language model is best at.
+@quiz What's the likeliest cause?
++ The scores were compared as text, where "1" comes before "3" | Right. It happens in JavaScript when `sort` isn't told how to compare. With scores of 5, 2 and 8 the result would even look right.
+- The computer ran out of room for big numbers | 100 is tiny.
+- The scores were sorted from highest to lowest | Then 9 would come before 4, and 100, 30, 9, 4 would be the order.
+@end
+
+The parts that make code **look** right are the parts a language model is best at.
 
 @rule Six kinds of confident mistake
 | Kind | Example | What gives it away |
 |---|---|---|
 | an invented function, option or flag | `prices.last()` | running it, or the docs |
-| an invented package name | installing a library that isn't there | the package registry |
+| an invented package name | installing something that isn't there | the package registry |
 | an old way, gone or discouraged in your version | `ReactDOM.render`, removed in React 19 | the docs for your version |
-| subtle logic | off by one, wrong default, an error swallowed | a test on the edge |
-| a plausible, false explanation | "it's slow because the list isn't sorted" | measuring, or an experiment |
-| a claim of having done something | "I ran the tests" | the tool output, or running it yourself |
+| subtle logic | off by one, an error swallowed | a test on the edge |
+| a plausible, false explanation | "it's slow because the list isn't sorted" | measuring |
+| a claim of having done something | "I ran the tests" | the tool's output |
 
-A **flag** is an option typed after a command, such as `--force`. A **package** is code that someone published for others to install, and a **registry** is the site they install it from, such as npm or PyPI.
+A **flag** is an option typed after a command, such as `--force`. A **package** is code someone published for others to install, and a **registry** is the site it's installed from.
 @end
 
-## A method that reads well
+## Run it before you believe it
 
-@walk js Chasing down prices.last()
-== code
-const prices = [3, 8, 5];
-try {
-  console.log(prices.last());
-} catch (error) {
-  console.log(error.message);
-}
-console.log(prices.at(-1));
-== step 1
-| prices = [3, 8, 5]
-You asked for the last price. The assistant wrote `prices.last()`, which reads like good English, and some other languages do have it.
-== step 3
-| ask: What happens on this line? :: an error, because arrays have no last method | it prints 5 | it prints undefined
+@walk text Chasing down prices.last()
+== step
+| prices = 3, 8, 5
+| code = prices.last()
+You asked for the last price. The line reads like good English, and some languages do have it. This one is JavaScript.
+== step
+| ask: What happens when this runs in JavaScript? :: an error, because its lists have no "last" | it prints 5 | it prints nothing
 Run it before you believe it. That costs seconds.
-== step 5
-| out: prices.last is not a function
-The name doesn't exist on this array. The message says so exactly.
-== step 7
-| looked up = the array documentation
-The documentation lists what an array can do. There's no `last`. There is `at`, which counts from the end when given a negative number.
-== step 7
-| out: 5
-`at(-1)` is the last item. You know it from two places now: the docs and the run.
-@end
-
-An invented method is the friendly case, because it fails loudly. An error that's been caught and ignored doesn't fail at all.
-
-@spot js A shop's generated function sends an order to the server. `catch` runs when anything inside `try` fails. Customers are told their order was saved when it wasn't. Which line does that?
-== code
-async function saveOrder(order) {
-  try {
-    const res = await fetch("/orders", { method: "POST", body: JSON.stringify(order) });
-    if (!res.ok) throw new Error("save failed");  ~~ this correctly treats a refusal from the server as a failure
-    return { saved: true };  ~~ right here: we only get this far if the server accepted it
-  } catch (error) {
-    return { saved: true };  //!!
-  }
-}
-== why
-Every failure lands in `catch`, including the one the code throws on purpose, and `catch` reports success. It looks like tidy error handling. Whenever you see `catch` or `except`, ask what the caller is told.
+== step
+| output = prices.last is not a function
+The name doesn't exist. The message says so.
+== step
+| looked up = the list documentation
+The documentation says what a list can do. There's no `last`. There is `at`, which counts from the end when given a negative number.
+== step
+| code = prices.at(-1)
+| output = 5
+You know it from two places now: the docs and the run.
 @end
 
 @rule Checks, cheapest first
 1. **Run it**, with an input that could break it.
-2. Open the **official documentation for the version you have**. Your project's package file says which.
-3. Before installing a package, read its **registry page**: how old it is, who publishes it, where its source code is, how many people download it.
+2. Open the **official documentation for the version you have**.
+3. Before installing a package, read its **registry page**.
 4. Write a **second small test** with a different kind of input.
 5. Ask for a **source**, then open it and see that it says what was claimed. Links can be invented too.
-
-Asking "are you sure?" isn't on the list. It gets you more text from the same place.
 @end
 
-## Packages that don't exist
+@sort What settles each claim?
+== buckets
+Run it
+Read the docs for your version
+Read the registry page
+== items
+1 "This pattern matches all your order codes." | Try real codes, and some that should be refused.
+2 "In the version you use, the option is called `timeoutMs`." | The documentation for that version lists the option names. An ignored option may show no error when run.
+3 "Install `tidy-dates`, it's the usual choice." | Whether it exists, and who publishes it, is on its page.
+1 "This function copes with an empty list." | Call it with an empty list.
+2 "That method is deprecated, meaning still there but due to be removed." | Running it works today either way. The docs say what's planned.
+3 "That package is still maintained." | Release history and owner are on the page.
+1 "I ran the tests and they pass." | Run them, or read the real output.
+== why
+Pick the cheapest check that could prove the claim wrong. Running code shows what it does today. It can't tell you what's planned, or who's behind a package.
+@end
 
-An assistant can suggest installing a package that was never published. The worse case is that someone notices the name it tends to invent, publishes a package with that name, and puts hostile code in it. This is called **slopsquatting**.
+## The quiet ones
 
-Installing can run code: an npm package may carry a `postinstall` script. npm 11 and older run it on your machine right after download, unless told not to. npm 12 waits for you to allow it. So the registry page has to be read **before** the install command.
+An invented function is the friendly case, because it fails loudly. An error that's caught and ignored doesn't fail at all.
+
+@spot text A shop's generated code sends an order to the server. The part under "on any failure" runs when something above it fails. Customers are told their order was saved when it wasn't. Which line does that?
+== code
+save_order(order):
+  try:
+    reply = send order to the server
+    if the reply is a refusal: fail  ~~ this correctly treats a refusal as a failure
+    answer "saved"  ~~ right here: we only get this far if the server accepted it
+  on any failure:
+    answer "saved"  <!--!!-->
+== why
+Every failure lands there, including the one the code raises on purpose, and it reports success. It looks like tidy error handling. Whenever you see failures being caught, ask what the caller is told.
+@end
+
+@inspect Four quiet bugs
+The job: add up each customer's amounts, which arrive as text such as "12.50". Refunded orders don't count. Bad amounts must raise an error. Give the top names, biggest total first. Click each line that breaks a rule.
+== html
+<div class="code">
+<div>top_customers(orders, n):</div>
+<div>  totals = empty</div>
+<div class="skip">  for each order except the first:</div>
+<div class="word">    if status is "refund": skip it</div>
+<div>    try:</div>
+<div>      amount = number from the text</div>
+<div class="hide">    if that fails: skip the order</div>
+<div>    add amount to totals[name]</div>
+<div class="way">  sort names by total, smallest first</div>
+<div>  answer the first n names</div>
+</div>
+== css
+:host { font: 14px/1.8 ui-monospace, monospace; color: #1f2933; }
+.code { padding: 12px; white-space: pre-wrap; }
+== issues
+.skip :: The first order is lost | "Except the first" drops a real order. Nothing in the job asks for that.
+.word :: The status is one word off | Refunded orders are marked "refunded", so checking for "refund" lets every one through.
+.hide :: Bad data disappears | The job says a bad amount must raise an error. Skipping it gives a wrong total that nobody hears about.
+.way :: The order is backwards | Biggest first was asked for, so the first names here are the smallest customers.
+== why
+None of the four raises an error. One small test per rule finds them all in less time than careful staring.
+@end
+
+## Packages that aren't there
+
+An assistant can suggest installing a package that was never published. Worse, someone can notice a name it tends to invent, publish a package under it and put hostile code inside. This is called **slopsquatting**.
+
+Installing can run code. An npm package may carry an install script, and npm 11 and older run it right after download unless told not to. npm 12 waits for you to allow it. So read the registry page **before** you install.
 
 @inspect Which signs would stop you?
 An assistant suggested `linkname-fast-utils` for turning titles into web addresses. A search also turns up `linkname`. Both are made up for this exercise. Click each warning sign.
@@ -136,131 +171,61 @@ An assistant suggested `linkname-fast-utils` for turning titles into web address
 h3 { margin: 0 0 6px; font-size: 16px; }
 p { margin: 4px 0; }
 == issues
-.b-age :: Nine days old | Code that nobody has had time to look at. New honest packages exist, so weigh it with the rest.
+.b-age :: Nine days old | Nobody has had time to look at it. New honest packages exist, so weigh it with the rest.
 .b-dl :: Hardly anyone uses it | A well known job like this usually has a well used library.
 .b-repo :: No source to read | You can't see what you'd be running, or who else has.
 .b-owner :: A brand new publisher | There's no history to trust.
-.b-script :: Code that runs on install | Making web addresses needs no setup step. Allowed to run, it would do so before you'd used a single function.
+.b-script :: Code that runs on install | Making web addresses needs no setup step.
 == why
 One sign alone proves little. Together they say: don't install this. A matching description is the cheapest thing on the page to fake.
 @end
 
 @why Why names get invented
-A package name is text that follows patterns: a task, a dash, a word like `utils`. A model can produce a likely name whether or not anyone published it.
+A package name follows patterns: a task, a dash, a word like `utils`. A model can produce a likely name whether or not anyone published it.
 
-A study published in 2025 generated 576,000 code samples with 16 models. About 5% of the packages recommended by the commercial models didn't exist, and about 22% for the open ones. Asked the same thing ten times, 43% of the invented names came back every time, which is what makes registering them worth an attacker's effort. Current models differ from those tested, so check the name, whatever the rate is now.
+A study published in 2025 generated 576,000 code samples with 16 models. About 5% of the packages the commercial models recommended didn't exist, and about 22% for the open ones. Asked the same thing ten times, 43% of the invented names came back every time, which is what makes registering them worth an attacker's effort.
 @end
 
-@sort What settles each claim?
-== buckets
-Run it
-Read the docs for your version
-Read the registry page
-== items
-1 "This pattern matches all your order codes." | Try real codes, and some that should be refused.
-2 "In the version you use, the option is called `timeoutMs`." | The documentation for that version lists the option names. An ignored option may not show any error when run.
-3 "Install `tidy-dates`, it's the usual choice." | Whether it exists, and who publishes it, is on its page. Look before installing.
-1 "This function copes with an empty list." | Call it with an empty list.
-2 "That method is deprecated, meaning still there but due to be removed." | Running it works today either way. The docs say what's planned.
-3 "That package is still maintained." | Release history and owner are on the page and its repository.
-1 "I ran the tests and they pass." | Run them, or read the real output.
-== why
-Pick the cheapest check that could prove the claim wrong. Running code settles what it does today. It can't tell you what's planned, or who's behind a package.
+## Things that aren't checks
+
+@flow Asking again
+== between You | Assistant
+== steps
+1 > 2 are you sure?
+2 > 1 sorry, here's the corrected version
+1 . still hasn't run anything
 @end
+
+"Are you sure?" isn't on the list of checks. It gets you more text from the same place.
 
 @quiz Which of these count as checks? Choose all that do.
-- A second assistant agrees with the first | They may have learned from similar text and share the mistake. A second opinion can point you to something to check.
+- A second assistant agrees with the first | They may have learned from similar text and share the mistake.
 + Calling the function with an input at the edge of the rule | Right. The result doesn't depend on anyone's opinion.
-- The code compiles | That shows the names and types fit together, not that the answer is right.
+- The code builds without errors | That shows the pieces fit together, not that the answer is right.
 + Reading the documented default for your version | Right. That's the source that defines it.
 - It apologised and sent a corrected version | The correction is new text, with the same need for a check as the first.
-
 @end
 
-@code py Four quiet bugs
-This runs without any error and is wrong in four ways. The rules:
-
-- Add up each customer's amounts. Amounts arrive as text such as `"12.50"`.
-- Orders with status `"refunded"` don't count.
-- An amount that isn't a number is bad data: let a `ValueError` happen, don't skip it.
-- Return up to `n` names, **biggest total first**.
-== starter
-def top_customers(orders, n=3):
-    totals = {}
-    for order in orders[1:]:
-        if order["status"] == "refund":
-            continue
-        try:
-            amount = float(order["amount"])
-        except ValueError:
-            continue
-        name = order["name"]
-        totals[name] = totals.get(name, 0) + amount
-    return sorted(totals, key=totals.get)[:n]
-== solution
-def top_customers(orders, n=3):
-    totals = {}
-    for order in orders:
-        if order["status"] == "refunded":
-            continue
-        amount = float(order["amount"])
-        name = order["name"]
-        totals[name] = totals.get(name, 0) + amount
-    return sorted(totals, key=totals.get, reverse=True)[:n]
-== tests
-def order(name, amount, status="paid"):
-    return {"name": name, "amount": amount, "status": status}
-
-def refused(orders):
-    try:
-        top_customers(orders)
-    except ValueError:
-        return True
-    return False
-
-check("the first order counts", top_customers([order("Ana", "5")]), ["Ana"])
-check("biggest total first", top_customers([order("Ana", "5"), order("Bo", "20"), order("Cy", "9")]), ["Bo", "Cy", "Ana"])
-check("amounts add up per customer", top_customers([order("Ana", "6.50"), order("Bo", "10"), order("Ana", "6.50")]), ["Ana", "Bo"])
-check("refunded orders don't count", top_customers([order("Ana", "1"), order("Bo", "50", "refunded"), order("Cy", "2")]), ["Cy", "Ana"])
-check("bad data isn't skipped", refused([order("Ana", "5"), order("Bo", "ten")]), True)
-check("only n names", top_customers([order("Ana", "3"), order("Bo", "2"), order("Cy", "1")], 2), ["Ana", "Bo"])
-== wrong
-def top_customers(orders, n=3):
-    totals = {}
-    for order in orders:
-        if order["status"] == "refunded":
-            continue
-        try:
-            amount = float(order["amount"])
-        except ValueError:
-            continue
-        totals[order["name"]] = totals.get(order["name"], 0) + amount
-    return sorted(totals, key=totals.get, reverse=True)[:n]
-== wrong
-def top_customers(orders, n=3):
-    totals = {}
-    for order in orders:
-        if order["status"] == "refund":
-            continue
-        totals[order["name"]] = totals.get(order["name"], 0) + float(order["amount"])
-    return sorted(totals, key=totals.get, reverse=True)[:n]
-== hint
-Read each line against one rule. Which orders does the loop visit? Which status does it compare with?
-== hint
-What happens to `"ten"` at the moment? The rule says the error should reach the caller.
-== hint
-`sorted` goes from small to large unless you pass `reverse=True`.
-== why
-None of the four raises an error: a skipped first item, a status that's one word off, bad data silently dropped and a list in the wrong order. Small tests, one per rule, find all of them in less time than careful staring.
+@open An assistant says: "Set `retry: true` on the upload, and it will try again if the network drops." You haven't used this library. Write how you'd find out whether that's true.
+== model
+1. Find which version of the library the project uses.
+2. Open that version's documentation and look for the option and its default.
+3. Run an upload, cut the network partway, bring it back and watch what happens.
+4. Run it once more with the option removed. If nothing differs, the option may be ignored.
+== rubric
+- Looks at the documentation for the version in use
+- Makes the failure happen on purpose and watches
+- Compares with and without, so an ignored option can't look like it works
+- Doesn't count asking the assistant again as a check
 @end
 
 @ask
 ? Do I need to check every line it writes?
 No. Spend effort where a mistake costs most and where the model is weak: money, permissions, deleting things, new packages, unfamiliar libraries. Run everything.
 ? Can a tool check package names for me?
-You can have CI look up new dependencies, and some security tools flag suspicious ones. They help. A person should still decide to add a dependency.
+You can have each change checked for new dependencies, and some security tools flag suspicious ones. A person should still decide to add one.
 ? Are invented things rarer in popular languages?
-Invented method names tend to be rarer where there's lots of example code. The 2025 study still found plenty of invented package names for both Python and JavaScript.
+Invented function names tend to be rarer where there's lots of example code. The 2025 study still found plenty of invented package names for both Python and JavaScript.
 @end
 
 @card What is slopsquatting? :: Publishing a hostile package under a name that assistants tend to invent.

@@ -1,11 +1,28 @@
 ---
 title: What a cookie promises
 goal: Set a session cookie so only the right requests carry it.
-min: 28
+min: 20
+v: 2
+needs: sec/origins, api/express
 ---
-A **cookie** is a small named value that a server asks the browser to keep, with the header `Set-Cookie`. The browser then sends it back, in a `Cookie` header, on later requests that match. Nobody writes code to attach it.
+You sign in to Toolshed once, and for the rest of the day every page knows it's you. You never type the password again, and no code of yours sends it.
 
-Once you've signed in to Toolshed, a cookie usually holds your **session id**, the long random value that tells the server it's you. Whoever can get your browser to send it, or can copy it, acts as you.
+@flow Signing in, then coming back
+== between Your browser | Toolshed
+== steps
+1 > 2 name and password
+2 > 1 `Set-Cookie: sid=9f2c...`
+1 . keeps the cookie
+1 > 2 `GET /loans` with `Cookie: sid=9f2c...`
+2 > 1 your loans
+@end
+
+A **cookie** is a small named value that a server asks the browser to keep. The browser sends it back by itself on later requests that match.
+
+@word cookie, cookies :: A small named value a server asks the browser to keep, which the browser sends back on later requests.
+@word session id, session ids :: A long random value that tells the server which sign-in a request belongs to.
+
+The value here is your **session id**, an **id** that stands for your sign-in. Whoever can get your browser to send it, or can copy it, acts as you.
 
 @quiz Toolshed's cookie has no settings beyond its name and value. Which of these can get at it?
 + A script running on the Toolshed page | Without `HttpOnly`, `document.cookie` hands it to any script there.
@@ -14,33 +31,23 @@ Once you've signed in to Toolshed, a cookie usually holds your **session id**, t
 - A script on an unrelated site, by reading `document.cookie` | `document.cookie` shows only cookies belonging to the page it runs on.
 @end
 
-The member can edit their own cookies, so the server treats every value as a claim and looks it up. The other holes are closed with **attributes**, settings written after the value.
+The member can edit their own cookies, so the server trusts none of the values until it has looked them up. The other holes are closed with **attributes**, settings written after the value.
 
-@walk http One header, read from left to right
-== code
-Set-Cookie: __Host-sid=9f2c...; Path=/; Max-Age=28800;
-  Secure; HttpOnly; SameSite=Lax
-== step 1
-| name = __Host-sid
-| value = 9f2c... (the session id)
-The name starts with `__Host-`, which is a promise the browser enforces. More on it below.
-== step 1
-| Path = /
-Send it for every path on this site.
-== step 1
-| Max-Age = 28800 seconds, 8 hours
-The browser drops it after that. Without `Max-Age` or `Expires` it's a **session cookie**, kept until the browser is closed, and a browser that restores tabs may restore it too.
-== step 2
-| Secure = yes
-Sent over `https` only. Chrome and Firefox make an exception for `localhost`, so you can develop.
-== step 2
-| HttpOnly = yes
-| ask: The page calls fetch('/loans'). Is this cookie sent? :: yes | no, scripts can't touch it | only if the script reads it first
-Scripts can't **read** it. The browser still attaches it to requests, including ones a script makes.
-== step 2
-| SameSite = Lax
-Controls whether requests caused by other sites carry it.
+## Attributes close the holes
+
+@anatomy http A session cookie header
+Set-Cookie: sid=9f2c; Secure; HttpOnly; Max-Age=28800
+== part sid=9f2c :: Name and value | What the browser sends back.
+== part Secure :: **HTTPS** only | HTTPS is encrypted. The cookie never goes without it. Chrome and Firefox let `localhost` through.
+== part HttpOnly :: Hidden from scripts | `document.cookie` doesn't show it.
+== part Max-Age=28800 :: Lifetime | Seconds. Here 8 hours.
 @end
+
+Without `Max-Age` or `Expires` it's a **session cookie**, kept until the browser closes. A browser that restores tabs may restore it too.
+
+### HttpOnly hides it from scripts, only
+
+`HttpOnly` stops scripts reading the cookie. The browser still attaches it to requests, including requests a script makes.
 
 @quiz A script gets injected into a Toolshed page. The session cookie is `HttpOnly`. What can the script do?
 - Nothing, because it can't see the cookie | It doesn't need to see it.
@@ -48,25 +55,57 @@ Controls whether requests caused by other sites carry it.
 - Copy the session id with `document.cookie` | That's the one thing `HttpOnly` does prevent.
 @end
 
-## Which hosts get it
+## Which addresses get it
 
-A cookie set with no `Domain` attribute goes back to **exactly the host that set it**. A cookie set by `toolshed.example` with `Domain=toolshed.example` goes to that host **and every subdomain**, including an old `blog.toolshed.example` that someone else maintains.
+A cookie with no `Domain` goes back to **exactly the host that set it**. With `Domain=toolshed.example`, it also goes to **every subdomain**, including an old blog that someone else looks after.
 
-So leaving `Domain` out is the tighter choice. Adding it widens who receives the cookie.
-
-`Path` looks like a restriction too, but it isn't a security boundary. Pages on one origin can read each other's contents, whatever their paths.
-
-## Site is not origin
-
-`SameSite` talks about sites, and a site is a looser thing than an origin.
-
-@rule What a site is
-A **site** is the scheme plus the **registrable domain**: the part of a host name that someone can register, such as `toolshed.example`. Subdomains and ports don't count.
-
-Where the registrable part starts comes from a published list, the Public Suffix List. It has entries such as `co.uk` and `github.io`, under which different people register names.
+@pic One attribute, three receivers
+<svg viewBox="0 0 460 230">
+  <text x="115" y="24">no Domain</text>
+  <text class="code" x="345" y="24">Domain set</text>
+  <rect class="good" x="10" y="40" width="210" height="50" rx="8"/>
+  <text x="115" y="71">toolshed.example</text>
+  <rect class="dash" x="10" y="102" width="210" height="50" rx="8"/>
+  <text class="soft" x="115" y="133">blog: nothing</text>
+  <rect class="dash" x="10" y="164" width="210" height="50" rx="8"/>
+  <text class="soft" x="115" y="195">api: nothing</text>
+  <rect class="good" x="240" y="40" width="210" height="50" rx="8"/>
+  <text x="345" y="71">toolshed.example</text>
+  <rect class="bad" x="240" y="102" width="210" height="50" rx="8"/>
+  <text x="345" y="133">blog: gets it</text>
+  <rect class="bad" x="240" y="164" width="210" height="50" rx="8"/>
+  <text x="345" y="195">api: gets it</text>
+</svg>
+== alt
+Without Domain only toolshed.example receives the cookie. With Domain set, the blog and api subdomains receive it too.
 @end
 
-So `app.toolshed.example` and `api.toolshed.example` are **same site** and **different origins**.
+So leaving `Domain` out is the tighter choice. `Path` looks like a limit too, but pages on one origin can read each other, whatever their paths.
+
+### A site is looser than an origin
+
+A **site** is the scheme plus the **registrable domain**, the part of a host name that someone can register. Subdomains and ports don't count.
+
+@pic Same site, different origins
+<svg viewBox="0 0 460 190">
+  <rect class="dash" x="10" y="10" width="440" height="170" rx="12"/>
+  <text x="230" y="36">one site: https + toolshed.example</text>
+  <rect class="box" x="24" y="54" width="198" height="110" rx="8"/>
+  <text x="123" y="96">app.toolshed</text>
+  <text x="123" y="118">.example</text>
+  <text class="soft" x="123" y="146">an origin</text>
+  <rect class="box" x="238" y="54" width="198" height="110" rx="8"/>
+  <text x="337" y="96">api.toolshed</text>
+  <text x="337" y="118">.example</text>
+  <text class="soft" x="337" y="146">another origin</text>
+</svg>
+== alt
+app.toolshed.example and api.toolshed.example are two origins inside one site.
+@end
+
+Where the registrable part starts comes from a published list, the Public Suffix List. It has entries such as `co.uk` and `github.io`, under which different people register names.
+
+@word ~site, sites :: The scheme plus the registrable domain, so `app.toolshed.example` and `api.toolshed.example` are one site.
 
 @predict js The registrable domain is given with each address. What does this print?
 const origin = (a) => new URL(a.url).origin;
@@ -88,31 +127,45 @@ false true
 The API has another host, so it's a different origin on the same site. Plain `http` changes the scheme, which changes both. A different port makes a new origin and leaves the site alone.
 @end
 
-@rule SameSite
-A request is **cross-site** when the page that caused it is on another site from the address it goes to.
+## SameSite and other sites
+
+A request is **cross-site** when the page that caused it is on another site from the address it goes to. `SameSite` says what happens then.
 
 | Value | On cross-site requests, the cookie is sent |
 |---|---|
 | `Strict` | never |
-| `Lax` | only when the whole tab navigates there with a safe method, such as following a link (`GET`) |
-| `None` | always, unless the browser blocks third-party cookies. The cookie must also be `Secure` |
+| `Lax` | only when the whole tab moves there with a safe method, such as following a link (`GET`) |
+| `None` | always, unless the browser blocks third-party cookies. It must also be `Secure` |
 
-Same-site requests carry it in all three cases. Browsers don't agree on what a missing `SameSite` means, so always write it.
-@end
+Same-site requests carry it in all three cases. Browsers disagree on a missing `SameSite`, so always write it.
 
 @quiz Toolshed's cookie is `SameSite=Lax`. A page on `newsletter.example` is involved in each case. Which requests carry the cookie? Choose all that apply.
 + You click a link there to `https://toolshed.example/loans` | A top-level navigation with `GET`. This is why a link from an email finds you signed in.
 - A form there submits a `POST` to Toolshed | Cross-site, and `POST` isn't a safe method. This is the case `Lax` was made to stop.
 - Its script fetches `https://toolshed.example/loans` with `credentials: 'include'` | That isn't the tab navigating. No cookie.
-- An image tag there points at Toolshed | Also a background request, so no cookie.
+- An image there points at Toolshed | Also a background request, so no cookie.
 + Then, on the Toolshed page you reached by the link, you submit a form | Now the page causing the request is Toolshed itself, so it's same-site.
 @end
 
-With `Strict`, the first case fails too: a member following a link from a reminder email would arrive looking signed out. That's why `Lax` is the usual choice for a session.
+With `Strict`, a link from a reminder email would arrive looking signed out. That's why `Lax` is the usual choice for a session.
 
-## A prefix the browser enforces
+## Set the session cookie well
 
-A server can't see which attributes a cookie was set with, only its name and value. A name starting `__Host-` carries the proof with it: browsers that support the prefix accept such a cookie only if it's `Secure`, has `Path=/` and has **no** `Domain`. So another subdomain can't plant one that your main site would receive.
+A server can't see which attributes a cookie was set with, only its name and value. A name starting `__Host-` carries proof with it.
+
+| A browser accepts `__Host-` only with | |
+|---|---|
+| `Secure` | sent over HTTPS |
+| `Path=/` | every path |
+| no `Domain` | this host alone, so a subdomain can't plant one |
+
+@anatomy http The shape to aim for
+Set-Cookie: __Host-sid=9f2c; Path=/; Secure; SameSite=Lax
+== part __Host- :: Prefix | Makes the browser enforce the three rules above.
+== part Path=/ :: Every path | Required by the prefix.
+== part Secure :: HTTPS only | Also required.
+== part SameSite=Lax :: Other sites | On cross-site requests, links send it and `POST` forms don't.
+@end
 
 @fill js Complete the strongest reasonable session cookie for Toolshed
 Members follow links from reminder emails and should arrive signed in.
@@ -130,6 +183,10 @@ __Host-sid=abc123; Secure; HttpOnly; Path=/; SameSite=Lax
 == why
 The prefix requires `Secure` and `Path=/`, and forbids `Domain`. `HttpOnly` isn't required by the prefix, and you want it anyway. `Strict` would break the email links.
 @end
+
+### Fix a real one
+
+The server makes each id with `randomBytes()`. To sign out, `res.clearCookie()` tells the browser to drop the cookie.
 
 @web api Fix a cookie set three wrong ways
 Sign-in works, but the cookie is shared with every subdomain, readable by scripts and marked to go with cross-site requests. Name it `__Host-sid` and give it `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/` and a lifetime of 8 hours. `POST /logout` must remove it from the browser too. The preview doesn't enforce these attributes, so the checks read your headers.
@@ -252,7 +309,7 @@ Put the shared options in one object, and use it for both setting and clearing.
 Removing a cookie takes another `Set-Cookie`, so it must obey the same prefix rules, or the browser ignores it and the member stays signed in. In a real app, signing out also deletes the session on the server, because a copied id would otherwise still work.
 @end
 
-## Putting the rules together
+### Put all the rules together
 
 @code js Which cookies go with this request?
 Write `cookiesFor(request, jar)`, returning the names the browser would send. `request` has `url`, `method`, `from` (the address of the page causing it, or `null` when the member typed it) and `navigation` (`true` when the whole tab is moving there). Each cookie has `name`, `host`, `domain` (a string, or `null` when none was set), `secure` and `sameSite`. Use the `site` function you're given, and ignore paths.
@@ -355,7 +412,7 @@ With `domain`, the host is that domain or ends with `'.' + domain`. Without it, 
 == hint
 Work out `crossSite` once, with `site`, and remember that `from: null` isn't cross-site. `Lax` on a cross-site request needs both `navigation` and a safe method.
 == why
-Think about a sibling subdomain. A page on `blog.toolshed.example` can post to the main site and every cookie goes along, `Strict` included. `SameSite` trusts your whole site, so it can't protect you from a neighbouring subdomain.
+Think about a sibling subdomain. A page on `blog.toolshed.example` can send a form to the main site and every cookie goes along, `Strict` included. `SameSite` trusts your whole site, so it can't protect you from a neighbouring subdomain.
 @end
 
 @why Why cookies have their own rules

@@ -34,7 +34,7 @@ Saving leaves only the newest version of a file. Commits made on Monday, Wednesd
 
 Each recorded moment is called a **commit**. It holds your project's files as they were, who saved it, when, and a short note.
 
-@word commit, commits :: One save point in git: the files as they were, with a name, a time and a note.
+@word ~commit, commits :: One save point in git: the files as they were, with a name, a time and a note.
 
 @quiz You saved `index.html` in your editor twenty times today and made no commit. What can git show you about those twenty versions?
 - All of them, because git watches every save | Git does nothing until you tell it to. Saving only changes the file.

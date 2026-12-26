@@ -72,7 +72,7 @@ A line outside the function tries to reach shoes, inside it, and can't.
 
 The part of a program where a name can be used is called its **scope**.
 
-@word scope, scopes :: The part of a program where a name can be used. A variable made between braces has those braces as its scope.
+@word ~scope, scopes :: The part of a program where a name can be used. A variable made between braces has those braces as its scope.
 
 ### Any braces do this
 

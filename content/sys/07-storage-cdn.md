@@ -1,10 +1,30 @@
 ---
 title: Files, object storage and CDNs
 goal: Serve large files cheaply and safely.
-min: 30
+min: 20
+v: 2
 needs: sys/caching
 ---
-Your app is getting photos and videos. They're thousands of times bigger than a row of text, they're read far more often than written, and at $0.10 a GB sending them can cost more than all your servers.
+Your app is getting photos and videos. One photo is thousands of times bigger than a row of text, it's read far more often than it's written, and at about $0.10 a GB sending them can cost more than all your servers.
+
+@pic A row, and the file it points to
+<svg viewBox="0 0 460 200">
+  <rect class="box" x="10" y="20" width="200" height="150" rx="10"/>
+  <text x="110" y="50">database row</text>
+  <text class="code" x="110" y="86">owner: 7</text>
+  <text class="code" x="110" y="112">size: 4 MB</text>
+  <text class="code" x="110" y="138">key: 8f2c</text>
+  <path d="M210 134h42"/>
+  <path class="solid" d="M252 126l12 8-12 8z"/>
+  <rect class="main" x="270" y="60" width="180" height="110" rx="10"/>
+  <text x="360" y="100">the photo</text>
+  <text class="code" x="360" y="136">8f2c</text>
+  <text class="soft" x="110" y="194">small, searchable</text>
+  <text class="soft" x="360" y="194">big, fetched by key</text>
+</svg>
+== alt
+On the left a database row with owner, size and a key. The key points to the photo itself, stored somewhere else.
+@end
 
 @quiz Where should the bytes of an uploaded 4 MB photo go?
 - In a column of your main database | It works for a while. Then backups and copies to replicas grow with every photo, and the database spends its memory and network moving files.
@@ -14,25 +34,74 @@ Your app is getting photos and videos. They're thousands of times bigger than a 
 
 @end
 
-## Three kinds of storage
+## Where files live
+
+### Three kinds of storage
 
 @rule Block, file and object storage
 | Kind | What you get | Change part of it? | Typical use |
 |---|---|---|---|
-| block | a raw disk, read and written in fixed-size blocks, attached to a machine | yes | under a database or an operating system |
-| file | folders and files that several machines can share | yes | programs that expect ordinary files |
-| object | whole objects, fetched and stored by key over HTTP | no, you replace the object | uploads, images, video, backups |
+| block | a raw disk, in fixed-size blocks, attached to a machine | yes | under a database or an operating system |
+| file | folders and files that several machines share | yes | programs that expect ordinary files |
+| object | whole objects, stored and fetched by key over HTTP | no, you replace it | uploads, images, video, backups |
 @end
 
 **Object storage** (also called blob storage) suits large files. It grows without you managing disks, any server can reach it, and it keeps several copies for you. The price is latency: a read takes tens of milliseconds, where a local disk takes a fraction of one.
 
-Two promises are easy to confuse. **Durability** is the chance your bytes aren't lost. **Availability** is the chance you can fetch them right now. During an outage a file can be perfectly safe and still out of reach.
+@word ~object storage, blob storage :: A service that keeps whole files under keys and hands them over HTTP.
 
-## Uploads that skip your servers
+### Safe is not the same as reachable
 
-If a 2 GB video passes through your app server, it holds a connection for minutes and pays for the bytes to travel twice. Instead, your server gives the browser permission to send the file **straight to storage**.
+@pic Two different promises
+<svg viewBox="0 0 460 140">
+  <rect class="box" x="10" y="10" width="215" height="120" rx="10"/>
+  <text class="big" x="117" y="46">durability</text>
+  <text x="117" y="82">your bytes aren't</text>
+  <text x="117" y="106">lost</text>
+  <rect class="main" x="235" y="10" width="215" height="120" rx="10"/>
+  <text class="big" x="342" y="46">availability</text>
+  <text x="342" y="82">you can fetch them</text>
+  <text x="342" y="106">right now</text>
+</svg>
+== alt
+Durability means the bytes are not lost. Availability means you can fetch them right now.
+@end
 
-The permission is a **signed URL**: an address that carries what is allowed and until when, plus a signature made with a secret key. Storage checks the signature itself. Nobody can change any part without breaking it.
+During an outage a file can be perfectly safe and still out of reach. Interviewers like this difference.
+
+@word ~durability :: The chance that stored data isn't lost.
+
+@sort Where does each one live, or come from?
+== buckets
+Database
+Object storage
+== items
+1 Who uploaded a video, its length and when | Small facts you search and sort by.
+2 The original 3 GB video file | A large whole object, kept by key.
+2 The small preview picture made from each video | Bytes again, fetched by key.
+1 Which users may see a private document | A rule you check and change, and often join with other tables.
+2 Last night's backup file | Large, rarely read, and it must not be lost. 
+== why
+The database holds what you ask questions about. Object storage holds the bytes.
+@end
+
+## Straight to storage
+
+### Keep big files off your servers
+
+If a 2 GB video passes through your app server, it holds a connection for minutes and the bytes travel twice. Instead, your server gives the browser permission to send the file **straight to storage**.
+
+The permission is a **signed URL**: an address that says what is allowed and until when, plus a signature made with a secret key.
+
+@anatomy text A signed URL
+https://files.example/8f2c?size=3000000&expires=1798000000&sig=9b1e
+== part 8f2c :: Key | Which file.
+== part size=3000000 :: Limit | How big it may be.
+== part expires=1798000000 :: Deadline | After this it's refused. In seconds since 1970.
+== part sig=9b1e :: Signature | Made from the parts above with the secret. Change one and it stops matching.
+@end
+
+@word signed URL, signed URLs :: An address that carries a permission and a deadline, with a signature so nobody can change them.
 
 @walk http Uploading a photo
 == step
@@ -56,14 +125,16 @@ The browser sends the bytes to storage. Your server never touches them.
 The server is told the upload finished. It checks the real size, and the first bytes of the file to see what it is, and only then marks the row `ready`. Names and labels sent by a client are claims.
 @end
 
-Very large files are uploaded in **parts**. If the connection drops at part 37 of 50, only that part is sent again, and the upload is **resumable**.
+Very large files are uploaded in **parts**. If the connection drops at part 37 of 50, only that part is sent again, so the upload is **resumable**.
 
 @web api Sign an upload
 This one server plays your app and the storage. `sign.js` (read only) has `sign(key, size, expires)`, which uses a secret that only the server has.
 
-`POST /uploads` with `{"size": n}`: if `n` isn't a whole number from 1 to 1000, reply `400`. Otherwise choose a random key and reply `201` with `{"url": "/files/<key>?size=<n>&expires=<time>&sig=<signature>"}`, where `expires` is 300 seconds from now, counted in seconds since 1970.
+`POST /uploads` with `{"size": n}`: if `n` isn't a whole number from 1 to 1000, reply `400`. (The limit is tiny so the tests stay small.) Otherwise choose a random key and reply `201` with `{"url": "/files/<key>?size=<n>&expires=<time>&sig=<signature>"}`, where `expires` is 300 seconds from now, counted in seconds since 1970.
 
 `PUT` to that address stores the body and replies `200`. Reply `403` if the signature doesn't match or the time has passed, and `413` if the body is bigger than the signed size.
+
+Helpers: `randomUUID()` makes a random key, and `path.startsWith('/files/')` tests how a path begins. `timingSafeEqual()` compares two buffers without showing, by how long it takes, where they differ.
 == file server.js
 import { createServer } from 'node:http';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
@@ -222,7 +293,32 @@ The storage side needs no list of permissions and no call to your app: the addre
 
 ## A copy near the reader
 
-A **CDN** (content delivery network) is a fleet of cache servers, called **edges**, in many cities. Your storage is the **origin**. Most CDNs **pull**: the edge fetches a file from the origin the first time someone asks, then keeps it. With **push**, you upload files to the CDN ahead of time, which suits a few large files you know will be wanted.
+### Edges and the origin
+
+A **CDN** (content delivery network) is a fleet of cache servers, called **edges**, in many cities. Your storage is the **origin**.
+
+@pic Readers talk to the edge next door
+<svg viewBox="0 0 460 220">
+  <rect class="main" x="170" y="10" width="120" height="54" rx="10"/>
+  <text x="230" y="43">origin</text>
+  <rect class="box" x="40" y="100" width="120" height="44" rx="8"/>
+  <text x="100" y="128">edge, Tokyo</text>
+  <rect class="box" x="300" y="100" width="120" height="44" rx="8"/>
+  <text x="360" y="128">edge, Lima</text>
+  <path class="open dash" d="M100 100l100-36M360 100l-100-36"/>
+  <path d="M100 176v-30M360 176v-30"/>
+  <text x="100" y="202">readers</text>
+  <text x="360" y="202">readers</text>
+</svg>
+== alt
+One origin at the top. Two edges in different cities fetch from it. Readers in each city talk to their own edge.
+@end
+
+Most CDNs **pull**: an edge fetches a file from the origin the first time someone asks, then keeps it. With **push**, you upload files to the CDN ahead of time, which suits a few large files you know will be wanted.
+
+@word CDN :: A network of servers in many cities that keep copies of files close to the people who want them.
+@word ~edge, edges :: One of a CDN's servers near readers.
+@word ~origin :: Where the real file lives, which the edges copy from.
 
 @viz The same photo, viewed twice from another continent
 The reader is 5 ms from an edge. The edge is 75 ms from your storage, each way.
@@ -233,7 +329,51 @@ show(spans(first, name="first view, in ms"), vars(total_ms=220), note="The origi
 show(spans([(0, 5, "to edge"), (5, 10, "to reader")], name="second view, in ms"), vars(total_ms=10), note="The edge has it: **10 ms**, and nothing left your storage, so you pay no egress from the origin. You still pay the CDN for what it sends.")
 @end
 
-You tell edges and browsers what they may keep with the `Cache-Control` response header.
+### What it saves
+
+@code js What will egress cost?
+Egress is data sent out, paid by the GB. Given views a day, KB per view, the CDN's hit ratio, and a price per GB for data leaving the CDN and for data leaving your origin, return `[totalGb, originGb, dollars]` for a 30 day month, each rounded. Every view leaves the CDN. Only misses also leave the origin. 1 GB = 1,000,000 KB.
+== starter
+function monthlyEgress(viewsPerDay, kb, hit, cdnPrice, originPrice) {
+  const totalGb = 0;
+  const originGb = 0;
+  const dollars = 0;
+  return [totalGb, originGb, dollars];
+}
+
+console.log(monthlyEgress(500_000_000, 200, 0.95, 0.02, 0.1));
+== solution
+function monthlyEgress(viewsPerDay, kb, hit, cdnPrice, originPrice) {
+  const totalGb = (viewsPerDay * kb * 30) / 1_000_000;
+  const originGb = totalGb * (1 - hit);
+  const dollars = totalGb * cdnPrice + originGb * originPrice;
+  return [Math.round(totalGb), Math.round(originGb), Math.round(dollars)];
+}
+
+console.log(monthlyEgress(500_000_000, 200, 0.95, 0.02, 0.1));
+== tests
+check("the photo app", monthlyEgress(500_000_000, 200, 0.95, 0.02, 0.1), [3000000, 150000, 75000]);
+check("a worse hit ratio", monthlyEgress(500_000_000, 200, 0.5, 0.02, 0.1), [3000000, 1500000, 210000]);
+check("no CDN at all", monthlyEgress(500_000_000, 200, 0, 0, 0.1), [3000000, 3000000, 300000]);
+== wrong
+function monthlyEgress(viewsPerDay, kb, hit, cdnPrice, originPrice) {
+  const total = (viewsPerDay * kb * 30) / 1_000_000;
+  const origin = total * (1 - hit);
+  return [Math.round(total), Math.round(origin), Math.round((total - origin) * cdnPrice + origin * originPrice)];
+}
+== hint
+Total GB is views × KB × 30, divided by a million.
+== hint
+The origin sends the share that missed, `1 - hit`. The CDN charges for all of it.
+== why
+With a CDN price of $0.02 assumed here, the photo app's bill falls from $300,000 to $75,000. Real prices vary a lot, so put your own into the function.
+@end
+
+## Telling caches what to keep
+
+### One response header
+
+You tell edges and browsers what they may keep with the `Cache-Control` header on the response.
 
 @rule Cache-Control
 | Directive | Meaning |
@@ -248,12 +388,27 @@ You tell edges and browsers what they may keep with the `Cache-Control` response
 | `immutable` | it will never change while fresh, so don't even re-check on reload |
 @end
 
-The check that `no-cache` asks for is cheap. The browser sends the version tag it has (`ETag`), and if nothing changed, the origin replies `304 Not Modified` with no body.
+The check that `no-cache` asks for is cheap. The browser sends back the version label it has (`ETag`), and if nothing changed, the origin replies `304 Not Modified` with no body.
 
-For files you build, such as scripts and images, put a **hash of the content** in the name: `app.3f9a1c.js`. Send `public, max-age=31536000, immutable`, a year. A new version gets a new name, and the page that refers to it is served with `no-cache`, so readers find the new name at once.
+### A new name for a new file
+
+For files you build, such as scripts and images, put a **hash of the content** (a short code worked out from the bytes) in the name.
+
+@flow A new version, with no old copies to chase
+== between Browser | CDN and server
+== steps
+1 > 2 GET /  (the page is `no-cache`)
+2 > 1 the page now names app.9d2e.js
+1 > 2 GET /app.9d2e.js
+2 > 1 the file, keep it for a year
+== note
+The old app.3f9a.js is never asked for again.
+@end
+
+Send `public, max-age=31536000, immutable`, which is a year. A new version gets a new name, and the page that refers to it is served with `no-cache`, so readers find the new name at once.
 
 @why Why a new name beats clearing the old one
-You can ask a CDN to **purge** a file, but the request has to reach every edge, which takes time, and it can't touch the copies already in people's browsers. A name that's never reused has no old copies to chase. The cost is a build step that renames files.
+You can ask a CDN to **purge** a file, but the request has to reach every edge, which takes time, and it can't touch copies already in people's browsers. A name that's never reused has no old copies to chase. The cost is a build step that renames files.
 @end
 
 @quiz A signed-in user's dashboard page may be kept by their browser, but must never be shown out of date or to anyone else. Which header?
@@ -269,59 +424,9 @@ You can ask a CDN to **purge** a file, but the request has to reach every edge, 
 HTTP/1.1 200 OK  ~~ the request worked
 Content-Type: text/html; charset=utf-8  ~~ says what the body is
 Cache-Control: public, s-maxage=600  #!!
-ETag: "a81f"  ~~ a version tag, used to ask whether a stored copy is still current
+ETag: "a81f"  ~~ a version label, used to ask whether a stored copy is still current
 == why
 `public, s-maxage=600` tells the CDN to store this page for ten minutes and serve it to whoever asks for `/account`. The address is the same for every user, so the next visitor gets the first one's details. It should be `private, no-cache`, or `no-store` for anything that shouldn't be kept at all.
-@end
-
-@sort Where does each one live, or come from?
-== buckets
-Database
-Object storage
-CDN edge
-== items
-1 Who uploaded a video, its length and when | Small facts you search and sort by.
-2 The original 3 GB video file | A large whole object, kept by key.
-3 The copy of your logo that a reader in Japan downloads | Fetched once from the origin, then served from near the reader.
-1 Which users may see a private document | A rule you check and change, and often join with other tables.
-2 Last night's backup file | Large, rarely read, and it must not be lost. Edges are no help.
-== why
-The database holds what you ask questions about. Object storage holds the bytes. The CDN holds throwaway copies of the bytes that many people want.
-@end
-
-@code py What will egress cost?
-Given views per day, KB per view, the CDN's hit ratio, and a price per GB for data leaving the CDN and for data leaving your origin, return `(total_gb, origin_gb, dollars)` for a 30 day month, each rounded. Every view leaves the CDN. Only misses also leave the origin. 1 GB = 1,000,000 KB.
-== starter
-def monthly_egress(views_per_day, kb, hit, cdn_price, origin_price):
-    total_gb = 0
-    origin_gb = 0
-    dollars = 0
-    return total_gb, origin_gb, dollars
-
-print(monthly_egress(500_000_000, 200, 0.95, 0.02, 0.10))
-== solution
-def monthly_egress(views_per_day, kb, hit, cdn_price, origin_price):
-    total_gb = views_per_day * kb * 30 / 1_000_000
-    origin_gb = total_gb * (1 - hit)
-    dollars = total_gb * cdn_price + origin_gb * origin_price
-    return round(total_gb), round(origin_gb), round(dollars)
-
-print(monthly_egress(500_000_000, 200, 0.95, 0.02, 0.10))
-== tests
-check("the photo app", monthly_egress(500_000_000, 200, 0.95, 0.02, 0.10), (3000000, 150000, 75000))
-check("a worse hit ratio", monthly_egress(500_000_000, 200, 0.5, 0.02, 0.10), (3000000, 1500000, 210000))
-check("no CDN at all", monthly_egress(500_000_000, 200, 0, 0, 0.10), (3000000, 3000000, 300000))
-== wrong
-def monthly_egress(views_per_day, kb, hit, cdn_price, origin_price):
-    total = views_per_day * kb * 30 / 1_000_000
-    origin = total * (1 - hit)
-    return round(total), round(origin), round((total - origin) * cdn_price + origin * origin_price)
-== hint
-Total GB is views × KB × 30, divided by a million.
-== hint
-The origin sends the share that missed, `1 - hit`. The CDN charges for all of it.
-== why
-With a CDN price of $0.02 assumed here, the photo app's bill falls from $300,000 to $75,000. Real prices vary a lot with provider and volume, so put your own into the function.
 @end
 
 @ask

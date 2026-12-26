@@ -192,7 +192,7 @@ The text Biscuit goes into the function remind, where the name pet holds it. The
 The name in the definition, `pet`, is a **parameter**. The value in a call, `"Biscuit"`, is an **argument**. A parameter only works between its function's braces.
 
 @word parameter, parameters :: A name in a function's brackets that receives a value, such as `pet` in `function remind(pet)`.
-@word argument, arguments :: A value you hand over in a call, such as `"Biscuit"` in `remind("Biscuit")`.
+@word ~argument, arguments :: A value you hand over in a call, such as `"Biscuit"` in `remind("Biscuit")`.
 
 ### Your turn
 

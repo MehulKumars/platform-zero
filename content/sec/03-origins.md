@@ -1,23 +1,50 @@
 ---
 title: Origins and who may read what
 goal: Predict whether the browser lets one page read from another.
-min: 28
+min: 20
+v: 2
+needs: api/express, sec/risk
 ---
-You're signed in to Toolshed in one tab. In another you open a recipe page, and its script runs `fetch('https://toolshed.example/loans', { credentials: 'include' })`, asking the browser to send your Toolshed cookie along.
+You're signed in to Toolshed in one tab. In another you open a recipe page. Its script asks your browser for your loans, with your Toolshed cookie.
+
+```js
+fetch('https://toolshed.example/loans', { credentials: 'include' });
+```
+
+@flow A recipe page asks for your loans
+== between Recipe page | Your browser | Toolshed
+== steps
+1 > 2 `fetch` your Toolshed loans
+2 > 3 the request, with your cookie
+3 > 2 your list of loans
+2 . decides if the recipe page may see it
+@end
 
 @quiz Toolshed has no special settings for this. What does the recipe page's script get?
 - Your list of loans, because your browser is signed in | If this worked, any page you visited could read your mail and bank balance too.
 + An error, with no way to see the reply | The browser is the guard here. It keeps the answer from a script that came from somewhere else.
-- Your list of loans, but only if the recipe site also uses HTTPS | HTTPS protects the journey. It gives a page no right to read another site's answers.
+- Your list of loans, but only if the recipe site also uses HTTPS | **HTTPS** encrypts the journey. It gives a page no right to read another site's answers.
 @end
 
-The browser tells the two pages apart by their **origin**.
+The browser tells the two pages apart by their **origin**, and this lesson is about what it lets one origin do to another.
 
-@rule What an origin is
-An origin is three parts of an address: the **scheme** (`https`), the **host** (`app.toolshed.example`) and the **port** (the numbered door on the server). If all three are equal, two addresses have the same origin. If any one differs, they don't.
+## What makes an origin
 
-The path and everything after it play no part. When an address names no port, the scheme's usual one is used: 80 for `http`, 443 for `https`.
+An origin is three parts of an address: the **scheme**, the **host** and the **port**, which is the numbered door on the server.
+
+@anatomy text The three parts that count
+https://app.toolshed.example:443/loans
+== part https :: Scheme | How the browser and server talk.
+== part app.toolshed.example :: Host | Which machine, by name.
+== part 443 :: Port | Which door. Left out, it's 443 for `https` and 80 for `http`.
+== part /loans :: Path | Not part of the origin.
 @end
+
+@word ~origin, origins :: The scheme, host and port of an address. Two addresses have the same origin only when all three are equal.
+
+If all three are equal, two addresses have the same origin. If any one differs, they don't.
+
+### Five pairs, compared
 
 @walk text Five pairs, compared part by part
 All of them are compared with `https://toolshed.example/loans`.
@@ -44,17 +71,9 @@ Hosts must be equal character for character. A subdomain is another host.
 The same machine, the same name, and still another origin.
 @end
 
-@predict js The URL object can report an origin. What does this print?
-console.log(new URL('https://Toolshed.example:443/loans?id=4').origin);
-console.log(new URL('http://toolshed.example:443/').origin);
-console.log(new URL('https://toolshed.example@other.example/').origin);
-== output
-https://toolshed.example
-http://toolshed.example:443
-https://other.example
-== why
-Host names ignore capitals, and a default port is dropped. On the second line 443 is kept, because it isn't the default for `http`. In the third, everything before `@` is a user name, so the host is `other.example`. That's why you let a parser read addresses and don't judge them by eye.
-@end
+### Let a parser do it
+
+Addresses can be written in odd ways. In `https://toolshed.example@other.example/`, everything before `@` is a user name, so the host is `other.example`. `new URL(address).origin` reads that correctly.
 
 @code js Same origin or not
 Write `sameOrigin(a, b)` for two full `http` or `https` addresses. Default ports, capitals in the host and paths must all be handled.
@@ -91,29 +110,53 @@ The starter cuts the text apart itself and ignores the scheme. Something built i
 Hand-cut strings miss default ports and capitals, and can be fooled by odd but valid addresses. Parse first, then compare.
 @end
 
-## What the rule stops, and what it doesn't
+## Reading is blocked, sending isn't
 
-This is the **same origin policy**, and it's narrower than people expect.
+The rule that protects you is the **same origin policy**. It's narrower than people expect.
 
-@rule The same origin policy
-A page's script **can't read** another origin's replies, page contents or stored data such as `localStorage`.
-
-The page **can still send** requests to another origin: follow a link, submit a form, load an image or a script. It can use what comes back, for instance show the picture, without being able to read it as data.
+@pic What a page may do to another origin
+<svg viewBox="0 0 460 220">
+  <rect class="box" x="10" y="20" width="130" height="180" rx="10"/>
+  <text x="75" y="104">a page on</text>
+  <text x="75" y="126">recipes</text>
+  <rect class="main" x="320" y="20" width="130" height="180" rx="10"/>
+  <text x="385" y="115">Toolshed</text>
+  <path d="M146 60h162"/>
+  <path class="solid" d="M306 52l12 8-12 8z"/>
+  <text x="230" y="44">send: yes</text>
+  <text class="soft" x="230" y="84">links, forms, images</text>
+  <path class="dash" d="M314 160H152"/>
+  <path class="solid" d="M154 152l-12 8 12 8z"/>
+  <text x="230" y="144">read: no</text>
+  <text class="soft" x="230" y="184">replies, page, storage</text>
+</svg>
+== alt
+A page on another origin can send requests to Toolshed by links, forms and images. It can't read Toolshed's replies, page contents or storage.
 @end
 
-A server can relax the reading half. It adds `Access-Control-Allow-Origin: https://app.toolshed.example` to a reply, and the browser then lets pages of that origin read it. This system is called **CORS**, cross-origin resource sharing.
+@word same origin policy :: The browser's rule that a page's script can't read another origin's replies, page or stored data.
 
-Some requests are sent straight away, and only the reply is guarded. Others need permission before they're sent at all.
+A page's script **can't read** another origin's replies, page contents or `localStorage`. It **can still send** requests there. It can even show what comes back, such as a picture, without reading it as data.
 
-@rule Sent at once, or asked first
-A request is **simple**, and sent at once, when all of these hold:
-
-1. The method is `GET`, `HEAD` or `POST`.
-2. The script sets no headers beyond `Accept`, `Accept-Language`, `Content-Language` and `Content-Type`.
-3. `Content-Type`, if present, is `application/x-www-form-urlencoded`, `multipart/form-data` or `text/plain`.
-
-Otherwise the browser first sends an `OPTIONS` request, called a **preflight**, which describes the request it wants to make. The real one is sent only if the answer allows it.
+@quiz Another site's page sends a form `POST` to `https://toolshed.example/loans/3/return`. Toolshed sends no CORS headers. What happens?
+- The browser blocks the request before it leaves | It's a simple request, so it goes. There is no preflight to stop it.
++ Toolshed receives it and may act on it. The other page only can't read the reply | The damage of a change is done when the server acts. Stopping that is the lesson after next.
+- Toolshed receives it but Express ignores requests from other origins | Servers accept requests from anywhere unless their code checks.
 @end
+
+## Some requests ask first
+
+A request is **simple**, and sent at once, when all of these hold.
+
+| Part | Allowed without asking |
+|---|---|
+| Method | `GET`, `HEAD` or `POST` |
+| Headers set by the script | only `Accept`, `Accept-Language`, `Content-Language`, `Content-Type` |
+| `Content-Type` | `application/x-www-form-urlencoded`, `multipart/form-data` or `text/plain` |
+
+Anything else needs permission first. The browser sends an `OPTIONS` request that describes what it wants, called a **preflight**.
+
+@word preflight, preflights :: An `OPTIONS` request the browser sends first, to ask whether the real request may be sent.
 
 @sort From a page on another origin: preflight or not?
 == buckets
@@ -129,6 +172,8 @@ Preflight first
 == why
 Keep the last one in mind. A server that parses any body as JSON, whatever its label, can be sent "JSON" with no preflight.
 @end
+
+### A DELETE, step by step
 
 @walk http A DELETE with a JSON body, from app.toolshed.example to api.toolshed.example
 Two hosts, so two origins.
@@ -147,9 +192,28 @@ Permission was given, so now the real request goes. Without it, the server would
 The real reply needs `Access-Control-Allow-Origin` **too**, or the loan is deleted and the script can't read the result.
 @end
 
-## Cookies across origins
+## Letting a page read
 
-A cross-origin `fetch` sends no cookies unless the script says `credentials: 'include'`. The server then has to agree twice: `Access-Control-Allow-Credentials: true`, and an `Access-Control-Allow-Origin` that names the exact origin. The wildcard `*`, meaning "any page", is refused for requests with cookies.
+A server can relax the reading rule. It adds `Access-Control-Allow-Origin` to a reply, naming an origin that may read it. This system is **CORS**, cross-origin resource sharing.
+
+@word CORS :: The reply headers a server uses to let pages of another origin read its answers.
+
+@flow One header opens the reply
+== between A page on app. | The API on api.
+== steps
+1 > 2 `GET /loans` with `Origin: https://app.toolshed.example`
+2 > 1 the loans, plus `Access-Control-Allow-Origin`
+1 . the browser sees its origin named, and lets the script read
+@end
+
+### With cookies, it agrees twice
+
+A cross-origin `fetch` sends no cookies unless the script says `credentials: 'include'`. The server then needs both headers.
+
+| Reply header | Value |
+|---|---|
+| `Access-Control-Allow-Origin` | the exact origin, never `*` (which means any page) |
+| `Access-Control-Allow-Credentials` | `true` |
 
 @code js Can the script read the reply?
 Write `canRead(request, headers)`. `request` has `page` (the page's address), `url` (what it fetches) and `cookies` (`true` when it sent `credentials: 'include'`). `headers` are the reply's headers, with lower-case names. Judge the reply only, and leave preflights aside.
@@ -192,15 +256,11 @@ The header holds an origin, not a whole page address. Compare it with `new URL(r
 The same rules decide what you see in a real browser's console. A CORS failure tells the script nothing beyond "it failed", so you work it out from these headers in the network panel.
 @end
 
-## CORS doesn't block requests
+### Allow a list, and nothing else
 
-@quiz Another site's page sends a form `POST` to `https://toolshed.example/loans/3/return`. Toolshed sends no CORS headers. What happens?
-- The browser blocks the request before it leaves | It's a simple request, so it goes. There is no preflight to stop it.
-+ Toolshed receives it and may act on it. The other page only can't read the reply | The damage of a change is done when the server acts. Stopping that is the lesson after next.
-- Toolshed receives it but Express ignores requests from other origins | Servers accept requests from anywhere unless their code checks.
-@end
+CORS is a rule browsers apply to pages. Another program can request anything and read it all, so CORS never replaces sign-in or permission checks.
 
-CORS is a rule that browsers apply for pages. Another program, or your own server, can request anything and read it all. So CORS never replaces sign-in or permission checks.
+A reply made for one origin mustn't be saved and handed to another. `res.vary('Origin')` adds `Vary: Origin`, which tells caches the reply depends on who asked. The starter code uses `findIndex()` to find the loan to delete.
 
 @web api Let the two Toolshed pages in, and nobody else
 This API lives at `api.toolshed.example`. Pages on `https://app.toolshed.example` and `https://admin.toolshed.example` call it with cookies. Allow exactly those two, answer their preflights (`DELETE`, with a `Content-Type` header), and tell caches that replies depend on the `Origin`, by adding `Vary: Origin` to every reply.
@@ -369,6 +429,10 @@ The preflight needs the two `Allow` headers for the origin, plus methods and hea
 `Vary: Origin` matters because a cache, which saves replies between your server and the browser, could otherwise store the reply made for `app` and serve it to `admin`, header and all. Copying any `Origin` back is the worst setting there is: it looks like a list of one, and lets every site read your members' data with their cookies.
 @end
 
+### Match the whole origin
+
+It's tempting to check only how a host name ends, with `endsWith()`.
+
 @spot js A colleague's version allows "our subdomains". Which line lets a stranger in?
 == code
 function corsHeaders(origin) {
@@ -383,12 +447,6 @@ function corsHeaders(origin) {
 }
 == why
 `nottoolshed.example` ends with `toolshed.example`, and anyone can register it. Compare the whole origin with a list. If you truly need every subdomain, require the dot, `.toolshed.example`, check the scheme, and know that you now trust whatever runs on any of them.
-@end
-
-@why Why reading is blocked and sending isn't
-Your browser holds sign-ins for many sites at once. If one page could read another with your cookies, visiting any site would expose all the others.
-
-Sending is different for a practical reason. HTML forms could post to any address before scripts were able to make cross-origin requests, and many sites relied on that. Blocking it would have broken them. So the simple requests are close to what a page could already send without a script, and most other things have to ask first.
 @end
 
 @deep A few edges

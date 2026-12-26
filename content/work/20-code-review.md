@@ -1,66 +1,93 @@
 ---
 title: Code review
 goal: Review a change for what matters, and take review of your own work well.
-min: 30
+min: 20
+v: 2
 needs: work/git-teams, work/testing
 ---
-Before a change joins the shared code, someone else usually reads it. On GitHub this happens on the **pull request**: the reviewer sees the **diff**, the lines removed (marked `-`) and added (marked `+`), and leaves comments.
+Before a change joins the shared code, someone else usually reads it. On GitHub this happens on the **pull request**. The reviewer sees the **diff**, the lines removed (marked `-`) and added (marked `+`), and leaves comments.
 
-@quiz A colleague adds this function. It looks a user up in a database. What's the most important comment?
+@flow Before the change joins the shared code
+== between Author | Pull request | Reviewer
+== steps
+1 > 2 opens it, with the changed lines
+3 > 2 reads the lines and comments
+1 > 2 pushes a fix
+3 > 2 approves
+2 . merges
+@end
 
-```py
-def get_user(name):
-    return db.execute(f"SELECT * FROM users WHERE name = '{name}'")
+A colleague adds this code, which looks a user up in a **database**, a program that stores records. It's the same idea in two languages.
+
+```js
+db.run("SELECT * FROM users WHERE name = '" + name + "'")
 ```
 
-- "`SELECT *` is lazy: list the columns" | A fair point, but small beside what else is here.
-- "Please add a docstring" | Nice to have. It wouldn't protect anyone.
-+ "A name like `' OR '1'='1` would return every user. Could we pass `name` as a parameter?" | Right. The text the visitor types becomes part of the command to the database. The comment says what's wrong, shows it, and offers the fix.
-- "I'd have called it `find_user`" | A matter of taste, and it changes nothing about what the code does.
+```py
+db.execute("SELECT * FROM users WHERE name = '" + name + "'")
+```
 
+@quiz What's the most important thing to say?
+- "Please add a comment above this" | Nice to have. It wouldn't protect anyone.
++ "A name like `' OR '1'='1` would return every user. Could we pass `name` separately?" | Right. The visitor's text becomes part of the command. The comment shows the problem and offers a fix.
+- "`SELECT *` asks for every column" | A fair point, but small beside what else is here.
 @end
 
-That hole is called **SQL injection**. SQL is the language of that database command, and the `f"..."` string glues the visitor's text into it. With a **parameter**, `db.execute("... WHERE name = ?", (name,))`, the database receives the command and the value separately, so the value can't turn into commands.
+That hole is called **SQL injection**. **SQL** is the language of that database command. The fix is to pass the value beside the command, with a `?` in its place, so it can never become part of the command.
 
-## What a reviewer is deciding
+@word diff :: The lines a change removes and adds, shown together.
 
-You're answering one question: does the codebase get better if this is merged? Google's published standard for reviewers is to approve once a change clearly improves the health of the code, even if it isn't perfect.
+## Is it better than before?
 
-@rule How to judge a change
-1. **Approve** when it clearly leaves the code better than before. Don't wait for perfect.
-2. **Block** when it makes things worse: wrong behaviour, a security hole, lost data, or code nobody can maintain.
-3. Facts and measurements beat opinions.
-4. Questions of style are settled by the team's style guide. If it says nothing, the author chooses.
-5. Start optional remarks with **Nit:** (short for nitpick), so the author knows they may skip them.
+You're answering one question: does the code get better if this is merged? Google's standard for reviewers is to approve once a change clearly improves the health of the code, even if it isn't perfect.
+
+@pic Approve or block
+<svg viewBox="0 0 460 180">
+<rect class="good" x="10" y="14" width="210" height="150" rx="10"/>
+<text x="115" y="44">Approve</text>
+<text class="soft" x="115" y="84">clearly better</text>
+<text class="soft" x="115" y="110">than before,</text>
+<text class="soft" x="115" y="136">even if not perfect</text>
+<rect class="bad" x="240" y="14" width="210" height="150" rx="10"/>
+<text x="345" y="44">Block</text>
+<text class="soft" x="345" y="84">wrong behaviour,</text>
+<text class="soft" x="345" y="110">a security hole,</text>
+<text class="soft" x="345" y="136">or lost data</text>
+</svg>
+== alt
+Approve a change that is clearly better. Block one that does harm.
 @end
 
-@quiz A change fixes a crash that users hit daily. You'd also have split one long function, which was already long before. What do you do?
-- Block until the function is split | The crash keeps happening while you wait, over something this change didn't cause.
-+ Approve, and suggest the split as a follow-up | Right. The code is clearly better than before, and the other improvement is written down.
-- Approve silently, so you don't seem fussy | The idea is useful. Say it, and say that it doesn't block.
-- Split the function yourself and push it to their branch | Now their change holds work they didn't write or ask for.
+Facts and measurements beat opinions. Style is settled by the team's style guide, and if it says nothing, the author chooses. Start an optional remark with **Nit:** (short for nitpick), so the author knows they may skip it.
 
+@word Nit :: The start of a small, optional review remark, as in "Nit: a clearer name".
+
+@quiz A change fixes a crash people hit daily. You'd also have split a long function that was long before. What do you do?
+- Block until it's split | The crash goes on while you wait, over something this change didn't cause.
++ Approve, and suggest the split as a follow-up | Right. The code is clearly better, and the other idea is written down.
+- Approve and say nothing | The idea is useful. Say it, and say that it doesn't block.
 @end
 
-@why Why not insist on perfect?
-If every change must be flawless, changes wait for days, people bundle more into each one to make the wait worthwhile, and bigger changes are reviewed worse. Small imperfections can be fixed next week.
+## Look in this order
 
-The other side matters as much. Each careless change that gets approved stays in the code, and they add up. So the bar is "better than before", and never "worse but urgent".
+Read the description first. Then read the **tests**, because they say what the author means the code to do. Then go down this list, so that if time runs short you've covered what costs most.
+
+@pic Most costly first
+<svg viewBox="0 0 460 290">
+<text class="start soft" x="20" y="24">Look in this order</text>
+<rect class="main" x="20" y="36" width="420" height="42" rx="8"/><text class="start" x="36" y="62">1. Design</text><text class="end soft" x="424" y="62">should it exist, here?</text>
+<rect class="box" x="20" y="86" width="420" height="42" rx="8"/><text class="start" x="36" y="112">2. Behaviour</text><text class="end soft" x="424" y="112">empty, huge, done twice?</text>
+<rect class="box" x="20" y="136" width="420" height="42" rx="8"/><text class="start" x="36" y="162">3. Security</text><text class="end soft" x="424" y="162">what if input is hostile?</text>
+<rect class="box" x="20" y="186" width="420" height="42" rx="8"/><text class="start" x="36" y="212">4. Tests</text><text class="end soft" x="424" y="212">would they catch a bug?</text>
+<rect class="box" x="20" y="236" width="420" height="42" rx="8"/><text class="start" x="36" y="262">5. Clarity</text><text class="end soft" x="424" y="262">clear in a year?</text>
+</svg>
+== alt
+Design, behaviour, security, tests, clarity, from top to bottom.
 @end
 
-## What to look at, in order
+Design comes first because a wrong design makes comments on its lines pointless. Spacing and brackets aren't on the list: a **formatter**, a tool that rewrites layout, handles them.
 
-Read the description first. Then read the **tests**, because they say what the author means the code to do. After that, look in this order, so that if time runs short you've covered what costs most.
-
-| Order | Question |
-|---|---|
-| 1. Design | Should this change exist, and is it in the right place? |
-| 2. Behaviour | Does it do what's described, including with nothing, too much, or twice? |
-| 3. Security | Who can call it, and what if the input is hostile? |
-| 4. Tests | Would they fail if the code were wrong? |
-| 5. Clarity | Will someone understand it in a year? |
-
-Design comes first because a wrong design makes comments on its lines pointless. Spacing and brackets aren't on the list: a **formatter**, a tool that rewrites layout automatically, should handle them.
+@word formatter :: A tool that rewrites the layout of code automatically.
 
 @walk diff Four comments on one change, ranked
 A teammate adds "gift a course". You've noted four things. Watch them find their places.
@@ -100,7 +127,22 @@ Nit
 Ask what happens to a user, to money or to the next developer if this merges as it is. "Nothing much" means it's a nit.
 @end
 
-@spot py This change says "tidy up the delete handler, no behaviour change". Which line makes that untrue?
+## Read the removed lines too
+
+A diff has two sides, and the `+` lines often look fine by themselves. What a change stops doing is just as easy to break. Read each `-` line and ask where its job went.
+
+@pic The removed line was doing a job
+<svg viewBox="0 0 460 140">
+<rect class="bad" x="10" y="16" width="440" height="42" rx="8"/>
+<text class="start code" x="24" y="42">- check the note exists and is yours</text>
+<rect class="good" x="10" y="72" width="440" height="42" rx="8"/>
+<text class="start code" x="24" y="98">+ check the note exists</text>
+</svg>
+== alt
+The removed line checked existence and ownership. The added line checks existence only.
+@end
+
+@spot py This change says "tidy up deleting notes, nothing else changes". Which line makes that untrue?
 == code
  def delete_note(user, note_id):
      note = notes.get(note_id)  ~~ unchanged: it looks the note up
@@ -114,65 +156,24 @@ Ask what happens to a user, to money or to the next developer if this merges as 
 The removed line also checked **who owns the note**. Now any user can delete anyone's note. The new lines look fine by themselves, so read the `-` lines with the same care as the `+` lines.
 @end
 
-A bug like that is easy to miss and cheap to test. When a change touches permission or money, fix it or ask for a test that would fail without the check.
+A bug like that is easy to miss and cheap to test. When a change touches permission or money, fix it or ask for a test that fails without the check.
 
-@code py Review by fixing
-This function has three problems: one about who may do it, one about an order that isn't there, and one about money. Fix them. `db` is a dictionary of orders (number to details), and `user` is the logged-in user's name.
-== starter
-def refund(db, user, order_id, amount):
-    order = db[order_id]
-    order["refunded"] = order.get("refunded", 0) + amount
-    return {"ok": True, "refunded": order["refunded"]}
-== solution
-def refund(db, user, order_id, amount):
-    order = db.get(order_id)
-    if order is None or order["owner"] != user:
-        return {"ok": False, "error": "no such order"}
-    already = order.get("refunded", 0)
-    if amount <= 0 or already + amount > order["paid"]:
-        return {"ok": False, "error": "invalid amount"}
-    order["refunded"] = already + amount
-    return {"ok": True, "refunded": order["refunded"]}
-== tests
-fresh = lambda: {1: {"owner": "asha", "paid": 100}}
-db = fresh()
-check("a normal refund", refund(db, "asha", 1, 60), {"ok": True, "refunded": 60})
-check("can't refund more than was paid, in total", refund(db, "asha", 1, 60)["ok"], False)
-check("nothing changed after a refusal", db[1]["refunded"], 60)
-check("someone else's order", refund(fresh(), "ben", 1, 5)["ok"], False)
-check("missing order doesn't crash", refund(fresh(), "asha", 9, 5)["ok"], False)
-check("negative refunds", refund(fresh(), "asha", 1, -50)["ok"], False)
-check("the errors don't reveal which orders exist", refund(fresh(), "ben", 1, 5) == refund(fresh(), "ben", 9, 5), True)
-== wrong
-def refund(db, user, order_id, amount):
-    order = db.get(order_id)
-    if order is None or order["owner"] != user:
-        return {"ok": False, "error": "no such order"}
-    if amount <= 0 or amount > order["paid"]:
-        return {"ok": False, "error": "invalid amount"}
-    order["refunded"] = order.get("refunded", 0) + amount
-    return {"ok": True, "refunded": order["refunded"]}
-== hint
-Whose order is it? What if it doesn't exist?
-== hint
-What if `amount` is negative? And what has already been refunded?
-== hint
-Compare `already + amount` with what was paid, and give the same error for "missing" and "not yours".
-== why
-The limit has to count earlier refunds, or two refunds of 60 pay out 120 on an order of 100. Saying "no such order" for someone else's order stops a stranger learning which numbers exist.
+## Write the comment
+
+A comment is about the code, never about the person. Say what you see, why it matters and what you suggest.
+
+@anatomy text A comment that helps
+If the list is empty, this divides by zero. Could we return 0 first?
+== part If the list is empty :: When | The case that goes wrong.
+== part this divides by zero :: What happens | Why it matters.
+== part Could we return 0 first? :: A way out | A suggestion, asked and not ordered.
 @end
 
-## Writing the comment
-
-A comment is about the code, never about the person. Say what you see, why it matters, and what you suggest. When you aren't sure, ask: "What happens if the list is empty?" is a real comment.
-
-Don't approve something you didn't understand just to avoid looking slow. Your approval tells the team that two people have checked it.
-
-Answer quickly, even if the full review comes later. Google's guide puts one business day as the longest a review request should wait for a response, because the author is often blocked until you do.
+Don't approve something you didn't understand to avoid looking slow. Your approval says two people have checked it. Answer quickly, even if the full review comes later. Google's guide puts one business day as the longest a request should wait for a response.
 
 @open Rewrite this review comment so that it's useful: *"This is a mess. Why would you do it like this?"* The code repeats the same 12 lines in three handlers.
 == model
-"These 12 lines appear in all three handlers, so a future fix is easy to miss in one of them. What do you think about moving them into a `load_cart(request)` function? Not blocking: a follow-up is fine if you're short of time."
+"These 12 lines appear in all three handlers, so a future fix is easy to miss in one of them. What do you think about moving them into a `load_cart` function? Not blocking: a follow-up is fine if you're short of time."
 == rubric
 - Talks about the code, not the person
 - Says why it matters
@@ -180,16 +181,22 @@ Answer quickly, even if the full review comes later. Google's guide puts one bus
 - Makes clear whether it blocks the merge
 @end
 
-## Being reviewed
+## When it's your change
 
-You can make review easier before anyone sees it:
+You can make review easier before anyone sees it.
 
-- **Keep it small.** Google's guide calls 100 lines a reasonable size and 1000 usually too large. A small change gets a careful reader.
-- **Describe why.** The diff shows what changed, and only you know what for.
-- **Review it yourself first.** Read your own diff on the pull request page. You'll find forgotten debugging lines.
-- **Answer every comment** by changing the code, or by explaining, or by asking what they meant.
+@pic Before you ask for review
+<svg viewBox="0 0 460 190">
+<rect class="box" x="10" y="14" width="210" height="72" rx="8"/><text x="115" y="44">Keep it small</text><text class="soft" x="115" y="68">about 100 lines</text>
+<rect class="box" x="240" y="14" width="210" height="72" rx="8"/><text x="345" y="44">Say why</text><text class="soft" x="345" y="68">the diff shows what</text>
+<rect class="box" x="10" y="104" width="210" height="72" rx="8"/><text x="115" y="134">Read your diff</text><text class="soft" x="115" y="158">before they do</text>
+<rect class="box" x="240" y="104" width="210" height="72" rx="8"/><text x="345" y="134">Answer all</text><text class="soft" x="345" y="158">fix, explain or ask</text>
+</svg>
+== alt
+Four habits: keep the change small, say why, read your own diff first, and answer every comment.
+@end
 
-A reviewer who misreads your code is telling you something: the next reader may misread it too. Fix the code or add a comment in it, because an explanation left only in the review thread is soon lost.
+Google's guide calls 100 lines a reasonable size and 1000 usually too large. If a reviewer misreads your code, the next reader may too, so fix the code or add a comment in it.
 
 @chat Someone pushes back on your review
 You asked for a test on a payment change. Dev wants to merge today. Get a good result for the product **and** the working relationship.
@@ -219,15 +226,19 @@ END Fixed and shipped the same day, and Dev asks for your review next time.
 Three moves did the work: share the goal, name one concrete risk, and shrink the request to the smallest thing that covers it.
 @end
 
+@why Why not insist on perfect?
+If every change must be flawless, changes wait for days, people bundle more into each to make the wait worthwhile, and bigger changes are reviewed worse. The other side matters too: careless approvals stay in the code and add up. So the bar is "better than before".
+@end
+
 @ask
 ? Is review mainly for finding bugs?
-Partly. It also spreads knowledge, so two people know each part, and it keeps the code consistent. Tests and tools catch many bugs that eyes miss.
+Partly. It also spreads knowledge, so two people know each part, and keeps the code consistent. Tests and tools catch many bugs that eyes miss.
 ? Someone was harsh in a review. What do I do?
-Answer the technical point and skip the tone. If it keeps happening, talk to them directly. Short written remarks often sound colder than they were meant.
+Answer the technical point and skip the tone. If it keeps happening, talk to them directly. Short written remarks often sound colder than meant.
 ? I don't understand the change. Should I approve it?
 No. Ask "Can you walk me through this?" It often shows that the code needs to be clearer.
 @end
 
 @card When should a reviewer approve a change? :: When it clearly makes the code better than before, even if it isn't perfect.
 @card In what order do you review? :: Design, behaviour, security, tests, clarity. Formatting is for tools.
-@card How do you prevent SQL injection? :: Pass values as parameters. Never build SQL by gluing text together.
+@card How do you prevent SQL injection? :: Pass values beside the command. Never build SQL by gluing text together.

@@ -1,10 +1,11 @@
 ---
 title: Refs
 goal: Reach real elements, and keep values the screen doesn't show.
-min: 28
+min: 20
+v: 2
 needs: react/effects
 ---
-Guess what this button says after three presses. Then press it.
+A button counts how often it's been pressed, and keeps the number somewhere new. Guess what it says after three presses. Then press it, and watch the console.
 
 @demo react A count kept in a ref
 == file src/App.jsx
@@ -35,21 +36,48 @@ test('the ref goes up and the screen does not', async () => {
 The value was kept. Changing a ref doesn't ask React to render, so the button still shows what it showed at first.
 @end
 
-A **ref** is an object with one property, `current`. `useRef(0)` creates it on the first render with `current` set to 0, and hands you that same object on every later render. You may change `current` whenever you like, and React doesn't notice.
+The number went up, and the screen stayed as it was. That sounds like a bug. For some values it's exactly what you want.
 
-That makes it wrong for anything you show. It's right for two jobs: keeping a value that only your code cares about, such as a timer id, and holding on to a real **DOM element**, the object the browser made from your tag.
+## A box React doesn't watch
+
+### What a ref is
+
+A ref is an object with one property, `current`. `useRef(0)` makes it on the first render and hands you that same object on every later render. You may change `current` whenever you like, and React doesn't notice.
+
+@anatomy jsx A ref, taken apart
+const presses = useRef(0);
+presses.current += 1;
+== part useRef(0) :: The box | Made once, on the first render. 0 is what's in it at the start.
+== part presses.current :: The contents | Read it or change it. No render follows.
+@end
+
+@word ~ref, refs :: An object with one property, `current`, that stays the same across renders and can be changed without causing one.
+
+### State or ref
+
+@pic Both survive renders, only one redraws
+<svg viewBox="0 0 460 190">
+  <rect class="main" x="10" y="14" width="200" height="50" rx="10"/>
+  <text x="110" y="45">state</text>
+  <path d="M110 64v34"/>
+  <path class="solid" d="M102 98l8 12 8-12z"/>
+  <rect class="good" x="10" y="112" width="200" height="50" rx="10"/>
+  <text x="110" y="143">React renders again</text>
+  <rect class="box" x="250" y="14" width="200" height="50" rx="10"/>
+  <text x="350" y="45">ref</text>
+  <path class="dash" d="M350 64v46"/>
+  <rect class="dash" x="250" y="112" width="200" height="50" rx="10"/>
+  <text x="350" y="143">nothing happens</text>
+</svg>
+== alt
+Changing state makes React render again. Changing a ref does nothing on screen.
+@end
 
 @rule Using a ref
 1. If the screen shows it, it's state. If only handlers and Effects need it, it's a ref.
 2. Read and write `current` in event handlers and Effects.
 3. Don't read or write `current` while rendering. The one exception is filling it once when it's still empty: `if (player.current === null) player.current = new Player();`
 4. Each copy of a component on screen has its own ref, and the ref is gone when that copy is removed.
-@end
-
-@why Why React ignores it
-A timer id has to survive renders, or the Stop button can't find it. Nothing on screen depends on it, so rendering again when it changes would be wasted work. A ref is that: memory without the redraw.
-
-Ignoring it is also why the screen won't follow. And it's why rendering mustn't read it: React assumes the same props and state give the same JSX. A render that reads a ref breaks that, so what you see depends on when the last unrelated render happened.
 @end
 
 @spot jsx The count under the button gets stuck. Which line is the mistake?
@@ -74,18 +102,23 @@ function SaveButton() {
 The screen only picks up the ref when something else causes a render. After the first press `status` stays `'Saved'`, so the number stops moving. A value you show belongs in state.
 @end
 
+@why Why React ignores it
+A timer id has to survive renders, or the Stop button can't find it. Nothing on screen depends on it, so rendering again when it changes would be wasted work. A ref is that: memory without the redraw.
+
+Ignoring it is also why the screen won't follow. And it's why rendering mustn't read it: React assumes the same props and state give the same JSX. A render that reads a ref breaks that, so what you see depends on when the last unrelated render happened.
+@end
+
 ## Reaching an element
 
-Make a ref, put it on a tag, and React fills it in for you.
+The other job is holding the real **DOM element**, the object the browser made from your tag. Make a ref, put it on a tag, and React fills it in.
 
 ```jsx
 const box = useRef(null);
-// ...
 <input ref={box} />     // React puts the element in box.current
-box.current.focus();    // later, in a handler or Effect
+box.current.focus();    // later, in a handler or an Effect
 ```
 
-The important word is **later**. The element doesn't exist while your component is rendering for the first time, because rendering only produces a description.
+The important word is **later**. While your component renders for the first time, the element doesn't exist yet. Rendering only produces a description.
 
 @walk jsx When the ref gets filled
 A search box that's hidden at first, then shown by a button.
@@ -122,7 +155,17 @@ You press the button. The handler runs and calls `setOpen(true)`.
 **Effect.** It runs after the commit, so the element is there and can take the focus. When the input is later removed, React sets `box.current` back to `null`.
 @end
 
-A component of your own can take a ref too. Since React 19, `ref` arrives as an ordinary prop, and your component decides which element gets it.
+### Your own components
+
+A component of yours can take a ref too. Since React 19, `ref` arrives as an ordinary prop, and your component decides which element gets it.
+
+@flow The ref travels down, the element comes back
+== between App | Field | The input
+== steps
+1 > 2 `ref={box}`
+2 > 3 `ref={ref}`
+3 > 1 `box.current` is this input
+@end
 
 @web react Back to the box
 A nurse adds symptoms one after another. After **Add**, the box should be empty and ready for the next one, without clicking into it. Pass a ref through `Field` to its input.
@@ -260,6 +303,28 @@ Focus isn't something you can describe in JSX once and for all. It happens at a 
 
 ## Keeping a value for later
 
+A timer has an id, and you need it again to stop the timer. A normal variable in the component is made anew on every render, so the id is lost.
+
+@pic A variable starts over, a ref stays
+<svg viewBox="0 0 460 200">
+  <text class="soft" x="120" y="24">render 1</text>
+  <text class="soft" x="255" y="24">render 2</text>
+  <text class="soft" x="390" y="24">render 3</text>
+  <text class="start code" x="10" y="73">let</text>
+  <rect class="box" x="70" y="42" width="100" height="50" rx="8"/>
+  <text class="code" x="120" y="73">id 7</text>
+  <rect class="bad" x="205" y="42" width="100" height="50" rx="8"/>
+  <text class="code" x="255" y="73">null</text>
+  <rect class="bad" x="340" y="42" width="100" height="50" rx="8"/>
+  <text class="code" x="390" y="73">null</text>
+  <text class="start code" x="10" y="153">ref</text>
+  <rect class="main" x="70" y="122" width="370" height="50" rx="8"/>
+  <text class="code" x="255" y="153">current: 7, the same box</text>
+</svg>
+== alt
+A let variable holds the timer id in the first render and is null again in the second and third. A ref is one box that holds the id through all renders.
+@end
+
 @web react A stopwatch that won't stop
 The rental desk times test rides in tenths of a second. **Stop** does nothing. Fix it, make pressing **Start** twice harmless, and don't leave a timer running if the stopwatch is removed.
 == file src/App.jsx
@@ -370,11 +435,13 @@ test('pressing Start twice still leaves one timer, which Stop stops', async () =
 The id has to survive renders, and nothing on screen shows it. That's a ref. The Effect at the end has nothing to set up. It exists for its cleanup, which stops the timer when the component leaves the screen.
 @end
 
-## Refs for a whole list
+## Lists and scrolling
 
-You can't call `useRef` inside `map`, because hooks can't be called in a loop. Instead, `ref` also accepts a **function**. React calls it with the element when it's added to the page. If your function returns another function, React calls that one when the element goes away.
+### One ref for many rows
 
-So you can keep one ref holding a `Map` from id to element, and let each row add and remove itself.
+Hooks can't be called in a loop, so you can't call `useRef` inside `map`. Instead, `ref` also accepts a **function**. React calls it with the element when the element is added to the page. If your function returns another function, React calls that one when the element goes away.
+
+So one ref can hold a `Map` from id to element, and each row adds and removes itself.
 
 @demo react Jump to a table
 Press a table number. Each row registers itself in the Map.
@@ -423,9 +490,9 @@ test('the button scrolls table 17 into view', async () => {
 The function is written inline, so it's a new one on each render. React then runs the old one's returned function and calls the new one, which removes and re-adds the entry. That's harmless here.
 @end
 
-## Waiting for the DOM to catch up
+### Waiting for the DOM to catch up
 
-Sometimes a handler changes state and then needs the new element right away, for example to scroll to a message it has added. A `set` call only queues a render, so on the next line the DOM is still the old one.
+Sometimes a handler changes state and needs the new element straight away, to scroll to it for example. A `set` call only queues a render, so on the next line the DOM is still the old one.
 
 `flushSync` from `react-dom` takes a function, applies the updates made inside it, and returns once the DOM shows them.
 
@@ -434,7 +501,7 @@ flushSync(() => setItems([...items, item]));
 // the new element is on the page here
 ```
 
-It forces React to render at once instead of batching, so keep it for cases like this.
+It makes React render at once instead of batching, so keep it for cases like this.
 
 @web react Keep the newest message in view
 A kitchen chat has a small scrolling box. After **Send**, the message you sent should be visible. Right now it arrives below the edge.
@@ -578,13 +645,19 @@ Wrap the `set` calls in `flushSync(() => { ... })`, imported from `react-dom`, t
 Scrolling straight after `setMessages` reaches what was the last message a moment ago, and so stays one behind. An Effect that depends on `messages` also works. Choose it when messages can arrive from elsewhere, and `flushSync` when the scroll belongs to the press.
 @end
 
+## Actions, or state?
+
+A ref is for actions that leave nothing behind: focus, scrolling, playing a video, measuring. What stays on screen is better described with props.
+
 @quiz A parent needs to open and close a `Drawer` component. What's the best way?
 + Give it props: `<Drawer open={open} onClose={close} />` | Right. You can read what will be on screen from the values, and there's nothing to call at the right moment.
 - Give it a ref with `open()` and `close()` methods | It works, but now the parent can't ask whether it's open while rendering, and the drawer's state is out of its reach.
 - Find it with `document.querySelector` and change its style | React doesn't know you did that, and may undo it on a later render.
 @end
 
-Use a ref for things that are actions with no lasting state: focus, scrolling, playing a video, measuring. Sometimes a child should offer a few chosen actions and keep its element private. `useImperativeHandle` does that: the object your function returns is what lands in the parent's `ref.current`.
+### Offering only some actions
+
+Sometimes a component should offer a few actions and keep its element private. With `useImperativeHandle`, the object your function returns is what lands in the parent's `ref.current`.
 
 ```jsx
 function Search({ ref }) {
@@ -599,7 +672,9 @@ function Search({ ref }) {
 }
 ```
 
-## Put it together
+### Put it together
+
+The last one needs two values that survive renders and never show.
 
 @web react Autosave that doesn't lose the last words
 A clinic's note box should save half a second after typing stops, not on every key. If the note is closed during that half second, what was typed must still be saved. Opening and closing without typing must save nothing.

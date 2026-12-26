@@ -94,8 +94,8 @@ To a browser, each part is an **element**: a named building block of a page. The
 == part </h1> :: Closing tag | The slash says the element ends here.
 @end
 
-@word element, elements :: One named building block of a page, such as a heading, a link or a button.
-@word tag, tags :: The name in angle brackets that opens or closes an element, such as `<main>`.
+@word ~element, elements :: One named building block of a page, such as a heading, a link or a button.
+@word ~tag, tags :: The name in angle brackets that opens or closes an element, such as `<main>`.
 
 @rule The elements you'll meet most
 | Element | Use it for |

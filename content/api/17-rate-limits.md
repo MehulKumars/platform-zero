@@ -1,12 +1,26 @@
 ---
 title: Rate limits
 goal: Choose a limiting method, build it, and decide what it counts.
-min: 30
+min: 20
+v: 2
 needs: api/security
 ---
-An attacker with a list of common passwords and a script can try thousands against your login before lunch. A customer's buggy loop can call your API in a tight circle. A **rate limit** caps how many requests one caller gets in a stretch of time, and refuses the rest.
+An attacker with a list of common passwords and a script can try thousands against your login before lunch. A **rate limit** caps how many requests one caller gets in a stretch of time, and refuses the rest.
 
-The first method people write counts per clock window: 5 requests per minute, with the count back at zero when a new minute starts.
+@flow Guessing, with and without a limit
+== between Attacker's script | Your login
+== steps
+1 > 2 `ada`, `123456`
+2 > 1 `401`
+1 > 2 `ada`, `password`
+2 > 1 `401`
+1 > 2 `ada`, the next one on the list
+2 > 1 `429`: stop, wait
+@end
+
+The first method most people write counts per clock window: 5 requests per minute, with the count back at zero when a new minute starts.
+
+@word rate limit, rate limits :: A cap on how many requests one caller may make in a stretch of time, such as 5 a minute.
 
 @predict js The limit is 5 a minute. How many of these ten get through?
 let windowStart = 0;
@@ -48,26 +62,39 @@ The next five pass in the fresh window.
 
 ## Four ways to count
 
-That method is a **fixed window**. It's cheap, one number per caller, and allows up to twice the limit around a boundary. The others trade a little memory or thought to do better.
+That method is a **fixed window**. It's cheap, one number per caller, and allows up to twice the limit around a boundary.
 
-@rule Four limiters, for a limit of L per window
-| Method | What it keeps per caller | Lets through |
-|---|---|---|
-| Fixed window | a count for this window | up to 2L close around a boundary |
-| Sliding log | the time of every accepted request | never more than L in any window-long stretch. Memory grows with L |
-| Sliding counter | this window's count and the last one's | close to the sliding log, as an estimate |
-| Token bucket | a number of tokens and when you last looked | a burst up to the capacity, then the refill rate |
+@pic Ten requests in one second, under 5 a minute
+<svg viewBox="0 0 460 170">
+  <rect class="box" x="10" y="50" width="220" height="60"/>
+  <rect class="box" x="230" y="50" width="220" height="60"/>
+  <text class="soft" x="110" y="34">first minute</text>
+  <text class="soft" x="350" y="34">second minute</text>
+  <circle class="solid" cx="162" cy="80" r="6"/>
+  <circle class="solid" cx="177" cy="80" r="6"/>
+  <circle class="solid" cx="192" cy="80" r="6"/>
+  <circle class="solid" cx="207" cy="80" r="6"/>
+  <circle class="solid" cx="222" cy="80" r="6"/>
+  <circle class="solid" cx="238" cy="80" r="6"/>
+  <circle class="solid" cx="253" cy="80" r="6"/>
+  <circle class="solid" cx="268" cy="80" r="6"/>
+  <circle class="solid" cx="283" cy="80" r="6"/>
+  <circle class="solid" cx="298" cy="80" r="6"/>
+  <text x="192" y="142">5 pass</text>
+  <text x="268" y="142">5 pass</text>
+</svg>
+== alt
+Five requests at the very end of the first minute and five at the very start of the second all pass.
 @end
 
-The **sliding counter** assumes last window's requests were spread evenly. A quarter of the way into this window, three quarters of the last one still counts:
+The others trade a little memory or thought to do better.
 
-```math
-estimate = previous × (1 − elapsed) + current
-```
-
-Here `previous` and `current` are the two counts, and `elapsed` is how far through the current window you are, from 0 to 1. A request passes if the estimate plus one is at most L.
-
-The **token bucket** holds up to *capacity* tokens and gains them steadily at the *refill rate*. Each request takes one, and with less than one left it's refused. Tokens build up as fractions, so half a second at 1 per second is half a token.
+| Method, for a limit of L | What it keeps per caller | Lets through |
+|---|---|---|
+| Fixed window | a count for this window | up to 2L around a boundary |
+| Sliding log | the time of every accepted request | never more than L in any window-long stretch |
+| Sliding counter | this window's count and the last one's | close to the log, as an estimate |
+| Token bucket | a number of tokens and when you last looked | a burst, then a steady rate |
 
 @viz The same burst, three ways
 Limit 4 per 10 seconds. The bucket holds 4 and refills 0.4 a second. Green passed, red was refused.
@@ -97,6 +124,33 @@ for i, t in enumerate(times):
 @end
 
 The fixed window forgets everything at second 10. The other two still remember the burst a moment before.
+
+## Write two of them
+
+### The token bucket
+
+The bucket holds up to **capacity** tokens and gains them steadily at the **refill rate**. Each request takes one. With less than one left, it's refused.
+
+@pic A bucket that refills by itself
+<svg viewBox="0 0 460 190">
+  <text class="soft" x="230" y="20">refill: 1 a second</text>
+  <path d="M230 28v24"/>
+  <path class="solid" d="M222 52l8 12 8-12z"/>
+  <path class="open" d="M160 70v90h140V70"/>
+  <circle class="solid" cx="190" cy="142" r="10"/>
+  <circle class="solid" cx="230" cy="142" r="10"/>
+  <circle class="solid" cx="270" cy="142" r="10"/>
+  <text class="start soft" x="316" y="118">capacity 3</text>
+  <path d="M160 142H92"/>
+  <path class="solid" d="M92 134l-12 8 12 8z"/>
+  <text class="soft" x="90" y="120">one request</text>
+  <text class="soft" x="90" y="180">takes one</text>
+</svg>
+== alt
+Tokens drip into a bucket that holds at most three. Each request takes one token out.
+@end
+
+Tokens build up as fractions: half a second at 1 per second is half a token. `Math.min` caps the total at the capacity.
 
 @code js Write a token bucket
 `createBucket(capacity, perSecond, now)` returns `take()`, which answers `true` if a token was available. The bucket starts full. `now()` gives milliseconds.
@@ -150,6 +204,16 @@ function createBucket(capacity, perSecond, now) {
 == why
 Rounding down and moving `last` throws away partial tokens, so at one token a second, a caller arriving every half second never gets one. Working out the refill when asked also means an idle caller costs nothing.
 @end
+
+### The sliding counter
+
+It assumes last window's requests were spread evenly. A quarter of the way into this window, three quarters of the last one still counts.
+
+```math
+estimate = previous × (1 − elapsed) + current
+```
+
+`previous` and `current` are the two counts, and `elapsed` is how far through the current window you are, from 0 to 1. A request passes if the estimate plus one is at most L.
 
 @code js Write a sliding counter
 `createCounter(limit, windowMs, now)` returns `allow()`. Windows start at multiples of `windowMs`. Count only accepted requests, and use the estimate from above.
@@ -229,15 +293,26 @@ After a quiet hour, the last counted window is an hour old. Carrying it forward 
 
 A limit counts per **key**, and the key decides what you stop.
 
-| Key | Good for | Weakness |
+| Key | Good for | The catch |
 |---|---|---|
 | Signed-in user or API key | fair shares for known callers | does nothing before sign-in |
-| IP address | login and sign-up | an office or phone network shares one, and an attacker can use many |
+| IP address | login and sign-up | an office shares one, and an attacker can use many |
 | Account being tried | guessing one person's password | a stranger can lock someone out on purpose |
 
-So a login wants more than one: a few failures per account, and a larger allowance per address. With IPv6 one customer usually holds a huge block of addresses, so limit by the block, commonly the first 64 bits.
+With IPv6 one customer usually holds a huge block of addresses, so limit by the block, commonly the first 64 bits.
 
-Behind a proxy or load balancer, every connection reaches you from the proxy. The proxy passes the real address in the `X-Forwarded-For` header, adding it to the **right** of whatever was already there. A caller can send that header with anything in it.
+### Behind a proxy
+
+A **load balancer** spreads requests over copies of your service. With it, or another proxy, in front, every connection reaches you from the proxy. It passes the real address in the `X-Forwarded-For` header, adding it to the **right** of whatever was there.
+
+@flow Who wrote which part of the header
+== between Caller | Your proxy | Your server
+== steps
+1 > 2 sends `X-Forwarded-For: 9.9.9.9`, a lie
+2 . adds the address it really sees
+2 > 3 `X-Forwarded-For: 9.9.9.9, 203.0.113.7`
+3 . believes only the last entry
+@end
 
 @spot js One proxy sits in front of this server. Which line lets a caller dodge the limit?
 == code
@@ -251,7 +326,16 @@ The leftmost entry is whatever the caller typed, so they send a new one each tim
 
 ## Saying no usefully
 
-The status is **429 Too Many Requests**. Add `Retry-After` with the number of seconds to wait, so a well-behaved client pauses instead of hammering. For a token bucket that's the missing part of a token divided by the refill rate, rounded up.
+The status is **429 Too Many Requests**. Add `Retry-After` with the number of seconds to wait, so a polite client pauses.
+
+@anatomy http The refusal
+HTTP/1.1 429 Too Many Requests
+Retry-After: 2
+== part 429 :: Too many | The request was fine. It came too soon.
+== part Retry-After: 2 :: Wait | Whole seconds. For a bucket: the missing part of a token divided by the refill rate, rounded up.
+@end
+
+`Math.ceil` rounds up. Keep a `Map` from each key to its tokens.
 
 @web api Answer with 429
 Each caller sends an `x-api-key`. Allow each key a burst of 5, refilling one token every 2 seconds. When there's no token, answer `429` with `Retry-After` in whole seconds until one arrives. A request without a key gets `401` and uses up nothing. Read the time from `clock.now()`.
@@ -380,19 +464,29 @@ The wait is `(1 - tokens) / PER_SECOND` seconds. Round it up with `Math.ceil`.
 The number lets the client be polite without guessing. Put the limiter before the expensive work, or a refused request has already cost you what you meant to save.
 @end
 
-## More than one server
+## More servers, more layers
 
-A `Map` lives in one process. It's emptied on restart, and with four copies of your service behind a load balancer each keeps its own, so a caller can get about four times the limit. Keep the counts in a store they all share, often Redis.
+A `Map` lives in one process. It's emptied on restart, and with four copies of your service each keeps its own count. Keep the counts in a store they all share, often Redis.
 
-Updating must then be one **atomic** step, meaning no other request can get in between. Reading the count, adding one and writing it back lets two servers both read 4. Let the store do it in one operation:
+@pic Four copies, one count
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="12" width="98" height="50" rx="8"/>
+  <rect class="box" x="124" y="12" width="98" height="50" rx="8"/>
+  <rect class="box" x="238" y="12" width="98" height="50" rx="8"/>
+  <rect class="box" x="352" y="12" width="98" height="50" rx="8"/>
+  <text x="59" y="43">copy 1</text>
+  <text x="173" y="43">copy 2</text>
+  <text x="287" y="43">copy 3</text>
+  <text x="401" y="43">copy 4</text>
+  <path d="M59 62l120 62M173 62l30 62M287 62l-30 62M401 62l-120 62"/>
+  <rect class="main" x="140" y="124" width="180" height="54" rx="10"/>
+  <text x="230" y="156">shared counts</text>
+</svg>
+== alt
+Four copies of the service all read and write one shared store of counts.
+@end
 
-```sql
-insert into hits (key, window, n) values (?, ?, 1)
-on conflict (key, window) do update set n = n + 1
-returning n;
-```
-
-That statement relies on a unique key over `key` and `window`. In Redis, `INCR` plays the same part.
+Updating must be one **atomic** step, meaning no other request can get in between. Let the store do it, as with `on conflict ... do update set n = n + 1`, or `INCR` in Redis.
 
 @quiz The shared store is down. What should the limiter do?
 - Always let requests through, so users aren't affected | For a login, that opens unlimited guessing just when you can't see it.
@@ -401,11 +495,9 @@ That statement relies on a unique key over `key` and `window`. In Redis, `INCR` 
 
 @end
 
-@why Why limit at all, when servers can be bigger
-Capacity costs money and is always finite, so one caller shouldn't be able to use it all. And guessing attacks need speed: a password that would fall in an hour at full speed holds out for months at a few tries a minute. A limit can't tell a good request from a bad one, only count them, so choose numbers that real use stays well under.
-@end
+### Two limits on one login
 
-## Put it together
+A login wants more than one limit: a few failures per account, and a larger allowance per address. In the exercise, `limits.js` gives you `createLimit(max, windowMs)` with `wait`, `add` and `clear`, and `clientIp(req)` gives the address your proxy reports.
 
 @web api Guard a login in layers
 `POST /login` needs two limits from `limits.js`. Each address gets 20 attempts in 10 minutes, right or wrong. Each account name gets 5 **wrong** passwords in 15 minutes, from anywhere, and a success clears that account's count. A blocked request gets `429` with `Retry-After`, and its password isn't checked. `clientIp(req)` gives the address your proxy reports.
@@ -584,13 +676,21 @@ On success, clear one of the two limits. Ask yourself what an attacker who owns 
 The two limits catch different attacks, many guesses at one name and one guess at many names. Clearing the address count on success would let anyone with a free account wipe it between guesses. Real sites add more on top, such as a second factor and checks against leaked passwords, because an attacker with thousands of addresses slips under both.
 @end
 
+@deep Choosing numbers, and floods
+Look at your logs for what real use looks like, set the limit comfortably above the busiest honest caller, and watch how often it fires. Starting by logging what would have been refused is a safe way in.
+
+In Express, call `app.set('trust proxy', 1)`, where `1` is the real number of proxies, and read `req.ip`.
+
+A rate limit doesn't stop a flood from thousands of machines. That's a denial of service problem, handled by your host or a network service that can absorb the traffic.
+@end
+
 @ask
 ? Should the limit live in my code or in front of it?
 Both are common. A proxy, gateway or CDN can drop floods before they reach you. Limits that depend on who's signed in or what they're doing belong in your code.
-? What numbers should I pick?
-Look at your logs for what real use looks like, set the limit comfortably above the busiest honest caller, and watch how often it fires. Starting by logging what would have been refused is a safe way in.
-? Does a rate limit stop a flood from thousands of machines?
-No. That's a denial of service problem, handled by your host or a network service that can absorb the traffic.
+? Why limit at all, when servers can be bigger?
+Capacity costs money and is finite. And guessing needs speed: a password that would fall in an hour at full speed holds out for months at a few tries a minute.
+? An interviewer asks you to design a rate limiter. Where do you start?
+Ask what it protects and what the key is. Then name token bucket or sliding window, say where the counts live so all servers share them, and what happens when that store is down.
 @end
 
 @card Why can a fixed window allow twice the limit? :: A burst at the end of one window and another at the start of the next both fit.

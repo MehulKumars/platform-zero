@@ -17,7 +17,7 @@ you ~ $ ls
 The answer appears on the lines below. The part where you're ready to type is called the **prompt**.
 
 @word terminal, terminals :: A window where you type commands and read the answers.
-@word command, commands :: One instruction typed into a terminal, such as `ls`.
+@word ~command, commands :: One instruction typed into a terminal, such as `ls`.
 @word ~prompt :: The text the terminal shows when it's waiting for you, such as `you ~ $`.
 
 ### Your first two commands

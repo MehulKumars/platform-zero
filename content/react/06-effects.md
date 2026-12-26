@@ -1,10 +1,11 @@
 ---
 title: Effects
 goal: Keep something outside React in step, with correct cleanup.
-min: 30
+min: 20
+v: 2
 needs: react/rendering
 ---
-This component should add one to its count every half second. Guess what it does before you watch.
+A shop's screen shows how long it has been open, so something has to tick. This component should add one every half second. Guess what it does before you watch.
 
 @demo react A timer that miscounts
 == file src/App.jsx
@@ -40,33 +41,49 @@ test('two intervals are running, so it counts in twos', async () => {
 It counts in twos, because two timers are running. `StrictMode` starts this code, stops it and starts it again while you're developing, and here nothing knows how to stop. By the end of the next section you'll see the two missing lines.
 @end
 
-Rendering has to be pure, so a component can't start a timer while it renders. A timer also isn't caused by one click. It should run **because the component is on screen**. React has a place for that kind of work.
+Rendering has to be pure, so a component can't start a timer while it renders. No click causes the timer either. It should run **because the component is on screen**.
 
-An **Effect** is a function you give React to run after it has committed, to keep something **outside React** in step with what's on screen: a timer, a chat connection, a map widget, a video player, a listener on `window`.
+An **Effect** is a function you give React to run after it commits, to keep something **outside React** in step with the screen: a timer, a chat connection, a video player, a listener on `window`.
 
-```jsx
+@word ~Effect, Effects :: A function React runs after it updates the page, to keep something outside React, such as a timer, in step with it.
+
+## Say how to start and how to stop
+
+@anatomy jsx The three pieces of an Effect
 useEffect(() => {
-  const id = setInterval(tick, 500);   // set up: start
-  return () => clearInterval(id);      // clean up: stop
-}, []);                                // dependencies: when to redo it
-```
-
-The first function is the **setup**. The function it returns is the **cleanup**, and it should undo whatever the setup did. Add those two ideas to the demo and it counts by ones.
-
-@rule When React runs an Effect
-1. After the **first** commit with the component in it, run the setup.
-2. After a later commit where **a dependency changed**, run the old cleanup, which still sees the old values, then the new setup with the new ones.
-3. After a commit that **removes** the component, run the cleanup.
-4. In development, `StrictMode` runs one extra setup and cleanup when the component first appears.
-
-"Changed" is decided by `Object.is`, item by item.
-
-| You write | The Effect is redone |
-|---|---|
-| `useEffect(fn)` | after every commit of this component |
-| `useEffect(fn, [])` | never while it stays on screen |
-| `useEffect(fn, [a, b])` | after a commit where `a` or `b` changed |
+  const id = setInterval(tick, 500);
+  return () => clearInterval(id);
+}, []);
+== part useEffect :: Hook | Imported from `react`.
+== part setInterval(tick, 500) :: Setup | Starts something.
+== part clearInterval(id) :: Cleanup | Stops exactly what the setup started.
+== part [] :: Dependencies | The values that make React redo it.
 @end
+
+@word ~cleanup :: The function an Effect returns, which stops what the Effect started.
+
+@pic One Effect over a component's life
+<svg viewBox="0 0 460 190">
+  <text class="soft" x="75" y="22">appears</text>
+  <text class="soft" x="230" y="22">room changes</text>
+  <text class="soft" x="385" y="22">removed</text>
+  <rect class="good" x="20" y="36" width="110" height="40" rx="8"/>
+  <text x="75" y="62">start a</text>
+  <rect class="bad" x="175" y="36" width="110" height="40" rx="8"/>
+  <text x="230" y="62">stop a</text>
+  <rect class="good" x="175" y="86" width="110" height="40" rx="8"/>
+  <text x="230" y="112">start b</text>
+  <rect class="bad" x="330" y="86" width="110" height="40" rx="8"/>
+  <text x="385" y="112">stop b</text>
+  <path d="M30 154h400"/>
+  <path class="solid" d="M442 154l-12-7v14z"/>
+  <text class="soft" x="230" y="180">time</text>
+</svg>
+== alt
+The Effect starts for room a, stops a and starts b when the room changes, and stops b when the component is removed.
+@end
+
+React runs the setup after the first commit. When a dependency has changed, it runs the old cleanup and then the new setup. When the component is removed, it runs the cleanup. `StrictMode` adds one extra start and stop at the beginning, to show you a missing cleanup.
 
 @walk js Room a, then room b, then gone
 The program below does by hand what React does for an Effect with `[room]`. `connect` returns the cleanup.
@@ -102,53 +119,132 @@ The component renders again for some other reason. `room` is still `"a"`, so Rea
 The component leaves the screen. Only the cleanup runs.
 @end
 
-So one Effect has a life of its own, a row of start and stop pairs. There can be several of those in the life of one component.
+In the next one, `addEventListener` starts listening and `removeEventListener` stops. The window's `resize` event fires when its size changes.
 
-@predict js What does this print?
-// A tiny model of React running one Effect with [id].
-let last, stop;
-function commit(id) {
-  if (id === last) return;
-  if (stop) stop();
-  console.log('start ' + id);
-  stop = () => console.log('stop ' + id);
-  last = id;
+@web react Follow the window
+Show **Width: N px** for the browser window, and keep it right while the window is resized. A **Hide** button removes the readout, and then no `resize` listener may be left on `window`.
+== file src/Width.jsx
+export default function Width() {
+  return <p>Width: {window.innerWidth} px</p>;
 }
-commit(1);
-commit(1);
-commit(2);
-commit(1);
-== options
-start 1\nstart 1\nstop 1\nstart 2\nstop 2\nstart 1
-start 1\nstop 1\nstart 2\nstop 2\nstart 1
-start 1\nstop 2\nstart 2\nstop 1\nstart 1
-== output
-start 1
-stop 1
-start 2
-stop 2
-start 1
+== lock src/App.jsx
+import { useState } from 'react';
+import Width from './Width.jsx';
+
+export default function App() {
+  const [show, setShow] = useState(true);
+  return (
+    <main>
+      <button onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
+      {show && <Width />}
+    </main>
+  );
+}
+== lock src/spy.js
+// Keeps count of the resize listeners on window, for the checks.
+export const listeners = new Set();
+const add = window.addEventListener.bind(window);
+const remove = window.removeEventListener.bind(window);
+window.addEventListener = (type, fn, options) => {
+  if (type === 'resize') listeners.add(fn);
+  add(type, fn, options);
+};
+window.removeEventListener = (type, fn, options) => {
+  if (type === 'resize') listeners.delete(fn);
+  remove(type, fn, options);
+};
+== lock src/main.jsx
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import './spy.js';
+import App from './App.jsx';
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <App />
+  </StrictMode>
+);
+== solve src/Width.jsx
+import { useEffect, useState } from 'react';
+
+export default function Width() {
+  const [width, setWidth] = useState(window.innerWidth);
+
+  useEffect(() => {
+    function update() {
+      setWidth(window.innerWidth);
+    }
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
+  return <p>Width: {width} px</p>;
+}
+== wrong src/Width.jsx | removing a different function from the one that was added
+import { useEffect, useState } from 'react';
+
+export default function Width() {
+  const [width, setWidth] = useState(window.innerWidth);
+
+  useEffect(() => {
+    window.addEventListener('resize', () => setWidth(window.innerWidth));
+    return () => window.removeEventListener('resize', () => setWidth(window.innerWidth));
+  }, []);
+
+  return <p>Width: {width} px</p>;
+}
+== wrong src/Width.jsx | adding the listener while rendering, which adds one more on each render
+import { useState } from 'react';
+
+export default function Width() {
+  const [width, setWidth] = useState(window.innerWidth);
+  window.addEventListener('resize', () => setWidth(window.innerWidth));
+  return <p>Width: {width} px</p>;
+}
+== tests
+test('the number follows the window', async () => {
+  await viewport(600);
+  await waitFor(() => expect(document.body).toHaveTextContent('Width: 600 px'));
+  await viewport(390);
+  await waitFor(() => expect(document.body).toHaveTextContent('Width: 390 px'));
+});
+test('one listener while it shows, none after Hide', async () => {
+  const { listeners } = await load('src/spy.js');
+  await wait(50);
+  expect(listeners.size).toBe(1);
+  await user.click(screen.getByRole('button', { name: 'Hide' }));
+  await wait(50);
+  expect(listeners.size).toBe(0);
+});
+== hint
+Keep the width in state. The Effect's job is to listen and to stop listening.
+== hint
+`removeEventListener` only removes the **same function** you added. Give it a name inside the setup.
 == why
-The second `commit(1)` finds the same dependency and does nothing. Each change stops with the **old** id and starts with the new one. Going back to 1 is a change like any other. Cleanup isn't only for leaving the screen.
+The setup reads nothing reactive, since `window` and `setWidth` never change, so `[]` is right here. Both functions share `update` because they're made in the same setup run.
 @end
 
-@why Why start and stop, and not "on mount" and "on unmount"
-**Mount** means a component appearing and **unmount** means it leaving. It's tempting to think of an Effect as code for those two moments, and then every change of `room` needs a third piece of code.
+## The list follows the code
 
-Describing how to start syncing and how to stop covers all three: appearing is a start, leaving is a stop, and a change is a stop followed by a start. The same code stays right however often it repeats, which is why React can add a repeat in development to check your cleanup.
-@end
+React compares each dependency with `Object.is`. What goes in the list isn't your choice. It must hold every **reactive value** the Effect reads: props, state and anything made in the component's body.
 
-## Dependencies are not a choice
+@word reactive value, reactive values :: A value that can differ between renders, such as a prop or state.
 
-A **reactive value** is anything that can differ between renders: props, state, and every variable or function created in the component's body. The dependency list must hold **every reactive value the Effect reads**. You don't pick when it runs by editing the list. The code inside decides what goes in it.
+| You write | The Effect is redone |
+|---|---|
+| `useEffect(fn)` | after every commit |
+| `useEffect(fn, [])` | never while the component stays |
+| `useEffect(fn, [a, b])` | after a commit where `a` or `b` changed |
 
-Three kinds of thing can be left out because they're always the same one: a state setter, a ref (two lessons on), and anything declared **outside** the component, such as an imported function or a constant at the top of the file.
+A state setter is always the same function, and so is anything declared outside the component. Those can be left out.
 
 @quiz An Effect has `[]` as its dependencies and reads the prop `room`. What happens when `room` changes?
 - The Effect notices and reconnects | It only compares what's in the list, and the list is empty.
 + Nothing. It stays connected to the first room | Right. The setup that ran still holds the first `room`. The list made a promise, that nothing reactive is read, and the code broke it.
 - React stops with an error | The linter, a tool that checks your code as you write it, would warn. React itself runs what you wrote.
 @end
+
+In this one, `connect(room)` opens a pretend chat connection and returns a function that closes it.
 
 @web react One room at a time
 A support agent switches between chat queues. The old connections stay open and the new room is never joined. Fix `Room.jsx`. The console shows what opens and closes.
@@ -265,112 +361,24 @@ The code reads `room`, so `room` belongs in the list.
 Write the cleanup so that set up, clean up, set up looks the same as setting up once. Then the extra run in Strict Mode is harmless, and so is every real change of room.
 @end
 
-@web react Follow the window
-Show **Width: N px** for the browser window, and keep it right while the window is resized. A **Hide** button removes the readout, and then no `resize` listener may be left on `window`.
-== file src/Width.jsx
-export default function Width() {
-  return <p>Width: {window.innerWidth} px</p>;
-}
-== lock src/App.jsx
-import { useState } from 'react';
-import Width from './Width.jsx';
+## New on every render
 
-export default function App() {
-  const [show, setShow] = useState(true);
-  return (
-    <main>
-      <button onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
-      {show && <Width />}
-    </main>
-  );
-}
-== lock src/spy.js
-// Keeps count of the resize listeners on window, for the checks.
-export const listeners = new Set();
-const add = window.addEventListener.bind(window);
-const remove = window.removeEventListener.bind(window);
-window.addEventListener = (type, fn, options) => {
-  if (type === 'resize') listeners.add(fn);
-  add(type, fn, options);
-};
-window.removeEventListener = (type, fn, options) => {
-  if (type === 'resize') listeners.delete(fn);
-  remove(type, fn, options);
-};
-== lock src/main.jsx
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import './spy.js';
-import App from './App.jsx';
+An object or function written in the component's body is **new on every render**. In a dependency list it always counts as changed.
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
-== solve src/Width.jsx
-import { useEffect, useState } from 'react';
-
-export default function Width() {
-  const [width, setWidth] = useState(window.innerWidth);
-
-  useEffect(() => {
-    function update() {
-      setWidth(window.innerWidth);
-    }
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, []);
-
-  return <p>Width: {width} px</p>;
-}
-== wrong src/Width.jsx | removing a different function from the one that was added
-import { useEffect, useState } from 'react';
-
-export default function Width() {
-  const [width, setWidth] = useState(window.innerWidth);
-
-  useEffect(() => {
-    window.addEventListener('resize', () => setWidth(window.innerWidth));
-    return () => window.removeEventListener('resize', () => setWidth(window.innerWidth));
-  }, []);
-
-  return <p>Width: {width} px</p>;
-}
-== wrong src/Width.jsx | adding the listener while rendering, which adds one more on each render
-import { useState } from 'react';
-
-export default function Width() {
-  const [width, setWidth] = useState(window.innerWidth);
-  window.addEventListener('resize', () => setWidth(window.innerWidth));
-  return <p>Width: {width} px</p>;
-}
-== tests
-test('the number follows the window', async () => {
-  await viewport(600);
-  await waitFor(() => expect(document.body).toHaveTextContent('Width: 600 px'));
-  await viewport(390);
-  await waitFor(() => expect(document.body).toHaveTextContent('Width: 390 px'));
-});
-test('one listener while it shows, none after Hide', async () => {
-  const { listeners } = await load('src/spy.js');
-  await wait(50);
-  expect(listeners.size).toBe(1);
-  await user.click(screen.getByRole('button', { name: 'Hide' }));
-  await wait(50);
-  expect(listeners.size).toBe(0);
-});
-== hint
-Keep the width in state. The Effect's job is to listen and to stop listening.
-== hint
-`removeEventListener` only removes the **same function** you added. Give it a name inside the setup.
-== why
-The setup reads nothing reactive, since `window` and `setWidth` never change, so `[]` is right here. Both functions share `update` because they're made in the same setup run.
+@pic Same contents, different object
+<svg viewBox="0 0 460 130">
+  <rect class="box" x="10" y="14" width="190" height="70" rx="10"/>
+  <text class="soft" x="105" y="38">render 1</text>
+  <text class="code" x="105" y="66">{ room: "a" }</text>
+  <rect class="box" x="260" y="14" width="190" height="70" rx="10"/>
+  <text class="soft" x="355" y="38">render 2</text>
+  <text class="code" x="355" y="66">{ room: "a" }</text>
+  <rect class="bad" x="140" y="96" width="180" height="30" rx="8"/>
+  <text x="230" y="117">not Object.is</text>
+</svg>
+== alt
+Two renders each make an object with the same room in it. They are two different objects.
 @end
-
-## Objects and functions in the list
-
-`Object.is` compares objects by identity, and an object or function written in the component's body is **new on every render**. Put one in the list and the Effect is redone every time.
 
 @spot jsx This chat reconnects on every keystroke in the message box. Which line causes it?
 == code
@@ -388,124 +396,11 @@ function Room({ room }) {
 Each keystroke renders `Room`, which builds a new `options`, which is never `Object.is` the last one. Move the object inside the Effect and depend on `room`, the string it was built from. An object that uses nothing reactive can move outside the component.
 @end
 
-The same cure fixes most unwanted reruns. **Change the code so it no longer reads the value**: move the object or function inside the Effect or outside the component, or use an updater, `setCount((c) => c + 1)`, so the Effect needn't read `count`. Deleting a name from the list while the code still reads it leaves the Effect holding an old value.
+To stop reruns, **change the code so it no longer reads the value**. Move the object or function inside the Effect or outside the component, or use an updater, so the Effect needn't read `count`. Deleting a name from the list while the code still reads it leaves the Effect holding an old value.
 
-@web react A step that won't change
-The counter should grow by the chosen step every 300 ms. It keeps adding 1 whatever you choose. Someone removed a dependency to quiet the linter. Fix it.
-== file src/App.jsx
-import { useEffect, useState } from 'react';
+## Read a value without restarting
 
-export default function App() {
-  const [total, setTotal] = useState(0);
-  const [step, setStep] = useState(1);
-
-  useEffect(() => {
-    const id = setInterval(() => setTotal((t) => t + step), 300);
-    return () => clearInterval(id);
-    // eslint-disable-next-line
-  }, []);
-
-  return (
-    <main>
-      <p>Total: {total}</p>
-      <label>
-        Step{' '}
-        <select value={step} onChange={(e) => setStep(Number(e.target.value))}>
-          <option>1</option>
-          <option>100</option>
-        </select>
-      </label>
-    </main>
-  );
-}
-== lock src/main.jsx
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import App from './App.jsx';
-
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
-== solve src/App.jsx
-import { useEffect, useState } from 'react';
-
-export default function App() {
-  const [total, setTotal] = useState(0);
-  const [step, setStep] = useState(1);
-
-  useEffect(() => {
-    const id = setInterval(() => setTotal((t) => t + step), 300);
-    return () => clearInterval(id);
-  }, [step]);
-
-  return (
-    <main>
-      <p>Total: {total}</p>
-      <label>
-        Step{' '}
-        <select value={step} onChange={(e) => setStep(Number(e.target.value))}>
-          <option>1</option>
-          <option>100</option>
-        </select>
-      </label>
-    </main>
-  );
-}
-== wrong src/App.jsx | removing the list altogether and also the cleanup, so timers pile up
-import { useEffect, useState } from 'react';
-
-export default function App() {
-  const [total, setTotal] = useState(0);
-  const [step, setStep] = useState(1);
-
-  useEffect(() => {
-    setInterval(() => setTotal((t) => t + step), 300);
-  }, [step]);
-
-  return (
-    <main>
-      <p>Total: {total}</p>
-      <label>
-        Step{' '}
-        <select value={step} onChange={(e) => setStep(Number(e.target.value))}>
-          <option>1</option>
-          <option>100</option>
-        </select>
-      </label>
-    </main>
-  );
-}
-== tests
-const total = () => Number($('p').textContent.replace('Total: ', ''));
-
-test('after choosing 100, the total grows in hundreds and nothing else', async () => {
-  await user.selectOptions(screen.getByLabelText('Step'), '100');
-  await wait(50);
-  const from = total();
-  await wait(1000);
-  const grown = total() - from;
-  expect(grown).toBeGreaterThanOrEqual(200);
-  expect(grown % 100).toBe(0);
-});
-test('with a step of 1, the total grows steadily from the start', async () => {
-  const from = total();
-  await wait(1000);
-  expect(total() - from).toBeGreaterThanOrEqual(2);
-  expect(total() - from).toBeLessThanOrEqual(5);
-});
-== hint
-The function given to `setInterval` was made during the first render. Which `step` does it see?
-== hint
-The Effect reads `step`, so list it. The cleanup already stops the old timer.
-== why
-With `[step]`, a new choice stops the old timer and starts one that sees the new number. The comment that silenced the warning hid a real bug, which is what the warning almost always means.
-@end
-
-## Reading a value without restarting
-
-Sometimes an Effect needs the latest value of something that **shouldn't** restart it. A chat should play a sound according to the mute box, and it shouldn't reconnect because you ticked it. `useEffectEvent` wraps a function so that it always sees current values when called, and it stays out of the list.
+A chat should play a sound unless muted, and ticking **Muted** shouldn't reconnect it. `useEffectEvent` wraps a function so it sees the current values when called, and it stays out of the list.
 
 @demo react Mute without reconnecting
 Watch the console, then tick **Muted**.
@@ -551,9 +446,30 @@ test('muting changes what a message does without reconnecting', async () => {
 The function from `useEffectEvent` is called an **Effect Event**. Call it only from inside an Effect, don't pass it to other components and don't list it as a dependency. Use it for the part that reacts to something happening. If a change in a value **should** restart the work, that value belongs in the list.
 @end
 
+That wrapped function is an **Effect Event**. Call it only from inside an Effect. Use it for the part that reacts to something happening. If a change in a value **should** restart the work, the value belongs in the list.
+
 ## One Effect for each job
 
-A component can have as many Effects as it likes. Give each separate process its own, with its own list. Two jobs in one Effect share one list, so a change that matters to either restarts both.
+A component can have many Effects. Give each separate process its own, with its own list.
+
+@pic One list each
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="14" width="210" height="122" rx="12"/>
+  <text x="115" y="44">connection</text>
+  <rect class="main" x="55" y="66" width="120" height="44" rx="8"/>
+  <text class="code" x="115" y="94">[room]</text>
+  <rect class="box" x="240" y="14" width="210" height="122" rx="12"/>
+  <text x="345" y="44">status reports</text>
+  <rect class="main" x="265" y="66" width="160" height="44" rx="8"/>
+  <text class="code" x="345" y="94">[room, status]</text>
+</svg>
+== alt
+The connection is one Effect that depends on the room. The reports are another that depends on the room and the status.
+@end
+
+Two jobs in one Effect share one list, so a change that matters to either restarts both.
+
+The desk below connects with `connect` and sends a status line with `report(message)`.
 
 @web react The desk that keeps hanging up
 An agent's desk does two things: it holds a connection to a room, and every 200 ms it reports the agent's status for that room. The code works, but the connection is closed and reopened when the status changes, and also whenever the agent types a note. Only a change of **room** may reconnect. Reports must carry the current status, and **Leave** must stop both.
@@ -738,24 +654,23 @@ The connection reads only `room`. The reports read `room` and `status`. That's t
 Each Effect now lists exactly what its own job reads, so each restarts only for its own reasons. Removing `status` from the merged list would have traded a reconnect for a stale value.
 @end
 
-## When exactly it runs
+Many things that look like jobs for an Effect aren't. Working out a total or answering a button press needs none, and the next lesson is about telling them apart.
 
+@deep When exactly it runs
 An Effect runs after the commit. When the render wasn't caused by something the person did, React generally lets the browser paint first. After a click or a key press it may run before the paint.
 
-`useLayoutEffect` has the same shape and always runs after the DOM changes and **before** the browser paints. Use it when you must measure an element and move something before anyone sees it, such as placing a tooltip. It delays the paint, so keep it for that.
-
-Many things that look like jobs for an Effect aren't. Working out a total or responding to a button press needs none, and the next lesson is about telling them apart.
+`useLayoutEffect` has the same shape and runs after the DOM changes and **before** the browser paints. Use it to measure an element and move something before anyone sees it, such as a tooltip. It delays the paint, so keep it for that.
+@end
 
 @ask
 ? Can I fetch data in an Effect?
-You can. Make a flag such as `let ignore = false` in the setup, set it to `true` in the cleanup and drop answers that arrive after that, or a slow old reply can overwrite a new one. The lesson on server data covers this and the libraries that do it for you.
-? Should I remove `StrictMode` to stop the double run?
-No. It only happens in development, and it's showing you a missing cleanup that would also bite when someone leaves a screen and comes back.
+You can. Set a flag such as `let ignore = false` in the setup, make it `true` in the cleanup and drop answers that arrive after that, or a slow old reply can overwrite a new one. A later lesson covers this and the libraries that do it for you.
+? Are Effects the same as "on mount" and "on unmount"?
+**Mount** means a component appearing and unmount means it leaving. Say that an Effect describes starting and stopping a sync, which also happens whenever a dependency changes.
 ? Why can't the setup be an `async` function?
-An `async` function returns a promise, and React expects either nothing or the cleanup function. Define an `async` function inside the setup and call it.
+An `async` function returns a promise, and React expects nothing or the cleanup. Define an `async` function inside the setup and call it.
 @end
 
 @card What are Effects for? :: Keeping something outside React in step with what's on screen.
 @card When does an Effect's cleanup run? :: Before the setup runs again with new dependencies, and when the component is removed.
 @card What belongs in the dependency list? :: Every reactive value the Effect reads: props, state and anything made in the component's body.
-@card Why can an object in the dependency list restart an Effect on every render? :: It's built anew each render, and <code>Object.is</code> compares identity.

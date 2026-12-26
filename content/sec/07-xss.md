@@ -1,10 +1,11 @@
 ---
 title: Three ways a script gets in
 goal: Trace an injected script from where it enters to where it runs, and close that path.
-min: 30
-needs: sec/injection, sec/origins
+min: 20
+v: 2
+needs: sec/injection, sec/origins, dom/addresses, react/state
 ---
-In Toolshed, members write a short review after borrowing a tool. The tool's page shows the reviews like this:
+In Toolshed, members write a short review after borrowing a tool. The tool's page shows the reviews like this.
 
 ```js
 list.innerHTML += '<li>' + review.text + '</li>';
@@ -16,41 +17,76 @@ list.innerHTML += '<li>' + review.text + '</li>';
 + The code runs in Asha's browser, as Toolshed's own code | Right. Ben wrote it, and Asha's browser runs it with everything Toolshed's scripts are allowed to do.
 @end
 
-This is **cross-site scripting**, shortened to **XSS**: somebody else's text runs as script on your page. It's injection again, and the interpreter is the browser reading HTML.
+This is **cross-site scripting**, or **XSS**: somebody else's text runs as script on your page. It's injection again, and the interpreter is the browser reading HTML.
 
-What makes it serious is *where* the script runs. It runs in your **origin**, so it can read what's on the page, read your origin's storage, change what Asha sees and send requests that carry her session cookie. Marking that cookie `HttpOnly` stops a script reading it. It doesn't stop the script using it from her own browser.
+@word XSS :: Cross-site scripting: somebody else's text runs as script on your page.
 
-## Three routes to the same result
+### Why it's serious
 
-@walk text One review box, three kinds of hole
-== step
-| row Stored: Ben's browser | server saves the review | database | Asha's browser
-**Stored XSS.** The text is saved, then served to other people. Ben posts once, and everyone who opens the drill's page gets his review. Nobody has to be tricked into anything.
-== step
-| row Reflected: a crafted link | Asha's browser | server copies it into HTML | Asha's browser
-**Reflected XSS.** Toolshed's search page says "No results for ..." and repeats your words. If the server pastes them into its HTML, a link with markup in the address makes the reply carry that markup. Nothing is stored. Somebody has to get Asha to follow the link.
-== step
-| ask: A script in the page reads the text after # in the address and writes it with innerHTML. Does the server's HTML contain the attacker's text? :: No, the browser builds it | Yes, always | Only if the database is involved
-| row DOM based: a crafted link | Asha's browser | your own script moves it into the page
-**DOM based XSS.** The whole journey happens in the browser. The part of an address after `#` is never sent to the server, so your server logs may show nothing at all.
-== step
-| row Fix all three: untrusted text | point where it enters HTML | shown as text
-The routes differ, and the broken moment is the same: text met a place where it was read as markup or code. That is where you fix it.
+@pic Inside your origin
+<svg viewBox="0 0 460 220">
+  <rect class="dash" x="10" y="10" width="440" height="200" rx="12"/>
+  <text class="soft" x="230" y="36">Toolshed's origin, in Asha's browser</text>
+  <rect class="bad" x="160" y="90" width="140" height="56" rx="10"/>
+  <text x="230" y="123">Ben's script</text>
+  <rect class="box" x="24" y="52" width="110" height="46" rx="8"/>
+  <text x="79" y="80">the page</text>
+  <rect class="box" x="24" y="150" width="110" height="46" rx="8"/>
+  <text x="79" y="178">storage</text>
+  <rect class="box" x="326" y="52" width="110" height="46" rx="8"/>
+  <text x="381" y="80">requests</text>
+  <rect class="box" x="326" y="150" width="110" height="46" rx="8"/>
+  <text x="381" y="178">cookie</text>
+  <path d="M160 100l-26-18M160 136l-26 32M300 100l26-18"/>
+  <path class="dash" d="M381 100v48"/>
+</svg>
+== alt
+Ben's script sits inside Toolshed's origin. It reaches the page, the storage and can send requests, which carry the cookie.
 @end
 
-To find such places, people talk about **sources** and **sinks**. A source is where outside text comes from. A sink is a place that can turn text into markup or code.
+The script can read the page and your origin's storage, change what Asha sees, and send requests that carry her session cookie. `HttpOnly` stops it reading the cookie. It doesn't stop it using it.
 
-@rule Following text from source to sink
-| Sources | Dangerous sinks | Safe ways to show it |
-|---|---|---|
-| `location` (`search`, `hash`), form fields | `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` | `textContent`, `append` |
-| anything from your database or another API | `eval`, `setTimeout` or `setInterval` given a string | `createElement` with a tag name you wrote |
-| request parameters, on the server | `href` or `src` that can be a `javascript:` address | `setAttribute` with a harmless name you wrote |
+## Three ways in
 
-1. Start at each source and follow the value, through every variable and function.
-2. If it reaches a sink, change the sink to a safe way of showing it.
-3. For a link, check the address is one you allow before you set it.
+### Stored: saved, then served
+
+@flow Stored XSS
+== between Ben | Toolshed | Asha
+== steps
+1 > 2 a review with markup
+2 . saves it
+3 > 2 opens the drill's page
+2 > 3 the page, with Ben's review in it
+3 . her browser runs the code
 @end
+
+Ben writes it once, and everyone who opens the page gets it.
+
+### Reflected: in the request, then in the reply
+
+@flow Reflected XSS
+== between Stranger | Asha | Toolshed
+== steps
+1 > 2 a link with markup in the address
+2 > 3 she follows it
+3 > 2 "No results for …", with the markup pasted in
+2 . her browser runs the code
+@end
+
+Nothing is stored. Somebody has to get Asha to follow the link.
+
+### DOM based: your own script carries it
+
+@flow DOM based XSS
+== between Stranger | Asha's browser | Toolshed
+== steps
+1 > 2 a link with markup after `#`
+2 > 3 asks for the page
+3 > 2 the normal page and script
+2 . your script writes the part after `#` with `innerHTML`
+@end
+
+The part after `#` is never sent to the server, so its logs may show nothing.
 
 @sort Stored, reflected or DOM based?
 == buckets
@@ -68,6 +104,45 @@ DOM based
 Ask two questions: was the text saved, and who put it into the page, your server or your browser code?
 @end
 
+## From source to sink
+
+A **source** is where outside text comes from. A **sink** is a place that can turn text into markup or code.
+
+@pic Trace the value from left to right
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="30" width="130" height="80" rx="10"/>
+  <text x="75" y="64">source</text>
+  <text class="code" x="75" y="90">location</text>
+  <path d="M146 70h26"/>
+  <path class="solid" d="M170 63l10 7-10 7z"/>
+  <rect class="box" x="186" y="30" width="80" height="80" rx="10"/>
+  <text x="226" y="76">value</text>
+  <path d="M272 70h26"/>
+  <path class="solid" d="M296 63l10 7-10 7z"/>
+  <rect class="bad" x="312" y="30" width="138" height="80" rx="10"/>
+  <text x="381" y="64">sink</text>
+  <text class="code" x="381" y="90">innerHTML</text>
+  <text class="soft" x="230" y="142">fix it here, at the sink</text>
+</svg>
+== alt
+A value leaves a source such as location, passes through your code and arrives at a sink such as innerHTML. The sink is the place to fix.
+@end
+
+@word ~source, sources :: A place outside text comes from, such as the address or a form field.
+@word ~sink, sinks :: A place that can turn text into markup or code, such as `innerHTML`.
+
+@rule Following text from source to sink
+| Sources | Dangerous sinks | Safe ways to show it |
+|---|---|---|
+| `location` (`search`, `hash`), form fields | `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write` | `textContent`, `append` |
+| anything from your database or another API | `eval`, `setTimeout` or `setInterval` given a string | `createElement` with a tag name you wrote |
+| request parameters, on the server | `href` or `src` that can be a `javascript:` address | `setAttribute` with a harmless name you wrote |
+
+1. Start at each source and follow the value, through every variable and function.
+2. If it reaches a sink, change the sink to a safe way of showing it.
+3. For a link, check the address is one you allow before you set it.
+@end
+
 @spot js This page shows which branch you're collecting from. The address is `/pickup?branch=Eastside`. Which line lets a crafted link run code?
 == code
 const params = new URLSearchParams(location.search);  ~~ Reading the address is fine. It's a source, and nothing has happened yet.
@@ -79,9 +154,27 @@ document.querySelector('#pickup').innerHTML = message;  //!!
 The value passes through two variables before it reaches the sink, which is why you trace it instead of looking for `location` next to `innerHTML`. `textContent = message` shows the same words with no parsing.
 @end
 
-## Why removing script tags fails
+## Cleaning the text doesn't work
 
 The first idea many people have is to delete what looks dangerous.
+
+@pic A list of bad things never ends
+<svg viewBox="0 0 460 150">
+  <rect class="mark" x="10" y="40" width="120" height="56" rx="10"/>
+  <text x="70" y="74">review</text>
+  <path d="M134 68H156"/>
+  <path class="solid" d="M154 61l12 7-12 7z"/>
+  <rect class="box" x="170" y="40" width="130" height="56" rx="10"/>
+  <text x="235" y="74">delete list</text>
+  <path d="M304 68H326"/>
+  <path class="solid" d="M324 61l12 7-12 7z"/>
+  <rect class="bad" x="340" y="40" width="110" height="56" rx="10"/>
+  <text x="395" y="74">page</text>
+  <text class="soft" x="235" y="128">what isn’t on the list gets through</text>
+</svg>
+== alt
+The review passes through a filter with a list of bad things, and anything missing from the list reaches the page.
+@end
 
 @predict js What is left of this review?
 const review = '<script>a()</script><img src="x" onerror="b()">';
@@ -97,13 +190,19 @@ a()<img src="x" onerror="b()">
 The two `script` tags are gone and the `onerror` is untouched. There are many elements and attributes that can run code, and the parser accepts many spellings of them, so a list of bad things is never finished. A further point: a `<script>` tag added through `innerHTML` doesn't run anyway, so the filter removed the part that wasn't the problem there.
 @end
 
-@why Why you fix the output, and leave the input alone
-HTML mixes markup and text in one string, so the browser can only tell them apart by characters such as `<`. **Escaping** swaps those characters for codes that display them: `<` becomes `&lt;`.
+### Fix it where it's shown
 
-The same review might go to an HTML page, a JSON reply, a plain text email and a spreadsheet. Each needs different treatment, and at saving time you don't know all of them. So store what the person wrote, after validating it, and escape at the moment you put it into a page. Rows already in the database are then covered too.
-@end
+HTML mixes markup and text in one string. **Escaping** swaps the characters that mark it up for codes that only display them.
 
-For pages built in the browser, use the safe methods in the table. For pages built on a server, use a template tool that escapes every value unless you say otherwise.
+| Character | Written in HTML as |
+|---|---|
+| `<` | `&lt;` |
+| `>` | `&gt;` |
+| `&` | `&amp;` |
+
+The same review may go to a page, a JSON reply and an email, and each needs different treatment. So store what the person wrote, after validating it, and escape as you put it into a page. Old rows are then covered too.
+
+In the browser, use `textContent`. For links, compare `new URL(address).origin` with your own.
 
 @web html Fix the search page
 Toolshed's search page takes what it shows from the part of the address after `#`: `q` is the search, and `back` is where the "Back" link goes. Show `q` exactly as written. Use `back` only if it leads to a page on Toolshed itself, and otherwise leave the link pointing at `/tools`.
@@ -202,7 +301,27 @@ test('back never leaves Toolshed or runs code', async () => {
 Comparing the origin is an allowlist: one thing is accepted. Looking for `javascript:` is a blocklist, and it misses capital letters and every address that leaves your site. Then use the address you checked, `url.href`, and not a piece of it. For `https://toolshed.example//evil.example` the origin is fine, but its path on its own, `//evil.example`, names another host.
 @end
 
-Now the two server-side routes. `html.js` below is a small auto-escaping template: values you put into `` html`...` `` are escaped. You'll write one like it in the next lesson.
+## Pages built on the server
+
+On the server, use a **template** tool that escapes every value unless you say otherwise. `html.js` in the next exercise is a small one: values put into `` html`...` `` are escaped.
+
+@pic What the template does to a value
+<svg viewBox="0 0 460 180">
+  <text class="soft" x="110" y="26">stored</text>
+  <rect class="box" x="10" y="38" width="200" height="50" rx="8"/>
+  <text class="code" x="110" y="69">&lt;img src=x&gt;</text>
+  <path d="M216 63h28"/>
+  <path class="solid" d="M242 56l10 7-10 7z"/>
+  <text class="soft" x="350" y="26">sent in the page</text>
+  <rect class="main" x="256" y="38" width="194" height="50" rx="8"/>
+  <text class="code" x="353" y="69">&amp;lt;img src=x&amp;gt;</text>
+  <path d="M353 94v24"/>
+  <path class="solid" d="M346 116l7 10 7-10z"/>
+  <text class="soft" x="353" y="160">shown as text</text>
+</svg>
+== alt
+The stored text is a tag. The template sends it with its angle brackets written as codes, and the browser shows it as text.
+@end
 
 @web api Close the reflected and the stored hole
 `GET /search?q=` and `GET /tools/1` both build pages by gluing strings. Make both show people's text as text. Reviews must be stored exactly as written, and one bad review is already in the database.
@@ -353,11 +472,42 @@ Put `html` in front of each template string that builds markup, including the on
 Both fixes happen where text meets HTML, so it makes no difference how or when the text arrived. The database keeps the real review, ready for an email or an app that needs it unescaped.
 @end
 
-## Frameworks, and text that must keep some formatting
+## Frameworks and formatted text
 
-React, Vue and similar frameworks escape the text you put into a page. They also have an **escape hatch** that doesn't: `dangerouslySetInnerHTML` in React, `v-html` in Vue. And a framework doesn't always check link addresses that come from data.
+React and Vue escape the text you give them. Each also has an **escape hatch** that doesn't: `dangerouslySetInnerHTML` in React, `v-html` in Vue. Neither always checks link addresses that come from data.
 
-Sometimes people should be able to format their text, say with bold and links. Escaping everything would show the tags. The usual answer is a **sanitiser**, a library that parses the HTML and keeps only what's on its allowlist. At work, use a maintained one such as DOMPurify, keep it updated, and don't edit its output afterwards. The exercise below builds a tiny one so that you know what it's doing.
+To let people use bold and links, use a **sanitiser**: a library that parses HTML and keeps only an allowlist. At work use a maintained one such as DOMPurify, keep it updated, and don't edit its output.
+
+@word sanitiser, sanitisers :: A library that parses HTML from a user and keeps only the elements and attributes on its list.
+
+The exercise builds a tiny one, so you know what it does.
+
+@pic What a sanitiser keeps
+<svg viewBox="0 0 460 200">
+  <text class="soft" x="100" y="26">in</text>
+  <text class="soft" x="360" y="26">out</text>
+  <rect class="box" x="10" y="40" width="180" height="42" rx="10"/>
+  <text x="100" y="66">bold text</text>
+  <rect class="box" x="10" y="92" width="180" height="42" rx="10"/>
+  <text x="100" y="118">a web link</text>
+  <rect class="box" x="10" y="144" width="180" height="42" rx="10"/>
+  <text x="100" y="170">a picture tag</text>
+  <path d="M194 61H256"/>
+  <path class="solid" d="M254 54l12 7-12 7z"/>
+  <path d="M194 113H256"/>
+  <path class="solid" d="M254 106l12 7-12 7z"/>
+  <rect class="good" x="270" y="40" width="180" height="42" rx="10"/>
+  <text x="360" y="66">bold text</text>
+  <rect class="good" x="270" y="92" width="180" height="42" rx="10"/>
+  <text x="360" y="118">a web link</text>
+  <rect class="dash" x="270" y="144" width="180" height="42" rx="10"/>
+  <text class="soft" x="360" y="170">dropped</text>
+  <path d="M194 165H256"/>
+  <path class="solid" d="M254 158l12 7-12 7z"/>
+</svg>
+== alt
+Bold text and a web link come through. The picture tag is dropped.
+@end
 
 @web react Bold and links, nothing else
 Staff write notes on a tool as HTML, and `Note` shows it raw. Replace that. Keep `b` elements and `a` elements whose `href` is a full `http:` or `https:` address, with no other attributes. Every other element disappears, but its text stays.
@@ -466,12 +616,6 @@ Write `build(node, key)`. For a text node return its `textContent`. For an eleme
 For an element you don't allow, return its children inside a plain `span`.
 == why
 Nothing from the input is copied into the page. You read it, then create new elements from your own short list, so an attribute or element you never thought of can't come along.
-@end
-
-@quiz A colleague says, "We use React and our session cookie is `HttpOnly`, so XSS isn't our problem." What's the best answer?
-- Agreed, a script would have nothing to steal | It could still read pages and act as the visitor, because the browser attaches the cookie for it.
-+ Both help, but raw HTML, link addresses and our own DOM code can still let script in | Right. Look for escape hatches, `href` values from data and direct use of `innerHTML`.
-- React is only safe if we also escape text before giving it to React | React escapes it already. Escaping twice shows `&lt;` on screen.
 @end
 
 @deep More than three

@@ -125,7 +125,7 @@ Each name becomes an object with a quantity of 1, the only sensible guess for da
 From here on the rest of the program only ever sees version 2.
 @end
 
-@word migration, migrations :: Code that turns data saved in an old shape into the new one.
+@word ~migration, migrations :: Code that turns data saved in an old shape into the new one.
 
 @code js Load a list, whatever is in storage
 Write `load(raw)`, where `raw` is what `getItem` returned. It returns `{ version: 2, items: [{ name, qty }] }`.

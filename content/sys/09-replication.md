@@ -1,17 +1,22 @@
 ---
 title: Copies of the data
 goal: Choose how copies are written, and say what a reader may see.
-min: 30
+min: 20
+v: 2
 needs: sys/databases
 ---
-A **replica** is another machine holding a copy of the same database. You keep replicas so that losing a machine doesn't lose the data, and so that more machines can answer reads. The hard part is that data changes, and a change can't reach every copy at the same instant.
+Ravi renames his profile to "Ravi K", reloads, and sees the new name. He refreshes once more and the old one is back. Nothing has crashed.
 
-The most common arrangement is **single leader**. One replica, the leader, takes every write. It records each change in a numbered **log**, and the others, the followers, copy the log and apply it in the same order.
+His app keeps **replicas**: several machines that each hold a copy of the same database. One is the **leader** and takes every write. It records each change in a numbered **log**, and the **followers** copy that log and apply it in order.
+
+@word replica, replicas :: A machine holding a copy of the same database as others.
+@word leader :: The replica that takes all the writes and passes them on.
+@word follower, followers :: A replica that copies the leader's changes and can answer reads.
 
 @viz One write, and two reads that disagree
 Times are in milliseconds after Ravi presses Save. He is renaming his profile from "Ravi" to "Ravi K".
 == draw
-at = {"app": (0, 1), "leader": (2, 1), "follower1": (4, 0), "follower2": (4, 2)}
+at = {"app": (0, 1), "leader": (1.6, 1), "follower1": (3, 0), "follower2": (3, 2)}
 edges = [("app", "leader"), ("leader", "follower1"), ("leader", "follower2"), ("app", "follower1"), ("app", "follower2")]
 val = {"leader": "Ravi", "follower1": "Ravi", "follower2": "Ravi"}
 def g(path=None, hi=None, bad=None, ok=None): return graph(edges, at=at, directed=True, sub=dict(val), path=path, hi=hi, ok=ok, bad=bad)
@@ -27,30 +32,99 @@ val["follower2"] = "Ravi K"
 show(g(path=[("leader", "follower2")], ok=["follower1", "follower2"]), note="800 ms. Follower 2 catches up. The delay between a write on the leader and its arrival on a follower is **replication lag**.")
 @end
 
-@quiz What happened to Ravi at 90 ms is one of two common surprises. Which fix is aimed at it: seeing new data and then older data?
+You keep replicas so that a dead machine doesn't lose the data, and so that more machines can answer reads. The hard part is that a change can't reach every copy at the same instant.
+
+## Stale reads
+
+### Time seems to go backwards
+
+The delay between a write on the leader and its arrival on a follower is **replication lag**. It's often milliseconds, and nothing limits it.
+
+@word replication lag :: How far a follower is behind the leader, in time or in changes.
+
+@quiz Ravi saw the new name, then the old one. Which fix is aimed at exactly that?
 + Send all of one user's reads to the same follower | Right. One follower only moves forwards, so his view can't go backwards. This is called **monotonic reads**.
 - Add more followers | More followers means more copies that can be at different points.
-- Send reads to a random follower each time | That's what produced it.
+- Send each read to a random follower | That's what produced it.
 - Retry the write | The write succeeded. The read was served by a copy that hadn't caught up.
-
 @end
 
-The other surprise is not seeing your own write at all. The guarantee against it is **read your writes**, and it has two usual forms.
+### He can't see his own change
 
-@rule Two fixes for your own stale reads
-1. After a user writes, send that user's reads to the leader for a while, longer than the usual lag.
-2. Or remember the log position of the user's last write, for example 1,007, and read only from a follower that has applied at least 1,007. Otherwise wait, or ask the leader.
+The other surprise is saving something and not finding it. The guarantee against it is **read your writes**. One way is to send a user's reads to the leader for a while after they write.
 
-Neither makes other people's reads fresh. They fix what one user sees about their own actions.
+A sharper way is to remember the log position of their last write.
+
+@flow Ask for a copy that's new enough
+== between App | Leader | Follower
+== steps
+1 > 2 save "Ravi K"
+2 > 1 saved, at position 1,007
+1 > 3 are you at 1,007 yet?
+3 > 1 I'm at 1,004
+1 > 2 then I'll read from you
+2 > 1 "Ravi K"
 @end
 
-## When the leader waits, and when it doesn't
+Both fixes cover one user's view of their own actions. Other people can still see old data.
 
-The leader in the picture answered before any follower had the change. That is **asynchronous** replication. It's fast, and a dead follower holds nothing up.
+@code js Pick a copy that's new enough
+Each follower is `{ name, position }`. Return the name of the **first** follower that has applied at least `lastWrite`. If none has, return `"leader"`.
+== starter
+function pickReplica(followers, lastWrite) {
+  return followers[0].name;
+}
+== solution
+function pickReplica(followers, lastWrite) {
+  const fresh = followers.find((f) => f.position >= lastWrite);
+  return fresh ? fresh.name : "leader";
+}
+== tests
+const list = [{ name: "f1", position: 1004 }, { name: "f2", position: 1009 }, { name: "f3", position: 1007 }];
+check("skips a copy that is behind", pickReplica(list, 1007), "f2");
+check("an older write is on the first one", pickReplica(list, 1000), "f1");
+check("exactly caught up is enough", pickReplica([{ name: "f1", position: 5 }], 5), "f1");
+check("nobody is new enough", pickReplica(list, 1010), "leader");
+== wrong
+function pickReplica(followers, lastWrite) {
+  const fresh = followers.find((f) => f.position > lastWrite);
+  return fresh ? fresh.name : "leader";
+}
+== wrong
+function pickReplica(followers, lastWrite) {
+  return followers.find((f) => f.position >= lastWrite)?.name;
+}
+== hint
+`find` returns the first item that passes, or `undefined`.
+== why
+A follower at exactly the position of the write already has it. The leader is the fallback, and every read that falls back is load you hoped to move away from it.
+@end
 
-With **synchronous** replication the leader answers only after a follower says it has the change. Every write now costs a round trip to that follower, about 0.5 ms in the next zone and 100 ms or more across a continent. If that follower stops, writes stop too, unless another can take its place.
+## When the leader dies
 
-The difference shows on the day the leader dies. Promoting a follower to leader is called **failover**.
+### Wait, or answer at once
+
+The leader can tell Ravi "saved" before or after a follower has the change.
+
+@flow Synchronous: one more round trip
+== between App | Leader | Follower
+== steps
+1 > 2 save
+2 > 3 here is change 1,008
+3 > 2 I have it
+2 > 1 saved
+@end
+
+That is **synchronous** replication. In **asynchronous** replication the leader answers first and sends the change afterwards, as in the picture at the start.
+
+Waiting costs about 0.5 ms to the next zone and 100 ms or more across a continent. And if that follower stops, writes stop, unless another can take its place.
+
+
+### Failover takes time
+
+Making a follower the new leader is called **failover**. Watch what it costs when the copies are asynchronous.
+
+@word failover :: Moving the leader's job to another replica after the leader fails.
 
 @walk text The leader dies, with asynchronous replication
 Positions are log numbers. Writes arrive at 100 a second.
@@ -76,41 +150,61 @@ Three writes that users were told were saved are gone. Synchronous replication t
 If the old leader returns and accepts writes, there are two leaders and two different histories. This is **split brain**. The old one must be shut out before it can write, and the lesson on consensus shows how.
 @end
 
-So failover is never instant: you pay detection time plus promotion, and with asynchronous copies you may pay data.
+## Copies without one leader
 
-## More than one leader
+### Several leaders, or none
 
-A single leader is a single place for writes. **Multi-leader** replication has one leader per region, so users in Mumbai and Frankfurt both write nearby. The price is that both can change the same row before hearing from each other, and something has to merge those **conflicting** writes.
+**Multi-leader** replication has one leader per region, so users in Mumbai and Frankfurt both write nearby. Both can change the same row before hearing from each other, and something has to merge those **conflicting** writes.
 
-**Leaderless** stores, following Amazon's Dynamo design, go further. There's no leader. The client, or a node acting for it, sends each write to several copies itself.
+**Leaderless** stores follow Amazon's Dynamo design. The client, or a machine acting for it, sends each write to several copies itself.
+
+@pic Three copies, two answers needed
+<svg viewBox="0 0 460 240">
+  <rect class="main" x="10" y="92" width="100" height="56" rx="10"/>
+  <text x="60" y="126">client</text>
+  <rect class="good" x="340" y="14" width="110" height="56" rx="10"/>
+  <text x="395" y="48">copy A</text>
+  <rect class="good" x="340" y="92" width="110" height="56" rx="10"/>
+  <text x="395" y="126">copy B</text>
+  <rect class="dash" x="340" y="170" width="110" height="56" rx="10"/>
+  <text x="395" y="204">copy C</text>
+  <path d="M110 104L340 42M110 120h230M110 136l230 62"/>
+  <text class="soft" x="200" y="56">ok</text>
+  <text class="soft" x="265" y="112">ok</text>
+  <text class="soft" x="190" y="200">no answer</text>
+</svg>
+== alt
+A client writes to three copies. A and B answer ok and C gives no answer. With two answers needed, the write succeeds.
+@end
 
 @rule Quorums
 - **N** copies hold each key.
 - A write succeeds when **W** of them have acknowledged it.
-- A read asks and waits for **R** of them, and keeps the newest answer.
-- If **R + W > N**, every set of R copies shares at least one with every set of W copies. So a read asks at least one copy that has the last successful write.
-
-A common choice is N = 3, W = 2, R = 2. It keeps working with one copy down.
+- A read waits for **R** of them, and keeps the newest answer.
+- If **R + W > N**, a read asks at least one copy that has the last successful write.
 @end
 
-@predict py Which settings overlap?
-from itertools import combinations
+@word quorum, quorums :: The number of copies that must answer before a read or write counts.
 
-def overlaps(n, w, r):
-    nodes = range(n)
-    return all(set(a) & set(b)
-               for a in combinations(nodes, w)
-               for b in combinations(nodes, r))
+@predict js Which settings always overlap?
+// the unluckiest case: write the first w copies, read the last r
+function overlaps(n, w, r) {
+  const copies = ["A", "B", "C", "D", "E"].slice(0, n);
+  const written = copies.slice(0, w);
+  return copies.slice(-r).some((c) => written.includes(c));
+}
 
-for n, w, r in [(3, 2, 2), (3, 1, 1), (3, 3, 1), (5, 3, 2)]:
-    print(n, w, r, overlaps(n, w, r))
+console.log(overlaps(3, 2, 2), overlaps(3, 1, 1));
+console.log(overlaps(3, 3, 1), overlaps(5, 3, 2));
+== options
+true false\ntrue false
+true false\nfalse true
+true true\ntrue true
 == output
-3 2 2 True
-3 1 1 False
-3 3 1 True
-5 3 2 False
+true false
+true false
 == why
-The program tries every possible set of writers against every possible set of readers. The answer is `True` exactly when R + W is greater than N: 4 > 3 and 4 > 3, but 2 is not greater than 3, and 5 is not greater than 5. `(3, 3, 1)` overlaps with very cheap reads, and can't write at all when one copy is down.
+It's `true` exactly when R + W is greater than N: 4 > 3 and 4 > 3, but 2 is not greater than 3, and 5 is not greater than 5. `(3, 3, 1)` reads very cheaply and can't write at all when one copy is down.
 @end
 
 @viz N = 3, W = 2, R = 2, with one copy down
@@ -130,160 +224,107 @@ val["C"] = "v2"
 show(g(to="C", ok=["A", "B", "C"]), note="The reader sends `v2` back to C, which was behind. This is **read repair**.")
 @end
 
-While copies are unreachable, Dynamo can also let a spare node accept the write and hand it over later. That's a **sloppy quorum** with **hinted handoff**. Writes keep succeeding, but the W nodes that took one may not be among the N that a read asks, so the overlap is no longer promised.
-
 @quiz N = 3, W = 2, R = 2. A write of `v2` has reached only copy A so far. Ann reads from A and B. A moment later, Ben reads from B and C. What can happen?
-- Both see v2, because R + W > N | The overlap promise covers writes that have **succeeded**, meaning 2 acknowledgements. This one is still in progress.
-+ Ann sees v2, and Ben, reading after her, sees v1 | Ann's set includes A and Ben's doesn't. Time went forwards and the data went backwards, although R + W > N.
+- Both see v2, because R + W > N | The promise covers writes that have **succeeded**, with 2 acknowledgements. This one is still in progress.
++ Ann sees v2, and Ben, reading after her, sees v1 | Ann's set includes A and Ben's doesn't. Time went forwards and the data went backwards.
 - Both see v1 until the write succeeds | Nothing hides `v2` on copy A from Ann.
 == why
-A quorum overlap is weaker than behaving like a single copy. The lesson on consistency gives that stronger promise a name.
+So a quorum is weaker than behaving like a single copy. The lesson on consistency gives that stronger promise a name.
 @end
 
-@code py Read with a quorum
-`replicas` is a list where each entry is `(version, value)`, or `None` for a copy that's down. Return the newest value among the **first R copies that answer**. Raise `RuntimeError` if fewer than R can answer.
-== starter
-def quorum_read(replicas, r):
-    return replicas[0][1]
-== solution
-def quorum_read(replicas, r):
-    answers = [x for x in replicas if x is not None][:r]
-    if len(answers) < r:
-        raise RuntimeError("not enough copies")
-    return max(answers, key=lambda x: x[0])[1]
-== tests
-check("newest of two", quorum_read([(1, "old"), (2, "new"), (1, "old")], 2), "new")
-check("skips a dead copy", quorum_read([None, (1, "old"), (3, "newer")], 2), "newer")
-check("only asks r copies", quorum_read([(1, "a"), (1, "a"), (2, "b")], 2), "a")
-def tries():
-    try:
-        quorum_read([None, None, (2, "new")], 2)
-        return "answered"
-    except RuntimeError:
-        return "refused"
-check("refuses without a quorum", tries(), "refused")
-== wrong
-def quorum_read(replicas, r):
-    answers = [x for x in replicas if x is not None]
-    return max(answers)[1]
-== hint
-Throw out the `None` entries, then keep the first `r`.
-== hint
-Count what you have before you pick. `max(..., key=lambda x: x[0])` compares versions.
-== why
-Refusing is the point. A reader that answers from one copy when it promised two has given up the overlap.
+## Two writes at once
+
+### Which one is newer?
+
+"Keep the newest" needs a way to tell. Clocks on different machines disagree, so comparing timestamps can pick the wrong one. **Last write wins** does that, and drops one of two writes made at about the same time.
+
+A **version vector** counts instead. It has one counter per replica that has changed the value, and a replica taking a write adds 1 to its own.
+
+@word version vector, version vectors :: One counter per replica, showing which changes a version of a value has seen.
+
+@pic One cart, changed on two sides
+<svg viewBox="0 0 460 250">
+  <rect class="box" x="150" y="10" width="160" height="60" rx="10"/>
+  <text x="230" y="36">tea</text>
+  <text class="code soft" x="230" y="58">A:1</text>
+  <path d="M190 70L110 130M270 70l80 60"/>
+  <rect class="main" x="20" y="130" width="180" height="60" rx="10"/>
+  <text x="110" y="156">tea, milk</text>
+  <text class="code soft" x="110" y="178">A:2</text>
+  <rect class="main" x="260" y="130" width="180" height="60" rx="10"/>
+  <text x="350" y="156">tea, bread</text>
+  <text class="code soft" x="350" y="178">A:1 B:1</text>
+  <text x="230" y="226">neither has seen the other</text>
+</svg>
+== alt
+A cart holding tea is changed twice from the same start. Through replica A it gains milk, and through replica B it gains bread. Neither version includes the other's change.
 @end
-
-## Newer, older, or neither
-
-"Keep the newest" needs a way to tell which is newest. Clocks on different machines disagree, so a timestamp can call the wrong write newer. **Last write wins** does exactly that comparison, and it drops one of two writes made at about the same time.
-
-A **version vector** keeps one counter per replica that has changed the value, such as `{"A": 2, "B": 1}`. The replica taking a write adds 1 to its own counter.
 
 @rule Comparing two version vectors
 A missing counter counts as 0.
 
 1. All counters equal: the same version.
-2. Every counter of x is at most y's, and they differ: x is **before** y. y was made knowing about x, so x can be thrown away.
+2. No counter of x is above y's, and they differ: x is **before** y, so x can be thrown away.
 3. The other way round: x is **after** y.
-4. Each has some counter larger than the other's: they are **concurrent**. Neither writer saw the other's change, so both must be kept and merged.
+4. Each has a counter above the other's: they are **concurrent**. Both must be kept and merged.
 @end
 
-@code py Before, after or concurrent
+@code js Before, after or concurrent
 Return `"equal"`, `"before"`, `"after"` or `"concurrent"`, describing `x` compared with `y`.
 == starter
-def compare(x, y):
-    return "before" if sum(x.values()) < sum(y.values()) else "after"
+function compare(x, y) {
+  const total = (v) => Object.values(v).reduce((a, b) => a + b, 0);
+  return total(x) < total(y) ? "before" : "after";
+}
 == solution
-def compare(x, y):
-    keys = set(x) | set(y)
-    x_ahead = any(x.get(k, 0) > y.get(k, 0) for k in keys)
-    y_ahead = any(y.get(k, 0) > x.get(k, 0) for k in keys)
-    if x_ahead and y_ahead:
-        return "concurrent"
-    if x_ahead:
-        return "after"
-    if y_ahead:
-        return "before"
-    return "equal"
+function compare(x, y) {
+  const keys = Object.keys({ ...x, ...y });
+  const xAhead = keys.some((k) => (x[k] ?? 0) > (y[k] ?? 0));
+  const yAhead = keys.some((k) => (y[k] ?? 0) > (x[k] ?? 0));
+  if (xAhead && yAhead) return "concurrent";
+  if (xAhead) return "after";
+  if (yAhead) return "before";
+  return "equal";
+}
 == tests
-check("equal", compare({"A": 1}, {"A": 1}), "equal")
-check("a later write", compare({"A": 1}, {"A": 2}), "before")
-check("and the reverse", compare({"A": 2, "B": 1}, {"A": 2}), "after")
-check("each changed something", compare({"A": 2}, {"A": 1, "B": 1}), "concurrent")
-check("a bigger total can still be concurrent", compare({"A": 5}, {"B": 1}), "concurrent")
-check("a missing counter is zero", compare({}, {"B": 1}), "before")
+check("equal", compare({ A: 1 }, { A: 1 }), "equal");
+check("a later write", compare({ A: 1 }, { A: 2 }), "before");
+check("and the reverse", compare({ A: 2, B: 1 }, { A: 2 }), "after");
+check("each changed something", compare({ A: 2 }, { A: 1, B: 1 }), "concurrent");
+check("a bigger total can still be concurrent", compare({ A: 5 }, { B: 1 }), "concurrent");
+check("a missing counter is zero", compare({}, { B: 1 }), "before");
 == wrong
-def compare(x, y):
-    if x == y: return "equal"
-    if all(x[k] <= y.get(k, 0) for k in x): return "before"
-    if all(y[k] <= x[k] for k in x if k in y): return "after"
-    return "concurrent"
+function compare(x, y) {
+  const keys = Object.keys(x);
+  const xAhead = keys.some((k) => x[k] > (y[k] ?? 0));
+  const yAhead = keys.some((k) => (y[k] ?? 0) > x[k]);
+  if (xAhead && yAhead) return "concurrent";
+  if (xAhead) return "after";
+  if (yAhead) return "before";
+  return "equal";
+}
 == hint
 Ask two separate questions: is x ahead anywhere, and is y ahead anywhere?
 == hint
-Look at the keys of both, `set(x) | set(y)`, and read with `.get(k, 0)`.
+`Object.keys({ ...x, ...y })` gives the names from both, and `x[k] ?? 0` reads a missing one as 0.
 == why
-Adding the counters up throws away who changed what. `{"A": 5}` has the bigger total than `{"B": 1}`, yet neither has seen the other.
+Adding the counters up throws away who changed what. `{ A: 5 }` has the bigger total than `{ B: 1 }`, yet neither has seen the other.
 @end
 
-@code py Merge two carts
-`versions` is a list of `(vector, items)` pairs, where `items` is a set. Drop every version that is **before** another one. Return the union of the items of the rest, and a vector with the largest value of each counter.
-== starter
-def merge(versions):
-    vector, items = versions[-1]
-    return vector, items
-== solution
-def before(x, y):
-    keys = set(x) | set(y)
-    return all(x.get(k, 0) <= y.get(k, 0) for k in keys) and any(x.get(k, 0) < y.get(k, 0) for k in keys)
-
-def merge(versions):
-    live = [(v, i) for v, i in versions if not any(before(v, w) for w, _ in versions)]
-    vector, items = {}, set()
-    for v, i in live:
-        items |= i
-        for k, n in v.items():
-            vector[k] = max(n, vector.get(k, 0))
-    return vector, items
-== tests
-a = ({"A": 2}, {"tea", "milk"})
-b = ({"A": 1, "B": 1}, {"tea", "bread"})
-check("concurrent carts keep everything", merge([a, b]), ({"A": 2, "B": 1}, {"tea", "milk", "bread"}))
-old = ({"A": 1}, {"tea", "jam"})
-new = ({"A": 2}, {"tea"})
-check("an older cart is dropped, so jam stays removed", merge([old, new]), ({"A": 2}, {"tea"}))
-check("order doesn't matter", merge([new, old]), ({"A": 2}, {"tea"}))
-check("all three", merge([old, a, b]), ({"A": 2, "B": 1}, {"tea", "milk", "bread"}))
-== wrong
-def merge(versions):
-    vector, items = {}, set()
-    for v, i in versions:
-        items |= i
-        for k, n in v.items(): vector[k] = max(n, vector.get(k, 0))
-    return vector, items
-== hint
-First filter the list, then combine what's left.
-== hint
-Version v is before w when no counter of v is larger and at least one is smaller.
-== why
-A union never loses an added item. The cost: if one side removed tea while the other, concurrently, added bread, tea comes back. The Dynamo paper accepts this for carts, where a returning item is better than a lost one.
+@why Why Dynamo hands the mess to the application
+Amazon built Dynamo for services such as the shopping cart, where refusing a write means a customer who can't add to the cart. So it accepts writes even when copies can't reach each other, and sorts out differences at read time. Only the application knows that two carts can be combined, so the store hands it both versions.
 @end
 
-@why Why Dynamo stays writable and leaves the mess to the application
-Amazon built Dynamo for services such as the shopping cart, where refusing a write means a customer who can't add to the cart. So the designers chose to accept writes even when copies can't reach each other, and to sort out differences later, at read time. Only the application knows that two carts can be combined, so the store hands it both versions. The price is that every application has to write that merge and live with its odd cases.
-@end
+## What copies don't protect
 
-## What replicas don't do
-
-Every replica must apply every write, so replicas add capacity for reads and none for writes.
+Every replica must apply every write. So replicas add capacity for reads and none for writes. And they copy whatever the leader is told to do.
 
 @quiz At 14:00 someone runs `delete from orders` with no `where` on the leader. There are two synchronous followers. What saves the data?
 - Failing over to a follower | The followers applied the delete too. Synchronous means they did it before the command returned.
 - The quorum | A quorum protects a write that was accepted, and the delete was accepted.
 + A backup from before 14:00, plus the log replayed up to just before the delete | A backup is a copy that doesn't change when the database changes.
 == why
-Replicas copy mistakes faithfully. They protect against a dead machine, and backups protect against bad changes. You need both, and you need to have tried restoring.
+Replicas protect against a dead machine, and backups protect against bad changes. You need both, and you need to have tried restoring.
 @end
 
 @open Your app has bank transfers between accounts, and like counts on photos. Would you replicate each synchronously or asynchronously? Say what a user sees if the leader dies.
@@ -298,13 +339,19 @@ Likes: asynchronous. A failover may lose a second or so of likes, which a user w
 - Puts a number or rough size on the extra latency
 @end
 
+@deep Sloppy quorums
+While copies are unreachable, Dynamo can let a spare machine accept the write and hand it over later. That's a **sloppy quorum** with **hinted handoff**. Writes keep succeeding, but the W machines that took one may not be among the N that a read asks, so the overlap is no longer promised.
+
+Merging two carts by taking every item from both never loses an added item. But if one side removed tea while the other added bread, tea comes back. The Dynamo paper accepts that for carts.
+@end
+
 @ask
 ? Does R + W > N make a leaderless store strongly consistent?
-No. You saw a write in progress give a new value and then an old one. Sloppy quorums, failed writes that stay on some copies, and last write wins add more cases.
+No. A write in progress can give a new value and then an old one. Sloppy quorums, failed writes that stay on some copies, and last write wins add more cases.
 ? What happens to a write that reached only one copy and reported failure?
-It isn't undone. That copy still has it, and a later read may return it. A failed write means "I don't know", and retrying must be safe.
-? How long is normal replication lag?
-Often milliseconds, but nothing bounds it. A long query, a slow disk or a network fault can stretch it to minutes, so measure it and alert on it.
+It isn't undone. That copy still has it, and a later read may return it. A failed write means "I don't know", so retrying must be safe.
+? An interviewer asks "how do you scale reads?" What do they listen for?
+Replicas, and then lag without being asked: which reads may be stale, how a user still sees their own change, and what failover can lose.
 @end
 
 @card What does R + W > N guarantee? :: Every read set shares a copy with every write set, so a read asks at least one copy holding the last successful write.

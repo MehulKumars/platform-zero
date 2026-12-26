@@ -48,7 +48,7 @@ A card's rules often repeat its name: `.record`, `.record h2`, `.record a`. **Ne
 
 `border-color` changes only the colour of a border.
 
-@word nesting, nest, nested rule :: Writing one CSS rule inside another, so the inner one applies within the outer one's elements.
+@word ~nesting, nest, nested rule :: Writing one CSS rule inside another, so the inner one applies within the outer one's elements.
 
 ### When you need the `&`
 

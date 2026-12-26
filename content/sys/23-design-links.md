@@ -1,200 +1,346 @@
 ---
 title: "Design: URL shortener"
 goal: Design creating and following short links, from the first question to the failure cases.
-min: 30
+min: 22
+v: 2
+needs: sys/method, sys/caching, sys/databases, sys/sharding
 ---
-The request arrives as one sentence: **"Make us a service that turns long links into short ones."** You'll design it in the order you learned in the first lesson. At each stage you decide first, then read the reasoning.
+The request arrives as one sentence: **"Make us a service that turns long links into short ones."** You'll design it in the order from the first lesson. At each step you decide first, then read the reasoning.
+
+@pic What the product does
+<svg viewBox="0 0 460 140">
+  <rect class="box" x="10" y="12" width="440" height="40" rx="8"/>
+  <text class="code" x="230" y="37">example.com/reports/2026/q3?id=881</text>
+  <path d="M230 52v26"/>
+  <path class="solid" d="M222 78l8 12 8-12z"/>
+  <rect class="main" x="120" y="90" width="220" height="40" rx="8"/>
+  <text class="code" x="230" y="115">sho.rt/k3Tz9Qa</text>
+</svg>
+== alt
+A long web address becomes a short one, sho.rt/k3Tz9Qa.
+@end
 
 @quiz Pick the two things the first version **must** do.
 + Given a long address, hand back a short one | Yes. This is half of the product.
 + Given a short one, send the visitor to the long address | Yes. This is the other half, and it'll carry almost all the traffic.
-- Show a chart of clicks by country | Useful, and a later step. Put it in the list of things you're not building yet.
+- Show a chart of clicks by country | Useful, later. Put it on the list of things you're not building yet.
 - Let people log in and manage their links | Accounts add a lot of design and don't change how a link works. Say aloud that you're leaving them out.
 @end
 
-So there are two operations. A visitor opens `https://sho.rt/k3Tz9Qa`, and your server answers "the page you want is over there". That answer is called a **redirect**: a status code plus a `Location` header holding the long address, which the browser follows by itself.
+A visitor opens `https://sho.rt/k3Tz9Qa`, and your server answers "the page you want is over there". That answer is a **redirect**: a status code plus a `Location` header with the long address, which the browser follows by itself.
 
-Then come the promises, with numbers. A redirect should add little delay, say under 100 ms for 99 in 100. It should work nearly always, because a dead short link breaks every email and poster it's printed on. A stored link must never be lost or point somewhere else.
+@word ~redirect, redirects :: A reply that sends the browser on to another address.
 
-## How big is it
+### How well
+
+Now the promises, with numbers. A redirect adds little delay, under 100 ms for 99 in 100. It works nearly always, because a dead short link breaks every email and poster it's printed on. A stored link is never lost or changed to point elsewhere.
+
+## Work out the size
 
 Assume 100 million new links a month, 100 redirects for every link created, and every link kept for 5 years. These are assumptions, so say them out loud.
 
-@fill py Fill in the estimate
+@fill js Fill in the estimate
 == code
-new_per_month = 100_000_000
-seconds_in_month = 30 * 86_400
+const newPerMonth = 100_000_000;
+const secondsInMonth = 30 * 86_400;
 
-writes = new_per_month / [[seconds_in_month]]
-reads = writes * [[100]]
-links = new_per_month * 12 * [[5]]
-keys = [[62]] ** 7          # 0-9, a-z and A-Z, seven characters
+const writes = newPerMonth / [[secondsInMonth]];
+const reads = writes * [[100]];
+const links = newPerMonth * 12 * [[5]];
+const keys = [[62]] ** 7; // 0-9, a-z and A-Z, seven characters
 
-print(round(writes))
-print(round(reads))
-print(links)
-print(f"{links / keys:.2%}")
+console.log(Math.round(writes));
+console.log(Math.round(reads));
+console.log(links);
+console.log(((links / keys) * 100).toFixed(2) + "%");
 == output
 39
 3858
 6000000000
 0.17%
 == why
-About 40 new links a second and 4,000 redirects a second on average. With a peak of 3 times the average, that's about 12,000 redirects a second. Six billion links of about 500 bytes each is 3 TB before copies. Seven characters give 3.5 million million codes, and five years of links use less than one in 500 of them.
+About 40 new links and 4,000 redirects a second on average. With a peak of 3 times that, about 12,000 redirects a second. Six billion links of 500 bytes each is 3 TB before copies. Five years of links use under one in 500 of the seven-character codes.
 @end
 
-Those numbers already tell you something. 40 writes a second is nothing for one database. 12,000 reads a second is a lot, so the design is about reads.
+@pic What the numbers say
+<svg viewBox="0 0 460 120">
+  <rect class="box" x="10" y="35" width="40" height="34" rx="4"/>
+  <text class="start" x="62" y="58">writes: 40 a second</text>
+  <rect class="main" x="10" y="80" width="420" height="34" rx="4"/>
+  <text x="220" y="103">reads: 4,000 a second, 100 times more</text>
+  <text class="soft" x="230" y="20">so this design is about reads</text>
+</svg>
+== alt
+Writes are a short bar, 40 a second. Reads are a long bar, 4,000 a second, a hundred times more.
+@end
 
-## The interface
+40 writes a second is nothing for one database. 12,000 reads at peak is a lot.
 
-Two calls are enough.
+## The calls and the data
+
+### Two calls
 
 | Call | Takes | Gives back | Can fail with |
 |---|---|---|---|
 | `POST /links` | `url` | `201` and `{"code": "k3Tz9Qa"}` | `400` not a web address, `429` too many |
-| `GET /{code}` | the code in the path | a redirect to the long address | `404` no such code |
+| `GET /{code}` | the code in the path | a redirect | `404` no such code |
 
-The data is as small as it gets: one record per link, found by its code and by nothing else. A key and a value. A relational table with `code` as primary key does this well, and so does a key-value store. 3 TB and 12,000 reads a second may one day need several machines, and because every query names the code, the code is a clean shard key.
+### One record per link
+
+@pic A key and a value
+<svg viewBox="0 0 460 110">
+  <rect class="main" x="10" y="20" width="140" height="60" rx="8"/>
+  <text class="code" x="80" y="56">k3Tz9Qa</text>
+  <path d="M150 50h56"/>
+  <path class="solid" d="M206 42l12 8-12 8z"/>
+  <rect class="box" x="230" y="20" width="220" height="60" rx="8"/>
+  <text class="code" x="340" y="56">https://example.com/…</text>
+  <text class="soft" x="80" y="104">the key</text>
+  <text class="soft" x="340" y="104">the value</text>
+</svg>
+== alt
+The code k3Tz9Qa is the key and the long address is the value.
+@end
+
+Every read finds a record by its code and by nothing else. A table with `code` as primary key does that well, and so does a key-value store. If one machine is ever too small, the code is a clean shard key, because every query names it.
+
+@quiz Which `GET` answer fits a code nobody ever made?
++ `404 Not Found` | Right. There's nothing at that address, and the browser shouldn't be sent anywhere.
+- `302` to your home page | The visitor would think the link was right and the page had changed.
+- `200` with an empty page | A success code tells caches and search engines there's something here.
+@end
+
+## The simplest design
+
+Draw the least that does both calls: browsers, an app server, a database. Then add only what your numbers ask for: several servers behind a load balancer, a cache for reads, a queue for click counts.
+
+@pic The whole system
+<svg viewBox="0 0 460 240">
+  <rect class="box" x="10" y="20" width="90" height="50" rx="8"/>
+  <text x="55" y="51">browser</text>
+  <path d="M100 45h28"/>
+  <path class="solid" d="M128 37l12 8-12 8z"/>
+  <rect class="box" x="140" y="20" width="90" height="50" rx="8"/>
+  <text x="185" y="51">balancer</text>
+  <path d="M230 45h28"/>
+  <path class="solid" d="M258 37l12 8-12 8z"/>
+  <rect class="main" x="270" y="20" width="180" height="50" rx="8"/>
+  <text x="360" y="51">app servers</text>
+  <path d="M300 70v78M420 70v78M360 70L190 148"/>
+  <rect class="mark" x="240" y="150" width="100" height="56" rx="8"/>
+  <text x="290" y="184">cache</text>
+  <rect class="box" x="360" y="150" width="90" height="56" rx="8"/>
+  <text x="405" y="184">database</text>
+  <rect class="box" x="140" y="150" width="90" height="56" rx="8"/>
+  <text x="185" y="184">queue</text>
+  <text class="soft" x="185" y="230">click counts</text>
+</svg>
+== alt
+Browsers reach a load balancer, which spreads them over app servers. The servers use a cache, a database and a queue for click counts.
+@end
+
+### Walk one redirect
+
+@walk text Following sho.rt/k3Tz9Qa
+The finished design has a load balancer, several identical app servers, a cache, a database with a replica, and a queue for clicks.
+== step
+| row Path: browser | load balancer
+The browser sends `GET /k3Tz9Qa`. The load balancer picks a healthy app server. Any of them will do, because none keeps anything of its own.
+== step
+| row Path: browser | load balancer | app server | cache
+| cache for k3Tz9Qa = nothing yet
+| ask: The cache has no entry. What happens next? :: read the database, then fill the cache | answer 404 | ask the other app servers
+The server asks the cache first. This is the first visit, so it's a **miss**.
+== step
+| row Path: browser | load balancer | app server | cache | database replica
+| cache for k3Tz9Qa = https://example.com/report
+The server reads one row by primary key, from a replica, and puts it in the cache. A replica can be a moment behind. If it has no row, check the leader before answering 404, or a link may seem broken in its first second.
+== step
+| row Path: browser | load balancer | app server | queue
+The server puts a click message on the queue. It doesn't wait for anyone to count it. If the queue is down, it drops the count and still redirects.
+== step
+| out: 302 Found, Location: https://example.com/report
+The browser follows the address. It didn't cache the 302, so next time it asks again.
+== step
+| row Path: browser | load balancer | app server | cache
+| out: 302 Found, Location: https://example.com/report
+The second visitor, a second later, is a **hit**. No database is touched.
+@end
 
 ## Where codes come from
 
-This is the one part of the design with real choices in it.
+This is the one part with real choices in it.
 
-@quiz You take a cryptographic hash of the long address and keep the first seven characters. Can two different addresses get the same code?
-+ Yes, and the design has to handle it | Right. The full hash almost never repeats. Seven characters of it repeat as often as any random seven characters.
+@quiz You hash the long address and keep the first seven characters. Can two different addresses get the same code?
++ Yes, and the design has to handle it | Right. The full hash almost never repeats. Seven characters of it repeat as often as any random seven.
 - No, a cryptographic hash doesn't collide | That's a claim about the whole hash, which is far longer. Cutting it off throws the guarantee away.
 - Only if the two addresses are very similar | Similar inputs give unrelated hashes, so likeness makes no difference.
 @end
 
-A **collision** is two links wanting one code. With random codes and 6 billion stored, a new one is taken about once in 590 tries. That sounds rare. Over five years it adds up to millions of collisions, so "it probably won't happen" isn't a plan.
+Two links wanting one code is a **collision**. With random codes and 6 billion stored, a new one is taken about once in 590 tries. Over five years that's millions of collisions.
 
 @rule Three ways to make a code
-| Way | How a repeat is avoided | What you get | What it costs |
-|---|---|---|---|
-| Counter, written in base 62 | numbers are never handed out twice | short codes, no retries | codes are guessable: the next one is one higher |
-| Random characters | the database refuses a repeat, you try again | hard to guess | a retry now and then |
-| Hash of the address, cut short | same refusal, then change the input and hash again | one address gets one code | two people share a code unless you mix in more |
+| Way | How a repeat is avoided | The cost |
+|---|---|---|
+| Counter in base 62 | numbers are never handed out twice | the next code is guessable |
+| Random characters | the database refuses, you try again | a retry now and then |
+| Hash, cut short | refused, then change the input | shared codes unless you mix more in |
 
-Whatever you pick, the **database** has the last word, through a unique key on `code`. "Look first, then insert" lets two servers both look, both see nothing and both insert.
+Whatever you pick, the **database** has the last word, through a unique key on `code`. "Look first, then insert" lets two servers both see nothing and both insert.
 @end
 
-**Base 62** is counting with 62 digits instead of 10: `0` to `9`, then `a` to `z`, then `A` to `Z`. So 61 is `Z` and 62 is `10`, the way nine is followed by `10` in ordinary numbers.
+### A counter without a bottleneck
 
-A counter has one trap. If every new link asks one shared counter for a number, that counter is touched by every write and stops everything when it's down. The fix is to hand out **blocks**: a server asks once for 1,000 numbers and then counts through them by itself.
+**Base 62** counts with 62 digits: `0` to `9`, `a` to `z`, `A` to `Z`. So 61 is `Z` and 62 is `10`. One shared counter would be touched by every write, so servers take **blocks** of numbers from it.
 
-@code py Codes from blocks of numbers
-Write `encode(n)`, which writes a number in base 62. Then finish `Server`. Each server takes a block from the shared `dispenser` only when it needs one, and no two servers may ever make the same code.
+@pic Blocks of numbers
+<svg viewBox="0 0 460 150">
+  <rect class="mark" x="150" y="10" width="160" height="44" rx="8"/>
+  <text x="230" y="38">shared counter</text>
+  <path d="M180 54L100 96M280 54L360 96"/>
+  <rect class="main" x="10" y="98" width="180" height="44" rx="8"/>
+  <text x="100" y="126">A: 0 to 999</text>
+  <rect class="main" x="270" y="98" width="180" height="44" rx="8"/>
+  <text x="360" y="126">B: 1000 to 1999</text>
+</svg>
+== alt
+A shared counter hands server A the numbers 0 to 999 and server B the numbers 1000 to 1999.
+@end
+
+@code js Codes from blocks of numbers
+Write `encode(n)`, which writes a number in base 62. Then finish `Server`. Each server takes a block from the shared `dispenser` only when it needs one, and no two servers may make the same code.
 == starter
-ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-class Dispenser:
-    """The one shared counter. take() hands out a block of numbers."""
-    def __init__(self, size):
-        self.size, self.start, self.calls = size, 0, 0
+// The one shared counter. take() hands out [first, end]: end is not in the block.
+class Dispenser {
+  start = 0;
+  calls = 0;
+  constructor(size) {
+    this.size = size;
+  }
+  take() {
+    const first = this.start;
+    this.start += this.size;
+    this.calls += 1;
+    return [first, this.start];
+  }
+}
 
-    def take(self):
-        first = self.start
-        self.start += self.size
-        self.calls += 1
-        return first, self.start      # first is in the block, self.start is not
+function encode(n) {
+  return String(n);
+}
 
-def encode(n):
-    return str(n)
-
-class Server:
-    def __init__(self, dispenser):
-        self.dispenser = dispenser
-        self.next = 0
-        self.end = 0
-
-    def new_code(self):
-        self.next += 1
-        return encode(self.next)
+class Server {
+  next = 0;
+  end = 0;
+  constructor(dispenser) {
+    this.dispenser = dispenser;
+  }
+  newCode() {
+    this.next += 1;
+    return encode(this.next);
+  }
+}
 == solution
-ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-class Dispenser:
-    """The one shared counter. take() hands out a block of numbers."""
-    def __init__(self, size):
-        self.size, self.start, self.calls = size, 0, 0
+class Dispenser {
+  start = 0;
+  calls = 0;
+  constructor(size) {
+    this.size = size;
+  }
+  take() {
+    const first = this.start;
+    this.start += this.size;
+    this.calls += 1;
+    return [first, this.start];
+  }
+}
 
-    def take(self):
-        first = self.start
-        self.start += self.size
-        self.calls += 1
-        return first, self.start      # first is in the block, self.start is not
+function encode(n) {
+  let code = "";
+  do {
+    code = ALPHABET[n % 62] + code;
+    n = Math.floor(n / 62);
+  } while (n > 0);
+  return code;
+}
 
-def encode(n):
-    code = ""
-    while True:
-        n, digit = divmod(n, 62)
-        code = ALPHABET[digit] + code
-        if n == 0:
-            return code
-
-class Server:
-    def __init__(self, dispenser):
-        self.dispenser = dispenser
-        self.next = 0
-        self.end = 0
-
-    def new_code(self):
-        if self.next == self.end:
-            self.next, self.end = self.dispenser.take()
-        code = encode(self.next)
-        self.next += 1
-        return code
+class Server {
+  next = 0;
+  end = 0;
+  constructor(dispenser) {
+    this.dispenser = dispenser;
+  }
+  newCode() {
+    if (this.next === this.end) {
+      [this.next, this.end] = this.dispenser.take();
+    }
+    const code = encode(this.next);
+    this.next += 1;
+    return code;
+  }
+}
 == tests
-check("small numbers", [encode(0), encode(9), encode(10), encode(61)], ["0", "9", "a", "Z"])
-check("62 needs two characters", [encode(62), encode(63), encode(124)], ["10", "11", "20"])
-check("the last seven-character code", encode(62**7 - 1), "ZZZZZZZ")
-d = Dispenser(3); a = Server(d); b = Server(d)
-made = [s.new_code() for s in [a, b, a, a, b, a, b, b]]
-check("two servers never repeat a code", len(set(made)), 8)
-d = Dispenser(1000); s = Server(d)
-for _ in range(2500): s.new_code()
-check("the shared counter is asked rarely", d.calls, 3)
-d = Dispenser(1000); Server(d)
-check("no block is taken until one is needed", d.calls, 0)
+check("small numbers", [encode(0), encode(9), encode(10), encode(61)], ["0", "9", "a", "Z"]);
+check("62 needs two characters", [encode(62), encode(63), encode(124)], ["10", "11", "20"]);
+check("the last seven-character code", encode(62 ** 7 - 1), "ZZZZZZZ");
+const d = new Dispenser(3), a = new Server(d), b = new Server(d);
+const made = [a, b, a, a, b, a, b, b].map((s) => s.newCode());
+check("two servers never repeat a code", new Set(made).size, 8);
+const big = new Dispenser(1000), one = new Server(big);
+for (let i = 0; i < 2500; i++) one.newCode();
+check("the shared counter is asked rarely", big.calls, 3);
+const idle = new Dispenser(1000);
+new Server(idle);
+check("no block is taken until one is needed", idle.calls, 0);
 == hint
-`divmod(n, 62)` gives you the rest of the number and the last digit. Build the code from right to left, and make sure 0 still gives one character.
+`n % 62` is the last digit and `Math.floor(n / 62)` is what's left. Build from right to left, and make sure 0 still gives one character.
 == hint
-A server is out of numbers when `self.next == self.end`. That's true at the very start too.
+A server is out of numbers when `this.next === this.end`. That's true at the very start too.
 == hint
-In `new_code`: take a block if you're out, encode `self.next`, then move `self.next` on by one.
+In `newCode`: take a block if you're out, encode `this.next`, then move `this.next` on by one.
 == wrong
-ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
-
-class Dispenser:
-    def __init__(self, size):
-        self.size, self.start, self.calls = size, 0, 0
-    def take(self):
-        first = self.start
-        self.start += self.size
-        self.calls += 1
-        return first, self.start
-
-def encode(n):
-    code = ""
-    while n:
-        n, digit = divmod(n, 62)
-        code = ALPHABET[digit] + code
-    return code
-
-class Server:
-    def __init__(self, dispenser):
-        self.dispenser = dispenser
-        self.next, self.end = 0, 0
-    def new_code(self):
-        if self.next == self.end:
-            self.next, self.end = self.dispenser.take()
-        self.next += 1
-        return encode(self.next - 1)
+const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+class Dispenser {
+  start = 0; calls = 0;
+  constructor(size) { this.size = size; }
+  take() { const first = this.start; this.start += this.size; this.calls += 1; return [first, this.start]; }
+}
+function encode(n) {
+  let code = "";
+  while (n > 0) { code = ALPHABET[n % 62] + code; n = Math.floor(n / 62); }
+  return code;
+}
+class Server {
+  next = 0; end = 0;
+  constructor(dispenser) { this.dispenser = dispenser; }
+  newCode() {
+    if (this.next === this.end) [this.next, this.end] = this.dispenser.take();
+    this.next += 1;
+    return encode(this.next - 1);
+  }
+}
 == why
-The shared counter is now asked once for every thousand links. If a server dies, the unused rest of its block is lost, and that's fine: you have thousands of billions of numbers. In a real system the dispenser is a database row or sequence, so that it survives restarts.
+The shared counter is asked once for every thousand links. If a server dies, the rest of its block is lost, and that's fine with thousands of billions of numbers. In a real system the dispenser is a database row or sequence, so it survives restarts.
 @end
 
-The rest of this lesson uses random codes, because people put private documents behind short links and a counter lets anyone walk through all of them. Random codes make guessing slow. They aren't a lock: a link that must stay private still needs a login check.
+## Create and follow a link
+
+Use random codes here, because people put private documents behind short links, and a counter lets anyone walk through all of them. Random codes make guessing slow. They aren't a lock: a private page still needs a login check.
+
+@flow The two calls
+== between Caller | Server | Database
+== steps
+1 > 2 `POST /links` with a URL
+2 > 3 insert code and URL, if the code is free
+2 > 1 `201` and the code
+1 > 2 `GET /k3Tz9Qa`
+2 > 3 read by code
+2 > 1 `302` with `Location`
+@end
 
 @web api Create and follow a link
 Build both calls. `POST /links` with `{"url": "..."}` stores it and answers `201` with `{"code": "..."}`. Only `http:` and `https:` addresses are allowed, anything else gets `400`. `GET /:code` answers `302` with the address in `Location`, or `404`. Take codes from `newCode()`. It repeats itself on purpose here, far more often than real random codes would, so that you have to deal with a code that's already taken.
@@ -362,65 +508,60 @@ The unique key does the checking and the writing in one step, so it stays correc
 - A 302 is faster for the visitor | On the first visit they're the same. On later visits the remembered 301 is the faster one.
 @end
 
-`301` means "moved permanently" and `302` means "found, for now at this other place". HTTP lets a browser cache a 301 without being told to, and not a 302. A 301 saves you traffic. A 302 keeps you in charge of the link. A shortener that sells click counts uses 302.
+### 301 or 302
 
-## Making reads cheap
+@quiz Why did that exercise ask for `302` and not `301`?
++ Browsers may remember a 301 and stop asking your server | Right. You couldn't count the clicks, or disable a harmful link for people who'd visited it once.
+- A 301 doesn't carry a `Location` header | It does. Both send the browser to the address in `Location`.
+- A 302 is faster for the visitor | On the first visit they're the same. Later, the remembered 301 is the faster one.
+@end
 
-A stored link never changes. That's the best case a cache can have, since an entry can't go stale. Put a shared cache such as Redis between the servers and the database and use cache-aside: look in the cache, and on a miss read the database and store the result.
+`301` means "moved permanently" and `302` means "for now, at this other place". A 301 saves you traffic. A 302 keeps you in charge of the link. A shortener that sells click counts uses 302.
 
-Popularity is very uneven, so a small cache catches most redirects. Also cache "no such code" for a short while, or a stream of made-up codes goes straight to the database every time.
+## What breaks first
 
-@spot py This link went viral and redirects slowed to a crawl. Which line?
+### Reads, so copy them
+
+A stored link never changes, which is the best case a cache can have. Use cache-aside: look in a shared cache such as Redis, and on a miss read the database and store the result. A small cache catches most redirects, since popularity is very uneven. Cache "no such code" briefly too, or made-up codes reach the database every time.
+
+@spot js This link went viral and redirects slowed to a crawl. Which line?
 == code
-def redirect(code):
-    url = cache.get(code)  ~~ one fast lookup, this is what carries the load
-    if url is None:
-        url = db.fetch_url(code)  ~~ only runs on a miss, which is rare for a popular link
-        cache.set(code, url)  ~~ filling the cache is what keeps the next reads cheap
-    db.run("update links set clicks = clicks + 1 where code = ?", code)  #!!
-    return Response(302, location=url)  ~~ the answer the visitor is waiting for
+async function redirect(code, res) {
+  let url = await cache.get(code);  ~~ one fast lookup, this carries the load
+  if (!url) {
+    url = await db.fetchUrl(code);  ~~ only runs on a miss, which is rare for a popular link
+    await cache.set(code, url);  ~~ filling the cache keeps the next reads cheap
+  }
+  await db.addClick(code);  //!!
+  res.redirect(302, url);  ~~ the answer the visitor is waiting for
+}
 == why
-Every visitor now waits for a database write, and all visitors of one link queue to update the same row. The cache no longer saves the database from anything. Put a small "clicked" message on a queue and answer at once. A worker adds up the messages and writes one total every few seconds. The counts are a little late, which nobody minds.
+Every visitor now waits for a database write, and all visitors of one link queue to update the same row. Put a small "clicked" message on a queue and answer at once. A worker adds them up and writes one total every few seconds. The counts run a little late, which nobody minds.
 @end
 
-## One redirect, start to finish
+In that code, `db.fetchUrl` reads the address and `db.addClick` adds one to the link's count.
 
-@walk text Following sho.rt/k3Tz9Qa
-The finished design has a load balancer, several identical app servers, a cache, a database with a replica, and a queue for clicks.
-== step
-| row Path: browser | load balancer
-The browser sends `GET /k3Tz9Qa`. The load balancer picks a healthy app server. Any of them will do, because none keeps anything of its own.
-== step
-| row Path: browser | load balancer | app server | cache
-| cache for k3Tz9Qa = nothing yet
-| ask: The cache has no entry. What happens next? :: read the database, then fill the cache | answer 404 | ask the other app servers
-The server asks the cache first. This is the first visit, so it's a **miss**.
-== step
-| row Path: browser | load balancer | app server | cache | database replica
-| cache for k3Tz9Qa = https://example.com/report
-The server reads one row by primary key, from a replica, and puts it in the cache. A replica can be a moment behind. If it has no row, check the leader before answering 404, or a link may seem broken in its first second.
-== step
-| row Path: browser | load balancer | app server | queue
-The server puts a click message on the queue. It doesn't wait for anyone to count it. If the queue is down, it drops the count and still redirects.
-== step
-| out: 302 Found, Location: https://example.com/report
-The browser follows the address. It didn't cache the 302, so next time it asks again.
-== step
-| row Path: browser | load balancer | app server | cache
-| out: 302 Found, Location: https://example.com/report
-The second visitor, a second later, is a **hit**. No database is touched.
-@end
+### If the cache is wiped
 
-Now ask what breaks. If the cache is wiped, all 12,000 reads a second fall on the database at once. The cache has become part of what keeps you up, so the database needs replicas enough to take the load, or the cache needs a copy of its own.
+All 12,000 reads a second then hit the database at once. The cache has become part of what keeps you up, so the database needs replicas enough for the load, or the cache needs a copy.
 
 @design short-links Short links
-Size the design yourself. It has to survive losing an app server, and losing the cache. The simulator's capacities are teaching assumptions: an app server takes 500 requests a second, a replica 3,000 reads and a shard 1,000 writes.
+Size it yourself. It has to survive losing an app server, and losing the cache. The simulator's capacities are teaching assumptions: an app server takes 500 requests a second, a replica 3,000 reads and a shard 1,000 writes.
 == why
-12,000 reads a second need 24 app servers before you allow for failure or delay. The cache brings the database load down, and yet you still pay for replicas, because the test that wipes the cache asks what's left without it.
+12,000 reads a second need 24 app servers before you allow for failure. The cache brings database load down, and you still pay for replicas, because wiping the cache asks what's left without it.
 @end
 
-@why Why this design stays small
-Every hard choice follows from two facts about the data. It's read far more often than written, and once written it doesn't change. So copies of it in caches and replicas are safe, and there's no conflict to resolve between them. The price of the few things that do change, such as disabling a harmful link, is that you must delete it from the cache as well as the database.
+## Say what it costs
+
+Every hard choice follows from two facts: links are read far more than written, and once written they don't change. So copies are safe and there's nothing to reconcile.
+
+@rule What each choice costs
+| Choice | What you gain | What you pay |
+|---|---|---|
+| Cache and replicas | cheap reads | disabling a link means deleting it from every copy |
+| Clicks through a queue | fast redirects | counts run late, and may be lost |
+| Random codes | hard to guess | retries on collision |
+| 302 | control and counts | more traffic than 301 |
 @end
 
 @open The product team wants custom names (`sho.rt/spring-sale`) and links that expire. What changes? Think about the API, the data, the cache and the failure cases.

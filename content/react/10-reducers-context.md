@@ -1,10 +1,32 @@
 ---
 title: Reducers and context
 goal: Gather changes into a reducer, and share state without threading it through every layer.
-min: 30
+min: 20
+v: 2
 needs: react/sharing-state
 ---
-When one piece of state can change in many ways, `set` calls scatter across handlers. A **reducer** collects them in one function. It takes the current state and an **action**, an object saying what happened, and returns the next state.
+A tea shop's basket can be changed from many places. **Add** buttons on the menu, a bin icon in the cart, an **Empty** link in the header. Each one calls `setItems` with its own rule.
+
+@pic Three buttons, three copies of the rules
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="14" width="150" height="40" rx="8"/>
+  <text x="85" y="39">Add button</text>
+  <rect class="box" x="10" y="74" width="150" height="40" rx="8"/>
+  <text x="85" y="99">Bin icon</text>
+  <rect class="box" x="10" y="134" width="150" height="40" rx="8"/>
+  <text x="85" y="159">Empty link</text>
+  <path d="M160 34l140 56M160 94h140M160 154l140-56"/>
+  <rect class="bad" x="300" y="64" width="150" height="60" rx="10"/>
+  <text class="code" x="375" y="99">setItems(...)</text>
+</svg>
+== alt
+Three separate controls each call setItems with their own logic.
+@end
+
+A **reducer** moves those rules into one function. It takes the current state and an **action**, an object saying what happened, and returns the next state.
+
+@word ~reducer, reducers :: A function that takes the state and an action and returns the next state.
+@word ~action, actions :: An object that says what happened, such as `{ type: 'added', by: 2 }`.
 
 @predict js What does this print?
 function reducer(count, action) {
@@ -29,6 +51,14 @@ console.log(actions.reduce(reducer, 0));
 == why
 Each action is applied to the result of the one before: 2, 5, 0, 1. A reducer is an ordinary function, so you can test it without any screen.
 @end
+
+## One function decides
+
+### Write the rules once
+
+The buttons stop deciding what happens. They only report it, and the reducer decides. It's an ordinary function, so you can test it without any screen.
+
+Reducers are often written with `switch`, which takes one value and runs the `case` that matches it. `default` runs when none does.
 
 @code js Write a basket reducer
 `items` looks like `[{ id: 'tea', qty: 2 }]`. Handle `added` (a new line with `qty` 1, or one more of an existing one), `removed` (the whole line) and `emptied`. Never change the array or the objects you were given, and throw an `Error` for an unknown type.
@@ -74,12 +104,18 @@ For the existing line return `{ ...i, qty: i.qty + 1 }`. `i.qty++` would change 
 Throwing for an unknown type matters. If the reducer returned the old state instead, a misspelt `'addd'` would do nothing, and you'd hunt for it on screen.
 @end
 
-In a component, `useReducer` holds the state and hands you `dispatch`, a function that sends an action.
+### Plug it into a component
 
-```jsx
+`useReducer` holds the state and hands you `dispatch`, a function that sends an action.
+
+@anatomy jsx useReducer, taken apart
 const [items, dispatch] = useReducer(basket, []);
 dispatch({ type: 'added', id: 'tea' });
-```
+== part items :: State | The current basket.
+== part dispatch :: Sender | The same function on every render.
+== part basket :: Reducer | Your function. React calls it while rendering.
+== part { type: 'added', id: 'tea' } :: Action | What happened.
+@end
 
 @rule How useReducer behaves
 1. `dispatch(action)` changes nothing in the running code. `items` keeps its value until the next render.
@@ -96,19 +132,54 @@ With `setItems` everywhere, the rules of the basket are spread over every button
 The price is more ceremony. For a single checkbox it isn't worth it, and `useState` stays the better choice. Requests don't go in the reducer: make the request in a handler, and dispatch an action when the answer arrives.
 @end
 
-## Context skips the layers
+## Skip the layers
 
-**Context** lets a component offer a value to everything below it, however deep, with no props in between. Create it once, wrap part of the tree in it, and read it where needed.
+The **Add** buttons sit three components below the header that counts the basket. Passing the items and `dispatch` through every layer is tedious, and the layers in between don't care.
 
-```jsx
+**Context** lets a component offer a value to everything below it, however deep, with no props in between.
+
+@pic Passed down by hand, or offered to all below
+<svg viewBox="0 0 460 240">
+  <text class="soft" x="110" y="22">props</text>
+  <rect class="box" x="40" y="34" width="140" height="38" rx="8"/>
+  <text x="110" y="59">App</text>
+  <path d="M110 72v18"/>
+  <rect class="mark" x="40" y="90" width="140" height="38" rx="8"/>
+  <text x="110" y="115">Menu</text>
+  <path d="M110 128v18"/>
+  <rect class="mark" x="40" y="146" width="140" height="38" rx="8"/>
+  <text x="110" y="171">Row</text>
+  <path d="M110 184v18"/>
+  <rect class="main" x="40" y="202" width="140" height="38" rx="8"/>
+  <text x="110" y="227">AddButton</text>
+  <text class="soft" x="350" y="22">context</text>
+  <rect class="main" x="280" y="34" width="140" height="38" rx="8"/>
+  <text x="350" y="59">App</text>
+  <path d="M350 72v18M350 128v18M350 184v18"/>
+  <rect class="box" x="280" y="90" width="140" height="38" rx="8"/>
+  <text x="350" y="115">Menu</text>
+  <rect class="box" x="280" y="146" width="140" height="38" rx="8"/>
+  <text x="350" y="171">Row</text>
+  <rect class="main" x="280" y="202" width="140" height="38" rx="8"/>
+  <text x="350" y="227">AddButton</text>
+  <path class="dash" d="M420 53h24v168h-24"/>
+</svg>
+== alt
+On the left, the value is passed through Menu and Row to reach AddButton. On the right, App offers it and AddButton takes it directly.
+@end
+
+@anatomy jsx Create, offer, read
 const ThemeContext = createContext('light');
+<ThemeContext value="dark"><Page /></ThemeContext>
+const theme = useContext(ThemeContext);
+== part createContext('light') :: Create | Once, outside any component. 'light' is the default.
+== part value="dark" :: Offer | Everything inside can read it.
+== part useContext(ThemeContext) :: Read | Gets the nearest value above.
+@end
 
-<ThemeContext value="dark"> <Page /> </ThemeContext>
+@word ~context :: A way to offer a value to every component below one point in the tree, with no props in between.
 
-const theme = useContext(ThemeContext); // anywhere inside Page
-```
-
-Before reaching for it, try passing `children`, as in the last lesson. Context hides where a value comes from, so it's for values that many components at different depths need.
+Before reaching for it, try passing `children`, as in the last lesson. Context hides where a value comes from, so keep it for values that many components at different depths need.
 
 @web react The basket nobody can reach
 The **Add** buttons are three layers below the header that counts the basket. Provide the basket through `BasketContext`, so buttons can dispatch and the header can count.
@@ -223,7 +294,9 @@ Anything inside can then write `const { dispatch } = useContext(BasketContext);`
 `Menu` and `Row` never mention the basket. In older code you'll see `<BasketContext.Provider>`, which does the same job.
 @end
 
-Here's what happens on one press, from the button to the header.
+## Which value, and who renders
+
+### One press, all the way to the header
 
 @walk jsx One dispatch, followed to the header
 == code
@@ -246,7 +319,7 @@ They render because `App`'s JSX creates them again. Context has nothing to do wi
 `Header` reads the nearest `BasketContext` above it and gets the new object.
 == step 5
 | DOM shows = Basket: 1
-It renders the new count, and the commit changes one number in the DOM.
+It renders the new count, and React changes one number in the DOM.
 @end
 
 @rule Which value useContext gives
@@ -256,9 +329,11 @@ It renders the new count, and the commit changes one number in the DOM.
 4. When a provider gets a value that differs by `Object.is`, every component that reads it renders again. Wrapping them in `memo` doesn't stop that.
 @end
 
-`memo` wraps a component so React can skip it when its props haven't changed. You'll use it fully in the speed lesson.
+`memo` wraps a component so React can skip it when its props haven't changed. You'll use it in full in the speed lesson.
 
-Test the rule on this tree. `A` shows whatever it's given.
+### Test the rule on this tree
+
+`A` shows whatever it's given.
 
 ```jsx
 const Lang = createContext('en');
@@ -266,7 +341,6 @@ const Lang = createContext('en');
 function App() {
   return <Lang value="fr"><Panel /></Lang>;
 }
-
 function Panel() {
   const mine = useContext(Lang);
   return (
@@ -276,7 +350,6 @@ function Panel() {
     </Lang>
   );
 }
-
 function B() {
   return <p>{useContext(Lang)}</p>;
 }
@@ -289,64 +362,23 @@ function B() {
 - `A` shows en, `B` shows de | `en` is the default, used only when there's no provider above. `App` has one.
 @end
 
-## Who renders again
+## Split the context
 
-"Differs" means a different object, even with the same contents.
+"Differs" means a different object, even with the same contents. `value={{ items, dispatch }}` builds a new object on every render, so every reader renders again.
 
-@demo react Same name, new object
-Press **Tick** and compare the console lines.
-== file src/App.jsx
-import { createContext, useContext, useState } from 'react';
-
-const UserContext = createContext(null);
-
-function Provider({ children }) {
-  const [ticks, setTicks] = useState(0);
-  return (
-    <UserContext value={{ name: 'Ada' }}>
-      <button onClick={() => setTicks(ticks + 1)}>Tick {ticks}</button>
-      {children}
-    </UserContext>
-  );
-}
-
-function Badge() {
-  const user = useContext(UserContext);
-  console.log('Badge rendered');
-  return <p>{user.name}</p>;
-}
-
-function Footer() {
-  console.log('Footer rendered');
-  return <footer>Harbour Bikes</footer>;
-}
-
-export default function App() {
-  return (
-    <Provider>
-      <Badge />
-      <Footer />
-    </Provider>
-  );
-}
-== lock src/main.jsx
-import { createRoot } from 'react-dom/client';
-import App from './App.jsx';
-
-createRoot(document.getElementById('root')).render(<App />);
-== tests
-test('the reader of the context renders again and the footer does not', async () => {
-  await user.click(screen.getByRole('button'));
-  expect(logs().filter((l) => l === 'Badge rendered')).toHaveLength(2);
-  expect(logs().filter((l) => l === 'Footer rendered')).toHaveLength(1);
-});
-== why
-`{ name: 'Ada' }` is a new object on each render, so `Badge` is told the value changed. `Footer` is skipped for a different reason: `App` created that element, and `App` didn't render. Move the object outside `Provider` and tick again.
+@flow Two contexts, two audiences
+== between Provider | Header | AddButton
+== steps
+1 . a button dispatches, `items` changes
+1 > 2 new value in the items context
+1 . `dispatch` is the same function
+1 . so the dispatch context doesn't change
+3 . isn't rendered again
 @end
 
-`Footer` shows a useful trick. A provider component that receives `children` can change its own state without rendering them again, except the ones that read the context.
+Put the state in one context and `dispatch` in another. Components that only send actions are then left alone.
 
-That lets you split one context into two. Put the state in one and `dispatch` in the other. Since `dispatch` never changes, components that only send actions are left alone.
+A provider that receives `children` can change its own state without rendering them all again. Only those that read a changed context do.
 
 @web react Buttons that stay still
 Every press renders every **Add** button again, although the buttons show nothing about the basket. Split the context so that only the header renders when items change.
@@ -458,125 +490,17 @@ Make two contexts. Give one `value={items}` and the other `value={dispatch}`, wi
 Notice the shape of the provider file, which you'll see in many codebases: the contexts stay private, and the file exports a provider component and small `use...` functions. The rest of the app doesn't know how the value is delivered.
 @end
 
-## When a store fits better
+## Choosing a tool
+
+### A store, for busy state
 
 For state that many distant parts change often, a **store** outside React is another choice. With the library **zustand**, each component picks the slice it wants and renders only when that slice changes.
 
-@web react Two places, one inbox
-The header's unread count ignores what happens in the list, because each keeps its own copy. Move the messages into a zustand store that both read.
-== file src/store.js
-import { create } from 'zustand';
+```js
+const unread = useInbox((state) => state.messages.filter((m) => !m.read).length);
+```
 
-export const useInbox = create((set) => ({
-  messages: [
-    { id: 1, from: 'Priya', read: false },
-    { id: 2, from: 'Tom', read: false },
-  ],
-  markRead: (id) => {},
-}));
-== file src/Header.jsx
-export default function Header() {
-  const unread = 2;
-  return <h2>Unread: {unread}</h2>;
-}
-== file src/List.jsx
-import { useState } from 'react';
-
-export default function List() {
-  const [messages] = useState([
-    { id: 1, from: 'Priya', read: false },
-    { id: 2, from: 'Tom', read: false },
-  ]);
-
-  return (
-    <ul>
-      {messages.map((m) => (
-        <li key={m.id}>
-          {m.from} {m.read ? '(read)' : <button>Mark {m.from} read</button>}
-        </li>
-      ))}
-    </ul>
-  );
-}
-== lock src/main.jsx
-import { createRoot } from 'react-dom/client';
-import Header from './Header.jsx';
-import List from './List.jsx';
-
-createRoot(document.getElementById('root')).render(
-  <>
-    <Header />
-    <List />
-  </>
-);
-== solve src/store.js
-import { create } from 'zustand';
-
-export const useInbox = create((set) => ({
-  messages: [
-    { id: 1, from: 'Priya', read: false },
-    { id: 2, from: 'Tom', read: false },
-  ],
-  markRead: (id) =>
-    set((state) => ({
-      messages: state.messages.map((m) => (m.id === id ? { ...m, read: true } : m)),
-    })),
-}));
-== solve src/Header.jsx
-import { useInbox } from './store.js';
-
-export default function Header() {
-  const unread = useInbox((state) => state.messages.filter((m) => !m.read).length);
-  return <h2>Unread: {unread}</h2>;
-}
-== solve src/List.jsx
-import { useInbox } from './store.js';
-
-export default function List() {
-  const messages = useInbox((state) => state.messages);
-  const markRead = useInbox((state) => state.markRead);
-
-  return (
-    <ul>
-      {messages.map((m) => (
-        <li key={m.id}>
-          {m.from} {m.read ? '(read)' : <button onClick={() => markRead(m.id)}>Mark {m.from} read</button>}
-        </li>
-      ))}
-    </ul>
-  );
-}
-== wrong src/store.js | changing the message inside the store instead of making a new array
-import { create } from 'zustand';
-
-export const useInbox = create((set) => ({
-  messages: [
-    { id: 1, from: 'Priya', read: false },
-    { id: 2, from: 'Tom', read: false },
-  ],
-  markRead: (id) =>
-    set((state) => {
-      state.messages.find((m) => m.id === id).read = true;
-      return { messages: state.messages };
-    }),
-}));
-== tests
-test('marking a message read updates the list', async () => {
-  await user.click(screen.getByRole('button', { name: 'Mark Priya read' }));
-  expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('(read)');
-});
-test('the header count follows the list', async () => {
-  expect(screen.getByRole('heading')).toHaveTextContent('Unread: 2');
-  await user.click(screen.getByRole('button', { name: 'Mark Tom read' }));
-  expect(screen.getByRole('heading')).toHaveTextContent('Unread: 1');
-});
-== hint
-`useInbox((state) => state.messages)` reads from the store. No `useState` and no props are needed.
-== hint
-`markRead` calls `set` with a new array: `map` over the messages and copy the one that matches.
-== why
-The **selector**, the function you pass to the hook, decides what a component watches. Return a value that stays the same while nothing changed, such as a number or an existing array. A selector that builds a new array each time can send zustand 5 into an endless render loop. Wrap it in `useShallow` if you need one.
-@end
+The function passed to the hook is a **selector**. Return something that stays the same while nothing changed, such as a number. In zustand 5 a selector that builds a new array each time can loop forever.
 
 @sort What would you reach for first?
 == buckets
@@ -593,9 +517,9 @@ A store
 Start with the first that works. Context only **delivers** a value: the state still lives in a `useState` or `useReducer` somewhere. Data that comes from a server is a different matter, and a framework or query library should cache it for you.
 @end
 
-## A reducer that remembers
+### A reducer that remembers
 
-Because a reducer returns a new state and never edits the old one, old states stay intact. Keeping them gives you undo.
+A reducer returns a new state and never edits the old one, so old states stay intact. Keep them, and you have undo. `past.at(-1)` reads the last item of an array without removing it.
 
 @code js Undo and redo
 Wrap any reducer so it also handles `undo` and `redo`. The state is `{ past, present, future }`, where `past` and `future` are arrays of earlier and undone states, nearest last in `past` and nearest first in `future`. A new action empties `future`. If the inner reducer returns the same state, nothing changes. `undo` or `redo` with nothing to use returns the state as it was.
