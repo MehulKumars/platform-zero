@@ -108,7 +108,11 @@ export function Me({ idx }: X) {
             <div>
               <dt>Problems solved</dt>
               <dd>
-                {sol.length} {sol.length > 0 && <small>{sol.filter((p) => p.unaided).length} without help</small>}
+                {sol.length}{' '}
+                <small>
+                  of {idx.problems.length}
+                  {sol.some((p) => p.unaided) && `, ${sol.filter((p) => p.unaided).length} without help`}
+                </small>
               </dd>
             </div>
             <div>

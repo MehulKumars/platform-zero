@@ -30,6 +30,11 @@ const NAME: Partial<Record<Step['t'], string>> = {
   studio: 'Design a page',
   ask: 'Questions people ask',
 };
+/** What a step is called in the list beside the lesson: its own words when they're short enough to scan. */
+const called = (s: Step) => {
+  const own = 'title' in s && s.title ? s.title : s.t === 'predict' ? s.ask : s.t === 'sort' ? s.prompt.replace(/<[^>]+>/g, '') : '';
+  return own && own.length <= 48 && own !== 'What does this print?' ? own : NAME[s.t];
+};
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Reads the prose of a lesson aloud, block by block, with the browser's own voice. */
@@ -232,7 +237,7 @@ export function LessonPage({ idx, id }: X & { id: string }) {
                   onClick={() => jump(s)}
                 >
                   <i />
-                  <span>{('title' in s && s.title) || NAME[s.t]}</span>
+                  <span>{called(s)}</span>
                 </button>
               </li>
             );

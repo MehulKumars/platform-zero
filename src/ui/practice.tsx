@@ -839,28 +839,34 @@ export function Interview({ idx }: X) {
           You get an unseen problem and a clock. Talk out loud as if someone were listening. That part feels silly, and it's what helps
           most.
         </p>
-        <h2 className="t">Length</h2>
-        <Seg
-          label="Length"
-          value={mins}
-          options={[
-            [20, '20 min'],
-            [35, '35 min'],
-            [45, '45 min'],
-          ]}
-          set={setMins}
-        />
-        <h2 className="t">Difficulty</h2>
-        <Seg
-          label="Difficulty"
-          value={lvl}
-          options={[
-            [1, 'Easy'],
-            [2, 'Medium'],
-            [3, 'Hard'],
-          ]}
-          set={setLvl}
-        />
+        <div className="paceset setup">
+          <span>
+            <span className="lbl">Length</span>
+            <Seg
+              label="Length"
+              value={mins}
+              options={[
+                [20, '20 min'],
+                [35, '35 min'],
+                [45, '45 min'],
+              ]}
+              set={setMins}
+            />
+          </span>
+          <span>
+            <span className="lbl">Difficulty</span>
+            <Seg
+              label="Difficulty"
+              value={lvl}
+              options={[
+                [1, 'Easy'],
+                [2, 'Medium'],
+                [3, 'Hard'],
+              ]}
+              set={setLvl}
+            />
+          </span>
+        </div>
         <div className="row">
           <button className="big" onClick={begin}>
             Start the clock

@@ -1,4 +1,5 @@
 import type { Card as Fsrs } from 'ts-fsrs';
+import { reviveOwn, type OwnRoute } from './route.ts';
 import type { Lang } from './types.ts';
 export interface StepState { ok?: boolean; first?: boolean; tries: number; hints?: number; peeked?: boolean }
 export interface ProblemState { solved?: string; unaided?: boolean; attempts: number; hints: number; peeked?: boolean; lang?: Lang; ms?: number }
@@ -7,7 +8,7 @@ export interface Saved {
   steps: Record<string, StepState>; lessons: Record<string, string>; problems: Record<string, ProblemState>;
   cards: Record<string, Fsrs>; days: Record<string, number>; code: Record<string, string>; notes: Record<string, string>; drafts: Record<string, string>; marks: Record<string, string>; projects: Record<string, { step: number; done?: string; at?: string }>; missions: Record<string, string>;
   interviews: { at: string; problem: string; mins: number; score: number; solved: boolean }[];
-  settings: { goal: number; route?: string; theme: 'auto' | 'light' | 'dark'; name: string; lang: Lang; font: number; text?: number; welcomed?: boolean };
+  settings: { goal: number; route?: string; theme: 'auto' | 'light' | 'dark'; name: string; lang: Lang; font: number; text?: number; welcomed?: boolean; /** Routes you made yourself. */ own?: OwnRoute[] };
 }
 export const fresh = (today: string): Saved => ({ v: 1, started: today, steps: {}, lessons: {}, problems: {}, cards: {}, days: {}, code: {}, notes: {}, drafts: {}, marks: {}, projects: {}, missions: {}, interviews: [], settings: { goal: 4, theme: 'auto', name: '', lang: 'py', font: 15 } });
 
@@ -25,6 +26,7 @@ export function revive(raw: unknown, today: string): Saved | null {
   if (!['py', 'js', 'ts', 'go', 'cpp'].includes(s.lang)) s.lang = 'py';
   if (typeof s.font !== 'number' || s.font < 11 || s.font > 22) s.font = 15;
   s.name = String(s.name ?? '').slice(0, 40);
+  if (s.own !== undefined) s.own = reviveOwn(s.own);
   const cards: Saved['cards'] = {};
   for (const [k, c] of Object.entries(rec(r.cards) as Record<string, Fsrs>)) { const due = new Date(c?.due), last = c?.last_review ? new Date(c.last_review) : undefined; if (!Number.isNaN(+due)) cards[k] = { ...c, due, last_review: last && !Number.isNaN(+last) ? last : undefined }; }
   const nums = Object.fromEntries(Object.entries(rec(r.days) as Record<string, number>).filter(([k, v]) => /^\d{4}-\d\d-\d\d$/.test(k) && typeof v === 'number' && v >= 0));

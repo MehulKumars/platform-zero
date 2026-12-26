@@ -36,7 +36,7 @@ const changed = [...lessons, ...problems].slice(0, 60), robot = { name: 'robot l
 if (code || lessons.size > 60 || problems.size > 40)
   out(code ? 'The site itself changed, so everything is checked.' : 'Many lessons changed, so everything is checked.', [
     ...split('web exercises', 'node scripts/verify-web.ts', 8), ...split('programs', 'node scripts/verify-content.ts', 6), ...split('problem cases', 'python3 scripts/cases.py --check', 3),
-    ...rest, { name: 'workspaces', run: 'npm run workshop' }, { name: 'accessibility', run: 'npm run a11y && node tests/a11y-projects.ts' }, ...(code || changed.length ? [robot] : []),
+    ...rest, { name: 'workspaces', run: 'npm run workshop' }, { name: 'accessibility', run: 'npm run a11y && node tests/a11y-projects.ts' }, { name: 'everything fits', run: 'node tests/fit.ts' }, ...(code || changed.length ? [robot] : []),
   ]);
 const ids = [...lessons, ...[...projects].map((x) => `projects/${x}`)];
 out(`Only content changed: ${ids.length} lessons and projects, ${problems.size} problems.`, [

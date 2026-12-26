@@ -46,16 +46,16 @@ export function stops(r: RouteDef, idx: ContentIndex): LessonMeta[] {
   /* A lesson can be named early and come again with its whole course. It counts once, where it was first. */
   return [...new Set(r.stops.flatMap((x) => (x.endsWith('/*') ? idx.lessons.filter((l) => l.line === x.slice(0, -2)) : idx.lessons.filter((l) => l.id === x))))];
 }
-const ready = (s: Saved, l: LessonMeta) => l.needs.every((n) => s.lessons[n]);
 /** The next lesson on the route: the first unfinished one whose prerequisites are done, or the missing prerequisite itself. */
 export function nextLesson(s: Saved, idx: ContentIndex, route?: RouteDef): LessonMeta | undefined {
-  const list = route ? stops(route, idx) : idx.lessons;
+  /* On a route, only what's on it can hold you up. What it leaves out is something you know, or chose to skip. */
+  const list = route ? stops(route, idx) : idx.lessons, on = new Set(list.map((l) => l.id)), ready = (s: Saved, l: LessonMeta) => l.needs.every((n) => s.lessons[n] || !on.has(n));
   const open = list.find((l) => !s.lessons[l.id] && Object.keys(s.steps).some((k) => k.startsWith(l.id + '#')) && ready(s, l));
   const first = list.find((l) => !s.lessons[l.id]);
   if (open) return open;
   if (!first || ready(s, first)) return first;
   const seen = new Set<string>();
-  const missing = (l: LessonMeta): LessonMeta => { if (seen.has(l.id)) return l; seen.add(l.id); const n = l.needs.find((x) => !s.lessons[x]); const m = n && idx.lessons.find((x) => x.id === n); return m ? missing(m) : l; };
+  const missing = (l: LessonMeta): LessonMeta => { if (seen.has(l.id)) return l; seen.add(l.id); const n = l.needs.find((x) => !s.lessons[x] && on.has(x)); const m = n && idx.lessons.find((x) => x.id === n); return m ? missing(m) : l; };
   return missing(first);
 }
 /** The problem to try next: its lesson is done, it's easier before harder, and it isn't the pattern you did last. */

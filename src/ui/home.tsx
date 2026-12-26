@@ -1,12 +1,11 @@
-/** Today: what to do now, how the week is going, and your path with the course you're on opened up. */
-import { useMemo, useState, type CSSProperties } from 'react';
+/** Today: where you are on your route, what to do now, how the week is going, and what comes after. */
+import { useMemo, type CSSProperties } from 'react';
 import { dayKey } from '../engine/dates.ts';
 import { ACTIVE_KM, departures, nextLesson, stops, thisWeek, weeksKept } from '../engine/progress.ts';
-import type { LessonMeta } from '../engine/types.ts';
 import { Tile } from './glyphs.tsx';
 import { Icon } from './icons.tsx';
 import { hours, LINE, minutes, type X } from './shared.tsx';
-import { Ring, STATE_NAME, useStations } from './stations.tsx';
+import { RouteLine } from './route.tsx';
 import { useStore } from './store.tsx';
 import { Welcome } from './welcome.tsx';
 
@@ -45,7 +44,10 @@ export function Home({ idx }: X) {
     route = idx.routes.find((r) => r.id === s.settings.route),
     list = useMemo(() => (route ? stops(route, idx) : []), [route, idx]),
     next = nextLesson(s, idx, route),
-    done = list.filter((l) => s.lessons[l.id]).length;
+    done = list.filter((l) => s.lessons[l.id]).length,
+    todo = list.filter((l) => !s.lessons[l.id] && l.id !== next?.id),
+    from = next ? todo.findIndex((l) => list.indexOf(l) > list.indexOf(next)) : 0,
+    soon = from < 0 ? [] : todo.slice(from, from + 6);
   if (!s.settings.welcomed) return <Welcome idx={idx} />;
   const open = Object.entries(s.projects)
     .filter(([, p]) => !p.done)
@@ -78,6 +80,25 @@ export function Home({ idx }: X) {
         </div>
         <p className="date">{new Date().toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       </header>
+      {route ? (
+        <section className="yourroute" aria-labelledby="routeh">
+          <div className="sectionhead">
+            <h2 id="routeh">{route.name}</h2>
+            <p className="routelinks">
+              <span>
+                {done} of {list.length} lessons, {hours(list.filter((l) => !s.lessons[l.id]).reduce((a, l) => a + l.min, 0))} to go
+              </span>
+              <a href={`#/route/${route.id}`}>See every lesson</a>
+              <a href="#/routes">Change route</a>
+            </p>
+          </div>
+          <RouteLine idx={idx} list={list} next={next} to={(l) => `/route/${route.id}/${l}`} slim />
+        </section>
+      ) : (
+        <p className="yourroute">
+          You're exploring freely. <a href="#/courses">See all courses</a> or <a href="#/routes">choose a route</a>.
+        </p>
+      )}
       <div className="split">
         <section className="plan" aria-label="Your plan for today">
           {now ? (
@@ -141,117 +162,25 @@ export function Home({ idx }: X) {
         </section>
         <Week />
       </div>
-      <section className="yourroute">
-        <div className="sectionhead">
-          <h2>{route ? route.name : 'No route chosen'}</h2>
-          <p>
-            {route && (
-              <>
-                {done} of {list.length} lessons, {hours(list.filter((l) => !s.lessons[l.id]).reduce((a, l) => a + l.min, 0))} to go.{' '}
-              </>
-            )}
-            <a href="#/routes">{route ? 'Change route' : 'Choose a route'}</a>
-          </p>
-        </div>
-        {route ? (
-          <Path idx={idx} list={list} next={next} key={route.id} />
-        ) : (
-          <p>
-            You're exploring freely. <a href="#/courses">See all courses</a>.
-          </p>
-        )}
-      </section>
-    </div>
-  );
-}
-
-/** Your route as a row of courses. One is open and shows its units; the rest wait as slim cards. */
-function Path({ idx, list, next }: X & { list: LessonMeta[]; next?: LessonMeta }) {
-  const st = useStations(idx),
-    by = useMemo(() => {
-      const m = new Map<string, LessonMeta[]>();
-      for (const l of list) m.set(l.line, [...(m.get(l.line) ?? []), l]);
-      return [...m];
-    }, [list]),
-    [on, setOn] = useState(next && by.some(([id]) => id === next.line) ? next.line : by[0]?.[0]),
-    [say, setSay] = useState<LessonMeta>();
-  const ok = (l: LessonMeta) => ['done', 'solid'].includes(st.get(l.id)!);
-  return (
-    <ol className="way">
-      {by.map(([id, ls], i) => {
-        const line = LINE(idx, id),
-          n = ls.filter(ok).length,
-          open = id === on,
-          units = line.units
-            .map((u) => ({ ...u, ls: ls.filter((l) => u.lessons.includes(l.id.split('/')[1])) }))
-            .filter((u) => u.ls.length),
-          tell = say?.line === id ? say : next?.line === id ? next : undefined;
-        return (
-          <li key={id} className={`l-${id} ${open ? 'open' : ''} ${n === ls.length ? 'all' : ''}`} style={{ '--i': i } as CSSProperties}>
-            <button
-              type="button"
-              className="wayhead"
-              aria-expanded={open}
-              aria-controls={`way-${id}`}
-              onClick={() => {
-                setSay(undefined);
-                setOn(id);
-              }}
-            >
-              <Ring v={n / ls.length} s={46}>
-                <Tile id={id} s={32} />
-              </Ring>
-              <span className="wayname">
-                <b>{line.name}</b>
-                <small>
-                  {n} of {ls.length}
-                </small>
-              </span>
-            </button>
-            <div className="waybody" id={`way-${id}`} inert={!open}>
-              <div>
-                <p className="waysay">
-                  {tell ? (
-                    <>
-                      <b>{tell.title}</b>
-                      <span>{tell.goal}</span>
-                    </>
-                  ) : (
-                    <>
-                      <b>{line.name}</b>
-                      <span>{line.about}</span>
-                    </>
-                  )}
-                </p>
-                <ul>
-                  {units.map((u) => (
-                    <li key={u.name}>
-                      <span>{u.name}</span>
-                      <span className="chips">
-                        {u.ls.map((l) => (
-                          <a
-                            key={l.id}
-                            href={`#/learn/${l.id}`}
-                            className={`${st.get(l.id)} ${l.capstone ? 'cap' : ''} ${l.id === next?.id ? 'here' : ''}`}
-                            aria-label={`${l.title}, ${STATE_NAME[st.get(l.id)!]}${l.id === next?.id ? ', next' : ''}`}
-                            onPointerEnter={() => setSay(l)}
-                            onPointerLeave={() => setSay(undefined)}
-                            onFocus={() => setSay(l)}
-                          />
-                        ))}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <a className="wayto" href={`#/line/${id}`}>
-                  Open the course
-                  <Icon n="next" s={16} />
+      {soon.length > 0 && (
+        <section className="soon" aria-labelledby="soonh">
+          <h2 id="soonh">After that</h2>
+          <ol>
+            {soon.map((l) => (
+              <li key={l.id}>
+                <a href={`#/learn/${l.id}`} className={`l-${l.line}`}>
+                  <Tile id={l.line} s={40} />
+                  <span className="what">
+                    <b>{l.title}</b>
+                    <span>{l.goal}</span>
+                  </span>
+                  <span className="mins">{l.min} min</span>
                 </a>
-              </div>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </div>
   );
 }
