@@ -79,7 +79,7 @@
   overflow: hidden;
 }
 .units i::after {
-  content: '';
+  content: "";
   display: block;
   height: 100%;
   border-radius: inherit;
@@ -272,7 +272,7 @@
   margin: 0;
 }
 .syllabus ul li + li::before {
-  content: '';
+  content: "";
   display: block;
   height: 1px;
   margin: 0 14px 0 52px;
@@ -402,7 +402,7 @@
   min-width: 0;
 }
 .rline > li:not(:last-child)::after {
-  content: '';
+  content: "";
   position: absolute;
   left: 58px;
   right: 10px;
@@ -633,7 +633,14 @@
   flex: none;
   color: var(--sign);
 }
+.legshead {
+  margin-top: var(--s7);
+}
+.rline + .legshead {
+  margin-top: 0;
+}
 .stage .num {
+  color: var(--ink);
   font: 700 1.05rem/1 var(--sans);
   font-variant-numeric: tabular-nums;
 }
@@ -648,8 +655,15 @@
   font-size: var(--t2);
   flex: none;
 }
-.stage .howmuch em {
+.stage .howmuch > * {
   display: block;
+}
+.stage .names {
+  max-width: 19rem;
+  text-wrap: balance;
+}
+.stage .howmuch em {
+  white-space: nowrap;
   font-style: normal;
   font-weight: 650;
   color: var(--here);
@@ -757,7 +771,11 @@
   display: block;
   height: 8px;
   border-radius: 4px;
-  background: linear-gradient(to right, var(--sign) calc(var(--v) * 100%), var(--rule) 0);
+  background: linear-gradient(
+    to right,
+    var(--sign) calc(var(--v) * 100%),
+    var(--rule) 0
+  );
 }
 .stagenow .here i {
   outline: 2px solid var(--sign);
@@ -782,8 +800,6 @@
     margin: 0;
     padding-left: calc(48px + 0.9rem);
     text-align: left;
-    display: flex;
-    gap: 0.6rem;
   }
   .stageline {
     grid-template-columns: minmax(0, 1fr);
@@ -991,7 +1007,8 @@ a.upnow:hover .btn .icon {
 }
 .uplater a:hover {
   background: var(--card);
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--line, var(--act)) 50%, transparent);
+  box-shadow: 0 0 0 1.5px
+    color-mix(in srgb, var(--line, var(--act)) 50%, transparent);
 }
 .uplater .what > span {
   display: -webkit-box;

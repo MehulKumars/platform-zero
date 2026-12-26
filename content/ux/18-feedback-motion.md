@@ -1,12 +1,26 @@
 ---
 title: Feedback and motion
 goal: Answer every action where the person is looking, and use movement only to explain what changed.
-min: 24
+min: 20
+v: 2
 needs: ux/states
 ---
 A florist's page has a button, **Add to order**. You press it. The page looks exactly as it did before.
 
-@quiz The order is saved on the server, correctly. What will a lot of people do next?
+@see html After the press: silence, or an answer
+<section><h2>Nothing changes</h2><h1>Tulips, €14</h1><button>Add to order</button></section>
+<section><h2>It answers</h2><h1>Tulips, €14</h1><button class="done">Added &#10003;</button><h2 class="say">1 bunch in your order. Undo</h2></section>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; display: flex; flex-wrap: wrap; gap: 12px; }
+section { flex: 1 1 10rem; border: 1px solid #ccd4dd; border-radius: 10px; padding: 12px; }
+h2 { margin: 0 0 6px; font-size: 13px; font-weight: 400; color: #556070; }
+h1 { font-size: 17px; margin: 0 0 8px; }
+button { font: inherit; padding: 8px 14px; border: 0; border-radius: 8px; background: #1f5fbf; color: white; }
+.done { background: #1f6f43; }
+.say { margin: 8px 0 0; color: #1f2933; }
+@end
+
+@quiz The shop received the order, correctly. What will a lot of people do next?
 + Press the button again, and maybe a third time | Right. From where they sit nothing happened, so the sensible thing is to try again. Now they've ordered three bunches.
 - Trust that it worked and carry on | Some will. They have no evidence either way, so many won't.
 - Refresh the page to see whether the order is there | A few might. It costs them a reload to learn what one line of text could have said.
@@ -14,36 +28,105 @@ A florist's page has a button, **Add to order**. You press it. The page looks ex
 The program did its job and the design didn't. **Feedback** is the answer a screen gives to an action: what happened, shown where the person can notice it.
 @end
 
-## Before the press and after it
+## Answer where they're looking
 
-Don Norman's book *The Design of Everyday Things* gave designers most of the words for this. You need five.
+The answer a screen gives to an action is called **feedback**. To give it, a few older words help, from Don Norman's book *The Design of Everyday Things*.
 
-| Word | The question it answers | Example |
-|---|---|---|
-| **Affordance** | What can actually be done with this? | A list row can be swiped away |
-| **Signifier** | What shows me that it can? | A small handle, a "Remove" button, an underline under a link |
-| **Mapping** | Which control changes which thing? | A volume slider that goes right for louder |
-| **Feedback** | What happened when I did it? | The button says "Added", the order count goes from 1 to 2 |
-| **Conceptual model** | How do I think this thing works? | "My order is a basket. Nothing is charged until I pay." |
+@word feedback :: The answer a screen gives to an action: what happened, where the person can notice it.
+@word ~signifier, signifiers :: What shows you that something can be done, such as a handle or an underline.
+@word mapping :: Which control changes which thing, and how clearly you can tell.
 
-The first two come apart all the time. A row you can swipe, with nothing to say so, has the affordance and no signifier, so for most people the feature doesn't exist.
+A **signifier** shows that something can be done. A row you can swipe, with nothing to say so, might as well not have the feature.
 
-People build their conceptual model from the other four. If the florist's page never shows the basket, one visitor will believe the press placed the order and another will believe nothing happened at all.
-
-@quiz A café's screen has three light switches, for Terrace, Counter and Back room. Staff keep turning off the wrong one. The switches are stacked in the order they were wired. What's broken?
-- Feedback | The lights do go off, so staff find out what they did. They find out too late.
-+ Mapping | Right. Nothing about the position of a switch says which room it controls. Lay them out like a floor plan of the café and the question answers itself.
-- Affordance | Every switch can be pressed, and everyone knows it.
-- Signifier | The switches clearly look pressable. What's unclear is which one does what.
-== why
-Good mapping puts the control next to the thing it changes, or arranges controls the way the things are arranged. Labels help, but a layout that matches needs less reading.
+@see html The same row, with and without a signifier
+<ul><li>Oat milk</li></ul>
+<ul><li>Oat milk <a>&#8942;&#8942;</a> <button>Remove</button></li></ul>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; }
+ul { list-style: none; padding: 0; margin: 0 0 10px; max-width: 18rem; }
+li { display: flex; align-items: center; gap: 10px; border: 1px solid #ccd4dd; border-radius: 8px; padding: 10px 12px; }
+a { margin-left: auto; color: #556070; letter-spacing: -3px; }
+button { font: inherit; }
 @end
 
-## Two kinds of error
+**Mapping** is which control changes which thing.
 
-People get things wrong in two different ways, and each needs a different fix.
+@pic Light switches, two ways
+<svg viewBox="0 0 460 170">
+  <text x="100" y="20">Which is which?</text>
+  <rect class="bad" x="70" y="34" width="60" height="30" rx="6"/>
+  <rect class="bad" x="70" y="74" width="60" height="30" rx="6"/>
+  <rect class="bad" x="70" y="114" width="60" height="30" rx="6"/>
+  <text x="330" y="20">Laid out like the café</text>
+  <rect class="dash" x="220" y="34" width="220" height="120" rx="8"/>
+  <rect class="good" x="234" y="48" width="90" height="34" rx="6"/>
+  <text x="279" y="70">Terrace</text>
+  <rect class="good" x="336" y="48" width="90" height="34" rx="6"/>
+  <text x="381" y="70">Counter</text>
+  <rect class="good" x="284" y="102" width="90" height="34" rx="6"/>
+  <text x="329" y="124">Back room</text>
+</svg>
+== alt
+Three switches in a column with no hint of which room each controls, beside three switches arranged like the rooms themselves.
+@end
 
-A **slip** is the right aim with the wrong action: you meant "Save" and hit "Delete" beside it. A **mistake** is the wrong aim: you pressed "Archive" believing it deletes, and it did exactly what it says.
+@rule Answering an action
+1. Answer **every** action. If nothing visible changes by itself, add something that does.
+2. Put the answer **near the thing that was touched**. A message at the far end of the screen is often not seen.
+3. Say it **in words** when the result matters. Colour or movement alone can be missed.
+4. Make sure screen readers hear it: put the message in an element with `role="status"` that's **already on the page**, empty, and change its text.
+5. Under about 1 second of waiting, a change on the control is enough. Longer, show what's happening. Past about 10 seconds, show how far along it is.
+6. Prefer Undo. Ask "are you sure?" only for rare actions that can't be undone.
+@end
+
+@inspect Answers that miss
+A shop's basket, just after someone pressed Save and removed an item. Click what leaves them guessing.
+== html
+<main>
+  <h3 class="top">Changes saved.</h3>
+  <p class="filler">Your basket</p>
+  <p>Limes <span class="dot"></span></p>
+  <p>Rye bread <span class="dot"></span></p>
+  <p class="spin">⟳</p>
+  <button class="save">Save</button>
+</main>
+== css
+:host { font: 15px/1.5 system-ui, sans-serif; color: #1f2933; display: block; padding: 14px; }
+main { max-width: 18rem; }
+h3 { margin: 0; font-size: 12px; font-weight: 400; color: #8a93a0; text-align: right; }
+.filler { font-weight: 700; margin: 110px 0 8px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #2e8b47; margin-left: 8px; }
+.spin { font-size: 22px; margin: 8px 0; }
+button { font: inherit; padding: 8px 14px; }
+== issues
+.top :: The answer is far from the button | It's small, pale and at the other end of the screen. Put it beside Save.
+.dot :: A dot with no words | Does green mean saved, in stock or new? Say it in words.
+.spin :: A symbol that says nothing | Is it saving, loading or stuck? Name what's happening.
+.save :: A button that looks untouched | It can be pressed again and again. Show "Saving..." and then "Saved".
+== why
+Nothing here is broken. Each answer is just somewhere else, or not in words.
+@end
+
+## Slips, mistakes and Undo
+
+A **slip** is the right aim with the wrong action: you meant "Save" and hit "Delete" beside it. A **mistake** is the wrong aim: you pressed "Archive" believing it deletes.
+
+@pic Two ways to go wrong
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="10" width="215" height="130" rx="10"/>
+  <text class="big" x="117" y="40">Slip</text>
+  <text x="117" y="72">right plan,</text>
+  <text x="117" y="94">finger misses</text>
+  <text class="soft" x="117" y="124">fix: room, limits</text>
+  <rect class="box" x="235" y="10" width="215" height="130" rx="10"/>
+  <text class="big" x="342" y="40">Mistake</text>
+  <text x="342" y="72">wrong idea of</text>
+  <text x="342" y="94">how it works</text>
+  <text class="soft" x="342" y="124">fix: words, preview</text>
+</svg>
+== alt
+A slip is a right plan done wrong, prevented by space and limits. A mistake is a wrong idea, prevented by clearer words and previews.
+@end
 
 @sort Slip or mistake?
 == buckets
@@ -79,211 +162,29 @@ The message goes at once and a short line offers Undo. Nothing interrupts the ot
 Some actions can't be taken back. Those deserve a question, and because it's rare, people still read it. Name the thing in it: "Delete the Wedding album and its 48 photos?"
 @end
 
-@rule Answering an action
-1. Answer **every** action. If nothing visible changes by itself, add something that does.
-2. Put the answer **near the thing that was touched**. A message at the far end of the screen is often not seen.
-3. Say it **in words** when the result matters. Colour or movement alone can be missed.
-4. Make sure screen readers hear it: put the message in an element with `role="status"` that's **already on the page**, empty, and change its text.
-5. Under about 1 second of waiting, a change on the control is enough. Longer, show what's happening. Past about 10 seconds, show how far along it is.
-6. Prefer Undo. Ask "are you sure?" only for rare actions that can't be undone.
-@end
-
-Rule 4 is the one people trip on. `role="status"` makes a **live region**: a screen reader reads out changes inside it without moving focus. It watches for changes, so a box created with its text already in it may be read by nobody.
-
-@web html Delete, then offer Undo
-This shopping list removes a line the moment you press it, and says nothing. In `app.js`: announce which item went in the status line, show the Undo button and move focus to it, and make Undo put the item back **where it was**.
-== file app.js
-const list = document.querySelector('#list');
-const said = document.querySelector('#said');
-const undo = document.querySelector('#undo');
-
-list.addEventListener('click', (event) => {
-  const button = event.target.closest('button');
-  if (!button) return;
-  const item = button.closest('li');
-  item.remove();
-});
-== lock index.html
-<!doctype html>
-<html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
-<body>
-  <h1>Saturday shop</h1>
-  <ul id="list">
-    <li>Oat milk <button aria-label="Remove Oat milk">Remove</button></li>
-    <li>Limes <button aria-label="Remove Limes">Remove</button></li>
-    <li>Rye bread <button aria-label="Remove Rye bread">Remove</button></li>
-  </ul>
-  <p id="said" role="status"></p>
-  <button id="undo" hidden>Undo</button>
-  <script src="app.js"></script>
-</body>
-</html>
-== lock style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; padding: 20px; }
-ul { list-style: none; padding: 0; max-width: 18rem; }
-li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #ccd4dd; }
-button { font: inherit; min-height: 36px; padding: 4px 12px; }
-== solve app.js
-const list = document.querySelector('#list');
-const said = document.querySelector('#said');
-const undo = document.querySelector('#undo');
-let last = null;
-
-list.addEventListener('click', (event) => {
-  const button = event.target.closest('button');
-  if (!button) return;
-  const item = button.closest('li');
-  const name = item.firstChild.textContent.trim();
-  last = { item, next: item.nextElementSibling, name };
-  item.remove();
-  said.textContent = `${name} removed.`;
-  undo.hidden = false;
-  undo.focus();
-});
-
-undo.addEventListener('click', () => {
-  list.insertBefore(last.item, last.next);
-  said.textContent = `${last.name} is back.`;
-  undo.hidden = true;
-  last.item.querySelector('button').focus();
-});
-== wrong app.js | putting the item back at the end instead of where it was
-const list = document.querySelector('#list');
-const said = document.querySelector('#said');
-const undo = document.querySelector('#undo');
-let last = null;
-
-list.addEventListener('click', (event) => {
-  const button = event.target.closest('button');
-  if (!button) return;
-  const item = button.closest('li');
-  const name = item.firstChild.textContent.trim();
-  last = { item, name };
-  item.remove();
-  said.textContent = `${name} removed.`;
-  undo.hidden = false;
-  undo.focus();
-});
-
-undo.addEventListener('click', () => {
-  list.append(last.item);
-  undo.hidden = true;
-});
-== wrong app.js | a message that doesn't say what went
-const list = document.querySelector('#list');
-const said = document.querySelector('#said');
-const undo = document.querySelector('#undo');
-let last = null;
-
-list.addEventListener('click', (event) => {
-  const button = event.target.closest('button');
-  if (!button) return;
-  const item = button.closest('li');
-  last = { item, next: item.nextElementSibling };
-  item.remove();
-  said.textContent = 'Done.';
-  undo.hidden = false;
-  undo.focus();
-});
-
-undo.addEventListener('click', () => {
-  list.insertBefore(last.item, last.next);
-  undo.hidden = true;
-});
-== tests
-const names = () => $$('#list li').map((li) => li.firstChild.textContent.trim());
-test('the status line says which item went', async () => {
-  await user.click(screen.getByRole('button', { name: 'Remove Limes' }));
-  expect(names()).toEqual(['Oat milk', 'Rye bread']);
-  expect($('[role=status]')).toHaveTextContent(/limes/i);
-});
-test('Undo appears and takes focus', async () => {
-  await user.click(screen.getByRole('button', { name: 'Remove Limes' }));
-  expect(screen.getByRole('button', { name: /undo/i })).toHaveFocus();
-});
-test('Undo puts the item back in its old place', async () => {
-  await user.click(screen.getByRole('button', { name: 'Remove Oat milk' }));
-  await user.click(screen.getByRole('button', { name: /undo/i }));
-  expect(names()).toEqual(['Oat milk', 'Limes', 'Rye bread']);
-});
-test('it works for the last line too, and Undo goes away once used', async () => {
-  await user.click(screen.getByRole('button', { name: 'Remove Rye bread' }));
-  await user.click(screen.getByRole('button', { name: /undo/i }));
-  expect(names()).toEqual(['Oat milk', 'Limes', 'Rye bread']);
-  expect(screen.queryByRole('button', { name: /undo/i })).toBeNull();
-});
-== hint
-Before removing the item, remember two things: the item itself and the one after it, `item.nextElementSibling`.
-== hint
-`list.insertBefore(item, next)` puts `item` back before `next`. If `next` is `null`, it goes at the end, which is right for the last line.
-== hint
-The name is `item.firstChild.textContent.trim()`. Write it into `said.textContent`, then set `undo.hidden = false` and call `undo.focus()`.
-== why
-Focus matters here: the button that was focused has just left the page, so a keyboard user could lose their place. Undo stays until it's used or replaced. A message that vanishes after three seconds is gone before some people have found it.
-@end
-
 ## What movement is for
 
-Change something instantly and the eye has to compare before and after from memory. Movement shows the link between them. It has three jobs worth paying for:
+Movement links before and after. It has three jobs: show **where something came from**, **confirm** that it worked, and say **look here**. A movement that does none of these costs waiting time on every visit.
 
-1. **Where did it come from?** A panel that slides in from the right tells you it lives on the right, and that closing it sends it back there.
-2. **Did it work?** A photo that shrinks into the album icon confirms the save and shows where it went.
-3. **Look here.** A new row that fades in gets noticed, because peripheral vision catches change.
+### Speed and shape
 
-If an animation does none of these, it's decoration, and people pay for it in waiting time every single visit.
+**Duration** is how long it takes. **Easing** is how the speed changes: `linear` keeps one speed, `ease-out` starts fast and slows to a stop.
 
-Two settings decide how it feels. **Duration** is how long it takes. **Easing** is how the speed changes along the way: `linear` keeps one speed, `ease-out` starts fast and slows to a stop, `ease-in` starts slow and speeds up.
-
-@demo html Try durations and easing
-Open the panel with 800 ms and linear. Then try 250 ms and ease-out. Open and close each a few times, because the tenth time is what your users live with.
-== file index.html
-<!doctype html>
-<html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
-<body>
-  <label>Duration <input id="ms" type="range" min="0" max="1000" step="50" value="800"> <output id="shown">800 ms</output></label>
-  <label>Easing <select id="ease">
-    <option>linear</option>
-    <option>ease-out</option>
-    <option>ease-in</option>
-    <option>ease-in-out</option>
-  </select></label>
-  <button id="toggle">Open or close the panel</button>
-  <div class="stage"><aside id="panel">Filters<br>Price<br>Colour<br>In stock</aside></div>
-  <script src="app.js"></script>
-</body>
-</html>
-== file style.css
-body { font: 15px/1.5 system-ui, sans-serif; color: #1f2933; padding: 16px; margin: 0; }
-label { display: block; margin-bottom: 8px; }
-button { font: inherit; min-height: 40px; padding: 6px 14px; }
-.stage { position: relative; overflow: hidden; height: 140px; margin-top: 10px; background: #f1f4f8; border-radius: 8px; }
-#panel { position: absolute; inset: 0 auto 0 0; width: 160px; padding: 12px 16px; background: #1d2733; color: white;
-  transform: translateX(-100%); transition-property: transform; transition-duration: 800ms; transition-timing-function: linear; }
-#panel.open { transform: translateX(0); }
-== file app.js
-const panel = document.querySelector('#panel');
-const ms = document.querySelector('#ms');
-const ease = document.querySelector('#ease');
-
-function apply() {
-  panel.style.transitionDuration = ms.value + 'ms';
-  panel.style.transitionTimingFunction = ease.value;
-  document.querySelector('#shown').textContent = ms.value + ' ms';
-}
-ms.addEventListener('input', apply);
-ease.addEventListener('change', apply);
-document.querySelector('#toggle').addEventListener('click', () => panel.classList.toggle('open'));
-== tests
-test('the slider and the menu change the panel transition', async () => {
-  fireEvent.input($('#ms'), { target: { value: '250' } });
-  await user.selectOptions($('#ease'), 'ease-out');
-  expect(css('#panel', 'transitionDuration')).toBe('0.25s');
-  expect(css('#panel', 'transitionTimingFunction')).toBe('ease-out');
-});
-== why
-The 800 ms linear panel feels like waiting for a machine. Real objects don't start and stop at full speed, which is why linear looks mechanical. With ease-out most of the distance is covered early, so the panel seems to answer at once and still shows where it came from.
+@see html Watch both a few times
+<h2>800 ms, linear</h2><ul><li class="slow"></li></ul>
+<h2>250 ms, ease-out</h2><ul><li class="fast"></li></ul>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; }
+h2 { margin: 0 0 6px; font-size: 13px; color: #556070; }
+ul { list-style: none; margin: 0 0 12px; padding: 0; height: 40px; background: #f1f4f8; border-radius: 8px; overflow: hidden; }
+li { width: 60%; height: 40px; background: #1d2733; border-radius: 8px; }
+.slow { animation: slow 2.4s infinite linear; }
+.fast { animation: fast 2.4s infinite; }
+@keyframes slow { 0% { transform: translateX(-100%); } 33%, 100% { transform: translateX(0); } }
+@keyframes fast { 0% { transform: translateX(-100%); animation-timing-function: ease-out; } 10.4%, 100% { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { li { animation: none; } }
+== note
+The second seems to answer at once, and still shows where the panel came from. If nothing moves, your device asks for reduced motion.
 @end
 
 @rule Timing interface motion
@@ -297,17 +198,22 @@ The 800 ms linear panel feels like waiting for a machine. Real objects don't sta
 These ranges come from Nielsen Norman Group, which warns that around 500 ms an animation starts to feel like a drag. Something leaving gets less time because the person has already finished with it.
 @end
 
-In CSS, `transition: transform 250ms ease-out;` says: when `transform` changes, take 250 ms to get there. The transition used is the one on the state you're **moving to**. So the rule for `.menu.open` times the opening, and the rule for `.menu` times the closing.
+In a style file, `transition: transform 250ms ease-out;` means: when `transform` changes, take 250 ms to get there. `transform` moves things and `opacity` fades them, and both stay smooth on slow phones. The rule you're moving **to** sets the timing.
 
 @web html Retime the menu
-This menu takes 0.8 seconds, at one speed, and animates everything it can. In `style.css`, make it **open** in 200 to 300 ms with ease-out, **close** faster than it opens (not under 150 ms), and animate only `transform`.
+This menu takes 0.8 seconds, at one speed, and animates every change. `style.css` holds that one line. Make the menu:
+
+- **open** in 200 to 300 ms with `ease-out`, in a rule for `.menu.open`
+- **close** faster than it opens, but not under 150 ms, in the rule for `.menu`
+- animate only `transform`, for example `transition: transform 250ms ease-out;`
 == file style.css
+.menu { transition: all 800ms linear; }
+== lock base.css
 body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
 button { font: inherit; min-height: 44px; padding: 8px 16px; }
 .menu {
   position: fixed; inset: 0 auto 0 0; width: 14rem; padding: 64px 20px; background: #1d2733; color: white;
   transform: translateX(-100%);
-  transition: all 800ms linear;
 }
 .menu.open { transform: translateX(0); }
 .menu a { display: block; color: white; padding: 8px 0; }
@@ -315,7 +221,7 @@ button { font: inherit; min-height: 44px; padding: 8px 16px; }
 == lock index.html
 <!doctype html>
 <html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
+<head><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="style.css"></head>
 <body>
   <button id="toggle" aria-expanded="false">Menu</button>
   <nav class="menu" inert><a href="#">Classes</a><a href="#">Prices</a><a href="#">Find us</a></nav>
@@ -331,38 +237,13 @@ toggle.addEventListener('click', () => {
   toggle.setAttribute('aria-expanded', open);
 });
 == solve style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
-button { font: inherit; min-height: 44px; padding: 8px 16px; }
-.menu {
-  position: fixed; inset: 0 auto 0 0; width: 14rem; padding: 64px 20px; background: #1d2733; color: white;
-  transform: translateX(-100%);
-  transition: transform 200ms ease-in;
-}
-.menu.open { transform: translateX(0); transition: transform 250ms ease-out; }
-.menu a { display: block; color: white; padding: 8px 0; }
-#toggle { position: relative; z-index: 1; }
+.menu { transition: transform 200ms ease-in; }
+.menu.open { transition: transform 250ms ease-out; }
 == wrong style.css | one transition for both directions
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
-button { font: inherit; min-height: 44px; padding: 8px 16px; }
-.menu {
-  position: fixed; inset: 0 auto 0 0; width: 14rem; padding: 64px 20px; background: #1d2733; color: white;
-  transform: translateX(-100%);
-  transition: transform 250ms ease-out;
-}
-.menu.open { transform: translateX(0); }
-.menu a { display: block; color: white; padding: 8px 0; }
-#toggle { position: relative; z-index: 1; }
+.menu { transition: transform 250ms ease-out; }
 == wrong style.css | swapping the two, so it opens fast and closes slowly
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
-button { font: inherit; min-height: 44px; padding: 8px 16px; }
-.menu {
-  position: fixed; inset: 0 auto 0 0; width: 14rem; padding: 64px 20px; background: #1d2733; color: white;
-  transform: translateX(-100%);
-  transition: transform 250ms ease-out;
-}
-.menu.open { transform: translateX(0); transition: transform 200ms ease-out; }
-.menu a { display: block; color: white; padding: 8px 0; }
-#toggle { position: relative; z-index: 1; }
+.menu { transition: transform 250ms ease-out; }
+.menu.open { transition: transform 200ms ease-out; }
 == tests
 const seconds = () => Math.max(...css('.menu', 'transitionDuration').split(',').map((s) => parseFloat(s)));
 test('opening takes 200 to 300 ms and eases out', async () => {
@@ -391,34 +272,32 @@ You need two `transition` lines, one in `.menu` and one in `.menu.open`. Which o
 Writing `all` means any property that changes later, a colour or a width, will start animating without anyone deciding it should.
 @end
 
-Which property you animate matters as well. To draw a frame, the browser may have to work out **layout** (where everything goes), then **paint** the pixels, then put the finished layers together. `transform` and `opacity` can be handled in that last step alone, so they stay smooth on a slow phone.
+## When movement hurts
 
-@spot css This toast stutters on an older phone. Which line makes the browser redo layout on every frame?
-== code
-.toast { position: fixed; bottom: 16px; }  ~~ sets where it rests, and never changes
-.toast { right: -320px; }  ~~ the starting place, which animates nothing by itself
-.toast { transition: right 250ms ease-out; } /*!!*/
-.toast { opacity: 0; }  ~~ opacity is cheap, and it isn't being transitioned here
-.toast.show { right: 16px; opacity: 1; }  ~~ these are the end values, and the trouble is what gets animated on the way
-== why
-Animating `right`, like `left`, `top` or `width`, moves the element by recalculating layout dozens of times. Keep `right: 16px` fixed, start at `transform: translateX(calc(100% + 16px))`, and transition `transform`.
+For some people, large movement causes dizziness or nausea. Phones and computers have a "reduce motion" setting, and a page can read it with `@media (prefers-reduced-motion: reduce)`.
+
+@see html Reduced means calmer, not nothing
+<h2>Normal: slides and fades</h2><ul><li class="slide">Link copied</li></ul>
+<h2>Reduced: only fades</h2><ul><li class="fade">Link copied</li></ul>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; }
+h2 { margin: 0 0 6px; font-size: 13px; color: #556070; }
+ul { list-style: none; margin: 0 0 12px; padding: 0; height: 60px; overflow: hidden; }
+li { padding: 10px 12px; background: #f1f4f8; border-radius: 8px; }
+.slide { animation: slide 2.4s infinite; }
+.fade { animation: fade 2.4s infinite; }
+@keyframes slide { 0% { opacity: 0; transform: translateY(40px); } 15%, 100% { opacity: 1; transform: none; } }
+@keyframes fade { 0% { opacity: 0; } 15%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { li { animation: none; } }
 @end
 
-## People for whom movement hurts
-
-For some people, large movement on screen causes dizziness, nausea or headache. Operating systems have a "reduce motion" setting, and a page can read it:
-
-```css
-@media (prefers-reduced-motion: reduce) {
-  /* rules for people who asked for less movement */
-}
-```
-
-Reduced doesn't have to mean nothing changes. A short fade still tells you something arrived, without anything travelling. Honouring this for motion that a tap or scroll sets off is WCAG 2.3.3, at level AAA. A stricter limit applies to everyone at the lowest level, A: nothing may flash more than three times in one second, because flashing can cause seizures (the criterion, 2.3.1, makes an exception only for very small or faint flashes).
+A limit applies to everyone: nothing may flash more than three times in one second, because flashing can cause seizures.
 
 @web html Keep the fade, drop the slide
-This sheet slides up and fades in. For people who asked for reduced motion, make it fade without moving. Add your rules inside an `@media (prefers-reduced-motion: reduce)` block and leave the normal animation alone.
+This panel slides up and fades in. For people who asked for reduced motion, make it fade without moving. In `style.css`, write an `@media (prefers-reduced-motion: reduce)` block. Inside it, give `.sheet` two lines: `transform: none;` and `transition: opacity 200ms ease-out, visibility 200ms;`. Give `.sheet.open` the `transform: none;` line too.
 == file style.css
+/* Rules for people who asked for less movement */
+== lock base.css
 body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; padding: 16px; }
 button { font: inherit; min-height: 44px; padding: 8px 16px; }
 .sheet {
@@ -431,7 +310,7 @@ button { font: inherit; min-height: 44px; padding: 8px 16px; }
 == lock index.html
 <!doctype html>
 <html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
+<head><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="style.css"></head>
 <body>
   <button id="share">Share</button>
   <div class="sheet">Copy the link, or send it by email.</div>
@@ -441,15 +320,6 @@ button { font: inherit; min-height: 44px; padding: 8px 16px; }
 </body>
 </html>
 == solve style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; padding: 16px; }
-button { font: inherit; min-height: 44px; padding: 8px 16px; }
-.sheet {
-  margin-top: 16px; padding: 16px; max-width: 20rem; background: #f1f4f8; border-radius: 10px;
-  opacity: 0; visibility: hidden;
-  transform: translateY(80px);
-  transition: transform 250ms ease-out, opacity 250ms ease-out, visibility 250ms;
-}
-.sheet.open { opacity: 1; visibility: visible; transform: translateY(0); }
 @media (prefers-reduced-motion: reduce) {
   .sheet {
     transform: none;
@@ -458,27 +328,12 @@ button { font: inherit; min-height: 44px; padding: 8px 16px; }
   .sheet.open { transform: none; }
 }
 == wrong style.css | switching off every transition, fade included
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; padding: 16px; }
-button { font: inherit; min-height: 44px; padding: 8px 16px; }
-.sheet {
-  margin-top: 16px; padding: 16px; max-width: 20rem; background: #f1f4f8; border-radius: 10px;
-  opacity: 0; visibility: hidden;
-  transform: translateY(80px);
-  transition: transform 250ms ease-out, opacity 250ms ease-out, visibility 250ms;
-}
-.sheet.open { opacity: 1; visibility: visible; transform: translateY(0); }
 @media (prefers-reduced-motion: reduce) {
   .sheet { transform: none; transition: none; }
 }
 == wrong style.css | removing the slide for everyone
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; padding: 16px; }
-button { font: inherit; min-height: 44px; padding: 8px 16px; }
-.sheet {
-  margin-top: 16px; padding: 16px; max-width: 20rem; background: #f1f4f8; border-radius: 10px;
-  opacity: 0; visibility: hidden;
-  transition: opacity 250ms ease-out, visibility 250ms;
-}
-.sheet.open { opacity: 1; visibility: visible; }
+.sheet { transform: none; transition: opacity 250ms ease-out, visibility 250ms; }
+.sheet.open { transform: none; }
 == tests
 const reduced = () => [...document.styleSheets].flatMap((s) => [...s.cssRules])
   .filter((r) => r.media && /prefers-reduced-motion:\s*reduce/.test(r.media.mediaText))
@@ -510,11 +365,9 @@ Also set its `transition` to `opacity 200ms ease-out, visibility 200ms`, so the 
 `transition: none` is a common quick answer and it makes the sheet pop into place. The person asked for less motion, and a fade has none.
 @end
 
-## Endings count
+### Endings count
 
-The **peak-end rule** says people judge an experience mostly by its most intense moment and by how it ended, much less by the average. It comes from psychology experiments, including a 1993 one with hands in painfully cold water. For a designer it means the last screen of a flow deserves care: say clearly that it worked, what happens next and when. A booking that ends on a blank page is remembered as a worry.
-
-A good ending informs. It doesn't need fireworks.
+The **peak-end rule** says people judge an experience mostly by its most intense moment and by how it ended. So the last screen of a task deserves care: say that it worked, what happens next and when. It doesn't need fireworks.
 
 @open A budgeting app plays 3 seconds of confetti after every saved expense, and the form is blocked until it ends. People enter about six expenses in a row on Sunday evenings. Critique it and say what you'd do.
 == model
@@ -527,15 +380,15 @@ A good ending informs. It doesn't need fireworks.
 @end
 
 @ask
-? Is a spinner feedback?
-It says "something is happening" and nothing else. That's fine for two seconds. For a button press, "Saving" then "Saved" says more, and for a long job show progress and what's being done.
-? Should everything have a small animation so the product feels alive?
-Each one should have a job you can name. Movement pulls the eye, so ten small ones compete with the thing you wanted noticed.
+? Is a spinning circle feedback?
+It says "something is happening" and nothing else. That's fine for two seconds. For a long job, show progress and say what's being done.
 ? How long should an Undo stay on screen?
-Longer than you think, or until the next action. A screen reader user or a slow reader needs time to hear it and reach it. If it must disappear, keep another way back, such as a bin that holds deleted items.
+Longer than you think, or until the next action. Someone who reads slowly needs time to reach it. If it must go, keep another way back, such as a bin.
+? An interviewer asks when you'd use a confirm dialog. What do I say?
+Only for rare actions that can't be undone, such as closing an account. Name the thing in the question. For everything else, do it and offer Undo.
 @end
 
 @card Slip or mistake: what's the difference? :: A slip is the right aim with the wrong action. A mistake is the wrong aim, from a wrong idea of how the thing works.
 @card Why is Undo usually better than "Are you sure?" :: People learn to press Yes without reading. Undo comes after they've seen what happened and doesn't interrupt everyone else.
 @card Roughly how long should interface motion take? :: About 100 ms for a toggle, 200 to 300 ms for a dialog or panel, leaving a little faster than arriving.
-@card Which two CSS properties are cheap to animate? :: <code>transform</code> and <code>opacity</code>, because they don't force layout or repainting.
+@card Which two CSS properties are cheap to animate? :: <code>transform</code> and <code>opacity</code>, because they don't force the page to be laid out again.

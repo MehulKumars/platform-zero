@@ -22,6 +22,15 @@
 
 ## Lessons
 
+### New form, first four (27 December 2026)
+On the full-stack route these come right after the first two stages, when someone has built a landing page in our editor and wants it on the real web. They know HTML and CSS and no programming. Written like `web/first-page`: `v: 2`, small parts, 15 minutes at most.
+
+- **web/own-computer** (it began as `files`, which stays as it was for the other routes) Your own editor and your first folder. Teaches folder, file, file ending, path in a folder, installing Visual Studio Code (what to click, for Windows and macOS), opening a **folder** and not a file, `index.html`, saving, opening the page in the browser, reloading. Show the file tree with `@nest`-like text or a fence. Capital letters matter on servers. Leave absolute and relative paths for the terminal. From: files.
+- **terminal** Tell the computer what to do in words. Teaches terminal, prompt, command, `pwd`, `ls`, `cd`, `cd ..`, `mkdir`, `touch` or making a file, `cp`, `mv`, `rm` (no bin!), Tab to complete, arrow up. Mostly `@term` exercises, one or two commands at a time. No pipes, no wildcards. From: terminal.
+- **git-basics** Save points for your project. Teaches why (undo, history, working together), repository, commit, `git init`, `git status`, `git add`, `git commit -m`, `git log --oneline`, `git diff`, a good message. `@flow` or a picture of the three places. From: git-basics (leave `.gitignore` and the inside of a commit for `@deep`).
+- **web/publish** (new) Put your site online. Teaches GitHub, remote, `git remote add`, `git push`, GitHub Pages for a repository (settings, branch, folder, the address you get), what happens after a push, checking it on your phone, what must never go into a public repository. Check every step at docs.github.com first (Pages quickstart, creating a repository, pushing), including how signing in works from the terminal today. `@flow`: your computer, GitHub, a visitor. `@order text` for the steps, `@term` for the git part, `@open` or `@sort` for what may be public. The learner really does it at the end, on their own computer: give a checklist.
+
+
 ### 01 computer (new) How a computer runs a program
 - **Goal:** Explain what happens between double-clicking and seeing a result.
 - **Needs:** nothing.

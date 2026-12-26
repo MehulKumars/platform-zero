@@ -10,7 +10,7 @@ import { loadContent } from './load-content.ts';
 
 /** Words of the trade that a beginner has no reason to know. Words an earlier lesson teaches with @word are added to these. */
 const TRADE =
-  'server|client|request|response|HTTP|HTTPS|protocol|URL|domain name|DNS|IP address|port|API|endpoint|JSON|database|query|function|variable|argument|parameter|array|string|boolean|loop|condition|expression|operator|method|attribute|element|tag|selector|declaration|DOM|event listener|callback|promise|asynchronous|module|package|dependency|library|framework|component|hook|compiler|runtime|deploy|repository|commit|branch|pull request|terminal|command line|shell|cache|cookie|session|token|hash|encryption|viewport|breakpoint|media query|flexbox|grid container|margin|padding|cascade|specificity|inheritance|rem|responsive|screen reader|landmark|semantic|CSS|JavaScript|Node\\.js|npm|TypeScript|React|SQL|schema|index|transaction|middleware|authentication|authorization|hydration|closure|scope|recursion|stack trace|iterator|generator|prototype|mutable|immutable|side effect|pure function|regression|CI|container|Docker|load balancer|latency|throughput|replica|shard|queue|idempotent|debounce|throttle|memoize|garbage collector|Big O';
+  'regular expression|server|client|request|response|HTTP|HTTPS|protocol|URL|domain name|DNS|IP address|port|API|endpoint|JSON|database|query|function|variable|argument|parameter|array|string|boolean|loop|condition|expression|operator|method|attribute|element|tag|selector|declaration|DOM|event listener|callback|promise|asynchronous|module|package|dependency|library|framework|component|hook|compiler|runtime|deploy|repository|commit|branch|pull request|terminal|command line|shell|cache|cookie|session|token|hash|encryption|viewport|breakpoint|media query|flexbox|grid container|margin|padding|cascade|specificity|inheritance|rem|responsive|screen reader|landmark|semantic|CSS|JavaScript|Node\\.js|npm|TypeScript|React|SQL|schema|index|transaction|middleware|authentication|authorization|hydration|closure|scope|recursion|stack trace|iterator|generator|prototype|mutable|immutable|side effect|pure function|regression|CI|container|Docker|load balancer|latency|throughput|replica|shard|queue|idempotent|debounce|throttle|memoize|garbage collector|Big O';
 const KEYWORDS = 'const|let|var|if|else|for|of|in|while|do|switch|case|break|continue|return|function|class|extends|super|this|new|async|await|try|catch|finally|throw|import|export|typeof|instanceof|delete|yield|static|get|set|null|undefined|true|false'.split('|');
 const OPS = ['===', '!==', '==', '!=', '>=', '<=', '&&', '||', '??=', '??', '?.', '=>', '...', '**', '%', '+=', '-=', '++', '--', '!', '${'];
 const text = (h: string) => h.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -94,7 +94,7 @@ export function explains(l: Lesson) {
   const words = new Set([...text.matchAll(/<strong>([\s\S]*?)<\/strong>/g)].map((m) => strip(m[1]).trim().toLowerCase()));
   return { code: out, words, text: strip(text.replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<code[\s\S]*?<\/code>/g, ' ')) };
 }
-const one = (w: string) => w.toLowerCase().replace(/ies$/, 'y').replace(/(?<=[^s])s$/, '');
+const one = (w: string) => w.toLowerCase().replace(/(?<!cook|mov)ies$/, 'y').replace(/(?<=[^s])s$/, '');
 
 /** What `l` uses that neither it nor anything in `before` explains. */
 export function unexplained(l: Lesson, before: Lesson[], taught: Map<string, Lesson>) {

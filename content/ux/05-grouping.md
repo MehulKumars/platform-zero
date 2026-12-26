@@ -1,37 +1,114 @@
 ---
 title: What belongs together
 goal: Group with space, likeness, regions and lines, using as few boxes as possible.
-min: 30
+min: 20
+v: 2
 needs: ux/hierarchy
 ---
-@quiz How many things do you see?
+@pic How many things do you see?
+<svg viewBox="0 0 460 70">
+  <circle class="solid" cx="40" cy="35" r="9"/>
+  <circle class="solid" cx="66" cy="35" r="9"/>
+  <circle class="solid" cx="150" cy="35" r="9"/>
+  <circle class="solid" cx="176" cy="35" r="9"/>
+  <circle class="solid" cx="260" cy="35" r="9"/>
+  <circle class="solid" cx="286" cy="35" r="9"/>
+  <circle class="solid" cx="370" cy="35" r="9"/>
+  <circle class="solid" cx="396" cy="35" r="9"/>
+</svg>
+== alt
+Eight dots in a row, spaced so that they sit two by two.
+@end
 
-```
-●●    ●●    ●●    ●●
-```
-
+@quiz What did your eye count?
 - Eight dots | There are eight, but that probably isn't what you saw first.
 + Four pairs | Right. Nobody told you they were pairs. Closeness did.
 - One row | It is a row, and most eyes split it up before noticing that.
+
 @end
 
-Eyes group things before anyone reads them. Early in the 20th century, the **Gestalt** psychologists (Max Wertheimer among them) described how the visual system arranges parts into wholes, and later researchers added to the list.
+Your eyes group things before you read them. On a screen, that grouping tells people what goes with what, whether you meant it or not.
 
-@rule The habits that group things
-| Habit | What people see | On a screen |
-|---|---|---|
-| **Proximity** | close things belong together | a price next to its product |
-| **Similarity** | things that look alike are the same kind | all links in one style |
-| **Common region** | things inside one border or background are a set | a tinted address panel |
-| **Uniform connectedness** | things joined by a line or shape are related | steps on a progress line |
-| **Continuity** | the eye follows a line or curve | items along one edge read as a column |
-| **Closure** | gaps in a shape are filled in | a row cut off at the screen edge reads as "there's more" |
-| **Figure and ground** | one thing is in front, the rest behind | a dialog over a dimmed page |
-| **Prägnanz** | we see the simplest form that fits | eight dots in pairs read as four things, not eight |
+## Eight ways eyes group things
+
+### Before any reading
+
+Early in the 20th century the **Gestalt** psychologists, Max Wertheimer among them, described how we arrange parts into wholes. Later researchers added to the list. These are the ones you'll use.
+
+@pic Eight grouping habits
+<svg viewBox="0 0 460 480">
+  <rect class="box" x="10" y="10" width="215" height="105" rx="10"/>
+  <rect class="box" x="235" y="10" width="215" height="105" rx="10"/>
+  <rect class="box" x="10" y="125" width="215" height="105" rx="10"/>
+  <rect class="box" x="235" y="125" width="215" height="105" rx="10"/>
+  <rect class="box" x="10" y="240" width="215" height="105" rx="10"/>
+  <rect class="box" x="235" y="240" width="215" height="105" rx="10"/>
+  <rect class="box" x="10" y="355" width="215" height="105" rx="10"/>
+  <rect class="box" x="235" y="355" width="215" height="105" rx="10"/>
+  <circle class="solid" cx="45" cy="50" r="9"/>
+  <circle class="solid" cx="65" cy="50" r="9"/>
+  <circle class="solid" cx="110" cy="50" r="9"/>
+  <circle class="solid" cx="130" cy="50" r="9"/>
+  <circle class="solid" cx="175" cy="50" r="9"/>
+  <circle class="solid" cx="195" cy="50" r="9"/>
+  <text x="117" y="100">closeness</text>
+  <circle class="solid" cx="270" cy="50" r="9"/>
+  <rect class="main" x="296" y="41" width="18" height="18"/>
+  <circle class="solid" cx="342" cy="50" r="9"/>
+  <rect class="main" x="368" y="41" width="18" height="18"/>
+  <circle class="solid" cx="414" cy="50" r="9"/>
+  <text x="342" y="100">likeness</text>
+  <rect class="mark" x="32" y="145" width="80" height="40" rx="8"/>
+  <circle class="solid" cx="52" cy="165" r="9"/>
+  <circle class="solid" cx="92" cy="165" r="9"/>
+  <circle class="solid" cx="140" cy="165" r="9"/>
+  <circle class="solid" cx="180" cy="165" r="9"/>
+  <text x="117" y="215">shared region</text>
+  <path d="M270 165h72"/>
+  <circle class="solid" cx="270" cy="165" r="9"/>
+  <circle class="solid" cx="342" cy="165" r="9"/>
+  <circle class="solid" cx="390" cy="165" r="9"/>
+  <circle class="solid" cx="420" cy="165" r="9"/>
+  <text x="342" y="215">joined by a line</text>
+  <path class="dash" d="M30 300c40-50 80-20 110-10s50 0 65-30"/>
+  <circle class="solid" cx="38" cy="291" r="9"/>
+  <circle class="solid" cx="85" cy="274" r="9"/>
+  <circle class="solid" cx="140" cy="290" r="9"/>
+  <circle class="solid" cx="190" cy="271" r="9"/>
+  <text x="117" y="332">follows a line</text>
+  <rect class="box" x="260" y="262" width="46" height="40" rx="4"/>
+  <rect class="box" x="316" y="262" width="46" height="40" rx="4"/>
+  <rect class="box" x="372" y="262" width="46" height="40" rx="4"/>
+  <path d="M450 262h-22v40h22"/>
+  <text x="342" y="332">cut off: "more"</text>
+  <rect class="box dash" x="42" y="368" width="150" height="56" rx="6"/>
+  <rect class="main" x="72" y="376" width="90" height="40" rx="6"/>
+  <text x="117" y="448">front and back</text>
+  <circle class="solid" cx="300" cy="385" r="9"/>
+  <circle class="solid" cx="322" cy="385" r="9"/>
+  <circle class="solid" cx="300" cy="407" r="9"/>
+  <circle class="solid" cx="322" cy="407" r="9"/>
+  <circle class="solid" cx="362" cy="385" r="9"/>
+  <circle class="solid" cx="384" cy="385" r="9"/>
+  <circle class="solid" cx="362" cy="407" r="9"/>
+  <circle class="solid" cx="384" cy="407" r="9"/>
+  <text x="342" y="448">simplest shape</text>
+</svg>
+== alt
+Eight small panels: dots in pairs, alternating circles and squares, dots inside a tinted box, two dots joined by a line, dots along a curve, a row of cards cut off at the edge, a panel in front of another, and dots that read as two squares.
 @end
 
-@why Why eyes do this before reading
-A scene reaches the eye as thousands of patches of light. Before anything can be named, the system has to decide which patches belong to the same thing. Closeness, likeness and a shared outline are good clues in the physical world, so the brain uses them without asking. A screen gets judged by the same clues, whether you meant them or not.
+@rule Their names, and where you meet them
+| Name | On a screen |
+|---|---|
+| **proximity** (closeness) | a price next to its product |
+| **similarity** (likeness) | all links in one style |
+| **common region** | a tinted address panel |
+| **connectedness** | steps on a progress line |
+| **continuity** | things along one edge read as a column |
+| **closure** | a row cut off at the screen edge: "there's more" |
+| **figure and ground** | a dialog over a dimmed page |
+| **Prägnanz** (simplest form) | eight dots read as two squares |
 @end
 
 @sort Which habit is each screen relying on?
@@ -50,84 +127,94 @@ Continuity
 Similarity works against you too. If a heading is blue like your links, people will try to click it.
 @end
 
-## When two habits disagree
+### When two habits disagree
 
-Spacing says one thing and a box says another. Try it.
+The same eight dots, spaced in pairs, with a box drawn across the pairs.
 
-@demo html Closeness against boxes and lines
-The dots are spaced in pairs. Tick one box at a time and notice which grouping your eye picks now.
-== file index.html
-<!doctype html>
-<html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
-<body>
-  <p><label><input type="checkbox" id="boxes"> Boxes across the pairs</label><br>
-  <label><input type="checkbox" id="lines"> Lines across the pairs</label><br>
-  <label><input type="checkbox" id="alike"> Colour across the pairs</label></p>
-  <svg viewBox="0 0 320 60" width="320" height="60" role="img" aria-label="Eight dots spaced in pairs">
-    <g class="boxes" fill="none" stroke="#1f2933">
-      <rect x="32" y="16" width="80" height="28" rx="6"/><rect x="112" y="16" width="80" height="28" rx="6"/><rect x="192" y="16" width="80" height="28" rx="6"/>
-    </g>
-    <g class="lines" stroke="#1f2933" stroke-width="4">
-      <line x1="44" y1="30" x2="100" y2="30"/><line x1="124" y1="30" x2="180" y2="30"/><line x1="204" y1="30" x2="260" y2="30"/>
-    </g>
-    <g fill="#556070">
-      <circle cx="20" cy="30" r="8"/><circle class="a" cx="44" cy="30" r="8"/><circle class="a" cx="100" cy="30" r="8"/><circle class="b" cx="124" cy="30" r="8"/>
-      <circle class="b" cx="180" cy="30" r="8"/><circle class="a" cx="204" cy="30" r="8"/><circle class="a" cx="260" cy="30" r="8"/><circle cx="284" cy="30" r="8"/>
-    </g>
-  </svg>
-</body>
-</html>
-== file style.css
-body { font: 14px/1.8 system-ui, sans-serif; color: #1f2933; padding: 16px; }
-.boxes, .lines { display: none; }
-body:has(#boxes:checked) .boxes { display: inline; }
-body:has(#lines:checked) .lines { display: inline; }
-body:has(#alike:checked) .a { fill: #d32f2f; }
-body:has(#alike:checked) .b { fill: #1f5fbf; }
-== tests
-test('each box adds its own cue', async () => {
-  expect(css('.boxes', 'display')).toBe('none');
-  await user.click(screen.getByLabelText('Boxes across the pairs'));
-  expect(css('.boxes', 'display')).not.toBe('none');
-  await user.click(screen.getByLabelText('Lines across the pairs'));
-  expect(css('.lines', 'display')).not.toBe('none');
-  await user.click(screen.getByLabelText('Colour across the pairs'));
-  expect(css('.a', 'fill')).toBe('rgb(211, 47, 47)');
-});
-== why
-A shared box or a joining line usually beats distance. So a box or line in the wrong place does real damage, because your careful spacing loses to it.
+@pic Space says one thing, boxes say another
+<svg viewBox="0 0 460 100">
+  <rect class="mark" x="52" y="24" width="112" height="52" rx="10"/>
+  <rect class="mark" x="162" y="24" width="112" height="52" rx="10"/>
+  <rect class="mark" x="272" y="24" width="112" height="52" rx="10"/>
+  <circle class="solid" cx="40" cy="50" r="9"/>
+  <circle class="solid" cx="66" cy="50" r="9"/>
+  <circle class="solid" cx="150" cy="50" r="9"/>
+  <circle class="solid" cx="176" cy="50" r="9"/>
+  <circle class="solid" cx="260" cy="50" r="9"/>
+  <circle class="solid" cx="286" cy="50" r="9"/>
+  <circle class="solid" cx="370" cy="50" r="9"/>
+  <circle class="solid" cx="396" cy="50" r="9"/>
+</svg>
+== alt
+Eight dots spaced in pairs. Three boxes each enclose the second dot of one pair and the first dot of the next.
 @end
+
+@quiz Which grouping wins now?
++ The boxes: dots from two different pairs now feel like one set | Right. A shared region usually beats distance, and so does a joining line.
+- The spacing: nothing changed, the dots didn't move | They didn't move, but most eyes now read what's inside each box together.
+- Neither, the eye sees eight separate dots | Some grouping almost always happens.
+
+@end
+
+So a box in the wrong place does real damage. Your careful spacing loses to it.
 
 ## Use the lightest tool that works
 
-Each extra border or background is one more thing to look at. Box every field and every row, and the lines compete with the words. Reach for these in order, and stop as soon as the groups are clear:
+### A ladder of tools
 
-1. **Space**: closer inside a group, further between groups.
-2. **Alignment**: a shared left edge ties a column together.
-3. **A background tint**, for a group that needs to stand apart.
-4. **A line**, for long rows that are hard to follow.
-5. **A card**, a box with its own edge, for something self-contained.
+Each extra line or background is one more thing to look at. Try these in order, and stop as soon as the groups are clear.
 
-A card earns its box when it stands on its own, repeats (products, rooms, posts) and often can be tapped as a whole. Avoid cards inside cards, since each new edge asks the reader to work out which level they're on.
+@pic Start at the top
+<svg viewBox="0 0 460 330">
+  <rect class="good" x="10" y="10" width="200" height="54" rx="8"/>
+  <text x="110" y="43">1  space</text>
+  <rect class="box" x="70" y="74" width="200" height="54" rx="8"/>
+  <text x="170" y="107">2  alignment</text>
+  <rect class="box" x="130" y="138" width="200" height="54" rx="8"/>
+  <text x="230" y="171">3  a background tint</text>
+  <rect class="box" x="190" y="202" width="200" height="54" rx="8"/>
+  <text x="290" y="235">4  a line</text>
+  <rect class="box" x="250" y="266" width="200" height="54" rx="8"/>
+  <text x="350" y="299">5  a card</text>
+  <text class="soft start" x="240" y="43">lightest</text>
+  <text class="soft end" x="230" y="299">heaviest</text>
+</svg>
+== alt
+A staircase of five steps: space, alignment, background tint, line, card, from lightest to heaviest.
+@end
 
-@walk text A settings page, regrouped
-== step
-| row Page: [card: Name] [card: Email] [card: Password] [card: Email alerts] [card: Text alerts] [card: Delete account]
-Six cards, all alike. Similarity says they're six equal things, and nothing says which belong together.
-== step
-| row Kinds: account (name, email, password) | alerts (email, text) | danger (delete)
-Name the real groups before drawing anything.
-== step
-| row Page: Name Email Password ··· Email alerts Text alerts ··· Delete account
-| ask: Which tool comes first to show the three groups? :: space | a card around each group | a line under every field
-Remove the cards. Put small gaps inside each group and large gaps between groups.
-== step
-| row Page: ACCOUNT Name Email Password ··· ALERTS Email Text ··· Delete account
-Give the groups headings. Now "Email" under Alerts can't be mistaken for your email address.
-== step
-| row Page: ACCOUNT ... ··· ALERTS ... ··· [tint: Delete account]
-The one group that must stand apart gets a tint. One tinted area on a calm page is noticed.
+A **card**, a box with its own edge, earns it when the thing inside stands on its own, repeats (products, rooms, posts) and often can be tapped as a whole. Avoid cards inside cards. Each new edge asks the reader which level they're on.
+
+@pic Six cards, or three groups
+<svg viewBox="0 0 460 300">
+  <text x="117" y="22">before</text>
+  <text x="342" y="22">after</text>
+  <rect class="box" x="20" y="36" width="195" height="34" rx="6"/>
+  <rect class="box" x="20" y="78" width="195" height="34" rx="6"/>
+  <rect class="box" x="20" y="120" width="195" height="34" rx="6"/>
+  <rect class="box" x="20" y="162" width="195" height="34" rx="6"/>
+  <rect class="box" x="20" y="204" width="195" height="34" rx="6"/>
+  <rect class="box" x="20" y="246" width="195" height="34" rx="6"/>
+  <text x="117" y="58">Name</text>
+  <text x="117" y="100">Email</text>
+  <text x="117" y="142">Password</text>
+  <text x="117" y="184">Email alerts</text>
+  <text x="117" y="226">Text alerts</text>
+  <text x="117" y="268">Delete account</text>
+  <text class="start big" x="255" y="58">Account</text>
+  <text class="start" x="255" y="82">Name</text>
+  <text class="start" x="255" y="104">Email</text>
+  <text class="start" x="255" y="126">Password</text>
+  <text class="start big" x="255" y="172">Alerts</text>
+  <text class="start" x="255" y="196">Email</text>
+  <text class="start" x="255" y="218">Text</text>
+  <rect class="mark" x="245" y="246" width="200" height="38" rx="8"/>
+  <text class="start" x="255" y="270">Delete account</text>
+</svg>
+== alt
+Before: six identical cards. After: an Account group and an Alerts group separated by space, and Delete account alone on a tint.
+== note
+No card is left. Small gaps inside a group, large ones between, and one tint for the thing that must stand apart.
 @end
 
 @studio Group these settings without boxes
@@ -181,9 +268,26 @@ Give each section a small gap, such as 8, and Main a large one, such as 32.
 "Email" and "Text message" are now said once each instead of on every line. The space between the groups does the divider's job.
 @end
 
-## Depth means "above"
+## Shadows mean "above"
 
-A shadow says that something floats over the page: a menu, a dialog, a toast (a brief message that pops up and leaves). Content that's part of the page needs no shadow. If every card has one, a real menu has no way to look different.
+### Depth is a signal
+
+A shadow says that something floats over the page: a menu, a dialog, or a **toast** (a brief message that pops up and leaves). Content that's part of the page needs none.
+
+@see css Which one is on top?
+.menu { box-shadow: 0 8px 20px #0004; }
+== quiet
+yes
+== html
+<div class="wrap"><div class="panel">Sales today</div><div class="panel">Visitors</div><div class="panel">Returns</div><div class="menu">Export<br>Print<br>Share</div></div>
+== style
+body { font: 14px/1.8 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; background: #f4f5f7; }
+.wrap { position: relative; height: 170px; }
+.panel { background: white; border-radius: 8px; padding: 12px; margin-bottom: 8px; max-width: 16rem; }
+.menu { position: absolute; left: 7rem; top: 30px; background: white; border-radius: 8px; padding: 8px 24px; }
+== note
+Only the menu has a `box-shadow`, so there's no doubt that it's on top.
+@end
 
 @quiz A dashboard gives every panel a large drop shadow "for a modern look". Then a drop-down menu opens and people lose it among the panels. What's the cause?
 - The menu needs a brighter colour | Colour could help, but the real clash is that the menu and the panels both claim to float.
@@ -193,21 +297,46 @@ A shadow says that something floats over the page: a menu, a dialog, a toast (a 
 
 ## Put the box where it means something
 
+### One tint, one meaning
+
+In the next exercise you set space, lines and a tint yourself. Here are the four settings it uses.
+
+@pic Where each setting acts
+<svg viewBox="0 0 460 230">
+  <rect class="box dash" x="10" y="10" width="440" height="210" rx="10"/>
+  <text class="code" x="230" y="34">margin: space outside</text>
+  <rect class="mark" x="60" y="48" width="340" height="156" rx="10"/>
+  <text class="code" x="230" y="72">border: a line on the edge</text>
+  <rect class="main" x="80" y="84" width="300" height="106" rx="8"/>
+  <text class="code" x="230" y="108">padding: space inside</text>
+  <rect class="box" x="130" y="122" width="200" height="52" rx="6"/>
+  <text x="230" y="153">the words</text>
+</svg>
+== alt
+Four nested boxes: the words, then padding inside the edge, then the border line, then margin outside.
+== note
+`background` colours everything from the border inwards.
+@end
+
+@word ~padding :: The space between an element's words and its own edge.
+@word ~margin, margins :: The space outside an element's edge, keeping other things away.
+
+@anatomy css Four settings
+.allergy { margin-top: 32px; padding: 12px; background: #fce9e6; }
+== part margin-top :: Space above | Pushes this group away from the one before it.
+== part padding :: Space inside | Keeps the words off the edge of the tint.
+== part background :: Tint | The colour behind. A `border` would be written `border: 1px solid grey`.
+@end
+
 @web html Unbox a patient summary
-A clinic's summary has a border around everything, so nothing stands out. Change `style.css`: no borders, groups shown by space, and a **tinted background only behind the allergy**.
+A clinic's summary has a border around everything, so nothing stands out. In `style.css`, remove every border (the lines under the text are `border-bottom`), show the groups with space, and put a pale **background only behind the allergy**, with `padding` inside it. `border-radius` rounds its corners if you like.
 == file style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; }
-main { max-width: 26rem; }
-h1 { font-size: 25px; margin: 0; }
-h2 { font-size: 16px; margin: 0; padding: 8px; border-bottom: 1px solid #98a2b3; }
-p { margin: 0; padding: 8px; border-bottom: 1px solid #98a2b3; }
+h2, p { padding: 8px; border-bottom: 1px solid #98a2b3; }
 section { border: 1px solid #98a2b3; margin-top: 8px; padding: 8px; }
 .allergy { }
 == lock index.html
-<!doctype html>
-<html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
-<body>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="style.css">
   <main>
     <h1>Tariq Aziz</h1>
     <section>
@@ -225,22 +354,17 @@ section { border: 1px solid #98a2b3; margin-top: 8px; padding: 8px; }
       <p>Penicillin</p>
     </section>
   </main>
-</body>
-</html>
-== solve style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; }
+== lock base.css
+body { font-family: system-ui, sans-serif; line-height: 1.5; color: #1f2933; margin: 0; padding: 24px; }
 main { max-width: 26rem; }
 h1 { font-size: 25px; margin: 0; }
 h2 { font-size: 16px; margin: 0 0 4px; }
 p { margin: 0; }
+== solve style.css
 section { margin-top: 32px; }
 .allergy { background: #fce9e6; padding: 12px 16px; border-radius: 8px; }
 == wrong style.css | removing the borders without opening up space between the groups
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; }
-main { max-width: 26rem; }
-h1 { font-size: 25px; margin: 0; }
-h2 { font-size: 16px; margin: 0; padding: 4px 0; }
-p { margin: 0; padding: 4px 0; }
+h2, p { padding: 4px 0; }
 section { margin-top: 0; }
 .allergy { background: #fce9e6; }
 == goal
@@ -268,12 +392,14 @@ test('the text does not touch the edge of the tint', () => {
   expect(rect('.allergy h2').left - rect('.allergy').left).toBeGreaterThanOrEqual(8);
 });
 == hint
-Delete every `border` line. Then give `section` a top margin of about 32px and take the padding off the lines.
+Delete every `border` and the padding on the lines. Then give `section` a `margin-top` of about `32px`.
 == hint
-`.allergy` needs a pale `background` and some `padding`.
+`.allergy` needs a pale `background`, such as `#fce9e6`, and `padding: 12px 16px`.
 == why
 One tinted area on a calm page is noticed at once. When everything had a box, the allergy was one box among many.
 @end
+
+Now a booking form where the grouping says the wrong things.
 
 @inspect Who does this label belong to?
 A ferry booking form. Its grouping sends people to the wrong box. Click three problems.
@@ -311,23 +437,22 @@ button { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 8px
 No word is wrong here. Distance and likeness said things the designer didn't mean.
 @end
 
-@quiz A list of 12 help topics must be in an order. The two used most are "Reset password" and "Cancel order". Where should they go?
-+ One first and one last | Right. People tend to remember the first and last items in a list best, which is called the **serial position effect**.
-- Both in the middle, where the eye rests | The middle is what people recall least.
-- In alphabetical order, so no item gets a special place | Alphabetical helps when people know the exact name. Here they may not, and the two common ones would be buried.
-@end
-
 ## Put it together
 
-This task uses the last four lessons: real parts, one main action, a clear order and groups made with space.
+### A page that needs all of it
+
+Real parts, one main action, a clear order, and groups made with space. Work in the order of the list.
 
 @web html Redo a cluttered event page
-Fix both files. Keep **one** `<h1>` for the event, make the other group titles `<h2>`, and put each of the three groups (When, Where, Bring) in its own `<section>`. Remove every `border`. Make the space between groups at least twice the space between lines inside a group, using `margin`. Only the ticket button is filled (`background`). The other two buttons get a white background.
+This uses the last four lessons. Fix both files. The two `<link>` lines at the top load the looks, so leave them.
+
+- **One** `<h1>` for the event, `<h2>` for the other group titles.
+- Each group (When, Where, Bring) in its own `<section>`.
+- No `border` anywhere, so the `.box` rule and its `margin-bottom` can go. Space between groups at least twice the space between lines, using `margin`.
+- Only the ticket button filled. Give the other two a white `background`.
 == file index.html
-<!doctype html>
-<html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
-<body>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="style.css">
   <main>
     <div class="box"><h1>Harbour night market</h1></div>
     <div class="box"><h1>When</h1><p>Friday 15 January</p><p>18:00 to 23:00</p></div>
@@ -335,20 +460,19 @@ Fix both files. Keep **one** `<h1>` for the event, make the other group titles `
     <div class="box"><h1>Bring</h1><p>A bag for shopping</p><p>Some cash</p></div>
     <div class="box"><button>Get a free ticket</button> <button>Share</button> <button>Print</button></div>
   </main>
-</body>
-</html>
 == file style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; }
-main { max-width: 24rem; }
-h1 { font-size: 20px; margin: 0; }
-p { margin: 0; }
+h1 { font-size: 20px; }
 .box { border: 1px solid #98a2b3; padding: 8px; margin-bottom: 8px; }
-button { font: inherit; padding: 10px 16px; border: 1px solid #1f5fbf; border-radius: 8px; background: #1f5fbf; color: white; }
+button { background: #1f5fbf; color: white; }
+== lock base.css
+body { font-family: system-ui, sans-serif; line-height: 1.5; color: #1f2933; margin: 0; padding: 24px; }
+main { max-width: 24rem; }
+h1, h2, p { margin: 0; }
+h1 { line-height: 1.2; }
+button { font: inherit; padding: 10px 16px; border: 1px solid #1f5fbf; border-radius: 8px; }
 == solve index.html
-<!doctype html>
-<html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
-<body>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="style.css">
   <main>
     <h1>Harbour night market</h1>
     <section><h2>When</h2><p>Friday 15 January</p><p>18:00 to 23:00</p></section>
@@ -356,37 +480,26 @@ button { font: inherit; padding: 10px 16px; border: 1px solid #1f5fbf; border-ra
     <section><h2>Bring</h2><p>A bag for shopping</p><p>Some cash</p></section>
     <div class="actions"><button>Get a free ticket</button> <button class="second">Share</button> <button class="second">Print</button></div>
   </main>
-</body>
-</html>
 == solve style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; }
-main { max-width: 24rem; }
-h1 { font-size: 31px; line-height: 1.2; margin: 0; }
-h2 { font-size: 16px; margin: 0; }
-p { margin: 0; }
+h1 { font-size: 31px; }
+h2 { font-size: 16px; }
 section { margin-top: 32px; }
 .actions { margin-top: 32px; }
-button { font: inherit; padding: 10px 16px; border: 1px solid #1f5fbf; border-radius: 8px; background: #1f5fbf; color: white; }
+button { background: #1f5fbf; color: white; }
 .second { background: white; color: #1f5fbf; border: 0; }
 == wrong style.css | fixing the headings and buttons but leaving the groups as close as their lines
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; }
-main { max-width: 24rem; }
-h1 { font-size: 31px; line-height: 1.2; margin: 0; }
-h2 { font-size: 16px; margin: 0; }
-p { margin: 0; }
+h1 { font-size: 31px; }
+h2 { font-size: 16px; }
 section { margin-top: 0; }
 .actions { margin-top: 32px; }
-button { font: inherit; padding: 10px 16px; border: 1px solid #1f5fbf; border-radius: 8px; background: #1f5fbf; color: white; }
+button { background: #1f5fbf; color: white; }
 .second { background: white; color: #1f5fbf; border: 0; }
 == wrong style.css | leaving all three buttons filled
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; }
-main { max-width: 24rem; }
-h1 { font-size: 31px; line-height: 1.2; margin: 0; }
-h2 { font-size: 16px; margin: 0; }
-p { margin: 0; }
+h1 { font-size: 31px; }
+h2 { font-size: 16px; }
 section { margin-top: 32px; }
 .actions { margin-top: 32px; }
-button { font: inherit; padding: 10px 16px; border: 0; border-radius: 8px; background: #1f5fbf; color: white; }
+button { background: #1f5fbf; color: white; }
 == tests
 const filled = (el) => {
   const [r, g, b, a = 1] = css(el, 'backgroundColor').match(/[\d.]+/g).map(Number);
@@ -422,9 +535,9 @@ test('only the ticket button is filled', () => {
   expect(filled(screen.getByRole('button', { name: /print/i }))).toBe(false);
 });
 == hint
-Change the HTML first: one `h1`, three `section`s with an `h2` each, and no `box` class.
+Change the HTML first: one `<h1>`, three `<section>`s with an `<h2>` each, and no `class="box"`.
 == hint
-Give `section` a `margin-top` of about 32px and keep the lines at margin 0. Add a class such as `second` to two buttons.
+Give `section` a `margin-top` of about `32px`. Add a class such as `second` to two buttons.
 == why
 You did four jobs in order: structure, rank, grouping and action. That order works on most screens, because each step depends on the one before.
 @end
@@ -434,10 +547,12 @@ You did four jobs in order: structure, rank, grouping and action. That order wor
 When the thing inside stands alone and repeats, such as products or rooms, especially if the whole card can be tapped. A card around a single paragraph rarely adds anything.
 ? Do I need lines between rows of a list?
 Sometimes. Long rows with several columns are easier to follow with thin, pale lines. Short, well spaced items usually aren't.
-? Which habit wins when they disagree?
-A shared region or a connecting line usually beats distance. There's no fixed table for every pair, so look at it, squint and ask someone what goes with what.
+? Where do the most important items go in a list?
+First and last. People tend to remember those best, which is called the serial position effect.
+? An interviewer asks what Gestalt has to do with interfaces. What do I say?
+Name two or three habits with a screen example each, then say which wins in a clash: a shared region or a connecting line usually beats distance.
 @end
 
-@card Name five grouping habits. :: Proximity, similarity, common region, uniform connectedness and continuity (also closure, figure and ground, Prägnanz).
+@card Name five grouping habits. :: Proximity, similarity, common region, connectedness and continuity (also closure, figure and ground, Prägnanz).
 @card What should you try before adding a border? :: Space, then alignment, then a tint.
 @card What does a shadow say? :: That something is above the page, such as a menu or dialog.
