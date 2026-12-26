@@ -591,9 +591,7 @@ main:focus-visible {
 .shot.drawn {
   display: grid;
   place-items: center;
-  background:
-    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--line) 24%, transparent), transparent 70%),
-    color-mix(in srgb, var(--line) 8%, var(--card));
+  background: color-mix(in srgb, var(--line) 14%, var(--card));
 }
 .toys {
   columns: 3 240px;

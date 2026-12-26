@@ -301,7 +301,7 @@ const cache = {};
 const later = (value, ms) => new Promise((resolve) => setTimeout(() => resolve(value), ms));
 
 export const getFilm = () => (cache.film ??= later({ title: 'The Long Tide' }, 400));
-export const getReviews = () => (cache.reviews ??= later(['Slow and lovely', 'Bring a coat'], 1400));
+export const getReviews = () => (cache.reviews ??= later(['Slow and lovely', 'Bring a coat'], 2200));
 == lock src/main.jsx
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
@@ -347,7 +347,7 @@ test('the film appears while the reviews are still coming', async () => {
   expect(screen.getByText('Loading reviews…')).toBeVisible();
 });
 test('then the reviews arrive', async () => {
-  expect(await screen.findByText('Bring a coat', undefined, { timeout: 3000 })).toBeVisible();
+  expect(await screen.findByText('Bring a coat', undefined, { timeout: 5000 })).toBeVisible();
   expect(screen.queryByText(/Loading/)).toBeNull();
 });
 == hint

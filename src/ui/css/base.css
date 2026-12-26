@@ -131,8 +131,7 @@ hr {
 }
 blockquote {
   margin: var(--s4) 0;
-  padding-left: var(--s4);
-  border-left: 2px solid var(--rule);
+  padding-left: var(--s5);
   color: var(--soft);
 }
 dl,
