@@ -535,7 +535,7 @@
 }
 .goalbox {
   display: grid;
-  grid-template-columns: 15.6rem minmax(0, 1fr);
+  grid-template-columns: 17.8rem minmax(0, 1fr);
   gap: var(--s5);
   margin-top: var(--s6);
 }
@@ -558,8 +558,41 @@
   justify-content: flex-start;
   text-align: left;
   min-height: 46px;
-  padding: 0 1rem;
+  gap: 0.8rem;
+  padding: 0 1rem 0 0.85rem;
   border-radius: 12px;
+}
+.goals button:hover:not(:disabled, [aria-checked='true']) {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+/* An empty circle says "choose one of these" before anyone points at it. */
+.pick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  transition: border-color var(--fast) var(--ease);
+}
+.pick::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--sign);
+  transform: scale(0);
+  transition: transform var(--med) var(--spring);
+}
+.goals button:hover .pick {
+  border-color: var(--ink);
+}
+.goals [aria-checked='true'] .pick {
+  border-color: var(--ink);
+}
+.goals [aria-checked='true'] .pick::after {
+  transform: none;
 }
 .goals button b {
   font-weight: 550;

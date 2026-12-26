@@ -254,6 +254,8 @@ function PlotPart({ p }: { p: Extract<Part, { k: 'plot' }> }) {
     /* With many bars, only every second or third has its name under it, and only the marked ones their value on top. */
     every = Math.max(1, Math.ceil((Math.max(0, ...p.bars.map((x) => wide(String(x[0])))) + 4) / bw)),
     roomy = Math.max(0, ...p.bars.map((x) => wide(f(x[1])))) < bw,
+    /* Where the values don't all fit, the marked ones go first, and none is closer to the last than its own width. */
+    values = new Set<number>(),
     ends = p.lines.flatMap((l, i) => {
       if (!l.t || !l.v.length) return [];
       const [a, b] = l.v[l.v.length - 1],
@@ -265,6 +267,12 @@ function PlotPart({ p }: { p: Extract<Part, { k: 'plot' }> }) {
     beside = spread([...title, ...ends], 12, H - B - 6).filter((n) => n.i >= 0),
     crowded = beside.some((n) => Math.abs(n.y - ends.find((e) => e.i === n.i)!.y) > 9),
     names = crowded ? corner(ends) : beside;
+  let last = -1e9;
+  p.bars.forEach(([, v, m], i) => {
+    if (!roomy && ((m !== 'hi' && m !== 'ok') || (i - last) * bw < wide(f(v)))) return;
+    values.add(i);
+    last = i;
+  });
   /* When lines end close together, their names would pile up there. They go to the emptiest corner, each next to a piece of its line. */
   function corner(list: typeof ends) {
     const w = Math.max(...list.map((n) => n.r - n.l)) + 24,
@@ -319,7 +327,7 @@ function PlotPart({ p }: { p: Extract<Part, { k: 'plot' }> }) {
                 {t}
               </text>
             )}
-            {(roomy || m === 'hi' || m === 'ok') && (
+            {values.has(i) && (
               <text className="val" x={L + (i + 0.5) * bw} y={Y(Math.max(v, y0)) - 5} textAnchor="middle">
                 {f(v)}
               </text>

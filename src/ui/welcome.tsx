@@ -1,5 +1,5 @@
 /** The front page: something to touch, a way to your goal, how a lesson feels, and what you'll have built. */
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { stops } from '../engine/progress.ts';
 import { courses } from '../engine/route.ts';
 import { Bench } from './bench.tsx';
@@ -104,6 +104,21 @@ function Goal({ idx, at }: X & { at: React.RefObject<HTMLElement | null> }) {
     [look, setLook] = useState<string>(),
     wait = useRef(0),
     list = useGlide<HTMLDivElement>(r);
+  const goals = [...idx.routes, { id: '', name: "I'll look around" }];
+  const choose = (id: string) => {
+    clearTimeout(wait.current);
+    setLook(undefined);
+    setR(id);
+  };
+  /* One stop for the Tab key, then the arrows, as in every list where you choose one. */
+  const step = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const by = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (!by) return;
+    e.preventDefault();
+    const to = (i + by + goals.length) % goals.length;
+    choose(goals[to].id);
+    e.currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>('[role=radio]')[to].focus();
+  };
   /* Pointing at a goal shows it on the map. Choosing it lines the courses up. */
   const point = (id?: string) => {
     clearTimeout(wait.current);
@@ -117,7 +132,7 @@ function Goal({ idx, at }: X & { at: React.RefObject<HTMLElement | null> }) {
   const { def: route, way: path, time } = useMemo(() => goalOf(r), [r, idx]),
     shown = useMemo(() => goalOf(look ?? r), [look, r, idx]),
     peek = useMemo(
-      () => (look === undefined || look === r ? undefined : { name: shown.def?.name ?? 'Everything', way: shown.way ?? [] }),
+      () => (look === undefined || look === r ? undefined : { name: shown.def?.name ?? '', way: shown.way ?? [] }),
       [look, r, shown],
     );
   const builds = idx.projects.filter((p) => p.kind !== 'challenge' && (!shown.way || shown.way.some((x) => x.line === p.line))).length,
@@ -137,22 +152,21 @@ function Goal({ idx, at }: X & { at: React.RefObject<HTMLElement | null> }) {
       <div className="goalbox">
         <div className="goals gliding" role="radiogroup" aria-label="Your goal" ref={list}>
           <i className="glide" aria-hidden="true" />
-          {[...idx.routes, { id: '', name: "I'll look around" }].map((x) => (
+          {goals.map((x, i) => (
             <button
               key={x.id}
               type="button"
               role="radio"
               aria-checked={r === x.id}
-              onClick={() => {
-                clearTimeout(wait.current);
-                setLook(undefined);
-                setR(x.id);
-              }}
+              tabIndex={r === x.id || (r === undefined && !i) ? 0 : -1}
+              onClick={() => choose(x.id)}
+              onKeyDown={(e) => step(e, i)}
               onPointerEnter={(e) => e.pointerType === 'mouse' && point(x.id)}
               onPointerLeave={() => point()}
               onFocus={(e) => e.currentTarget.matches(':focus-visible') && point(x.id)}
               onBlur={() => point()}
             >
+              <i className="pick" aria-hidden="true" />
               <b>{x.name}</b>
             </button>
           ))}
