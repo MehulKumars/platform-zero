@@ -8,6 +8,8 @@ There's one version: the one on [the live site](https://mehulkumars.github.io/pl
 
 Please **don't open a public issue** for something that could hurt people who use the site. [Report it privately](https://github.com/MehulKumars/platform-zero/security/advisories/new) instead, with the steps that show it and what somebody could do with it.
 
+If that page doesn't open for you, open an issue that says only "I've found a security problem", with no details. You'll be asked how to reach you.
+
 It's read by the maintainer, who does this in his own time, so an answer can take some days. When it's fixed, you're credited, if you want to be.
 
 ## What counts
