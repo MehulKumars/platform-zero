@@ -1,0 +1,16 @@
+name: An idea
+description: A lesson that's missing, or something that would help you learn.
+title: "Idea: "
+labels: [idea]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What were you trying to learn or do?
+      description: The situation matters more than the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would have helped?
