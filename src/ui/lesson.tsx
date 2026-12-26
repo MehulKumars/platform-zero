@@ -1,40 +1,30 @@
-/** One lesson: a column of small actions, with a rail that shows where you are in it. */
+/** One lesson, one part at a time. Every "## heading" in the text starts a new part, and each part is one idea. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dayKey } from '../engine/dates.ts';
 import { KM, nextLesson } from '../engine/progress.ts';
-import type { LessonMeta, Step } from '../engine/types.ts';
+import { QUIET, type LessonMeta, type Step } from '../engine/types.ts';
 import { Block, passed, setNote } from './blocks.tsx';
+import { Meaning } from './figures.tsx';
 import { Tile } from './glyphs.tsx';
 import { Icon } from './icons.tsx';
 import { Stamp } from './stations.tsx';
 import { Failed, LEVEL, LINE, Loading, Mark, Missing, Report, useTitle, type X } from './shared.tsx';
 import { addCards, gain, get, loadLesson, restoring, set, setSettings, useLoad, useStore } from './store.tsx';
 
-const NAME: Partial<Record<Step['t'], string>> = {
-  predict: 'Guess',
-  show: 'Step through',
-  quiz: 'Question',
-  fill: 'Fill in',
-  order: 'Put in order',
-  code: 'Write code',
-  sim: 'Try it',
-  open: 'Write it down',
-  term: 'Terminal',
-  chat: 'Conversation',
-  design: 'Design a system',
-  web: 'Build',
-  demo: 'Example',
-  spot: 'Find the line',
-  sort: 'Sort',
-  inspect: 'Inspect',
-  studio: 'Design a page',
-  ask: 'Questions people ask',
-};
-/** What a step is called in the list beside the lesson: its own words when they're short enough to scan. */
-const called = (s: Step) => {
-  const own = 'title' in s && s.title ? s.title : s.t === 'predict' ? s.ask : s.t === 'sort' ? s.prompt.replace(/<[^>]+>/g, '') : '';
-  return own && own.length <= 48 && own !== 'What does this print?' ? own : NAME[s.t];
-};
+/** The parts of a lesson. What comes before the first heading is a part too. */
+interface Part {
+  name: string;
+  steps: Step[];
+}
+export function partsOf(steps: Step[]): Part[] {
+  const out: Part[] = [];
+  for (const s of steps) {
+    const h = s.t === 'text' ? /^<h2[^>]*>([\s\S]*?)<\/h2>/.exec(s.html) : null;
+    if (h || !out.length) out.push({ name: h ? h[1] : 'Start here', steps: [] });
+    out[out.length - 1].steps.push(s);
+  }
+  return out;
+}
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Reads the prose of a lesson aloud, block by block, with the browser's own voice. */
@@ -81,15 +71,16 @@ function useVoice(root: React.RefObject<HTMLElement | null>) {
   return { on, can: 'speechSynthesis' in window, toggle: () => (on ? stop() : play()) };
 }
 
-export function LessonPage({ idx, id }: X & { id: string }) {
+export function LessonPage({ idx, id, at }: X & { id: string; at?: string }) {
   const { data: l, error, retry } = useLoad(() => loadLesson(id), id),
     meta = idx.lessons.find((x) => x.id === id),
     steps = useStore((s) => s.steps),
     doneAt = useStore((s) => s.lessons[id]),
     note = useStore((s) => s.notes[id] ?? ''),
-    size = useStore((s) => s.settings.text ?? 17);
+    size = useStore((s) => s.settings.text ?? 18);
   const [test, setTest] = useState(false),
     [noteOpen, setNoteOpen] = useState(false),
+    [tools, setTools] = useState(false),
     body = useRef<HTMLDivElement>(null),
     voice = useVoice(body);
   useTitle(meta?.title);
@@ -97,41 +88,48 @@ export function LessonPage({ idx, id }: X & { id: string }) {
     setTest(false);
     setNoteOpen(false);
   }, [id]);
-  const list = useMemo(
-    () =>
-      l
-        ? test
+  const quick = useMemo(
+      () =>
+        l
           ? [
               ...l.steps.filter((s) => ['quiz', 'predict', 'spot', 'sort'].includes(s.t)).slice(0, 3),
               ...l.steps.filter((s) => ['code', 'web', 'term', 'design', 'chat', 'studio'].includes(s.t)).slice(-1),
             ]
-          : l.steps
-        : [],
-    [l, test],
-  );
-  const stopAt = list.findIndex((s) => !passed(s, steps[s.id])),
-    all = !!l && stopAt < 0,
-    shown = stopAt < 0 || (doneAt && !test) ? list : list.slice(0, stopAt + 1),
-    acts = list.filter((s) => s.t !== 'text' && s.t !== 'ask' && s.t !== 'note'),
-    n = acts.filter((s) => passed(s, steps[s.id])).length;
-  /* Coming back to a half-finished lesson continues where you stopped. */
+          : [],
+      [l],
+    ),
+    parts = useMemo(() => (l ? partsOf(l.steps) : []), [l]);
+  const ok = (s: Step) => passed(s, steps[s.id]),
+    list = test ? quick : (l?.steps ?? []),
+    all = !!l && list.every(ok),
+    /* The first part with something left to do. Nothing after it is open yet, unless you've finished the lesson before. */
+    stop = parts.findIndex((p) => !p.steps.every(ok)),
+    reach = doneAt || stop < 0 ? parts.length - 1 : stop,
+    whole = at === 'all' && !!doneAt,
+    begun = !!l && l.steps.some((s) => steps[s.id]);
+  /* Without a part in the address you land where you left off. That's decided once, or answering the last question of a part would whisk you away from the explanation. */
+  const landed = useRef<{ id: string; k: number }>(undefined);
+  if (l && landed.current?.id !== id) landed.current = { id, k: begun && !doneAt ? reach : 0 };
+  const cur = Math.min(reach, at && at !== 'all' ? Math.max(0, +at - 1 || 0) : (landed.current?.k ?? 0)),
+    last = cur === parts.length - 1;
+  /* Coming back to a part you'd started continues at the thing you were doing. */
   const placed = useRef('');
   useEffect(() => {
-    if (!l || placed.current === id) return;
+    if (!l || test || placed.current === id) return;
     placed.current = id;
-    if (doneAt || restoring()) return;
-    const at = l.steps[stopAt];
-    if (at && l.steps.slice(0, stopAt).some((s) => steps[s.id]))
-      requestAnimationFrame(() => document.querySelector(`[data-step="${CSS.escape(at.id)}"]`)?.scrollIntoView({ block: 'center' }));
+    const s = parts[cur]?.steps.find((x) => !ok(x));
+    if (!doneAt && !restoring() && s && parts[cur].steps.some((x) => steps[x.id]))
+      requestAnimationFrame(() => document.querySelector(`[data-step="${CSS.escape(s.id)}"]`)?.scrollIntoView({ block: 'center' }));
   }, [l]);
   useEffect(() => {
-    if (!l || !all || doneAt) return;
+    if (!l || !all || doneAt || (!test && !last)) return;
+    const acts = list.filter((s) => !QUIET.has(s.t));
     if (test && acts.filter((s) => !steps[s.id]?.first && !steps[s.id]?.ok).length > 1) return;
     const missed = l.steps.filter((s) => (s.t === 'quiz' || s.t === 'predict') && steps[s.id] && !steps[s.id].first).map((s) => s.id);
     set((s) => ({ ...s, lessons: { ...s.lessons, [id]: dayKey() } }));
     addCards([...l.cards.map((c) => c.id), ...missed]);
     gain(KM.lesson);
-  }, [all, l, doneAt, test]);
+  }, [all, l, doneAt, test, last]);
   if (error) return error === 'missing' || !meta ? <Missing what="lesson" /> : <Failed retry={retry} />;
   if (!meta) return <Missing what="lesson" />;
   if (!l) return <Loading />;
@@ -143,11 +141,22 @@ export function LessonPage({ idx, id }: X & { id: string }) {
       .filter((x) => !get().lessons[x])
       .map((x) => idx.lessons.find((y) => y.id === x))
       .filter((x): x is LessonMeta => !!x),
-    L = LINE(idx, meta.line);
-  const jump = (s: Step) =>
-    document.querySelector(`[data-step="${CSS.escape(s.id)}"]`)?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
+    L = LINE(idx, meta.line),
+    to = (k: number | 'all') => `/learn/${id}/${k === 'all' ? k : k + 1}`,
+    part = parts[cur],
+    /* Within a part, what comes next can give away the answer, so it waits until you've tried. */
+    hold = part.steps.findIndex((s) => !ok(s)),
+    shown = test
+      ? list.slice(0, list.findIndex((s) => !ok(s)) < 0 ? list.length : list.findIndex((s) => !ok(s)) + 1)
+      : whole
+        ? l.steps
+        : doneAt || hold < 0
+          ? part.steps
+          : part.steps.slice(0, hold + 1),
+    first = test || whole || cur === 0,
+    ready = !!doneAt || hold < 0;
   return (
-    <article className={`lesson l-${meta.line}`} style={{ '--read': `${size / 16}rem` } as React.CSSProperties}>
+    <article className={`lesson l-${meta.line} ${first ? 'opening' : ''}`} style={{ '--read': `${size / 16}rem` } as React.CSSProperties}>
       <header className="sign">
         <div className="signline">
           <a href={`#/line/${meta.line}`}>
@@ -155,97 +164,94 @@ export function LessonPage({ idx, id }: X & { id: string }) {
             {L.name}
           </a>
           <span>
-            {i + 1} of {same.length}, {meta.min} min
+            Lesson {i + 1} of {same.length}, about {meta.min} min
           </span>
         </div>
         <h1>{l.title}</h1>
-        <p className="lead">{l.goal}</p>
-        <div className="lesstools">
-          <Mark id={id} what="lesson" />
+        {first && <p className="lead">{l.goal}</p>}
+      </header>
+      <nav className="lrail" aria-label="Parts of this lesson">
+        <p className="lwhere">{test ? 'Short test' : whole ? 'The whole lesson' : `Part ${cur + 1} of ${parts.length}`}</p>
+        {!test && (
+          <ol>
+            {parts.map((p, k) => {
+              const open = k <= reach,
+                done = p.steps.every(ok) && (k < cur || !!doneAt || k < reach);
+              return (
+                <li key={k} className={`${done ? 'done' : ''} ${!whole && k === cur ? 'now' : ''}`}>
+                  {open ? (
+                    <a href={`#${to(k)}`} aria-current={!whole && k === cur ? 'step' : undefined}>
+                      <i>{done && <Icon n="check" s={12} />}</i>
+                      <span dangerouslySetInnerHTML={{ __html: p.name }} />
+                    </a>
+                  ) : (
+                    <span className="shut">
+                      <i />
+                      <span dangerouslySetInnerHTML={{ __html: p.name }} />
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        <button className="tool toolsgo" aria-expanded={tools} onClick={() => setTools(!tools)}>
+          <Icon n="gear" s={18} />
+          Reading tools
+        </button>
+        <div className={`lesstools ${tools ? 'open' : ''}`}>
+          <Mark id={id} what="lesson" label />
           {voice.can && (
-            <button
-              className="tool"
-              aria-pressed={voice.on}
-              onClick={voice.toggle}
-              aria-label={voice.on ? 'Stop reading aloud' : 'Read aloud'}
-              title="Read aloud"
-            >
+            <button className="tool" aria-pressed={voice.on} onClick={voice.toggle}>
               <Icon n={voice.on ? 'pause' : 'sound'} s={18} />
+              {voice.on ? 'Stop reading' : 'Read aloud'}
             </button>
           )}
-          <button
-            className="tool"
-            onClick={() => setSettings({ text: Math.max(15, size - 1) })}
-            disabled={size <= 15}
-            aria-label="Smaller text"
-            title="Smaller text"
-          >
-            <span className="aa s">A</span>
-          </button>
-          <button
-            className="tool"
-            onClick={() => setSettings({ text: Math.min(22, size + 1) })}
-            disabled={size >= 22}
-            aria-label="Larger text"
-            title="Larger text"
-          >
-            <span className="aa">A</span>
-          </button>
-          <button
-            className="tool"
-            aria-pressed={noteOpen || !!note}
-            onClick={() => setNoteOpen(!noteOpen)}
-            aria-label="Your note"
-            title="Your note"
-          >
+          <button className="tool" aria-pressed={noteOpen || !!note} onClick={() => setNoteOpen(!noteOpen)}>
             <Icon n="note" s={18} />
+            My note
           </button>
+          {doneAt && (
+            <a className="tool" href={`#${whole ? to(0) : to('all')}`}>
+              <Icon n="file" s={18} />
+              {whole ? 'One part at a time' : 'All on one page'}
+            </a>
+          )}
+          <div className="sizes" role="group" aria-label="Text size">
+            <button
+              className="tool"
+              onClick={() => setSettings({ text: Math.max(15, size - 1) })}
+              disabled={size <= 15}
+              aria-label="Smaller text"
+            >
+              <span className="aa s">A</span>
+            </button>
+            <span>Text size</span>
+            <button
+              className="tool"
+              onClick={() => setSettings({ text: Math.min(23, size + 1) })}
+              disabled={size >= 23}
+              aria-label="Larger text"
+            >
+              <span className="aa">A</span>
+            </button>
+          </div>
         </div>
-      </header>
-      {(noteOpen || note) && (
-        <label className="mynote">
-          <b>Your note</b>
-          <textarea
-            rows={3}
-            value={note}
-            autoFocus={noteOpen && !note}
-            onChange={(e) => setNote(id, e.target.value)}
-            placeholder="Put it in your own words. It's kept in Notes."
-          />
-        </label>
-      )}
-      <nav className="lrail" aria-label="Parts of this lesson">
-        <div
-          className="lbar"
-          role="progressbar"
-          aria-valuenow={n}
-          aria-valuemin={0}
-          aria-valuemax={acts.length}
-          aria-label="Progress through this lesson"
-        >
-          <i style={{ '--p': n / Math.max(1, acts.length) } as React.CSSProperties} />
-        </div>
-        <ol>
-          {acts.map((s) => {
-            const on = passed(s, steps[s.id]),
-              seen = shown.includes(s);
-            return (
-              <li key={s.id}>
-                <button
-                  disabled={!seen}
-                  className={`${on ? (steps[s.id]?.ok || s.t === 'demo' ? 'done' : 'tried') : seen ? 'now' : ''}`}
-                  onClick={() => jump(s)}
-                >
-                  <i />
-                  <span>{called(s)}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
       </nav>
-      <div className="lbody" ref={body}>
-        {needs.length > 0 && (
+      <div className="lbody" ref={body} key={test ? 'test' : whole ? 'all' : cur}>
+        {(noteOpen || note) && (
+          <label className="mynote">
+            <b>Your note</b>
+            <textarea
+              rows={3}
+              value={note}
+              autoFocus={noteOpen && !note}
+              onChange={(e) => setNote(id, e.target.value)}
+              placeholder="Put it in your own words. It's kept in Notes."
+            />
+          </label>
+        )}
+        {first && needs.length > 0 && (
           <p className="tip">
             This builds on{' '}
             {needs.map((x, k) => (
@@ -257,18 +263,9 @@ export function LessonPage({ idx, id }: X & { id: string }) {
             . You can carry on anyway.
           </p>
         )}
-        {!doneAt && !test && acts.every((s) => !steps[s.id]) && (
-          <p className="tip">
-            Know this already?{' '}
-            <button className="link" onClick={() => setTest(true)}>
-              Prove it with a few questions
-            </button>{' '}
-            and skip the rest.
-          </p>
-        )}
         {test && !doneAt && (
           <p className="tip">
-            Short test: answer these, with at most one mistake.{' '}
+            Answer these with at most one mistake, and the lesson counts as done.{' '}
             <button className="link" onClick={() => setTest(false)}>
               Take the full lesson instead
             </button>
@@ -277,11 +274,6 @@ export function LessonPage({ idx, id }: X & { id: string }) {
         {shown.map((s) => (
           <Block key={s.id} s={s} />
         ))}
-        {stopAt >= 0 && !(doneAt && !test) && list.length > shown.length && (
-          <p className="more">
-            {list.length - shown.length > 1 ? 'The next part appears' : 'The last part appears'} once you've tried this.
-          </p>
-        )}
         {all && !doneAt && test && (
           <p className="tip">
             More than one mistake, so it's worth taking the lesson.{' '}
@@ -290,43 +282,70 @@ export function LessonPage({ idx, id }: X & { id: string }) {
             </button>
           </p>
         )}
-        {doneAt && <Arrival idx={idx} l={meta} at={doneAt} next={next} />}
-        <section className="basis">
-          {(all || doneAt) && l.sources && (
-            <>
-              <h3>Check it for yourself</h3>
-              <p>Don't take our word for it. This lesson rests on:</p>
-              <ul>
-                {l.sources.map(([who, page, url]) => (
-                  <li key={url}>
-                    <a href={url} target="_blank" rel="noopener noreferrer">
-                      {page}
-                    </a>{' '}
-                    <span>{who}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          <Report title={l.title} id={l.id} />
-        </section>
-        <nav className="ways" aria-label="Along this course">
-          {prev ? (
-            <a href={`#/learn/${prev.id}`}>
-              <Icon n="back" s={18} />
-              {prev.title}
-            </a>
-          ) : (
-            <span />
-          )}
-          {next && (
-            <a href={`#/learn/${next.id}`}>
-              {next.title}
-              <Icon n="next" s={18} />
-            </a>
-          )}
-        </nav>
+        {!test && !whole && (parts.length > 1 || !ready) && !(last && ready) && (
+          <nav className="partnav" aria-label="Next part">
+            {ready ? (
+              <a className="btn go" href={`#${to(cur + 1)}`}>
+                Continue
+                <Icon n="next" s={18} />
+              </a>
+            ) : (
+              <p className="more">Try the one above to go on. A wrong answer is fine.</p>
+            )}
+            {cur > 0 && (
+              <a className="btn quiet" href={`#${to(cur - 1)}`}>
+                Back
+              </a>
+            )}
+            {!begun && !doneAt && cur === 0 && i > 0 && quick.length > 2 && (
+              <button className="link" onClick={() => setTest(true)}>
+                I know this already
+              </button>
+            )}
+          </nav>
+        )}
+        {doneAt && (last || whole || test) && <Arrival idx={idx} l={meta} at={doneAt} next={next} />}
+        {(last || whole || test) && (
+          <section className="basis">
+            {(all || doneAt) && l.sources && (
+              <>
+                <h3>Check it for yourself</h3>
+                <p>Don't take our word for it. This lesson rests on:</p>
+                <ul>
+                  {l.sources.map(([who, page, url]) => (
+                    <li key={url}>
+                      <a href={url} target="_blank" rel="noopener noreferrer">
+                        {page}
+                      </a>{' '}
+                      <span>{who}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <Report title={l.title} id={l.id} />
+          </section>
+        )}
+        {(last || whole) && (
+          <nav className="ways" aria-label="Along this course">
+            {prev ? (
+              <a href={`#/learn/${prev.id}`}>
+                <Icon n="back" s={18} />
+                {prev.title}
+              </a>
+            ) : (
+              <span />
+            )}
+            {next && (
+              <a href={`#/learn/${next.id}`}>
+                {next.title}
+                <Icon n="next" s={18} />
+              </a>
+            )}
+          </nav>
+        )}
       </div>
+      <Meaning root={body} />
     </article>
   );
 }

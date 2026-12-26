@@ -30,7 +30,15 @@ export function PortfolioPiece({ p }: X & { p: Project }) {
     who = useStore((s) => s.settings.name),
     st = useStore((s) => s.projects[p.id]),
     [ticks, setTicks] = useDraft<string[]>(`pf/${p.id}`, []),
-    notes = useMemo<Notes>(() => Object.fromEntries(Object.entries(all).filter(([k]) => k.startsWith(base)).map(([k, v]) => [k.slice(base.length), v])), [all, base]),
+    notes = useMemo<Notes>(
+      () =>
+        Object.fromEntries(
+          Object.entries(all)
+            .filter(([k]) => k.startsWith(base))
+            .map(([k, v]) => [k.slice(base.length), v]),
+        ),
+      [all, base],
+    ),
     reached = Math.min(st?.step ?? 0, p.milestones.length),
     [view, setView] = useState(Math.min(reached, p.milestones.length - 1)),
     [hints, setHints] = useState(0),
@@ -51,7 +59,10 @@ export function PortfolioPiece({ p }: X & { p: Project }) {
       const last = view === p.milestones.length - 1;
       set((s) => ({
         ...s,
-        projects: { ...s.projects, [p.id]: { ...s.projects[p.id], step: view + 1, at: new Date().toISOString(), ...(last ? { done: dayKey() } : {}) } },
+        projects: {
+          ...s.projects,
+          [p.id]: { ...s.projects[p.id], step: view + 1, at: new Date().toISOString(), ...(last ? { done: dayKey() } : {}) },
+        },
       }));
       gain(last ? KM.interview * 2 : KM.code * 2);
     }
@@ -81,7 +92,9 @@ export function PortfolioPiece({ p }: X & { p: Project }) {
       </details>
       <section className="pfsubject">
         <h2>Choose your subject</h2>
-        <p>Pick a real business, person or place you can reach. A piece nobody else has beats a copy of this list, so use these as a start.</p>
+        <p>
+          Pick a real business, person or place you can reach. A piece nobody else has beats a copy of this list, so use these as a start.
+        </p>
         <ul>
           {p.subjects!.map((x) => (
             <li key={x.title}>
@@ -94,7 +107,12 @@ export function PortfolioPiece({ p }: X & { p: Project }) {
         </ul>
         <label>
           <b>Your project's name</b>
-          <input value={notes.name ?? ''} maxLength={80} onChange={(e) => setNote(`${base}name`, e.target.value)} placeholder="Your own idea goes here" />
+          <input
+            value={notes.name ?? ''}
+            maxLength={80}
+            onChange={(e) => setNote(`${base}name`, e.target.value)}
+            placeholder="Your own idea goes here"
+          />
         </label>
       </section>
       <div className="milestones" ref={top}>
@@ -140,7 +158,12 @@ export function PortfolioPiece({ p }: X & { p: Project }) {
             <p className="pfkeep">
               <Icon n="download" s={16} />
               <span>
-                Save for your case study: {m.fields!.filter((f) => f.kind === 'picture').map((f) => f.label).join('; ')}.
+                Save for your case study:{' '}
+                {m
+                  .fields!.filter((f) => f.kind === 'picture')
+                  .map((f) => f.label)
+                  .join('; ')}
+                .
               </span>
             </p>
           )}
@@ -165,7 +188,13 @@ export function PortfolioPiece({ p }: X & { p: Project }) {
           </ul>
           <div className="row">
             <button disabled={!ok.all} onClick={finish}>
-              {view < p.milestones.length - 1 ? (view < reached || done ? 'Next stage' : 'Finish this stage') : done ? 'See the case study' : 'Finish the piece'}
+              {view < p.milestones.length - 1
+                ? view < reached || done
+                  ? 'Next stage'
+                  : 'Finish this stage'
+                : done
+                  ? 'See the case study'
+                  : 'Finish the piece'}
             </button>
             {hints < m.hints.length && (
               <button className="quiet" onClick={() => setHints(hints + 1)}>
@@ -174,7 +203,9 @@ export function PortfolioPiece({ p }: X & { p: Project }) {
             )}
             {!ok.all && (
               <span className="hintline">
-                {[left[0] ? `${left[0]} ${left[0] === 1 ? 'answer' : 'answers'} to write` : '', left[1] ? `${left[1]} to tick` : ''].filter(Boolean).join(', ')}
+                {[left[0] ? `${left[0]} ${left[0] === 1 ? 'answer' : 'answers'} to write` : '', left[1] ? `${left[1]} to tick` : '']
+                  .filter(Boolean)
+                  .join(', ')}
               </span>
             )}
           </div>
@@ -188,7 +219,9 @@ export function PortfolioPiece({ p }: X & { p: Project }) {
       </div>
       <section className="pfstudy" id="case-study">
         <h2>Your case study so far</h2>
-        <p>This is built from what you write above. It's a first draft: put it in your own words and add the pictures before anyone sees it.</p>
+        <p>
+          This is built from what you write above. It's a first draft: put it in your own words and add the pictures before anyone sees it.
+        </p>
         {study.length ? (
           <>
             <article>

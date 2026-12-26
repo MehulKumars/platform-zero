@@ -1,438 +1,202 @@
 ---
-title: Your first page
-goal: Write a complete HTML page and read it the way the browser does.
-min: 24
-needs: web/how-the-web
+title: Make your first page
+goal: Write a page with a heading and a few paragraphs.
+min: 12
+v: 2
 ---
-An HTML file is plain text that you can write in any editor. The browser receives that text and has to work out which parts are words to show and which parts are instructions.
+A web page starts as plain text, the kind you could type into any notes app. You type your words, and you mark what each piece is: this is the title, this is a paragraph. A **browser**, the program you're using right now, reads the text and draws the page.
 
-@demo html Write something and see
-Change the words that show on screen. Then delete the `<h1>` and `</h1>` around the first line and see what changes.
-== file index.html
-<h1>Seed swap</h1>
-<p>Bring your spare seeds on Sunday.</p>
-== tests
-test('a heading and a paragraph', () => {
-  expect($('h1')).toHaveTextContent('Seed swap');
-  expect($('p')).toHaveTextContent('Bring your spare seeds');
-});
-== why
-The text in angle brackets never appears on screen. It tells the browser what the words between are: a heading, a paragraph.
+Here is a complete one. The left side is what somebody typed. The right side is what the browser made of it.
+
+@see html A page for a café
+<h1>The Corner Café</h1>
+<p>Fresh bread every morning.</p>
 @end
 
-## Tags, elements and attributes
+The language on the left is called **HTML**. The pieces in angle brackets, like `<h1>` and `<p>`, are the marks. They tell the browser what the words between them are.
 
-Three words that people mix up, so here they are side by side. The example is a link:
+@quiz Why don't you see `<h1>` on the finished page?
+- The browser couldn't read it, so it left it out | It read it perfectly well. That's how it knew to make those words big and bold.
++ It's a note to the browser, saying "these words are the main heading" | Right. You type the marks for the browser. Your visitors only see the words.
+- It only shows on other people's computers | Nobody sees it, on any computer. The browser uses it and shows the words in between.
+
+@end
+
+## Change it and see
+
+Nothing teaches this faster than changing something. The left side below is yours to type in, and the page on the right follows along.
+
+@web html Name your own café
+Give the café a name of your own. Change the words between `<h1>` and `</h1>`, and leave the marks themselves as they are.
+== file index.html
+<h1>The Corner Café</h1>
+<p>Fresh bread every morning.</p>
+== solve index.html
+<h1>The Blue Door</h1>
+<p>Fresh bread every morning.</p>
+== wrong index.html | deleting the marks together with the words
+The Blue Door
+<p>Fresh bread every morning.</p>
+== tests
+test('the heading has a new name', () => {
+  expect($$('h1'), 'Keep <h1> in front of the name and </h1> behind it').toHaveLength(1);
+  expect($('h1').textContent.trim(), 'The heading still says The Corner Café, or nothing at all').not.toMatch(/^(the corner café)?$/i);
+});
+test('the paragraph is still there', () => {
+  expect($$('p')).toHaveLength(1);
+  expect($('p')).toHaveTextContent('Fresh bread');
+});
+== hint
+Click right after `The Corner Café`, delete those three words and type a new name.
+== hint
+The line should look like this, with your own name in it: `<h1>The Blue Door</h1>`
+== why
+You've edited a web page. The browser read your text again and drew it again. That's what happens every time.
+@end
+
+## Tags come in pairs
+
+Those marks are called tags. Most of them work in twos: one where the piece starts, and one where it ends. The second one has a slash.
+
+@anatomy html One paragraph, taken apart
+<p>Fresh bread every morning.</p>
+== part <p> :: Opening tag | A paragraph starts here. The `p` is short for paragraph.
+== part Fresh bread every morning. :: Content | The words your visitors see.
+== part </p> :: Closing tag | The paragraph ends here. The slash is what makes it a closing tag.
+== part <p>Fresh bread every morning.</p> :: Element | All of it together. One element is one piece of the page.
+@end
+
+@word tag, tags :: A mark in angle brackets, such as `<p>` or `</p>`. It says where a piece of the page starts or ends.
+@word ~element, elements :: One piece of the page: the opening tag, what's inside, and the closing tag.
+
+@spot html One tag here is wrong. Which line is it on?
+== code
+<h1>Opening hours</h1>  ~~ `<h1>` opens it and `</h1>` closes it, so this line is fine
+<p>Monday to Friday, 8 to 18<p>  <!--!!-->
+<p>Saturday, 9 to 14</p>  ~~ `<p>` opens it and `</p>` closes it, so this line is fine
+== why
+The second line ends in `<p>` where it should end in `</p>`. Without the slash, the browser thinks that another paragraph is starting. It's the most common slip there is, and you'll make it too. When a page looks odd, check for a missing slash first.
+@end
+
+## Titles for sections
+
+`<h1>` is for the title of the whole page, so you use it once. When the page gets longer, give each section a title of its own with `<h2>`.
+
+@see html One main heading, two sections
+<h1>The Corner Café</h1>
+<p>Fresh bread every morning.</p>
+
+<h2>Opening hours</h2>
+<p>Monday to Friday, 8 to 18.</p>
+
+<h2>Find us</h2>
+<p>4 Canal Street, next to the bridge.</p>
+@end
+
+`<h3>` is for a title inside a section, and so on down to `<h6>`. The number says how deep the title sits. It isn't there to choose a size, because you'll learn to set the size of anything later.
+
+@sort You're writing a page about a small museum. Which tag does each piece need?
+== buckets
+h1
+h2
+p
+== items
+1 The Clock Museum | It's the name of the whole page. There's one of these.
+2 Tickets | It's a title above one section of the page.
+3 Adults pay 9, children get in free. | It's an ordinary sentence, so it's a paragraph.
+2 How to get here | Another section, another title.
+3 Take tram 4 to the last stop. | Text that explains something is a paragraph.
+== why
+Ask what the words **are**, not how big you'd like them.
+@end
+
+## Pressing Enter isn't enough
+
+This surprises everyone once. Look at what the browser does with the line breaks you type.
+
+@see html Three lines typed, one line shown
+<p>Soup of the day.
+Leek and potato.
+With bread.</p>
+@end
+
+The browser turns every line break and every row of spaces into **one space**. That lets you arrange your file any way you like without changing the page. To really start a new paragraph, you write a new `<p>`.
+
+@quiz What shows on the page for this?
 
 ```html
-<a href="rules.html">Swap rules</a>
+<p>Tea
+Coffee</p>
+<p>Juice</p>
 ```
 
-- A **tag** is the text in angle brackets. `<a href="rules.html">` is an opening tag and `</a>` is a closing tag, marked by the slash.
-- An **element** is the whole thing: opening tag, content and closing tag together. This is an `a` element, a link.
-- An **attribute** adds a detail, written `name="value"` inside the opening tag. Here `href` says where the link goes.
-
-Elements go inside other elements, which is called **nesting**. The one opened last must be closed first. The outer one is the **parent**, an element directly inside it is its **child**, and two children of the same parent are **siblings**.
-
-`<strong>` marks important text, and browsers show it in bold.
-
-@quiz In `<p>Read the <a href="rules.html">swap <strong>rules</strong></a>.</p>`, which statement is true?
-- `strong` is a child of `p` | `strong` is inside `p`, but not directly. There's an `a` between them, so it's a child of `a`.
-+ `strong` is a child of `a`, which is a child of `p` | Right. A child is one level down.
-- `a` and `strong` are siblings | Siblings sit side by side in the same parent. Here one is inside the other.
+- Three lines: Tea, then Coffee, then Juice | The line break between Tea and Coffee only counts as a space.
++ Two lines: "Tea Coffee", then Juice | Right. Two `<p>` elements give two paragraphs. The line break inside the first one became a space.
+- One line: Tea Coffee Juice | The second `<p>` does start a new paragraph.
 
 @end
 
-Some elements never have content, so they have no closing tag. They're called **void elements**: `area`, `base`, `br`, `col`, `embed`, `hr`, `img`, `input`, `link`, `meta`, `source`, `track` and `wbr`. An image is one: `<img src="seeds.jpg" alt="Bean seeds">` is the complete element.
+## Write one from nothing
 
-Some attributes are switches with no value, called **boolean attributes**. `<button disabled>` is a button that can't be pressed. Being there is what turns it on.
+Now without a page to start from. The first tag is there to get you going.
 
-@quiz What does `<button disabled="false">Sign up</button>` give you?
-+ A button that can't be pressed | Right. The attribute is there, so it's on. Its value is ignored. To enable the button, remove the attribute.
-- A button that works | It reads that way, but the browser only asks whether `disabled` is present.
-- An error message | HTML has no error messages on the page. The browser does something with whatever you write.
+@web html A page for a bike shop
+Write a page for a shop called **Pedal Works**:
 
-@end
-
-## Text, spaces and special characters
-
-The browser treats any run of spaces, tabs and line breaks in text as **one space**. An empty line in your file doesn't start a new paragraph. A new `<p>` element does.
-
-A **comment**, written `<!-- like this -->`, is a note for people reading the file. It isn't shown.
-
-Two characters have a special job. `<` starts a tag and `&` starts a **character reference**, a code that stands for one character. To show them as ordinary text, write `&lt;` for `<` and `&amp;` for `&`.
-
-@web html Show the code itself
-This page should teach someone about bold text, so the paragraph has to show the characters `<b> & </b>` on screen. Right now the browser reads them as tags.
+1. The name of the shop, as the main heading.
+2. A paragraph: We fix bikes while you wait.
+3. A section title: Opening hours
+4. A paragraph: Tuesday to Saturday, 9 to 17.
 == file index.html
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <title>HTML tips</title>
-  </head>
-  <body>
-    <p>Type <b> & </b> to see it.</p>
-  </body>
-</html>
+<h1>
 == solve index.html
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <title>HTML tips</title>
-  </head>
-  <body>
-    <p>Type &lt;b&gt; &amp; &lt;/b&gt; to see it.</p>
-  </body>
-</html>
-== wrong index.html | escaping the opening tag and forgetting that the closing one starts with < too
-<!doctype html>
-<html lang="en">
-  <head><meta charset="utf-8"><title>HTML tips</title></head>
-  <body><p>Type &lt;b> &amp; </b> to see it.</p></body>
-</html>
-== wrong index.html | putting quotes round the tags, which changes nothing about how they're read
-<!doctype html>
-<html lang="en">
-  <head><meta charset="utf-8"><title>HTML tips</title></head>
-  <body><p>Type "<b> & </b>" to see it.</p></body>
-</html>
+<h1>Pedal Works</h1>
+<p>We fix bikes while you wait.</p>
+<h2>Opening hours</h2>
+<p>Tuesday to Saturday, 9 to 17.</p>
+== wrong index.html | using a paragraph for the section title, because it looks like ordinary text
+<h1>Pedal Works</h1>
+<p>We fix bikes while you wait.</p>
+<p>Opening hours</p>
+<p>Tuesday to Saturday, 9 to 17.</p>
+== wrong index.html | writing everything in one paragraph with line breaks
+<h1>Pedal Works</h1>
+<p>We fix bikes while you wait.
+Opening hours
+Tuesday to Saturday, 9 to 17.</p>
 == tests
-test('the characters appear on screen', () => {
-  expect($('p')).toHaveTextContent('<b> & </b>');
+test('the main heading says Pedal Works', () => {
+  expect($$('h1'), 'There should be one <h1>').toHaveLength(1);
+  expect($('h1').textContent.trim(), 'Is the </h1> right behind the name?').toMatch(/^pedal works$/i);
 });
-test('nothing in the paragraph became bold', () => {
-  expect($$('p b')).toHaveLength(0);
+test('the section title says Opening hours', () => {
+  expect($$('h2'), 'The section title needs an <h2>').toHaveLength(1);
+  expect($('h2').textContent.trim()).toMatch(/^opening hours$/i);
+});
+test('there are two paragraphs, in the right places', () => {
+  expect($$('p'), 'Each of the two sentences needs its own <p>').toHaveLength(2);
+  expect($$('p')[0]).toHaveTextContent('while you wait');
+  expect($$('p')[1]).toHaveTextContent('9 to 17');
+  expect($$('h1, h2, p').map((e) => e.tagName).join(' '), 'The order should be: heading, paragraph, section title, paragraph').toBe('H1 P H2 P');
 });
 == hint
-Replace each `<` in the paragraph's text with `&lt;`. Leave the `<p>` tags alone.
+Finish the first line: `<h1>Pedal Works</h1>`. Then start a new line for the paragraph.
 == hint
-There are two `<` to replace, and one `&`, which becomes `&amp;`.
+The section title is a title, so it needs `<h2>` and `</h2>` around it.
+== hint
+Four lines in total: an `h1`, a `p`, an `h2` and another `p`. Every one of them needs its closing tag.
 == why
-`&lt;` puts a `<` character into the text without starting a tag. `>` alone is harmless, though many people write `&gt;` to match.
-@end
-
-## The tree, and how mistakes are repaired
-
-The browser turns your text into a **tree** of elements: every element has one parent, and may have children. This tree is called the **DOM**. Everything later, how the page looks and what scripts change, works on the tree and never on your text.
-
-When the text breaks the rules, the browser doesn't stop. It repairs, in fixed ways.
-
-@rule Repairs you'll meet often
-1. A `<p>` can't contain a block such as `div`, `ul`, `h2` or another `p`. When one starts, the paragraph is closed first.
-2. A `<li>` closes the `<li>` before it.
-3. A slash in `<div />` is ignored. The `div` stays open and takes in what follows.
-4. A `</p>` with no open paragraph creates an empty one.
-5. Table rows written directly inside `<table>` are wrapped in a `tbody` element (the table's body).
-6. Elements still open at the end of their parent are closed there.
-@end
-
-A **block** element here means one that starts on its own line, such as a paragraph, a list or a `div`. A `div` is a box with no meaning of its own.
-
-@walk html Reading a paragraph that can't exist
-== code
-<p>One<div>Two</div>three</p>
-== step 1
-| row Open stack: body | p
-| tree = p("One")
-`<p>` opens a paragraph, and `One` goes inside it.
-== step 1
-| row Open stack: body | div
-| tree = p("One"), div
-Then `<div>` starts. A paragraph can't contain a `div`, so rule 1 closes the paragraph first. The `div` is its sibling, not its child.
-== step 1
-| row Open stack: body
-| tree = p("One"), div("Two")
-`Two` goes into the `div`, and `</div>` closes it.
-== step 1
-| tree = p("One"), div("Two"), "three"
-The text `three` comes next. No paragraph is open, so it goes directly into `body`.
-== step 1
-| ask: What happens at the last </p>? :: An empty paragraph is added | It is ignored | The first paragraph opens again
-| tree = p("One"), div("Two"), "three", p()
-`</p>` arrives with nothing to close. Rule 4 makes an empty paragraph. One line of text became two paragraphs, a `div` and some loose text.
-@end
-
-@quiz Which tree does `<ul><li>Beans<li>Peas</ul>` give?
-+ A `ul` with two `li` children, side by side | Right. The second `<li>` closes the first, and `</ul>` closes the second.
-- A `ul` with one `li`, which has another `li` inside it | It looks like that in the text, because neither is closed. Rule 2 stops an `li` going straight inside an `li`.
-- A `ul` with one `li` that reads "BeansPeas" | The second tag isn't thrown away. It starts a new item.
-
-@end
-
-The next file has mistakes in it. The list under the preview shows the tree the browser built.
-
-@demo html Watch the browser repair a page
-Why is the list bold? Add the missing `</strong>` after "side door." and watch the tree change.
-== file index.html
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <title>Notices</title>
-    <link rel="stylesheet" href="style.css">
-  </head>
-  <body>
-    <main>
-      <p>The greenhouse is locked.
-      <p>Please use the <strong>side door.</p>
-      <ul>
-        <li>Monday
-        <li>Tuesday
-      </ul>
-    </main>
-    <h2>The tree the browser built</h2>
-    <pre id="tree"></pre>
-    <script src="tree.js"></script>
-  </body>
-</html>
-== file style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 1.5rem; }
-h2 { font-size: 1rem; color: #556070; }
-pre { font: 14px/1.6 ui-monospace, monospace; background: #f1f4f8; padding: 1rem; border-radius: 10px; }
-== file tree.js
-function outline(node, depth) {
-  let out = '';
-  for (const child of node.children) {
-    const own = [...child.childNodes]
-      .filter((n) => n.nodeType === Node.TEXT_NODE)
-      .map((n) => n.textContent.trim())
-      .join(' ')
-      .trim();
-    out += '  '.repeat(depth) + child.tagName.toLowerCase() + (own ? '  "' + own + '"' : '') + '\n';
-    out += outline(child, depth + 1);
-  }
-  return out;
-}
-
-document.querySelector('#tree').textContent = outline(document.querySelector('main'), 0);
-== tests
-test('the two paragraphs and two list items became neighbours', () => {
-  expect($$('main > p')).toHaveLength(2);
-  expect($$('main li')).toHaveLength(2);
-});
-test('the unclosed strong spread over the list', () => {
-  expect($$('strong ul')).toHaveLength(1);
-});
-== why
-A new `<p>` or `<li>` closed the one before, which did no harm. The forgotten `</strong>` did: the browser opened `strong` again around the list. When a page looks odd, look at the tree. Your browser's developer tools show it.
-@end
-
-@why Why a browser never rejects a page
-A great many pages were written by hand, with mistakes, and people still want to read them. A browser that refused them would look broken itself, and people would switch to one that didn't.
-
-So the HTML standard, the document that browser makers follow, writes down the repair for every mistake. That way the same broken file gives the same tree in every browser. The price is that nothing warns you, and you have to check the tree yourself.
-@end
-
-## The skeleton every page needs
-
-```html
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Seed swap, Green Lane Gardens</title>
-    <meta name="description" content="Swap seeds on Sunday at Green Lane Gardens.">
-  </head>
-  <body>
-    <!-- what people see -->
-  </body>
-</html>
-```
-
-The first line, the **doctype**, asks for the standard rules. Without it, the browser copies the quirks of very old browsers. `lang` names the page's language, so a screen reader (a program that reads the page aloud) pronounces it properly. The `head` holds facts about the page, and the `body` holds what people see.
-
-- `charset="utf-8"` says how to turn the file's bytes (the numbers it's stored as) back into letters, so that `é` doesn't arrive as `Ã©`. It has to be near the top, within the first 1024 bytes, because the browser needs it to read the rest.
-- The `viewport` line tells a phone to lay the page out at the phone's own width. Without it, the phone pretends to be a wide desktop screen and shrinks everything.
-- `title` is the name on the browser tab, in bookmarks and in search results.
-- `description` is a sentence that search results may show under the title.
-
-@web html Give the notice a skeleton
-The gardens' notice is only two loose lines. Turn it into a complete page in English with the title "Sunday seed swap". Keep the heading and the paragraph.
-== file index.html
-<h1>Seed swap</h1>
-<p>Sunday at 2 by the big greenhouse.</p>
-== solve index.html
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sunday seed swap</title>
-  </head>
-  <body>
-    <h1>Seed swap</h1>
-    <p>Sunday at 2 by the big greenhouse.</p>
-  </body>
-</html>
-== wrong index.html | writing the title as a heading in the body, so the tab stays nameless
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-  </head>
-  <body>
-    <h1>Sunday seed swap</h1>
-    <p>Sunday at 2 by the big greenhouse.</p>
-  </body>
-</html>
-== wrong index.html | leaving out the doctype
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sunday seed swap</title>
-  </head>
-  <body>
-    <h1>Seed swap</h1>
-    <p>Sunday at 2 by the big greenhouse.</p>
-  </body>
-</html>
-== tests
-test('the page asks for standard rules', () => {
-  expect(document.compatMode).toBe('CSS1Compat');
-});
-test('the page says it is in English', () => {
-  expect(document.documentElement.lang).toMatch(/^en/i);
-});
-test('the tab is called "Sunday seed swap"', () => {
-  expect(document.title.trim().toLowerCase()).toBe('sunday seed swap');
-});
-test('the character set and viewport are set', () => {
-  expect($('meta[charset]')).toHaveAttribute('charset', /utf-8/i);
-  expect($('meta[name="viewport"]')).toHaveAttribute('content', /width\s*=\s*device-width/);
-});
-test('the heading and the paragraph are still in the body', () => {
-  expect($('body h1')).toHaveTextContent('Seed swap');
-  expect($('body p')).toHaveTextContent('Sunday at 2');
-});
-== hint
-The order is: doctype, then `html`, and inside it `head` followed by `body`.
-== hint
-`<title>` goes in the `head`. The two lines you already have go in the `body`.
-== hint
-The viewport line is `<meta name="viewport" content="width=device-width, initial-scale=1">`.
-== why
-You'll put this skeleton at the top of every page, or your editor will type it for you. Now you know what each line is for.
-@end
-
-@spot html One line breaks the link. Which?
-== code
-<ul>  ~~ A list opens here and is closed on the last line.
-  <li><a href=opening hours.html>Opening hours</a></li> <!--!! -->
-  <li><a href="events.html">Events <strong>this week</strong></a></li>  ~~ strong is nested neatly inside the link.
-</ul>  ~~ This closes the list.
-== why
-Without quotes, a value stops at the first space. The link goes to `opening`, and `hours.html` is read as another attribute. Quote every value, and avoid spaces in file names.
-@end
-
-Indentation is for you. The browser only looks at which tags are inside which. In the last task, the tags have to say what the indentation can't.
-
-@web html Fix the tree
-Each set of hours should sit **under** its own day group: a list inside a list item. Right now all four lines are on one level.
-== file index.html
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Opening hours</title>
-  </head>
-  <body>
-    <h1>Opening hours</h1>
-    <ul>
-      <li>Weekdays</li>
-      <li>9 to 18</li>
-      <li>Weekends</li>
-      <li>10 to 16</li>
-    </ul>
-  </body>
-</html>
-== solve index.html
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Opening hours</title>
-  </head>
-  <body>
-    <h1>Opening hours</h1>
-    <ul>
-      <li>Weekdays
-        <ul>
-          <li>9 to 18</li>
-        </ul>
-      </li>
-      <li>Weekends
-        <ul>
-          <li>10 to 16</li>
-        </ul>
-      </li>
-    </ul>
-  </body>
-</html>
-== wrong index.html | putting the inner list between the items instead of inside one
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Opening hours</title>
-  </head>
-  <body>
-    <h1>Opening hours</h1>
-    <ul>
-      <li>Weekdays</li>
-      <ul>
-        <li>9 to 18</li>
-      </ul>
-      <li>Weekends</li>
-      <ul>
-        <li>10 to 16</li>
-      </ul>
-    </ul>
-  </body>
-</html>
-== tests
-const outer = () => $$('body > ul > li');
-test('the outer list has two items, one per group of days', () => {
-  expect(outer()).toHaveLength(2);
-  expect(outer()[0]).toHaveTextContent('Weekdays');
-  expect(outer()[1]).toHaveTextContent('Weekends');
-});
-test('each group holds its own hours in an inner list', () => {
-  expect(outer()[0].querySelector('li')).toHaveTextContent('9 to 18');
-  expect(outer()[1].querySelector('li')).toHaveTextContent('10 to 16');
-});
-test('a list has nothing but list items directly inside', () => {
-  expect($$('ul > :not(li)')).toHaveLength(0);
-});
-== hint
-Don't close the "Weekdays" item yet. Open a new `<ul>` inside it first.
-== hint
-The shape is `<li>Weekdays <ul><li>9 to 18</li></ul></li>`.
-== why
-A list may only have list items directly inside, so the inner list has to live in one of them. The browser shows the wrong version without complaint, which is why you check the structure and not only the look.
-@end
-
-@deep References that need no semicolon
-For the sake of very old pages, a few character references work even without the closing `;`. Write `Tom &copy of the list` and you get a © in the middle of your sentence. A `&` followed by a space is left alone, which is why a lone `&` usually looks fine. Writing `&amp;` every time means you never have to remember which case you're in.
+That's a real page, and you wrote every character of it. Each line says what its words are: a heading, a paragraph, a section title. Every website you've ever visited is built from pieces like these.
 @end
 
 @ask
-? Do tags have to be lowercase?
-No, `<P>` works. Everyone writes lowercase, and some tools built on HTML expect it, so stick to it.
-? Can I check my page for mistakes?
-Yes. A validator, such as the one at validator.w3.org, lists what breaks the rules, including mistakes the browser repaired without telling you.
-? What should the file be called?
-Call the front page `index.html`. Servers usually send that file when the address ends in a folder.
+? Do I have to install anything?
+Not for this course. The editor here is enough. Later you'll use an editor on your own computer and put a page online.
+? Why does the page look so plain?
+HTML only says what things are. Colours, fonts and layout come from a second language, **CSS**. You'll start with it after a few more lessons.
+? What does HTML stand for?
+HyperText Markup Language. Hypertext is text with links in it, and markup means the marks you put around the words.
 @end
 
-@card What's the difference between a tag and an element? :: A tag is the text in angle brackets. An element is the opening tag, the content and the closing tag together.
-@card What does <code>disabled="false"</code> do? :: It disables. A boolean attribute is on whenever it's there.
-@card What does the browser build from your HTML text? :: A tree of elements called the DOM. Styles and scripts work on that tree.
-@card What happens without the viewport meta tag? :: A phone lays the page out as if the screen were wide, then shrinks it.
+@card What does a closing tag look like, and what is it for? :: Like the opening tag with a slash, for example <code></p></code>. It says where the element ends.
+@card You press Enter in the middle of a <code>p</code>. What changes on the page? :: Nothing much. A line break counts as one space. A new paragraph needs a new <code>&lt;p&gt;</code>.

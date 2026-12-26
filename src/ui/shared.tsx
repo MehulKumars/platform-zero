@@ -127,7 +127,7 @@ export function Seg<T extends string | number>({
     </div>
   );
 }
-export function Mark({ id, what }: { id: string; what: string }) {
+export function Mark({ id, what, label }: { id: string; what: string; label?: boolean }) {
   const on = useStore((s) => s.marks[id]);
   return (
     <button
@@ -146,6 +146,7 @@ export function Mark({ id, what }: { id: string; what: string }) {
       }}
     >
       <Icon n="bookmark" s={18} />
+      {label && (on ? 'Saved' : 'Save for later')}
     </button>
   );
 }

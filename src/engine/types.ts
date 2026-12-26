@@ -11,7 +11,7 @@ export interface ShowStep { id: string; t: 'show'; from: 'walk' | 'viz'; lang: s
 export interface NoteStep { id: string; t: 'note'; kind: 'rule' | 'why' | 'deep'; title: string; html: string }
 export interface QuizStep { id: string; t: 'quiz'; q: string; options: { html: string; ok: boolean; why: string }[]; multi: boolean }
 export interface FillStep { id: string; t: 'fill'; lang: Lang; prompt: string; code: string; blanks: string[][]; output: string; why: string }
-export interface OrderStep { id: string; t: 'order'; lang: Lang; prompt: string; lines: string[]; extra: string[]; output: string; why: string }
+export interface OrderStep { id: string; t: 'order'; lang: Lang | 'text'; prompt: string; lines: string[]; extra: string[]; output: string; why: string }
 export interface CodeStep { id: string; t: 'code'; lang: Lang; title: string; prompt: string; starter: string; solution: string; tests: string;
   hints: string[]; wrong: string[]; seed?: string; seed2?: string; ordered?: boolean; why: string; expectError?: string;
 }
@@ -32,11 +32,24 @@ export interface SortStep { id: string; t: 'sort'; prompt: string; buckets: stri
 export interface InspectStep { id: string; t: 'inspect'; title: string; prompt: string; html: string; css: string; issues: { sel: string; label: string; why: string }[]; why: string }
 export interface StudioStep { id: string; t: 'studio'; title: string; prompt: string; start: string; solution: string; tests: string; names: string[]; hints: string[]; palette?: string[]; why: string }
 
-export type Step = (ShowStep | NoteStep | WebStep | DemoStep | SpotStep | SortStep | InspectStep | StudioStep | TextStep | PredictStep | QuizStep | FillStep | OrderStep | CodeStep | SimStep | OpenStep | AskStep | TermStep | ChatStep | DesignStep) & { id: string };
+/** Code beside what it gives: a real page for HTML and CSS, or what a program shows. */
+export interface SeeStep { id: string; t: 'see'; lang: string; title: string; panes: { name: string; lang: string; code: string; html: string }[]; doc?: string; output?: string; note: string }
+/** Code with brackets under its pieces, each with a name. */
+export interface AnatomyStep { id: string; t: 'anatomy'; lang: string; title: string; lines: string[]; wide: number; parts: { line: number; a: number; b: number; row: number; name: string; html: string }[] }
+/** Who asks whom, from top to bottom. */
+export interface FlowStep { id: string; t: 'flow'; title: string; who: string[]; steps: { from: number; to: number; html: string }[]; note: string }
+/** HTML as boxes inside boxes. */
+export interface NestStep { id: string; t: 'nest'; title: string; code: string; html: string; note: string }
+/** New words and what they mean. "~" in front of a word marks an everyday word, which other lessons can use freely. */
+export interface WordsStep { id: string; t: 'words'; items: { word: string; forms: string[]; common?: boolean; html: string }[] }
+/** Parts that explain. There's nothing to answer in them. */
+export const QUIET = new Set<string>(['text', 'ask', 'note', 'see', 'anatomy', 'flow', 'nest', 'words']);
+
+export type Step = (SeeStep | AnatomyStep | FlowStep | NestStep | WordsStep | ShowStep | NoteStep | WebStep | DemoStep | SpotStep | SortStep | InspectStep | StudioStep | TextStep | PredictStep | QuizStep | FillStep | OrderStep | CodeStep | SimStep | OpenStep | AskStep | TermStep | ChatStep | DesignStep) & { id: string };
 
 export interface Card { id: string; front: string; back: string }
 export interface Lesson {
-  id: string; line: string; n: number; title: string; goal: string; min: number; needs: string[]; capstone: boolean; checkpoint?: boolean;
+  id: string; line: string; n: number; title: string; goal: string; min: number; needs: string[]; capstone: boolean; checkpoint?: boolean; /** Written in parts with one idea each. */ v?: number;
   steps: Step[]; cards: Card[];
   /** Where the facts come from: publisher, page, address. */
   sources?: [string, string, string][];

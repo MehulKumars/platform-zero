@@ -15,7 +15,7 @@ import type {
   Step,
   TermStep,
 } from '../engine/types.ts';
-import { LANG_NAME } from '../engine/types.ts';
+import { LANG_NAME, QUIET } from '../engine/types.ts';
 import { fillBlanks } from '../engine/parse.ts';
 import { KM } from '../engine/progress.ts';
 import { shown, type RunResult } from '../run/protocol.ts';
@@ -38,7 +38,9 @@ import {
   Ticks,
 } from './bits.tsx';
 import { Editor } from './editor.tsx';
+import { Icon } from './icons.tsx';
 import { DesignLab } from './designlab.tsx';
+import { Anatomy, Flow, Nest, See, Words } from './figures.tsx';
 import { Player } from './player.tsx';
 import { SIM } from './sims.tsx';
 import { gain, get, setCode, setStep, useDraft, useStore } from './store.tsx';
@@ -300,6 +302,12 @@ function Order({ s }: { s: OrderStep }) {
   const go = async () => {
     const code = mine.map(T).join('\n');
     const same = code === s.lines.join('\n');
+    /* Sentences in order: nothing to run. */
+    if (s.lang === 'text') {
+      setR({ stdout: '', checks: [], ms: 0 });
+      attempt(s.id, same, KM.build);
+      return;
+    }
     setBusy(true);
     const x = await run({ lang: s.lang, code });
     setBusy(false);
@@ -312,10 +320,12 @@ function Order({ s }: { s: OrderStep }) {
     setMine(n);
   };
   return (
-    <div className="block order">
+    <div className={`block order ${s.lang === 'text' ? 'words-only' : ''}`}>
       <Html html={s.prompt} />
-      <ol className="mine" aria-label="Your program">
-        {mine.length === 0 && <li className="empty">Tap lines below to build the program.</li>}
+      <ol className="mine" aria-label={s.lang === 'text' ? 'Your order' : 'Your program'}>
+        {mine.length === 0 && (
+          <li className="empty">{s.lang === 'text' ? 'Tap the first one below.' : 'Tap lines below to build the program.'}</li>
+        )}
         {mine.map((i, k) => (
           <li key={i}>
             <button className="line" onClick={() => setMine(mine.filter((x) => x !== i))} aria-label={`Remove: ${T(i)}`}>
@@ -341,10 +351,12 @@ function Order({ s }: { s: OrderStep }) {
             </button>
           ))}
       </div>
-      {s.extra.length > 0 && !st?.ok && <p className="hintline">Not every line belongs in the program.</p>}
+      {s.extra.length > 0 && !st?.ok && (
+        <p className="hintline">{s.lang === 'text' ? 'Not everything belongs in it.' : 'Not every line belongs in the program.'}</p>
+      )}
       <div className="row">
         <button onClick={go} disabled={busy || !mine.length}>
-          {busy ? 'Running …' : 'Run it'}
+          {s.lang === 'text' ? 'Check it' : busy ? 'Running …' : 'Run it'}
         </button>
         {st && !st.ok && st.tries >= 2 && (
           <button
@@ -358,8 +370,9 @@ function Order({ s }: { s: OrderStep }) {
           </button>
         )}
       </div>
-      {r && <Output r={r} lang={s.lang} />}
-      {st && !st.ok && r && !r.error && (
+      {r && s.lang !== 'text' && <Output r={r} lang={s.lang} />}
+      {s.lang === 'text' && r && !st?.ok && <p className="badtext">Not yet. Which of these can't happen before another one has?</p>}
+      {s.lang !== 'text' && st && !st.ok && r && !r.error && (
         <p className="badtext">
           It runs, but it should print:
           <br />
@@ -739,7 +752,9 @@ const Ask = ({ s }: { s: AskStep }) => (
     <h2 className="t">You might be wondering</h2>
     {s.items.map((x) => (
       <details key={x.q}>
-        <summary>{x.q}</summary>
+        <summary>
+          <Inline html={x.q} />
+        </summary>
         <Html html={x.a} />
       </details>
     ))}
@@ -1164,9 +1179,34 @@ function Design({ s }: { s: DesignStep }) {
   );
 }
 
+/** What you do with it, in the margin: answer, do it yourself, or watch. */
+const MARK: Partial<Record<Step['t'], string>> = {
+  quiz: 'ask',
+  predict: 'ask',
+  spot: 'ask',
+  sort: 'ask',
+  order: 'ask',
+  inspect: 'ask',
+  fill: 'pen',
+  code: 'pen',
+  web: 'pen',
+  studio: 'pen',
+  term: 'pen',
+  open: 'pen',
+  design: 'pen',
+  chat: 'talk',
+  show: 'play',
+  demo: 'play',
+  sim: 'play',
+};
 export function Block({ s }: { s: Step }) {
   return (
     <div data-step={s.id} data-kind={s.t}>
+      {MARK[s.t] && (
+        <span className="kind" aria-hidden="true">
+          <Icon n={MARK[s.t]!} s={18} />
+        </span>
+      )}
       {pick(s)}
     </div>
   );
@@ -1175,6 +1215,16 @@ function pick(s: Step) {
   switch (s.t) {
     case 'text':
       return <Html html={s.html} className="text" />;
+    case 'see':
+      return <See s={s} />;
+    case 'anatomy':
+      return <Anatomy s={s} />;
+    case 'flow':
+      return <Flow s={s} />;
+    case 'nest':
+      return <Nest s={s} />;
+    case 'words':
+      return <Words s={s} />;
     case 'show':
       return <Show s={s} />;
     case 'note':
@@ -1217,9 +1267,7 @@ function pick(s: Step) {
 }
 /** What must be true before the lesson shows what comes next. Trying is enough for questions; code needs to pass or be seen. */
 export const passed = (s: Step, st?: { ok?: boolean; tries: number; peeked?: boolean }) =>
-  s.t === 'text' ||
-  s.t === 'ask' ||
-  s.t === 'note' ||
+  QUIET.has(s.t) ||
   s.t === 'demo' ||
   (!!st &&
     (st.ok || st.peeked || s.t === 'quiz' || s.t === 'predict' || s.t === 'spot' || s.t === 'sort' || (s.t === 'chat' && st.tries > 0)) ===

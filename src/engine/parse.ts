@@ -1,5 +1,6 @@
 import type { Files, Kit } from '../web/types.ts';
 import { testNames } from '../web/names.ts';
+import { anatomy, flow, nest, see } from './figures.ts';
 import { parseWalk } from './walk.ts';
 import type { PieceField, Project, Milestone, Card, ChatNode, Cmp, Lang, Lesson, Problem, ShowStep, Sig, SigType, Step } from './types.ts';
 
@@ -86,7 +87,8 @@ export function parseLesson(src: string, file: string, id: string, line: string,
   const cards: Card[] = [];
   const lines = body.split('\n');
   let buf: string[] = [];
-  const flush = () => { const s = strip(buf.join('\n')); buf = []; if (s) steps.push({ t: 'text', html: md(s), id: '' }); };
+  /* Every "## heading" starts a new part of the lesson, so it also starts a new piece of text. */
+  const flush = () => { const out: string[][] = [[]]; let fence = false; for (const l of buf) { if (/^```/.test(l)) fence = !fence; if (!fence && /^## /.test(l)) out.push([]); out[out.length - 1].push(l); } buf = []; for (const x of out) { const s = strip(x.join('\n')); if (s) steps.push({ t: 'text', html: md(s), id: '' }); } };
   const show = (raw: string, from: 'walk', lang: string, title: string, at: number, code0 = ''): ShowStep => { const why = sections(raw).get('why'), w = parseWalk(code0 ? `== code\n${code0}\n${raw}` : raw, md, (c) => hl?.(c, lang) ?? c, (m) => fail(file, at, m)); if (!code0 && w.frames.length < 2) fail(file, at, 'a walkthrough needs at least two steps'); return { id: '', t: 'show', from, lang, title, prompt: md(w.head), code: w.code, html: w.code ? (hl?.(w.code, lang) ?? w.code).split('\n') : [], frames: w.frames, why: md(why), ...(w.exprs.length ? { exprs: w.exprs } : {}), ...(w.given ? { given: w.given } : {}), ...(w.out !== undefined ? { out: w.out } : {}) }; };
   let fence = false;
   for (let i = 0; i < lines.length; i++) {
@@ -99,6 +101,10 @@ export function parseLesson(src: string, file: string, id: string, line: string,
       if (!back) fail(file, at, 'card needs "front :: back"');
       cards.push({ id: `${id}#c${cards.length}`, front: inline(md(front)), back: inline(md(back)) });
       continue;
+    }
+    if (kind === 'word') {
+      const m2 = /^(~?)(.+?) :: (.+)$/.exec(arg); if (!m2) fail(file, at, '@word needs "word, other forms :: what it means"'); const forms = m2![2].split(',').map((x) => x.trim()); flush();
+      const item = { word: forms[0], forms, ...(m2![1] ? { common: true } : {}), html: inline(md(m2![3])) }, last = steps[steps.length - 1]; if (last?.t === 'words') last.items.push(item); else steps.push({ t: 'words', items: [item], id: '' }); continue;
     }
     if (kind === 'break') { flush(); continue; }
     flush();
@@ -121,6 +127,10 @@ export function parseLesson(src: string, file: string, id: string, line: string,
       }
       case 'walk': if (!arg) fail(file, at, '@walk needs a language and a title'); push(show(raw, 'walk', w0, title, at) as unknown as Record<string, unknown>); break;
       case 'viz': { const shown = s.get('code'), lang = /^\s*(def |import |from |print\()|:\s*$/m.test(shown) ? 'py' : P_LANG.has(line) ? line : /[;{}]\s*$/m.test(shown) ? 'js' : 'py'; push({ t: 'show', from: 'viz', lang, title: arg, prompt: md(s.head), code: s.get('code'), html: s.get('code') ? (hl?.(s.get('code'), lang) ?? s.get('code')).split('\n') : [], frames: [], draw: s.get('draw'), why: md(s.get('why')) }); if (!s.get('draw')) fail(file, at, '@viz needs "== draw"'); break; }
+      case 'see': push(see(raw, w0, title, s, md, hl ?? ((c) => c), (m) => fail(file, at, m)) as unknown as Record<string, unknown>); break;
+      case 'anatomy': push(anatomy(raw, w0, title, md, hl ?? ((c) => c), (m) => fail(file, at, m)) as unknown as Record<string, unknown>); break;
+      case 'flow': { const b = /^== between (.+)$/m.exec(raw); push(flow(arg, sections(raw.replace(/^== between .+$/m, '')), b ? b[1].split('|').map((x) => x.trim()) : [], md, (m) => fail(file, at, m)) as unknown as Record<string, unknown>); break; }
+      case 'nest': push(nest(arg, s.head, s.get('note'), md, hl ?? ((c) => c), (m) => fail(file, at, m)) as unknown as Record<string, unknown>); break;
       case 'rule': case 'why': case 'deep': push({ t: 'note', kind, title: arg, html: md(raw) }); break;
       case 'quiz': {
         const qLines: string[] = [];
@@ -131,7 +141,7 @@ export function parseLesson(src: string, file: string, id: string, line: string,
         break;
       }
       case 'fill': needLang(); push({ t: 'fill', lang, prompt: md(s.head || title), code: s.get('code'), blanks: parseBlanks(s.get('code')), output: s.get('output'), why: md(s.get('why')) }); break;
-      case 'order': needLang(); push({ t: 'order', lang, prompt: md(s.head || title), lines: s.get('lines').split('\n'), extra: s.get('extra') ? s.get('extra').split('\n') : [], output: s.get('output'), why: md(s.get('why')) }); break;
+      case 'order': if (w0 !== 'text') needLang(); push({ t: 'order', lang, prompt: md(s.head || title), lines: s.get('lines').split('\n'), extra: s.get('extra') ? s.get('extra').split('\n') : [], output: s.get('output'), why: md(s.get('why')) }); break;
       case 'code':
         needLang();
         push({ t: 'code', lang, title, prompt: md(s.head), starter: s.get('starter'), solution: s.get('solution'), tests: s.get('tests'), hints: s.all('hint').map(md), wrong: s.all('wrong'), seed: s.get('seed') || undefined, seed2: s.get('seed2') || undefined, ordered: s.names.includes('ordered'), why: md(s.get('why')) });
@@ -153,7 +163,7 @@ export function parseLesson(src: string, file: string, id: string, line: string,
       case 'open': push({ t: 'open', prompt: md(s.head || arg), model: md(s.get('model')), rubric: s.get('rubric').split('\n').map((r) => inline(md(r.replace(/^- /, '')))) }); break;
       case 'ask': {
         const items: { q: string; a: string }[] = [];
-        for (const l of inner) { if (l.startsWith('? ')) items.push({ q: l.slice(2), a: '' }); else if (items.length) items[items.length - 1].a += l + '\n'; }
+        for (const l of inner) { if (l.startsWith('? ')) items.push({ q: inline(md(l.slice(2))), a: '' }); else if (items.length) items[items.length - 1].a += l + '\n'; }
         push({ t: 'ask', items: items.map((x) => ({ q: x.q, a: md(x.a) })) });
         break;
       }
@@ -169,7 +179,7 @@ export function parseLesson(src: string, file: string, id: string, line: string,
   flush();
   const seen: Record<string, number> = {};
   steps.forEach((st) => { seen[st.t] = (seen[st.t] ?? 0) + 1; st.id = `${id}#${st.t}${seen[st.t]}`; if (st.t === 'predict' && st.walk) st.walk.id = `${st.id}w`; });
-  return { id, line, n, title: meta.title, goal: meta.goal, min: +meta.min, needs: meta.needs ? meta.needs.split(/,\s*/) : [], capstone: meta.capstone === 'yes', ...(meta.checkpoint === 'yes' ? { checkpoint: true } : {}), steps, cards };
+  return { id, line, n, title: meta.title, goal: meta.goal, min: +meta.min, needs: meta.needs ? meta.needs.split(/,\s*/) : [], capstone: meta.capstone === 'yes', ...(meta.checkpoint === 'yes' ? { checkpoint: true } : {}), ...(meta.v ? { v: +meta.v } : {}), steps, cards };
 }
 
 /** A portfolio piece: the brief, "@subjects" to choose from, then "@milestone" blocks with questions, a bar to meet, tips and a reason. */

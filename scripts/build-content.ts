@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { broken, loadContent } from './load-content.ts';
-import type { ContentIndex, SearchDoc } from '../src/engine/types.ts';
+import { mark } from './glossary.ts';
+import { QUIET, type ContentIndex, type SearchDoc } from '../src/engine/types.ts';
 const { lines, routes, links, areas, lessons, problems, projects } = loadContent();
 for (const b of broken) console.error(`  ✗ ${b.file}: ${b.message}`);
 if (broken.length && process.env.CI) process.exit(1);
@@ -18,6 +19,7 @@ const text = (h: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 const search: SearchDoc[] = [];
+const words = mark(lessons);
 for (const l of lessons) {
   mkdirSync(`${OUT}/${l.line}`, { recursive: true });
   writeFileSync(`${OUT}/${l.id}.json`, JSON.stringify(l));
@@ -28,7 +30,7 @@ for (const l of lessons) {
     text: `${l.goal} ${l.steps.map((s) => (s.t === 'text' ? text(s.html) : '')).join(' ')}`.slice(0, 900),
   });
   for (const s of l.steps)
-    if (s.t === 'ask') for (const q of s.items) search.push({ id: l.id, kind: 'question', title: q.q, text: text(q.a).slice(0, 320) });
+    if (s.t === 'ask') for (const q of s.items) search.push({ id: l.id, kind: 'question', title: text(q.q), text: text(q.a).slice(0, 320) });
 }
 mkdirSync(`${OUT}/p`, { recursive: true });
 for (const { src: _src, ...p } of problems) {
@@ -59,11 +61,12 @@ const idx: ContentIndex = {
     ...(existsSync(`public/shots/${p.id}.webp`) ? { shot: true } : {}),
   })),
   built: new Date().toISOString().slice(0, 10),
-  lessons: lessons.map(({ steps, cards: _c, ...m }) => ({ ...m, activities: steps.filter((s) => s.t !== 'text' && s.t !== 'ask' && s.t !== 'note').length })),
+  lessons: lessons.map(({ steps, cards: _c, ...m }) => ({ ...m, activities: steps.filter((s) => !QUIET.has(s.t)).length })),
   problems: problems.map((p) => ({ id: p.id, title: p.title, pattern: p.pattern, level: p.level, core: p.core, lesson: p.lesson })),
   cards: lessons.flatMap((l) => l.cards.map((c) => ({ id: c.id, lesson: l.id }))),
 };
 writeFileSync(`${OUT}/index.json`, JSON.stringify(idx));
+writeFileSync(`${OUT}/words.json`, JSON.stringify(Object.fromEntries([...words].map(([f, e]) => [f, [e.word, e.html, e.lesson, e.title]]))));
 /* Loaded only when they're needed: the search text, and the words on the review cards. */
 writeFileSync(`${OUT}/search.json`, JSON.stringify(search));
 writeFileSync(
