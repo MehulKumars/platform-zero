@@ -48,7 +48,8 @@ export function flow(title: string, s: Parts, between: string[], md: Md, fail: F
   const steps = s.get('steps').split('\n').filter(Boolean).map((l) => {
     const m = /^(\d) (?:> (\d)|\.) (.+)$/.exec(l); if (!m) return fail(`expected "1 > 2 text" or "1 . text", got "${l}"`);
     if ([m[1], m[2]].some((x) => x && (+x < 1 || +x > between.length))) fail(`there is no number ${m[2] ?? m[1]} in "${l}"`);
-    return { from: +m[1], to: m[2] ? +m[2] : 0, html: line(md, m[3]) };
+    /* Asking yourself is a note in your own column: an arrow would run off the side. */
+    return { from: +m[1], to: m[2] && m[2] !== m[1] ? +m[2] : 0, html: line(md, m[3]) };
   });
   if (steps.length < 2) fail('@flow needs at least two steps'); return { t: 'flow', title, who: between.map((x) => line(md, x)), steps, note: md(s.get('note')) };
 }

@@ -34,15 +34,16 @@ for (const f of files ?? []) {
   else if ((m = /^content\/([a-z]+)\/\d+-([a-z0-9-]+)\.md$/.exec(f))) here && lessons.add(`${m[1]}/${m[2]}`);
   else if (!paper(f) && !/^(content\/(viz\/|map\.json|sources\.json)|public\/film\/)/.test(f)) code = true;
 }
-/* A learner's path through what changed. The sample covers every kind of exercise in every language once. */
-const changed = [...lessons, ...problems].slice(0, 60), robot = { name: 'robot learner', run: `node tests/e2e.ts ${code ? 'sample ' : ''}${changed.join(' ')}`.trim() };
+/* A learner's path through everything that changed, shared out in packs of 50. The sample covers every kind of exercise in every language once. */
+const changed = [...lessons, ...problems], packs = Array.from({ length: Math.ceil(changed.length / 50) }, (_, i) => changed.slice(i * 50, i * 50 + 50).join(' '));
+const robots = [...(code ? ['sample'] : []), ...packs].map((x, i) => ({ name: `robot learner ${i + 1}`, run: `node tests/e2e.ts ${x}` }));
 if (code || lessons.size > 60 || problems.size > 40)
   out(code ? 'The site itself changed, so everything is checked.' : 'Many lessons changed, so everything is checked.', [
     ...split('web exercises', 'node scripts/verify-web.ts', 8), ...split('programs', 'node scripts/verify-content.ts', 6), ...split('problem cases', 'python3 scripts/cases.py --check', 3),
-    ...rest, { name: 'workspaces', run: 'npm run workshop' }, { name: 'accessibility', run: 'npm run a11y && node tests/a11y-projects.ts' }, { name: 'everything fits', run: 'node tests/fit.ts' }, ...(code || changed.length ? [robot] : []),
+    ...rest, { name: 'workspaces', run: 'npm run workshop' }, { name: 'accessibility', run: 'npm run a11y && node tests/a11y-projects.ts' }, { name: 'everything fits', run: 'node tests/fit.ts' }, ...robots,
   ]);
 const ids = [...lessons, ...[...projects].map((x) => `projects/${x}`)];
 out(`Only content changed: ${ids.length} lessons and projects, ${problems.size} problems.`, [
   ...rest, ...(ids.length ? [{ name: 'changed programs', run: `node scripts/verify-content.ts ${ids.join(' ')}` }, { name: 'changed web exercises', run: `node scripts/verify-web.ts ${ids.join(' ')}` }] : []),
-  ...(problems.size ? [{ name: 'changed problems', run: `python3 scripts/cases.py --check ${[...problems].join(' ')}` }] : []), ...(changed.length ? [robot] : []),
+  ...(problems.size ? [{ name: 'changed problems', run: `python3 scripts/cases.py --check ${[...problems].join(' ')}` }] : []), ...robots,
 ]);
