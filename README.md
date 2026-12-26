@@ -7,14 +7,16 @@
 **Learn to build software by building it.**<br>
 From your first line of HTML to senior work, in the browser, with real compilers. Free, no account, nothing to install.
 
-[**Open the site**](https://mehulkumars.github.io/platform-zero/) &nbsp;·&nbsp; [Watch the film](https://mehulkumars.github.io/platform-zero/film/demo.mp4) &nbsp;·&nbsp; [Architecture](docs/architecture.md) &nbsp;·&nbsp; [Security](docs/security.md) &nbsp;·&nbsp; [Contribute](CONTRIBUTING.md)
+[**Open the site**](https://mehulkumars.github.io/platform-zero/) &nbsp;·&nbsp; [Architecture](docs/architecture.md) &nbsp;·&nbsp; [Security](docs/security.md) &nbsp;·&nbsp; [Contribute](CONTRIBUTING.md)
 
 [![Checks](https://github.com/MehulKumars/platform-zero/actions/workflows/site.yml/badge.svg?branch=main)](https://github.com/MehulKumars/platform-zero/actions/workflows/site.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-2559bf)](LICENSE)
 [![Works offline](https://img.shields.io/badge/works-offline-0a693c)](docs/architecture.md#the-big-picture)
 [![No tracking](https://img.shields.io/badge/tracking-none-0a693c)](docs/security.md#no-tracking)
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/lesson-dark.webp"><img src="docs/media/lesson-light.webp" width="920" alt="A lesson on the box model: parts listed on the left, a card with and without space beside its CSS, and a drawing of the four layers of a box."></picture>
+<a href="https://mehulkumars.github.io/platform-zero/film/demo.mp4"><img src="docs/media/demo.webp" width="920" alt="The film, 36 seconds: numbers roll and a design changes; a lesson with a drawing, code being typed and checks passing; a program stepped through line by line; Python, Go and C++ running; the 14 stages of the full-stack route; finished projects; 23 capstones, 25 interview screens and 6 portfolio pieces."></a>
+
+<sub>Click the film to watch it with sound, 36 seconds.</sub>
 
 </div>
 
@@ -34,6 +36,12 @@ Most courses let you watch. Here you do: every part of every lesson has somethin
 - **Benches**: a page studio, playgrounds, a terminal with git, a system design simulator, a mock interview
 
 <table>
+<tr>
+<td colspan="2"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/lesson-dark.webp"><img src="docs/media/lesson-light.webp" alt="A lesson on the box model: parts listed on the left, a card with and without space beside its CSS, and a drawing of the four layers of a box."></picture></td>
+</tr>
+<tr>
+<td colspan="2" align="center">A lesson: small parts, headings, and something to see before you do it</td>
+</tr>
 <tr>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/route-dark.webp"><img src="docs/media/route-light.webp" alt="The full-stack route in fourteen stages, each with what you can do afterwards."></picture></td>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/exercise-dark.webp"><img src="docs/media/exercise-light.webp" alt="An exercise on CSS grid: the code on the left, the live page on the right, and two passed checks below."></picture></td>

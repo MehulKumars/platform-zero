@@ -4,56 +4,45 @@
 <meta charset="utf-8">
 <style>
 @font-face { font-family: ZD; src: url(display.woff2); font-weight: 200 900 }
+@font-face { font-family: Onest; src: url(text.woff2); font-weight: 100 900 }
 * { box-sizing: border-box }
 html { color-scheme: only light }
-html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0c0e14; font-family: ZD; font-synthesis: none }
-#ground, #view, #wipe, #top { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
-#ground i { position: absolute; border-radius: 50%; width: 1500px; height: 1500px; margin: -750px; background: radial-gradient(closest-side, var(--c), transparent) }
-#view { perspective: 2000px; pointer-events: auto }
-#world { position: absolute; left: 960px; top: 540px; width: 0; height: 0; transform-style: preserve-3d }
-.card { position: absolute; background: #fff; box-shadow: 0 0 0 1px #ffffff24, 0 60px 120px -30px #0000008c, 0 24px 48px -20px #0000005c }
-.card.bare { background: none; box-shadow: none; overflow: visible }
-.card > div.clip { position: absolute; inset: 0; clip-path: inset(0 round var(--r)); opacity: .999 }
-.card.pic { overflow: hidden }
-.card.pic.bare { overflow: visible }
-.card iframe { position: absolute; border: 0; display: block }
-.words { position: absolute; width: max-content; font-weight: 760; letter-spacing: -.045em; line-height: 1.02; pointer-events: none; white-space: nowrap }
-.words.mid { text-align: center }
-.words b { display: inline-block; overflow: hidden; font-weight: inherit; padding: .09em .05em .2em; margin: -.09em -.05em -.2em; vertical-align: top }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #10131c; font-family: ZD; font-synthesis: none }
+#under, #sheet { position: absolute; inset: 0; overflow: hidden }
+#under { background-size: 100% 100% }
+/* A window: part of the site, always facing you. Only what's inside it moves. */
+.win { position: absolute; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px rgb(128 136 158 / .28), 0 30px 60px -24px rgb(0 0 0 / .45) }
+.win iframe { position: absolute; left: 0; top: 0; border: 0; display: block; transform-origin: 0 0 }
+.plain { position: absolute }
+.words { position: absolute; width: max-content; font-weight: 700; letter-spacing: -.04em; line-height: 1.04; white-space: nowrap; pointer-events: none }
+.words b { display: inline-block; overflow: hidden; font-weight: inherit; padding: .1em .05em .22em; margin: -.1em -.05em -.22em; vertical-align: top }
 .words b u { display: inline-block; text-decoration: none; white-space: pre }
-#wipe i { position: absolute; left: 0; top: 0; width: 200px; height: 200px; margin: -100px; border-radius: 50% }
-#cur { position: absolute; left: 0; top: 0; width: 58px; height: 58px; transform-origin: 7px 5px; filter: drop-shadow(0 6px 10px #0007) }
-#rip { position: absolute; left: 0; top: 0; width: 120px; height: 120px; margin: -60px; border-radius: 50%; border: 5px solid #fff; box-shadow: 0 0 0 2px #11141c66, inset 0 0 0 2px #11141c66 }
-#mouse { position: absolute; left: 0; top: 0; width: 40px; height: 62px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 3px #11141c, 0 10px 24px #0006 }
-#mouse i { position: absolute; left: 16px; top: 12px; width: 8px; height: 16px; border-radius: 4px; background: #11141c }
+#cur { position: absolute; left: 0; top: 0; width: 60px; height: 60px; transform-origin: 8px 6px; filter: drop-shadow(0 4px 8px #0006); pointer-events: none }
+#rip { position: absolute; left: 0; top: 0; width: 110px; height: 110px; margin: -55px; border-radius: 50%; background: rgb(37 89 191 / .35); pointer-events: none }
 </style>
 </head>
 <body>
-<div id="ground"><i></i><i></i><i></i></div>
-<div id="view"><div id="world"></div></div>
-<div id="wipe"></div>
-<div id="top"><div id="rip"></div><div id="mouse"><i></i></div><svg id="cur" viewBox="0 0 44 44"><path d="M6 4l27 16.5-12.2 2.6L28 36.5l-6.3 3.2-6.8-13.6L6 34z" fill="#fff" stroke="#11141c" stroke-width="2.4" stroke-linejoin="round"/></svg></div>
+<div id="under"></div>
+<div id="sheet"></div>
+<div id="rip"></div>
+<svg id="cur" viewBox="0 0 44 44"><path d="M6 4l27 16.5-12.2 2.6L28 36.5l-6.3 3.2-6.8-13.6L6 34z" fill="#11141c" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/></svg>
 <script>
-const $ = (q) => document.querySelector(q), T = {}, clamp = (x) => Math.max(0, Math.min(1, x));
-const expo = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : 1 - 2 ** (-10 * k)), into = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k ** 3);
-/** Words on the stage. Each one rises out of its own line. */
-window.words = (id, text, { size = 110, color = '#fff', mid = false, weight = 760 } = {}) => {
-  const e = document.createElement('div'); e.className = 'words' + (mid ? ' mid' : ''); e.style.fontSize = size + 'px'; e.style.color = color; e.style.fontWeight = weight;
-  text.split('\n').forEach((l, i) => { if (i) e.append(document.createElement('br')); l.split(' ').forEach((w, j) => { if (j) e.append(' '); const b = document.createElement('b'), u = document.createElement('u'); u.textContent = w; b.append(u); e.append(b); }); });
-  $('#world').append(e); T[id] = { e, w: e.offsetWidth, h: e.offsetHeight, mid, us: [...e.querySelectorAll('u')] }; return [e.offsetWidth, e.offsetHeight];
+const $ = (q) => document.querySelector(q), T = {};
+const out = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : 1 - 2 ** (-10 * k)), into = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k ** 3);
+/** A line of words. Each word rises out of its own line, straight up. */
+window.words = (id, text, { size = 80, color = '#fff', weight = 700 } = {}) => {
+  const e = document.createElement('div'); e.className = 'words'; Object.assign(e.style, { fontSize: size + 'px', color, fontWeight: weight });
+  text.split(' ').forEach((w, j) => { if (j) e.append(' '); const b = document.createElement('b'), u = document.createElement('u'); u.textContent = w; b.append(u); e.append(b); });
+  $('#sheet').append(e); T[id] = { e, us: [...e.querySelectorAll('u')] }; return [e.offsetWidth, e.offsetHeight];
 };
-const place = (e, o, w, h, anchor) => { e.style.transform = `translate3d(${o.x}px,${o.y}px,${o.z || 0}px) rotateX(${o.rx || 0}deg) rotateY(${o.ry || 0}deg) rotateZ(${o.rz || 0}deg) scale(${o.s ?? 1})`; e.style.opacity = o.o ?? 1; };
 /** The whole picture is a function of one state, so any moment can be drawn, and moments can be mixed into motion blur. */
 window.set = (s) => {
-  document.body.style.backgroundColor = `rgb(${s.g[0].map(Math.round)})`;
-  document.querySelectorAll('#ground i').forEach((e, i) => { const [r, g, b] = s.g[1 + (i % 2)], a = s.gt * (.16 + i * .05) + i * 2.1; e.style.setProperty('--c', `rgb(${r} ${g} ${b} / ${i === 2 ? .55 : .9})`); e.style.transform = `translate(${[330, 1620, 1050][i] + Math.cos(a) * 150}px,${[180, 900, 1180][i] + Math.sin(a * 1.2) * 110}px)`; });
-  const c = s.cam; $('#world').style.transform = `translateZ(${c.z}px) rotateX(${c.rx}deg) rotateY(${c.ry}deg) translate3d(${-c.x}px,${-c.y}px,0)`;
-  for (const [id, o] of Object.entries(s.cards)) place(document.getElementById(id), o);
-  for (const [id, o] of Object.entries(s.words)) { const t = T[id]; t.e.style.left = (t.mid ? -t.w / 2 : 0) + 'px'; t.e.style.top = -t.h / 2 + 'px'; place(t.e, o); t.us.forEach((u, i) => { const a = expo((s.t - o.in - i * .055) / .75), z = into((s.t - o.out - i * .018) / .3); u.style.transform = `translateY(${(1 - a) * 140 - z * 140}%) rotate(${(1 - a) * 5}deg)`; }); }
-  const w = $('#wipe'); while (w.children.length < s.wipes.length) w.append(document.createElement('i')); s.wipes.forEach((q, i) => { const e = w.children[i]; e.style.background = q.c; e.style.transform = `translate(${q.x}px,${q.y}px) scale(${q.r / 100})`; });
-  $('#cur').style.transform = `translate(${s.m.x - 7}px,${s.m.y - 5}px) scale(${s.m.k})`; $('#cur').style.opacity = s.m.o; $('#rip').style.transform = `translate(${s.m.x}px,${s.m.y}px) scale(${.2 + s.rip * 1.1})`; $('#rip').style.opacity = s.rip > 0 && s.rip < 1 ? (1 - s.rip) * .9 : 0;
-  $('#mouse').style.transform = `translate(${s.m.x + 44}px,${s.m.y + 26}px) scale(${.6 + .4 * s.roll.o})`; $('#mouse').style.opacity = s.roll.o * s.m.o; const f = ((s.roll.p % 1) + 1) % 1; $('#mouse i').style.transform = `translateY(${(f - .5) * -16}px)`; $('#mouse i').style.opacity = Math.sin(f * Math.PI);
-  window.extra?.(s);
+  $('#under').style.transform = `translateY(${-s.up * 240}px)`; $('#under').style.opacity = 1 - 0.35 * s.up;
+  $('#sheet').style.transform = `translateY(${(1 - s.up) * 1080}px)`; $('#sheet').style.background = `rgb(${s.g.map(Math.round)})`;
+  for (const [id, o] of Object.entries(s.wins)) { const e = document.getElementById(id); Object.assign(e.style, { left: o.x + 'px', top: o.y + 'px', width: o.w + 'px', height: o.h + 'px', opacity: o.o, visibility: o.o > 0 ? 'visible' : 'hidden' }); e.firstChild.style.transform = `translate(${o.w / 2 - o.cx * o.s}px,${o.h / 2 - o.cy * o.s}px) scale(${o.s})`; }
+  for (const [id, o] of Object.entries(s.plain)) { const e = document.getElementById(id); e.style.transform = `translate(${o.x}px,${o.y}px) scale(${o.s ?? 1})`; e.style.opacity = o.o ?? 1; }
+  for (const [id, o] of Object.entries(s.words)) { const t = T[id]; t.e.style.transform = `translate(${o.x}px,${o.y}px)`; t.us.forEach((u, i) => { const a = out((s.t - o.in - i * .045) / .7), z = into((s.t - o.out) / .22); u.style.transform = `translateY(${(1 - a) * 130 - z * 130}%)`; }); }
+  $('#cur').style.transform = `translate(${s.m.x - 8}px,${s.m.y - 6}px) scale(${s.m.k})`; $('#cur').style.opacity = s.m.o; $('#rip').style.transform = `translate(${s.m.x}px,${s.m.y}px) scale(${.25 + s.rip * .75})`; $('#rip').style.opacity = s.rip > 0 && s.rip < 1 ? 1 - s.rip : 0;
 };
 </script>
 </body>

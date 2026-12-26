@@ -1,28 +1,35 @@
 # The product film
 
-`public/film/demo.mp4`, 78 seconds, 1080p at 60 frames a second, with narration, music and subtitles. `sh scripts/film/make.sh` makes it again when the site changes.
+`public/film/demo.mp4`, 36 seconds, 1080p at 60 frames a second, with narration, music and subtitles. `sh scripts/film/make.sh` makes it again when the site changes.
 
-**One promise:** you don't learn to build software by watching, you learn by building it. Every scene proves a part of that, or it isn't in the film.
+**One promise:** you learn to build software by building it. Every scene proves a part of that, or it isn't in the film.
 
-| Seconds | Says | Shows |
+| Seconds | On screen | What happens |
 |---|---|---|
-| 0 | You don't learn to build software by watching. You learn by building it. | A number rolls, and a design changes |
-| 7 | This is Platform Zero. | The name, and the 20 courses |
-| 11 | Every lesson is something you can touch. | A search step by step, then a server under a crowd |
-| 23 | Pick a goal, and the courses line up into one clear path. | The network, rearranging itself |
-| 31 | Real code, real compilers, right in your browser. Every answer is checked. | Python, Go and C++ running, then a React component repaired |
-| 44 | Drag a page together, and read the code behind it. | The page studio |
-| 52 | Practise git where nothing can break. What you learn comes back. | The terminal and spaced review |
-| 62 | You finish with projects you can show. | The finished projects |
-| 68 | Free, open source, no account. Go build something. | The address |
+| 0 | Learn to build software by building it. | Two numbers roll, and a design changes |
+| 4 | See it. Change it. Check it. | A real lesson: a drawing, three lines typed, five checks passed |
+| 12 | Watch your code run, line by line. | Stepping through the call stack, and answering before it goes on |
+| 16 | Right in your browser: real Python, Go, C++. | Three programs, run by their real compilers |
+| 20 | One clear path, from first page to senior work. | The 14 stages of the full-stack route |
+| 24 | Finish with projects you can show. | Three finished projects |
+| 27 | 54 projects, three kinds. | Capstones, interview screens and portfolio pieces, counted from the site's own index |
+| 32 | Platform Zero | Free, open source, no account, and the address |
+
+## Rules
+
+- **Every window faces you.** Nothing is tilted, turned or floating. If something is worth showing, it can be read.
+- **One layout.** One line at the top, one window under it, always in the same place. Only what's inside the window moves.
+- **Close enough to read.** A scene shows one thing at a size that still works when the film is as wide as a README.
+- **One way to change scenes.** The next sheet comes up over the last one.
+- **Flat colour**, from the site itself: amber, blue, green and ink.
 
 ## What's real
 
-Everything on screen is the real site, run by the film's script: the pointer presses real buttons, the code really compiles, the checks really pass. Two things are helped along. Waiting is cut out, so a compile that takes a few seconds appears at once. And the project pictures are our own finished solutions, not learners' work.
+Everything in the windows is the real site, run by the film's script: the pointer presses real buttons, the code really compiles, the checks really pass. Two things are helped along. Waiting is cut out, so a compile that takes a few seconds appears at once. And parts of the page around the thing being shown are sometimes hidden. The project pictures are our own finished solutions, not learners' work.
 
 ## How it's made
 
-- **Stage** (`stage.html`, `rig.mjs`): parts of the site float in 3D on colour. Time moves only when a frame is taken, so no frame is ever dropped, and quick moves are drawn at up to 16 moments and mixed into motion blur.
-- **Scenes** (`scenes.mjs`): cuts are hidden in movement or in one flat colour, so scenes flow into each other. No fades to black.
+- **Stage** (`stage.html`, `rig.mjs`): windows with the site in them, and a camera that only looks around inside a window. Time moves only when a frame is taken, so no frame is ever dropped, and quick moves are drawn at several moments and mixed into motion blur.
+- **Scenes** (`scenes.mjs`): what's typed, pressed and said, and when.
 - **Voice** (`voice.py`): the open Kokoro model, voice `af_heart`. Each line is transcribed back with Whisper to check that every word is clear, and again under the music.
-- **Music and effects** (`sound.py`): written for the film and played on the GeneralUser GS instruments. It steps back while the voice speaks. The film sits at -15 LUFS.
+- **Music and effects** (`sound.py`): written for the film and played on the GeneralUser GS instruments. It steps back while the voice speaks.
