@@ -1,12 +1,13 @@
 ---
 title: Files
 goal: Accept uploads, store them and hand them back without trusting anything the sender chose.
-min: 28
+min: 20
+v: 2
 needs: api/validation, api/permissions
 ---
-Tenants of a housing association report repairs on your site, and they can attach a photo of the damp patch or the broken lock. A first version saves each photo in an `uploads` folder, under the name the browser sent with it.
+Tenants of a housing association report repairs on your site, and can attach a photo of the damp patch or the broken lock. A first version saves each photo in an `uploads` folder, under the name the browser sent with it.
 
-A name may contain `..`, which in a path means "go up one folder". The `join` function below does what Node's `path.join` does with those dots, written out so you can read it.
+A name may contain `..`, which in a path means "go up one folder". The `join` function below does what Node's `path.join` does with those dots.
 
 @predict js Where do the three files end up?
 function join(folder, name) {
@@ -33,11 +34,28 @@ server.js
 Each `..` removes the folder before it, including `uploads` itself. So a sender who picks the name picks where your server writes, and here they can replace your code or your secrets. This attack is called **path traversal**.
 @end
 
-The name is one of three things the sender chooses. They also choose what the file **claims** to be and what's really inside it. All three can lie independently.
+The name is one of three things the sender chooses.
+
+@pic Three things the sender decides
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="20" width="135" height="90" rx="10"/>
+  <text x="77" y="52">the name</text>
+  <text class="code" x="77" y="84">../server.js</text>
+  <rect class="box" x="162" y="20" width="136" height="90" rx="10"/>
+  <text x="230" y="52">claimed type</text>
+  <text class="code" x="230" y="84">image/jpeg</text>
+  <rect class="box" x="315" y="20" width="135" height="90" rx="10"/>
+  <text x="382" y="52">the content</text>
+  <text x="382" y="84">any bytes</text>
+  <text class="soft" x="230" y="138">all three can lie, each on its own</text>
+</svg>
+== alt
+The file name, the claimed type and the actual content are all chosen by whoever sends the file.
+@end
 
 ## How a file travels
 
-A form with a file in it is usually sent as `multipart/form-data`: one body cut into parts, one part per field. It needs its own format because a file is raw bytes, which JSON can't hold. You could turn the bytes into text first (base64), but that makes them about a third bigger.
+A form with a file is usually sent as `multipart/form-data`: one body cut into parts, one part per field. A file is raw bytes, which JSON can't hold. You could turn them into text first (base64), but that makes them about a third bigger.
 
 @walk http One upload, as the server reads it
 Ines sends a note and one photo.
@@ -77,26 +95,55 @@ The bytes themselves, unchanged.
 The boundary with `--` on **both** ends means there are no more parts.
 @end
 
-In Hono you don't cut the body yourself. `await c.req.formData()` returns a `FormData` object, the same kind the browser uses. A file field comes out as a `File` with a `name`, a `type`, a `size` in bytes and an `arrayBuffer()` method that gives you the content. `name` and `type` are the two claims from the part's headers.
+### In Hono you don't cut it yourself
+
+`await c.req.formData()` returns a `FormData` object, the same kind the browser uses. A file field comes out as a `File`.
+
+@anatomy js A File, as your handler gets it
+const file = form.get('photo');
+file.name; file.type; file.size; await file.arrayBuffer();
+== part name :: A claim | The sender's file name.
+== part type :: A claim | The type the sender wrote.
+== part size :: Counted | How many bytes there are.
+== part arrayBuffer() :: The content | The bytes themselves.
+@end
 
 @rule Accepting a file
 1. **Who is it?** Refuse strangers before reading the body.
 2. **How big?** Set a limit. Refuse with `413`.
 3. **What is it?** Decide from the content, against a short list of types you allow. Refuse with `415`.
-4. **What's it called?** You make the name, for example a random UUID. Keep the sender's name only as data, to show later.
+4. **What's it called?** You make the name, for example a random UUID. Keep the sender's name only as data.
 5. **Where does it go?** Somewhere your server never runs code from, and never serves as a plain public folder.
 6. **Record it.** One database row: your name for it, the owner, the type you found, the size.
 @end
 
-## Looking inside
+## Look inside
 
 Many formats begin with fixed bytes, called the **signature** or "magic bytes". A program can check those whatever the file is called. Bytes are usually written in hexadecimal, base 16, where `0xff` is 255.
 
-| Type | First bytes |
-|---|---|
-| JPEG | `ff d8 ff` |
-| PNG | `89 50 4e 47 0d 0a 1a 0a` |
-| PDF | `25 50 44 46 2d` (the text `%PDF-`) |
+@word magic bytes :: The fixed first bytes that many file formats start with, which show what a file really is.
+
+@pic The first bytes say what it is
+<svg viewBox="0 0 460 190">
+  <text class="start" x="10" y="38">JPEG</text>
+  <rect class="main" x="80" y="14" width="150" height="36" rx="6"/>
+  <text class="code" x="155" y="37">ff d8 ff</text>
+  <rect class="box" x="238" y="14" width="212" height="36" rx="6"/>
+  <text class="soft" x="344" y="37">the picture</text>
+  <text class="start" x="10" y="98">PNG</text>
+  <rect class="main" x="80" y="74" width="250" height="36" rx="6"/>
+  <text class="code" x="205" y="97">89 50 4e 47 0d 0a 1a 0a</text>
+  <rect class="box" x="338" y="74" width="112" height="36" rx="6"/>
+  <text class="soft" x="394" y="97">…</text>
+  <text class="start" x="10" y="158">PDF</text>
+  <rect class="main" x="80" y="134" width="180" height="36" rx="6"/>
+  <text class="code" x="170" y="157">25 50 44 46 2d</text>
+  <rect class="box" x="268" y="134" width="182" height="36" rx="6"/>
+  <text class="soft" x="359" y="157">spells %PDF-</text>
+</svg>
+== alt
+A JPEG starts with ff d8 ff, a PNG with 89 50 4e 47 0d 0a 1a 0a, and a PDF with 25 50 44 46 2d, the text %PDF-.
+@end
 
 @code js Name the type from the bytes
 Write `sniff(bytes)`. `bytes` is a `Uint8Array`, a list of numbers from 0 to 255. Return `'image/jpeg'`, `'image/png'` or `'application/pdf'` when the content **starts with** that signature from the table, and `null` otherwise.
@@ -153,7 +200,9 @@ Write each signature as an array of numbers, and compare it position by position
 The list says what's allowed, and everything else is `null`. A list of forbidden types would have to foresee every dangerous format, including ones invented next year.
 @end
 
-A matching signature proves less than it seems. Someone can put a real JPEG signature in front of other content. It's a cheap filter that catches lies and mistakes, and the later rules are there for what gets through.
+A matching signature proves less than it seems. Someone can put a real JPEG signature in front of other content. It's a cheap filter that catches lies and mistakes, and the other rules are there for what gets through.
+
+In the next exercise you build the app with `new Hono()`, and `sniff` is written for you.
 
 @web api Guard the upload
 `POST /photos` takes a form field called `photo`. The user is already checked. Answer `400` if there's no file, `413` over 100,000 bytes, and `415` unless `sniff` finds a JPEG or PNG. Otherwise store the bytes with `store.put(id, bytes)` under an id **you** make, add the row and answer `201` with `{ id }`.
@@ -342,9 +391,9 @@ Check `file.size` first, then read the bytes and pass them to `sniff`. Save the 
 Every value that decides something now comes from your server: the key, the type and the size. The sender's name is kept as plain data, bound as a SQL parameter.
 @end
 
-## Big files and where they live
+### Huge files
 
-`formData()` reads the whole body into memory before you see any of it. Your size check runs after that, so a huge upload has already cost you the memory. A real server also sets a limit that acts **while** the body arrives, in the reverse proxy in front of it or with a middleware. Hono has `bodyLimit` for this:
+`formData()` reads the whole body into memory before you see it, so your size check runs after the cost is paid. A real server also limits the size **while** it arrives, in the proxy in front or with middleware. Hono has `bodyLimit`:
 
 ```js
 import { bodyLimit } from 'hono/body-limit';
@@ -352,28 +401,50 @@ import { bodyLimit } from 'hono/body-limit';
 app.post('/photos', bodyLimit({ maxSize: 6 * 1024 * 1024 }), handler);
 ```
 
-For files too large to hold in memory, you **stream**: write each piece to its destination as it arrives, so memory holds one piece at a time. Libraries such as `busboy` do this for multipart bodies in Node.
+For files too large to hold, you **stream**: write each piece as it arrives. Libraries such as `busboy` do this in Node.
 
-On your laptop, "store it" can mean a folder outside the project. In production that breaks: with two servers, a photo saved by one is missing from the other, and many hosts wipe the disk on each deploy. So files go to **object storage** (Amazon S3, Cloudflare R2, Google Cloud Storage), a separate service that keeps bytes under a key. The `node:fs` in these exercises is pretend: it lives in the page's memory and vanishes on reload.
+## Store it, then hand it back
+
+On your laptop, "store it" can mean a folder. In production, with two servers, a photo saved by one is missing from the other, and many hosts wipe the disk on each deploy. So files go to **object storage** (Amazon S3, Cloudflare R2, Google Cloud Storage), a separate service that keeps bytes under a key.
+
+@word object storage :: A separate service that keeps files as bytes under a key, outside your servers.
+
+@pic The bytes and the facts live apart
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="48" width="110" height="54" rx="10"/>
+  <text x="65" y="80">your API</text>
+  <rect class="main" x="220" y="10" width="230" height="54" rx="10"/>
+  <text x="335" y="34">database</text>
+  <text class="soft" x="335" y="54">owner, type, size, key</text>
+  <rect class="mark" x="220" y="86" width="230" height="54" rx="10"/>
+  <text x="335" y="110">object storage</text>
+  <text class="soft" x="335" y="130">key and bytes</text>
+  <path d="M120 66L220 40M120 84l100 28"/>
+</svg>
+== alt
+The database holds a row about each file. Object storage holds the bytes under the same key.
+@end
+
+The `node:fs` in these exercises is pretend: it lives in the page's memory.
 
 @why Why the database doesn't hold the file
 A database can store bytes, and for small files some systems do. But backups and copies of the database grow with every photo, and each download ties up a database connection while the bytes pass through. Object storage is built for large blobs and costs less per gigabyte. The price is that you now have two places that can disagree.
 @end
 
-## Handing it back
+### The download
 
-A download is a request like any other, so it needs a permission check. It also needs headers that stop the browser treating a file as a page. If a browser shows an uploaded file as HTML on your own address, the scripts inside it run as your site and can act as the person viewing it.
+A download needs a permission check like any request. It also needs headers that stop the browser treating a file as a page. If an upload is shown as HTML on your address, its scripts run as your site.
 
 | Header | What it tells the browser |
 |---|---|
 | `Content-Type: image/png` | what the content is: use the type **you** found |
-| `X-Content-Type-Options: nosniff` | believe that type, don't guess from the content |
+| `X-Content-Type-Options: nosniff` | believe that type, don't guess |
 | `Content-Disposition: attachment` | save it as a file, don't display it |
 
-`attachment` can suggest a file name. The sender chose that name and it may hold quotes or letters that headers can't carry, so encode it: `filename*=UTF-8''` followed by `encodeURIComponent(name)`.
+`attachment` can suggest a file name. The sender chose it, and it may hold quotes or letters that headers can't carry, so encode it: `filename*=UTF-8''` then `encodeURIComponent(name)`.
 
 @web api Only the tenant and the manager
-`GET /files/:id` returns the stored bytes to the file's owner or to the manager, `mo`. Everyone else gets `404`, the same as for a file that doesn't exist. Send the stored type, `nosniff` and `attachment`. Some names are not plain English letters.
+`GET /files/:id` returns the stored bytes to the file's owner or to the manager, `mo`. Everyone else gets `404`, the same as for a file that doesn't exist. In Hono, `c.req.param('id')` gives you the `:id` from the address. Send the stored type, `nosniff` and `attachment`. Some names are not plain English letters.
 == file server.js
 import { Hono } from 'hono';
 import { db } from './db.js';
@@ -508,7 +579,9 @@ A header can't carry a character such as `☂`, so putting the raw name there ma
 
 ## Links that expire
 
-Sometimes the reader can't send your session cookie: a contractor needs the photo, or the browser should fetch it straight from object storage so the bytes don't pass through your server. The answer is a **signed URL**. It carries an expiry time and an HMAC, the keyed hash you met with tokens, computed over what the link allows.
+Sometimes the reader can't send your session cookie: a contractor needs the photo, or the browser should talk to object storage directly. The answer is a **signed URL**. It carries an expiry time and an HMAC, the keyed hash from the tokens lesson, over what the link allows.
+
+@word signed URL, signed URLs :: A link carrying an expiry time and a keyed hash, so it works for a short while without anyone signing in.
 
 @walk text A photo that skips your server on the way in
 Object storage can check signed URLs too, for uploads as well as downloads.
@@ -706,18 +779,11 @@ Sign both values together, for example `${id}.${expires}`. Whatever isn't signed
 Your server stores nothing about the link. It recomputes the signature and compares. The cost: you can't cancel one link early without changing the secret, which cancels them all, so keep lifetimes short.
 @end
 
-## What's left after storing
+### Cleaning up
 
-Some types need more than a signature check. A service that lets strangers download each other's files should **scan** them for malware. Images can be decoded and saved again, which drops hidden extras, including the GPS position a phone may write into a photo. Both take time, so they belong in the job queue from the jobs lesson.
+A service that lets strangers download each other's files should **scan** them for malware. Images can be decoded and saved again, which drops hidden extras such as the GPS position a phone writes into a photo. Both take time, so they belong in the job queue.
 
-The two stores can also drift apart. An upload that fails halfway, or a deleted repair report, can leave an object that no row points to, called an **orphan**.
-
-@quiz A scan job marks each file `clean` or `infected`. Which plan is sound?
-+ New files start as `pending`, downloads are refused until a scan says `clean`, and running the scan twice does no harm | Right. Refusing by default covers a slow or dead worker, and a queue may run a job more than once.
-- Files can be downloaded at once, and the job deletes infected ones when it gets to them | Between the upload and the scan, anyone can fetch the infected file.
-- The upload request runs the scan itself and only then answers, with no time limit | The person waits on a slow outside step, and a hung scanner hangs every upload.
-
-@end
+The two stores can also drift apart. An object that no row points to is called an **orphan**.
 
 @quiz You save the bytes, then insert the row. The server dies between the two. What do you have, and what do you do?
 + An object with no row. A scheduled job deletes objects that are old enough and have no row | Right. Nobody can reach it, so it only wastes space. The age limit protects uploads still in progress.

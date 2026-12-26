@@ -1,20 +1,39 @@
 ---
 title: Routes
 goal: Work out which files draw any address, and build pages, layouts and catch-all routes.
-min: 30
+min: 20
+v: 2
 needs: react/components, next/where-pages-are-made
 ---
-A bike shop needs a front page, a page about opening hours and a page for every bike. In Next.js you don't keep a list of routes. The folders inside `app` are the list.
+A bike shop needs a front page, a page about opening hours and a page for every bike. In Next.js you don't keep a list of those addresses. The folders inside `app` are the list.
 
-```
-app/
-  layout.jsx           wraps every page
-  page.jsx             /
-  hours/page.jsx       /hours
-  bikes/[id]/page.jsx  /bikes/1, /bikes/2, ...
-```
+@pic Folders on the left, addresses on the right
+<svg viewBox="0 0 460 220">
+  <rect class="box" x="10" y="12" width="250" height="40" rx="8"/>
+  <text class="code start" x="24" y="37">app/page.jsx</text>
+  <rect class="box" x="10" y="64" width="250" height="40" rx="8"/>
+  <text class="code start" x="24" y="89">app/hours/page.jsx</text>
+  <rect class="box" x="10" y="116" width="250" height="40" rx="8"/>
+  <text class="code start" x="24" y="141">app/bikes/[id]/page.jsx</text>
+  <path d="M270 32h40"/>
+  <path d="M270 84h40"/>
+  <path d="M270 136h40"/>
+  <rect class="main" x="320" y="12" width="130" height="40" rx="8"/>
+  <text class="code" x="385" y="37">/</text>
+  <rect class="main" x="320" y="64" width="130" height="40" rx="8"/>
+  <text class="code" x="385" y="89">/hours</text>
+  <rect class="main" x="320" y="116" width="130" height="40" rx="8"/>
+  <text class="code" x="385" y="141">/bikes/2</text>
+  <text class="soft" x="230" y="196">No list to keep up to date</text>
+</svg>
+== alt
+app/page.jsx answers the address slash, app/hours/page.jsx answers /hours, and app/bikes/[id]/page.jsx answers /bikes/2.
+@end
 
-Each part of an address between slashes is a **segment**, and each segment is a folder. Only a file called `page.jsx` makes a page there. A file called `layout.jsx` wraps every page in its folder and below, and receives the page as `children`.
+Each part of an address between slashes is a **segment**, and each segment is a folder. The link between an address and the files that answer it is a **route**. Only a file called `page.jsx` makes a page.
+
+@word ~segment, segments :: One part of an address between slashes, such as `bikes` in `/bikes/2`.
+@word ~route, routes :: The link between an address and the files that answer it.
 
 @quiz Which file answers the address `/hours`?
 - `app/hours.jsx` | Only files with special names become pages. This one is never routed.
@@ -22,6 +41,21 @@ Each part of an address between slashes is a **segment**, and each segment is a 
 - `app/page/hours.jsx` | The folder would be `/page`, and `hours.jsx` isn't a special name.
 
 @end
+
+## A page inside a layout
+
+A file called `layout.jsx` wraps every page in its folder and below. It receives the page as `children`.
+
+@nest What the shop's root layout wraps
+<body>
+  <nav></nav>
+  <main>the page for this address</main>
+</body>
+@end
+
+A layout stays on screen while you move between the pages inside it. Its state survives, and it doesn't run again.
+
+The front page, the hours page and every bike page share the one in `app`.
 
 @web next Add the hours page
 Make the `/hours` page show a heading **Opening hours**, and add a link to it in the layout, named **Hours**. Use `Link` from `next/link`. The sound switch in the layout should stay on as you move between pages.
@@ -121,38 +155,27 @@ Copy the shape of the Home link: `<Link href="/hours">Hours</Link>`.
 `Link` renders a real `<a>`, but swaps only the part of the page that changed. The layout is never rebuilt, so its state survives. A plain `<a>` asks the server for a whole new page and starts everything again.
 @end
 
-## Folders that aren't literal
+## Which file wins
 
-Four kinds of folder name mean something special.
+Some folder names aren't literal. When two folders could answer an address, the more exact one wins.
+
+@anatomy text Three kinds of folder name
+app/(store)/bikes/[id]/page.jsx
+== part (store) :: Route group | Round brackets. It uses up no segment and doesn't show in the address.
+== part bikes :: Exact name | Matches the segment `bikes` and nothing else.
+== part [id] :: Any one segment | The brackets take whatever is there.
+@end
 
 @rule How an address finds its page
 1. The server cuts the address at each `/` and walks down `app`, one segment at a time.
 2. For each segment it prefers a folder with **exactly that name**. Failing that, `[id]`, which takes any one segment. Failing that, `[...rest]`, a **catch-all**, which takes this segment and all that follow.
 3. `[[...rest]]`, with double brackets, is an **optional** catch-all. It also answers when there's nothing left, so `shop/[[...rest]]` answers `/shop` too.
 4. A folder in round brackets, such as `(store)`, is a **route group**. It uses up no segment and doesn't show in the address.
-5. A folder starting with `_` is **private**. The router ignores it and all inside it.
+5. A folder starting with `_` is **private**. It and all inside it are ignored.
 6. The folder where the walk ends needs a `page.jsx`. If no walk succeeds, the answer is "not found".
 @end
 
-@sort What address does each file answer?
-== buckets
-/about
-/bikes/2
-Nothing
-== items
-1 app/about/page.jsx | The plain case.
-1 app/(info)/about/page.jsx | Brackets are left out of the address.
-2 app/bikes/[id]/page.jsx | `2` fills the `[id]` place.
-3 app/about/About.jsx | Only `page` files are routed. Other files can sit beside them safely.
-3 app/bikes/layout.jsx | A layout wraps pages. Without a `page.jsx` there's nothing to visit.
-3 app/_drafts/about/page.jsx | A folder starting with `_` is private: the router skips it and everything inside.
-== why
-Because only special file names are routed, you can keep components next to the pages that use them.
-@end
-
-The value a bracket folder took arrives in the page as `params`. A catch-all gives an array, one string per segment, and an optional one gives `undefined` when it took nothing.
-
-Here's one request through a tree that uses most of the rules.
+### Follow one address
 
 @walk text GET /shop/bikes/7
 == code
@@ -209,7 +232,18 @@ The server tries the most exact route first and falls back step by step. A catch
 
 ## Params are promises of strings
 
-`params` is a **promise**, so you `await` it. What's inside came from the address bar, so every value is a string, or an array of strings.
+The value a bracket folder took arrives in the page as `params`. It's a **promise**, so you `await` it. A catch-all gives an array, one string per segment.
+
+@anatomy jsx The page for app/bikes/[id]
+export default async function BikePage({ params }) {
+  const { id } = await params;
+}
+== part params :: From the address | What the bracket folders took.
+== part await :: Wait for it | `params` is a promise.
+== part id :: The folder's name | `[id]` becomes `id`, always a string.
+@end
+
+In the next program, `Promise.resolve({ id: '7' })` makes a promise that already holds that object, like the `params` a page is given.
 
 @predict js What does this print?
 const params = Promise.resolve({ id: '7' });
@@ -230,7 +264,9 @@ undefined
 A promise has no `id` of its own, so the value only exists after `await`. Then `id` is the string `'7'`, and `+` joins it with 1. Convert before doing arithmetic or comparing with a number. Older code reads `params.id` directly, which Next.js 16 no longer allows.
 @end
 
-Anyone can type any address, so `/bikes/999` and `/bikes/banana` both reach your `[id]` page. Check what you got. Also, a space travels in an address as `%20`. The preview hands you decoded text, but the official docs don't say whether a real app does, so try an id with a space there before you rely on it.
+### Check what you got
+
+The shop's `findBike(id)` looks a bike up. Anyone can type any address, so `/bikes/999` and `/bikes/banana` both reach your `[id]` page. A space travels in an address as `%20`. The preview hands you decoded text, but try an id with a space on a real app before you rely on that.
 
 @web next A page for every bike
 Show the bike whose `id` is in the address, with its name as the heading. For an id that doesn't exist, call `notFound()`, and give the not-found page a link named **All bikes** that goes to `/`.
@@ -341,36 +377,33 @@ test('an unknown id shows the not-found page', async () => {
 
 ## What surrounds a page
 
-A folder can hold more special files than `page` and `layout`. For one folder, Next.js nests them in a fixed order:
+A folder can hold more special files than `page` and `layout`. For one folder, Next.js nests them in a fixed order. You write only the files.
 
-```jsx
-<Layout>
-  <Template>
-    <ErrorBoundary fallback={<Error />}>
-      <Suspense fallback={<Loading />}>
-        <NotFoundBoundary fallback={<NotFound />}>
-          <Page />   {/* or the next folder's layout, with its own set */}
-        </NotFoundBoundary>
-      </Suspense>
-    </ErrorBoundary>
-  </Template>
-</Layout>
-```
-
-You write only the files, never this code. The order tells you what each one covers: `loading.jsx` can stand in for the page, but not for the layout outside it. Lesson 5 puts `loading` and `error` to work.
-
-A **layout** stays mounted while you move between the pages inside it, so its state survives and it doesn't run again. A `template.jsx` looks the same but gets a new `key` when the next segment down changes, so React throws the old one away and starts fresh. The preview doesn't support templates, so try one on your own machine.
-
-@quiz `app/shop/` has a comment box in its wrapper file, and you've typed half a sentence. You follow a link from `/shop/boats` to `/shop/oars`. Choose all that are true.
-+ If the wrapper is `layout.jsx`, your text is still there | The layout stays mounted, so the box keeps its state.
-+ If the wrapper is `template.jsx`, the box is empty | The segment below `shop` changed, so the template is a new one.
-- With `template.jsx`, changing `?colour=red` to `?colour=blue` empties the box | Only a change of segment remounts a template. The part after `?` doesn't count.
-- A layout runs again on the server for `/shop/oars` | It's already on screen, so it isn't rendered again.
+@pic One folder, from the outside in
+<svg viewBox="0 0 460 320">
+  <rect class="box" x="10" y="10" width="440" height="300" rx="10"/>
+  <text class="code start" x="24" y="34">layout.jsx</text>
+  <rect class="box" x="28" y="44" width="404" height="258" rx="10"/>
+  <text class="code start" x="42" y="68">template.jsx</text>
+  <rect class="box" x="46" y="78" width="368" height="216" rx="10"/>
+  <text class="code start" x="60" y="102">error.jsx</text>
+  <rect class="box" x="64" y="112" width="332" height="174" rx="10"/>
+  <text class="code start" x="78" y="136">loading.jsx</text>
+  <rect class="box" x="82" y="146" width="296" height="132" rx="10"/>
+  <text class="code start" x="96" y="170">not-found.jsx</text>
+  <rect class="main" x="100" y="182" width="260" height="78" rx="10"/>
+  <text class="code" x="230" y="214">page.jsx</text>
+  <text class="soft" x="230" y="242">or the next folder</text>
+</svg>
+== alt
+From the outside in: layout.jsx, template.jsx, error.jsx, loading.jsx, not-found.jsx, and page.jsx in the middle.
 @end
 
-## Show where you are
+So `loading.jsx` can stand in for the page, but not for the layout outside it. A `template.jsx` is like a layout that's made new when the segment below it changes, so its state is lost. The preview doesn't support templates.
 
-A layout that doesn't run again can't be told the current address, because what it was told would go stale. So a layout gets `params` for its own folders, but has no way to read the full path on the server. A client component can ask, with the `usePathname()` hook.
+### Show where you are
+
+A layout doesn't run again, so it can't be told the current address. A client component can ask, with the `usePathname()` hook.
 
 @web next Mark the current page
 Make the link for the current page carry `aria-current="page"`, and no other link.
@@ -464,7 +497,19 @@ The address is the single source of truth, so the mark is right after a click, a
 
 ## One file for a whole section
 
-A help section can be any depth: `/docs`, `/docs/tides`, `/docs/tides/reading`. An optional catch-all answers all of them with one page.
+A help section can be any depth: `/docs`, `/docs/tides`, `/docs/tides/reading`. One folder named `[[...slug]]`, an **optional catch-all**, answers all of them.
+
+@flow Which folder answers
+== between Address | app/docs/[[...slug]] | app/docs/install
+== steps
+1 > 2 `/docs`
+1 > 2 `/docs/tides/reading`
+1 > 3 `/docs/install`
+== note
+The exact folder `install` outranks the catch-all.
+@end
+
+This last build uses `notFound()` and a layout together.
 
 @web next A docs section with breadcrumbs
 Finish the catch-all page. For every address under `/docs`, show the title from `findDoc` as a heading, or call `notFound()`. Above it, in the `nav` named **Breadcrumb**, show one step for `docs` and one for each segment: every step is a link to that level, except the last, which is plain text with `aria-current="page"`. Then give `/docs/install` its own page, with the heading **Install the app**.

@@ -1,35 +1,74 @@
 ---
 title: Never trust input
 goal: Turn unknown input into a value you can rely on, or into a refusal that helps.
-min: 30
+min: 20
+v: 2
 needs: api/api-design
 ---
-A hotel's booking form has a required date, a guest field limited to 1 to 8, and a button that stays disabled until everything is filled in. The server saves whatever arrives. Is that all right?
+A hotel's booking form has a required date, a guest field limited to 1 to 8, and a button that stays off until everything is filled in. The server saves whatever arrives. Is that all right?
+
+@flow The form is only one way in
+== between Visitor | Your form | Your server
+== steps
+1 > 2 types 900 guests
+2 . the form says no
+1 > 3 sends 900 guests straight from a script
+3 . saves it
+== note
+Checks in the page run on the visitor's computer. The visitor controls that computer.
+@end
 
 @quiz Who can send a booking with 900 guests?
 - Nobody, the form stops it | It stops people who use the form. Nothing obliges a caller to use it.
-+ Anyone who can send an HTTP request | Right. A script or a command line talks to your server directly. Checks in the page are help for people, not protection.
++ Anyone who can send an HTTP request | Right. A script or a terminal command talks to your server directly. Checks in the page are help for people, not protection.
 - Only someone who has hacked the server | No break-in needed. The address is public.
 
 @end
 
-Everything that comes from outside your program is **input**: the body, the query, the path parameters, headers, cookies and uploaded files. Replies from other companies' services are input too. None of it has a type you can rely on until you've checked it.
-
 ## Check once, at the edge
 
-@rule The order of checks
-1. **Size.** Refuse a body that's too big before parsing it (`413`).
-2. **Content type.** Is it the format you read (`415`)?
-3. **Parse.** Is it valid JSON at all (`400`)?
-4. **Shape.** Are the right fields there, with the right types?
-5. **Ranges.** Lengths, minimums, maximums, allowed values.
-6. **Across fields.** Does the end come after the start?
-7. **Business rules.** Is the room free? These need your data, so they come last and often answer `409`.
+Everything from outside your program is **input**: the body, the query, path parameters, headers, cookies and uploaded files. Replies from other companies' services are input too. None of it has a type you can rely on until you've checked it.
 
-Name what is **allowed**, and refuse everything else. A list of forbidden things always misses one.
+@pic Cheapest checks first
+<svg viewBox="0 0 460 290">
+  <rect class="box" x="10" y="8" width="340" height="34" rx="6"/>
+  <text x="180" y="31">size: too big?</text>
+  <text class="code" x="405" y="31">413</text>
+  <rect class="box" x="10" y="48" width="340" height="34" rx="6"/>
+  <text x="180" y="71">format: can I read it?</text>
+  <text class="code" x="405" y="71">415</text>
+  <rect class="box" x="10" y="88" width="340" height="34" rx="6"/>
+  <text x="180" y="111">parse: is it valid JSON?</text>
+  <text class="code" x="405" y="111">400</text>
+  <rect class="main" x="10" y="128" width="340" height="34" rx="6"/>
+  <text x="180" y="151">shape: fields and types</text>
+  <text class="code" x="405" y="151">400</text>
+  <rect class="main" x="10" y="168" width="340" height="34" rx="6"/>
+  <text x="180" y="191">ranges: lengths and limits</text>
+  <text class="code" x="405" y="191">400</text>
+  <rect class="main" x="10" y="208" width="340" height="34" rx="6"/>
+  <text x="180" y="231">across fields: end after start</text>
+  <text class="code" x="405" y="231">400</text>
+  <rect class="mark" x="10" y="248" width="340" height="34" rx="6"/>
+  <text x="180" y="271">rules: is the room free?</text>
+  <text class="code" x="405" y="271">409</text>
+</svg>
+== alt
+Checks from top to bottom: size 413, format 415, parse 400, then shape, ranges and cross-field rules 400, and last the business rules 409.
 @end
 
-Writing steps 4 to 6 by hand gets long. A **schema** describes the shape once, and a library tests values against it. This platform uses **zod**.
+Name what is **allowed** and refuse the rest. A list of forbidden things always misses one.
+
+Writing the middle steps by hand gets long. A **schema** describes the shape once, and a library tests values against it. Here the library is **zod**.
+
+@anatomy js A schema
+const Booking = z.object({ name: z.string().min(1), guests: z.number().int().max(8) });
+== part z.object :: An object | With these keys.
+== part z.string() :: Text | Anything else is refused.
+== part min(1) :: At least | For text, the length.
+== part int() :: Whole | No fractions.
+== part max(8) :: At most | For a number, its value.
+@end
 
 @demo api What a schema reports
 Send `{"name": " Ada ", "guests": 2}`, then break it in different ways and read the reply.
@@ -70,15 +109,15 @@ test('good input is cleaned, bad input is explained per field', async () => {
 
 | Written | Accepts |
 |---|---|
-| `z.object({...})` | an object. Unknown keys are **stripped**, meaning left out of the result |
+| `z.object({...})` | an object. Unknown keys are **stripped**, left out of the result |
 | `z.strictObject({...})` | an object with no unknown keys at all |
-| `z.string().optional()` | a string, or nothing (`undefined`) |
-| `z.string().nullable()` | a string, or `null` |
-| `z.string().default('en')` | a string, and `'en'` when the value is `undefined` |
-| `z.enum(['s', 'm', 'l'])` | exactly one of these |
-| `.refine(test, { message })` | your own rule, checked after the shape is right |
+| `.optional()` | the value, or `undefined` |
+| `.nullable()` | the value, or `null` |
+| `.default('en')` | the value, and `'en'` when it is `undefined` |
+| `z.enum(['s', 'm'])` | exactly one of these |
+| `.refine(test, { message })` | your own rule, after the shape is right |
 
-`parse` returns the value or throws. `safeParse` returns `{ success, data }` or `{ success, error }`, which suits a handler, since bad input is expected.
+`parse` returns the value or throws. `safeParse` returns a result instead, which suits a handler, since bad input is expected.
 
 @walk js One bad booking, check by check
 == code
@@ -107,41 +146,9 @@ Zod doesn't convert unless you ask. `'2'` is a string, and the range checks aren
 A strict object also refuses `pet`. That problem belongs to no expected field, so `z.flattenError` puts it in `formErrors`, and the others in `fieldErrors`.
 @end
 
-## Traps that pass a quick check
-
-@predict js A guest count arrives from a query string. What does this print?
-console.log(Number(""));
-console.log(Number("2 rooms"));
-console.log(NaN > 8);
-== options
-NaN\n2\ntrue
-0\nNaN\nfalse
-0\n2\nfalse
-== output
-0
-NaN
-false
-== why
-Empty text becomes 0, and `>`, `<` and `===` are all false for `NaN`, so a test like `if (guests > 8) reject()` lets it through. State what is allowed, not only what isn't.
-@end
-
-@predict js And these two, a date and a price?
-console.log(new Date("2026-02-30").toISOString().slice(0, 10));
-console.log(1.15 * 100);
-== options
-Invalid Date\n115
-2026-03-02\n114.99999999999999
-2026-02-30\n115
-== output
-2026-03-02
-114.99999999999999
-== why
-JavaScript can roll an impossible date into the next month, and most decimals can't be stored exactly. Check dates with `z.iso.date()`. Keep money as a whole number of the smallest unit, such as cents, next to its currency.
-@end
-
 ## Converting on purpose
 
-Everything in a query string is text, so a schema has to convert. `z.coerce.number()` runs `Number()` first and then checks. Coercion uses JavaScript's conversion rules, surprises included.
+Everything in a query string is text, so a schema has to convert. `z.coerce.number()` runs `Number()` first and then checks. It follows JavaScript's conversion rules, surprises included.
 
 @predict js These are the conversions behind z.coerce. What does this print?
 console.log(Boolean("false"));
@@ -158,6 +165,19 @@ undefined
 == why
 Any non-empty text is truthy, so `z.coerce.boolean()` turns `"false"` into `true`. For words like that, use `z.stringbool()`. `null` and blank text become 0, so set a minimum after coercing. A missing value becomes the word "undefined" under `z.coerce.string()`, which then passes as a string.
 @end
+
+### Traps after converting
+
+| Input | What happens |
+|---|---|
+| `Number('')` | `0`, so set a minimum |
+| `Number('2 rooms')` | `NaN`, and `NaN > 8` is `false` |
+| `new Date('2026-02-30')` | rolls into March. Check with `z.iso.date()` |
+| `1.15 * 100` | `114.99999999999999`. Keep money in whole cents |
+
+For the words `"true"` and `"false"`, use `z.stringbool()`.
+
+The server below makes its 120 products with `Array.from`.
 
 @web api Pages of products
 `GET /products?page=2&limit=5` returns `{page, limit, items}`. `page` is a whole number from 1 (default 1). `limit` is from 1 to 50 (default 10). Anything else gets `400`.
@@ -239,7 +259,7 @@ Without a maximum, one request can ask for the whole table. A limit is part of t
 
 ## Values the caller never chooses
 
-Some values are valid and still must not come from outside.
+Some values are valid and still must not come from outside. In the checkout below, `.positive()` means above zero, and `findProduct` looks a product up in the database.
 
 @spot js A shop's checkout. Which line lets a customer name their own price?
 == code
@@ -251,22 +271,34 @@ const Order = z.object({
 const order = Order.parse(req.body);
 const product = await findProduct(order.productId);  ~~ Looking the product up on the server is what you want.
 == why
-The value is a valid number, and it's still wrong. Take the price, the user's id and their role from your own database and session.
+The value is a valid number, and it's still wrong. Take the price, the user's id and their role from your own database and sign-in records.
 @end
 
-The same danger hides in `{ ...req.body }`. Copying the whole body into a record copies `role`, `ownerId` or `price` if the caller adds them. Build the record from the fields your schema returns, plus the ones your server decides.
-
-@quiz A schema accepts `name` as any string of 1 to 60 characters. Which of these are still true? Choose all.
-+ The name can hold `'; drop table users; --` | Right. It's a fine string of under 60 characters. SQL parameters, in the next lesson, keep it from being run as SQL.
-+ The name can hold `<img src=x onerror=alert(1)>` | Right. It must be escaped, so shown as text, wherever it goes into HTML.
-- Validation has made the name safe to use anywhere | It checked shape and size. What is dangerous depends on where the value is used.
-+ `record = { role: 'user', ...req.body }` lets a caller pick their role | Right. Whatever is spread later wins, and checking `name` does nothing to the rest of `req.body`.
-
+@pic Build the record yourself
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="20" width="190" height="100" rx="10"/>
+  <text class="soft" x="105" y="46">req.body</text>
+  <text class="code" x="105" y="74">name: "Ada"</text>
+  <text class="code" x="105" y="100">role: "admin"</text>
+  <rect class="main" x="260" y="20" width="190" height="100" rx="10"/>
+  <text class="soft" x="355" y="46">your record</text>
+  <text class="code" x="355" y="74">name: "Ada"</text>
+  <text class="code" x="355" y="100">role: "user"</text>
+  <path d="M204 68h40"/>
+  <path class="solid" d="M244 60l12 8-12 8z"/>
+  <text x="230" y="158">checked fields + what the server decides</text>
+</svg>
+== alt
+The request body holds a name and a role. The saved record takes the checked name, and the server sets the role.
 @end
 
-## Limits and helpful replies
+The same danger hides in `{ ...req.body }`, which copies `role` or `price` if the caller adds them. Build the record from the fields your schema returns, plus the ones your server decides.
 
-Cap everything: text length, list length, numbers and the body itself. `express.json()` refuses bodies over 100 kB by default with `413`, and you can lower that. Say which field was wrong, so a form can show the message beside it.
+## Build the endpoint
+
+One method and path, such as `POST /bookings`, is often called an **endpoint**. Cap everything: text length, list length, numbers and the body itself. `express.json()` refuses bodies over 100 kB by default with `413`, and you can lower that. Say which field was wrong, so a form can show the message beside it.
+
+In the reply, `z.flattenError` sorts the problems into `fieldErrors` and `formErrors`.
 
 @web api The booking endpoint
 `POST /bookings` takes `name` (1 to 60 characters after trimming), `email`, `checkIn` and `checkOut` (real dates, check-out later). Reply `201` with the cleaned data, or `400` with `{ fields: { fieldName: [messages] } }`. Refuse unknown fields with `400`, and bodies over 2 kB with `413`.
@@ -365,11 +397,7 @@ The size limit is an option of the parser: `express.json({ limit: '2kb' })`.
 One schema now documents the request, cleans it and produces messages a form can show next to the right box.
 @end
 
-@why Why check at the edge
-If every request is checked as it enters, the code further in can trust what it receives. It doesn't need to ask again whether `guests` is a number, and there's one place to read to learn what is accepted. The alternative, checks scattered where values are used, always has a gap somewhere.
-@end
-
-A schema library looks like a lot of machinery. Its core is small enough to write.
+A schema library looks like a lot of machinery. Its core is small enough to write. `Array.isArray` tells you whether a value is a list, and `continue` in a loop skips to the next round.
 
 @code js Write a schema checker
 Write `validate(schema, input)`. Each schema field has a `type` (`'string'`, `'number'` or `'boolean'`) and may have `optional`, `default`, `min` and `max` (length for strings, value for numbers). Return `{ ok: true, value }` with only the schema's fields, or `{ ok: false, errors }` listing the names of the bad fields. A field is missing only when the object has no such key of its own, or it is `undefined`. An input that isn't a plain object gives `errors: ['body']`.
@@ -459,11 +487,15 @@ function validate(schema, input) {
 You loop over what you expect, so anything else never gets through. The traps are the same ones real handlers fall into: a falsy value taken for a missing one, and `typeof` calling `null` and arrays objects, and `NaN` a number.
 @end
 
+@deep Why check at the edge
+If every request is checked as it enters, the code further in can trust what it receives. It never asks again whether `guests` is a number, and there's one place to read to learn what is accepted. Checks scattered where values are used always have a gap somewhere.
+@end
+
 @ask
 ? Do I still validate in the browser?
 Yes. It's quicker and kinder for the person typing. It's an extra, and the server's check is the one that counts.
-? Should the error say exactly what was wrong?
-For the caller's own input, yes: which field and what's expected. Never echo passwords or internal details, and keep sign-in failures vague so nobody learns which accounts exist.
+? If the name passes the schema, is it safe to use anywhere?
+No. It checked shape and size. A name can still hold quotes or HTML, so pass it to a database apart from the query text, and escape it in pages.
 ? Should unknown fields be refused or dropped?
 Refusing catches a misspelt field early. Dropping lets newer callers talk to an older server. Choose per API, and never keep them.
 @end

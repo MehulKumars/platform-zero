@@ -1,18 +1,59 @@
 ---
 title: Transactions and isolation
 goal: Say what overlapping changes can see and break, and stop them breaking it.
-min: 30
+min: 20
+v: 2
 ---
-Asha sends Ben 100. That's one update to take it from Asha and another to give it to Ben. If the server loses power between them, the money is gone.
+Asha sends Ben 100. That takes two updates, one to each account. The machine loses power between them.
 
-A **transaction** is a group of statements that counts as one. It starts with `begin` and ends with either `commit`, which keeps everything, or `rollback`, which throws everything away.
+@walk text Money in mid air
+== step
+| row Accounts: Asha 500 | Ben 100
+Two updates will move 100 from Asha to Ben.
+== step
+| row Accounts: Asha 400 | Ben 100
+The first update runs and is saved.
+== step
+| ask: The power goes now. What does the database hold after restarting? :: Asha 400, Ben 100 | Asha 500, Ben 100 | Asha 400, Ben 200
+The second update never ran. Each statement was saved on its own, so 100 has disappeared.
+@end
 
-```sql
+## All or nothing
+
+A **transaction** is a group of statements that counts as one. It starts with `begin` and ends with `commit`, which keeps everything, or `rollback`, which throws it all away.
+
+@word ~commit :: To make everything in a transaction final.
+@word transaction, transactions :: A group of statements that either all take effect or none do, written between `begin` and `commit`.
+
+@anatomy sql A transfer
 begin;
 update accounts set balance = balance - 100 where id = 1;
-update accounts set balance = balance + 100 where id = 2;
 commit;
-```
+== part begin :: Start | Nothing is final from here.
+== part commit :: Keep | Now it all counts, together.
+@end
+
+@predict sql What is Asha's balance?
+create table acc(owner text, bal integer);
+insert into acc values ('Asha', 500);
+begin;
+update acc set bal = bal - 100 where owner = 'Asha';
+rollback;
+select owner, bal from acc;
+== options
+Asha | 500
+Asha | 400
+== output
+Asha | 500
+== why
+`rollback` throws away everything since `begin`, so the update never counts.
+@end
+
+Without `begin`, every statement is its own transaction. That's **autocommit**, and it's why your writes so far have stuck.
+
+### A marker inside
+
+A **savepoint** marks a place you can roll back to, without giving up the whole transaction.
 
 @predict sql
 create table acc(owner text, bal integer);
@@ -35,10 +76,10 @@ Ben | 100
 A **savepoint** is a marker inside a transaction. `rollback to gift` undid only what came after the marker, and the transaction stayed open. `commit` then kept the update before it, so 100 has vanished. A transaction keeps what you commit, whether or not it makes sense.
 @end
 
-Without `begin`, every statement is its own transaction and commits as soon as it finishes. That's called **autocommit**, and it's why your writes so far have stuck. It also means a single statement is already all or nothing.
+### Four guarantees
 
-@rule The four promises, known as ACID
-| Letter | Promise | In plain words |
+@rule The four guarantees, known as ACID
+| Letter | Guarantee | In plain words |
 |---|---|---|
 | Atomic | all or nothing | a crash or `rollback` leaves no half of it |
 | Consistent | rules hold | constraints are still true after the commit |
@@ -46,7 +87,7 @@ Without `begin`, every statement is its own transaction and commits as soon as i
 | Durable | committed stays committed | it survives a crash, with safe settings |
 @end
 
-After an error inside a transaction, SQLite undoes the failed statement and leaves the transaction open for you to decide. PostgreSQL refuses every further statement until you roll back. And no database can roll back what happened outside it. An email sent before the `rollback` stays sent, so send it after the `commit`.
+After an error inside a transaction, SQLite undoes the failed statement and leaves the transaction open. PostgreSQL refuses every further statement until you roll back.
 
 @code sql Cancel one step, keep the rest
 Write one committed transaction. Move 100 from account 1 to account 2 and log it in `moves`. Set a savepoint. Move 500 from account 1 to account 3 and log it, then cancel that second move by rolling back to the savepoint. Finally move 50 from account 1 to account 3, log it, and commit.
@@ -107,25 +148,45 @@ commit;
 The balance and the log line of the cancelled move disappear together, because both came after the savepoint. The checker starts a new transaction before looking, which fails if yours is still open.
 @end
 
-## What goes wrong when two run at once
+### Outside the database
 
-One at a time would always be correct, and slow. So databases run transactions side by side, and then these can happen. Read each timeline from the top.
+No database can roll back what happened elsewhere. An email sent before a `rollback` stays sent.
 
-| Name | Transaction A | Transaction B | The damage |
-|---|---|---|---|
-| Dirty read | | updates price to 120 | |
-| | reads 120 | | |
-| | | rolls back | A used a price that never existed |
-| Non-repeatable read | reads price 100 | | |
-| | | updates to 120, commits | |
-| | reads 120 | | one row changed under A's feet |
-| Phantom | counts 5 bookings | | |
-| | | inserts one, commits | |
-| | counts 6 | | new rows appeared in A's search |
-| Lost update | reads stock 10 | reads stock 10 | |
-| | writes 10 - 1 | writes 10 - 3 | one sale is overwritten |
+@quiz A transaction inserts an order, the program emails "your order is confirmed", and then the `commit` fails. What's true?
+- The email is cancelled along with the order | The database knows nothing about your mail system. A sent email stays sent.
++ The customer has a confirmation for an order that doesn't exist | Right. Send it after `commit` succeeds. If it must not be forgotten, write a "to send" row inside the transaction and have another job send it.
+- The order is kept, because the email already went out | A failed commit keeps nothing.
 
-There's a fifth, **write skew**: each transaction reads the same rows, then changes a *different* row, and together they break a rule that each one checked.
+@end
+
+## Two at once
+
+One at a time would always be correct, and slow. So databases run transactions side by side, and then accidents can happen.
+
+@flow Lost update: two sales, one counted
+== between Till A | Stock | Till B
+== steps
+1 > 2 reads stock: 10
+3 > 2 reads stock: 10
+1 > 2 writes 9
+3 > 2 writes 7
+== note
+Four items were sold and the stock only fell by three.
+@end
+
+@flow Non-repeatable read: a row changes under you
+== between A | Price | B
+== steps
+1 > 2 reads 100
+3 > 2 writes 120 and commits
+1 > 2 reads 120
+@end
+
+| Name | What happens to you |
+|---|---|
+| Dirty read | you read a value the other never commits |
+| Phantom | your search finds new rows the second time |
+| Write skew | you each change **different** rows and break a rule together |
 
 @sort Name each accident
 == buckets
@@ -143,31 +204,11 @@ lost update
 Ask what moved: an uncommitted value, one row between two reads, the set of rows matching a condition, or a write that buried another.
 @end
 
-@order sql Arrange the events into a non-repeatable read, with A as the transaction that's hurt
-== lines
-select 'A: begin';
-select 'A: reads price, gets 100';
-select 'B: updates price to 120 and commits';
-select 'A: reads price, gets 120';
-select 'A: commit';
-== extra
-select 'B: rolls back';
-select 'A: updates price to 120';
-== output
-A: begin
-A: reads price, gets 100
-B: updates price to 120 and commits
-A: reads price, gets 120
-A: commit
-== why
-B must commit between A's two reads. If B rolled back and A had seen its value, that would be a dirty read.
-@end
-
-This site has one connection, so you can't run two transactions side by side here. The timelines are reasoning you do on paper, and the same reasoning you'd do at work.
+This site has one connection, so you can't run two transactions side by side here. The timelines are reasoning you do on paper, as at work.
 
 ## Isolation levels
 
-An **isolation level** says which of these accidents a transaction is protected from. Stricter levels make more transactions wait or fail.
+An **isolation level** says which accidents a transaction is protected from. Stricter levels make more transactions wait or fail.
 
 @rule PostgreSQL's levels
 | Level | What a query sees | Still possible |
@@ -179,9 +220,9 @@ An **isolation level** says which of these accidents a transaction is protected 
 `read uncommitted` acts as read committed, so PostgreSQL never does a dirty read.
 @end
 
-A **snapshot** is the database as it was at one moment. In the two stricter levels, if PostgreSQL can't keep its promise it stops a transaction with error code `40001`, a serialization failure. Your program must catch that and run the **whole transaction again**, including the reads, because the decisions were made on old data.
+A **snapshot** is the database as it was at one moment. If PostgreSQL can't keep what a stricter level guarantees, it stops a transaction with error code `40001`. Your program must run the **whole transaction again**, reads included.
 
-SQLite is different. It lets only **one writer** at a time, and its transactions are serializable between connections. A connection does see its own uncommitted changes. A transaction that reads first and writes later can be refused with a "busy" error if someone else wrote in between, so start it with `begin immediate` when you know you'll write.
+SQLite lets only **one writer** at a time, so its transactions are serializable between connections. If you'll write, start with `begin immediate`, or a later write can be refused as "busy".
 
 @walk text Two doctors both go off call
 The rule: at least one doctor must be on call. Both transactions run in PostgreSQL at repeatable read.
@@ -206,18 +247,32 @@ Both commit. No row was written twice, so nothing was flagged, and now nobody is
 At serializable, PostgreSQL notices that each transaction read what the other changed. One commits. The other gets error `40001`, runs again, counts 1 and is told to stay.
 @end
 
-## Fixes that fit in one statement
+@quiz Two users book at once, at read committed in PostgreSQL. Each counts the bookings for a meeting room at 3 pm, finds none, and inserts one. Which fix works?
+- Put both statements inside `begin` and `commit` | They already may be. At read committed, neither sees the other's uncommitted row, so both count 0.
+- Use repeatable read | Each gets a steady snapshot with no booking in it, and they insert different rows. Nothing clashes.
++ A unique constraint on (room, slot), and handle the error | The database itself refuses the second row, whatever the timing. It's the simplest fix when the rule can be written as a constraint.
++ Run both at serializable and retry on `40001` | One of the two is rejected and, on retry, sees the other's booking.
+@end
 
-The lost update comes from reading into your program, doing sums there and writing back. Let the database do both at once, and put the check in `where`:
+## Fix it in one statement
 
-```sql
-update tickets set stock = stock - 1 where id = 7 and stock > 0;
-```
+The lost update comes from reading into your program, doing sums there and writing back. Let the database do both at once, and put the check in `where`.
 
-Then look at how many rows changed. One means you got a ticket, zero means there were none. In PostgreSQL, a second update on the same row waits for the first and then tests `where` again on the new value, even at read committed.
+@pic Read and write, together
+<svg viewBox="0 0 460 120">
+  <rect class="bad" x="10" y="14" width="140" height="36" rx="7"/><text x="80" y="37">read 10</text>
+  <rect class="box" x="160" y="14" width="140" height="36" rx="7"/><text x="230" y="37">sums in code</text>
+  <rect class="bad" x="310" y="14" width="140" height="36" rx="7"/><text x="380" y="37">write 9</text>
+  <rect class="good" x="10" y="70" width="440" height="36" rx="7"/><text class="code" x="230" y="93">set stock = stock - 1 where stock &gt; 0</text>
+</svg>
+== alt
+Above, another sale can slip in between the read and the write. Below, there's no gap.
+@end
+
+Then check how many rows changed. One means you got it, zero means there was none. In PostgreSQL a second update on the same row waits, then tests `where` again, even at read committed.
 
 @code sql Reserve seats only if there are enough
-`request` holds one request: an `event_id` and how many `seats`. Take the seats from `events.seats_left` only if **all** of them are available. Use one `update`, and add `returning id` so the caller knows it worked.
+`request` holds one booking: an `event_id` and how many `seats`. Take the seats from `events.seats_left` only if **all** of them are available. Use one `update`, and add `returning id` so the caller knows it worked.
 == seed
 create table events(id integer primary key, seats_left integer not null);
 insert into events values (1,2),(2,8);
@@ -249,32 +304,29 @@ The condition belongs in the `where` of the update, beside the id match.
 == hint
 `and events.seats_left >= r.seats`. Equal is enough.
 == why
-The check and the change can't be separated, so no other request can slip between them.
+The check and the change can't be separated, so nobody else can slip between them.
 @end
 
-A guard only protects the rows the statement writes. For the doctors, the rule is about **other** rows. You need serializable with retries, or a lock that both must take. In PostgreSQL `select ... for update` locks the rows you read, so the second transaction waits.
+A guard only protects rows the statement writes. The doctors' rule is about **other** rows. That needs serializable with retries, or a lock both must take, as `select ... for update` does in PostgreSQL.
 
-@quiz Two requests run at read committed in PostgreSQL. Each counts the bookings for a meeting room at 3 pm, finds none, and inserts one. Which fix works?
-- Put both statements inside `begin` and `commit` | They already may be. At read committed, neither sees the other's uncommitted row, so both count 0.
-- Use repeatable read | Each gets a steady snapshot with no booking in it, and they insert different rows. Nothing clashes.
-+ A unique constraint on (room, slot), and handle the error | The database itself refuses the second row, whatever the timing. It's the simplest fix when the rule can be written as a constraint.
-+ Run both at serializable and retry on `40001` | One of the two is rejected and, on retry, sees the other's booking.
+### When locks tangle
+
+@flow A deadlock
+== between A | Rows | B
+== steps
+1 > 2 locks row 1
+3 > 2 locks row 2
+1 > 2 wants row 2, waits
+3 > 2 wants row 1, waits
 @end
 
-Locks can also tangle. A holds row 1 and wants row 2, while B holds row 2 and wants row 1. That's a **deadlock**. PostgreSQL detects it and aborts one of them with an error, which you retry. Touching rows in the same order everywhere, such as lowest id first, prevents most deadlocks.
-
-@quiz A transaction inserts an order, the program emails "your order is confirmed", and then the `commit` fails. What's true?
-- The email is cancelled along with the order | The database knows nothing about your mail server. A sent email stays sent.
-+ The customer has a confirmation for an order that doesn't exist | Right. Send it after `commit` succeeds. If it must not be forgotten, write a "to send" row inside the transaction and have another job send it.
-- The order is kept, because the email already went out | A failed commit keeps nothing.
-
-@end
+PostgreSQL detects this and aborts one of the two, which you retry. Touching rows in the same order everywhere, such as lowest `id` first, prevents most deadlocks.
 
 @ask
+? How would you explain isolation levels in an interview?
+Name the accident first, with a two-line timeline, then the weakest level that stops it. Say your database's default, and that stricter levels mean retries.
 ? How long should a transaction be?
-As short as you can make it. It holds locks, and in SQLite blocks every other writer. Never wait for a person or a slow network call in the middle of one.
-? Should everything just run at serializable?
-Many teams could. You must write the retry loop, and busy rows cause more rejections. Constraints and guarded updates cover most cases at the default level.
+As short as you can make it. It holds locks, and in SQLite blocks every other writer. Never wait for a person or a slow network call in one.
 ? Does `commit` fail?
 It can, for example with a serialization failure or a lost connection. Treat the work as done only after `commit` returns without an error.
 @end

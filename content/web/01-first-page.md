@@ -66,7 +66,7 @@ Those marks are called tags. Most of them work in twos: one where the piece star
 == part <p>Fresh bread every morning.</p> :: Element | All of it together. One element is one piece of the page.
 @end
 
-@word tag, tags :: A mark in angle brackets, such as `<p>` or `</p>`. It says where a piece of the page starts or ends.
+@word ~tag, tags :: A mark in angle brackets, such as `<p>` or `</p>`. It says where a piece of the page starts or ends.
 @word ~element, elements :: One piece of the page: the opening tag, what's inside, and the closing tag.
 
 @spot html One tag here is wrong. Which line is it on?

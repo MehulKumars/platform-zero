@@ -1,407 +1,217 @@
 ---
 title: Colour and contrast
-goal: Measure whether colours can be read, explain the number, and never let colour carry a message alone.
-min: 30
+goal: Measure whether colours can be read, and never let colour carry a message alone.
+min: 20
+v: 2
 needs: ux/hierarchy
 ---
-A volunteer prints the posters for a village fair. The pale yellow heading looked cheerful on her laptop. On paper, pinned up in the sun, nobody can find it. She judged the colour by how much she liked it, and the reader needed to tell it apart from the paper.
+A volunteer makes the poster for a village fair. On her laptop, the pale yellow heading looked cheerful. Pinned up outside in the sun, nobody can find it.
 
-## What a screen mixes, and what eyes do with it
-
-Your eye has three kinds of **cone**, the cells that see colour. Each responds most to a different range of light: long wavelengths (reddish), middle (greenish) and short (bluish). A screen exploits that. Every pixel is three tiny lights, red, green and blue, and a code such as `#1f5fbf` says how hard to drive each one, two characters apiece, from `00` to `ff`.
-
-Designers usually describe a colour with three other words:
-
-- **Hue**: which colour of the rainbow, such as red or blue.
-- **Saturation** or **chroma**: how vivid, from grey to intense.
-- **Lightness**: how close to white or black.
-
-CSS lets you write them as `hsl(hue, saturation, lightness)`. There's a trap in it. Look at these two, which HSL calls equally light.
-
-@demo html Both are 50% light
-Tick Grey to take the hue away. You can also edit the two colours in `style.css`.
-== file index.html
-<!doctype html>
-<html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
-<body>
-  <label><input type="checkbox" id="grey"> Grey</label>
-  <div class="swatches">
-    <p class="one">hsl(60, 100%, 50%)</p>
-    <p class="two">hsl(240, 100%, 50%)</p>
-  </div>
-</body>
-</html>
-== file style.css
-body { font: 16px/1.5 system-ui, sans-serif; padding: 20px; }
-.swatches p { padding: 28px 16px; margin: 8px 0 0; }
-.one { background: hsl(60, 100%, 50%); color: black; }
-.two { background: hsl(240, 100%, 50%); color: white; }
-body:has(#grey:checked) .swatches { filter: grayscale(1); }
-== tests
-test('ticking Grey removes the hue', async () => {
-  await user.click(screen.getByLabelText('Grey'));
-  expect(css('.swatches', 'filter')).toContain('grayscale');
-  expect(css('.one', 'backgroundColor')).toBe('rgb(255, 255, 0)');
-});
-== why
-The yellow turns into a pale grey and the blue into a dark one. HSL's "lightness" is arithmetic on the three channel numbers. It takes no account of the eye, which is far more sensitive to green light than to blue.
+@see html The same words, twice
+<section class="two">
+  <section class="poster pale">
+    <h2>Village fair</h2>
+    <section>Saturday, from 10</section>
+  </section>
+  <section class="poster dark">
+    <h2>Village fair</h2>
+    <section>Saturday, from 10</section>
+  </section>
+</section>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; }
+.two { display: flex; flex-wrap: wrap; gap: 12px; }
+.poster { flex: 1 1 10rem; padding: 16px; border: 1px solid #ccd4dd; border-radius: 10px; background: white; }
+h2 { margin: 0; font-size: 24px; }
+section section { margin: 4px 0 0; }
+.pale { color: #ffe066; }
+.dark { color: #5c3b00; }
 @end
 
-## Luminance is the measurement that counts
-
-**Relative luminance** is how much light a colour gives off, weighted for the eye, from 0 (black) to 1 (white). Pure yellow scores about 0.93 and pure blue about 0.07.
-
-@rule Luminance, then contrast
-1. Divide each of red, green and blue by 255, giving a value `v` from 0 to 1.
-2. Undo the screen's curve. Colour codes are spaced to look even, so they aren't amounts of light. If `v` ≤ 0.04045 use `v / 12.92`, otherwise `((v + 0.055) / 1.055) ^ 2.4`.
-3. Weigh and add: L = 0.2126 R + 0.7152 G + 0.0722 B.
-4. **Contrast ratio** = (lighter L + 0.05) / (darker L + 0.05).
-
-The result runs from 1 (the same colour) to 21 (black on white).
+@quiz What did she judge the yellow by, and what should she have judged it by?
++ By how much she liked it. It needed judging by how far it stands out from the paper | Right. A colour can be lovely and still be invisible on white.
+- By its name. She should have picked a warmer yellow | A warmer yellow is still very light. On white paper it stays faint.
+- By its size. A bigger heading would have solved it | Bigger helps a little. A shape that barely differs from the paper stays hard to find.
 @end
 
-The 0.05 stands for the light that bounces off a real screen, so even black isn't zero. You won't do this by hand often, but writing it once shows you why blue counts for so little.
+By the end you'll be able to put a number on "can this be read?", and give the reason for it.
 
-@code js Luminance
-Finish `luminance(hex)` for a colour such as `#1f5fbf`. Follow steps 1 to 3 and don't round.
-== starter
-function luminance(hex) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  // your code
-}
-== solution
-function luminance(hex) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const light = (channel) => {
-    const v = channel / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * light(r) + 0.7152 * light(g) + 0.0722 * light(b);
-}
-== tests
-const near = (x) => Math.round(x * 1000) / 1000;
-check("white", near(luminance("#ffffff")), 1);
-check("black", near(luminance("#000000")), 0);
-check("pure yellow", near(luminance("#ffff00")), 0.928);
-check("pure blue", near(luminance("#0000ff")), 0.072);
-check("a middle grey is far below a half", near(luminance("#767676")), 0.181);
-check("very dark colours use the straight part", near(luminance("#0a0a0a")), 0.003);
-== hint
-Write a small function for one channel: divide by 255, then pick one of the two formulas.
-== hint
-Return `0.2126 * light(r) + 0.7152 * light(g) + 0.0722 * light(b)`.
-== wrong
-function luminance(hex) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-== why
-Skipping step 2 says the grey `#767676` gives off 0.46 of white's light. It gives off 0.18. Half way along the colour codes is much less than half the light.
+## Three words for a colour
+
+### What the screen does
+
+Your eye has three kinds of **cone**, the cells that see colour. A screen makes use of that: every dot on it is three tiny lights, red, green and blue. A colour code such as `#1f5fbf` says how strongly to drive each of the three.
+
+### What designers say
+
+Nobody thinks in three lights. To describe a colour, people use three other words.
+
+@see html One word changes in each row
+<section>Hue</section>
+<ul><li class="a1"></li><li class="a2"></li><li class="a3"></li><li class="a4"></li></ul>
+<section>Saturation</section>
+<ul><li class="b1"></li><li class="b2"></li><li class="b3"></li><li class="b4"></li></ul>
+<section>Lightness</section>
+<ul><li class="c1"></li><li class="c2"></li><li class="c3"></li><li class="c4"></li></ul>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; }
+section { margin: 0 0 4px; font-size: 14px; font-weight: 700; }
+ul { list-style: none; display: flex; gap: 6px; padding: 0; margin: 0 0 10px; }
+li { width: 3rem; height: 2.4rem; border-radius: 8px; }
+.a1 { background: #c0392b; } .a2 { background: #b98a00; } .a3 { background: #2e8b47; } .a4 { background: #1f5fbf; }
+.b1 { background: #7a7a7a; } .b2 { background: #66799b; } .b3 { background: #4477c4; } .b4 { background: #0a66e0; }
+.c1 { background: #0b2346; } .c2 { background: #1f5fbf; } .c3 { background: #7ea9e8; } .c4 { background: #d6e5fb; }
 @end
 
-@code js Contrast
-`luminance` is written. Finish `contrast(one, two)`, rounded to two decimals. The two colours can come in either order.
-== starter
-function luminance(hex) {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
+@word hue, hues :: Which colour of the rainbow something is, such as red or blue.
+@word ~saturation :: How vivid a colour is, from dull grey to intense.
+@word ~lightness :: How close a colour is to white or to black.
 
-function contrast(one, two) {
-  // your code
-}
-== solution
-function luminance(hex) {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
+### A trap in one of them
 
-function contrast(one, two) {
-  const a = luminance(one);
-  const b = luminance(two);
-  const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-  return Math.round(ratio * 100) / 100;
-}
-== tests
-check("black on white", contrast("#000000", "#ffffff"), 21);
-check("the same colour twice", contrast("#1f5fbf", "#1f5fbf"), 1);
-check("a grey on white", contrast("#767676", "#ffffff"), 4.54);
-check("one step lighter", contrast("#777777", "#ffffff"), 4.48);
-check("order does not matter", contrast("#ffffff", "#777777"), 4.48);
-== hint
-Get both luminances first. `Math.max` and `Math.min` tell you which is lighter.
-== hint
-`(lighter + 0.05) / (darker + 0.05)`, then `Math.round(x * 100) / 100`.
-== wrong
-function luminance(hex) {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
+Many tools let you set a colour by those three words, under the name **HSL**. Its "lightness" can't be trusted. HSL says this yellow and this blue are equally light, both 50%. Look at them with the hue taken away.
 
-function contrast(one, two) {
-  return Math.round(((luminance(one) + 0.05) / (luminance(two) + 0.05)) * 100) / 100;
-}
-== why
-Dividing in the order given turns black on white into 0.05. Contrast belongs to the pair, so the lighter one goes on top.
+@see html Equally light, says HSL
+<ul class="pair"><li class="yellow">Yellow, 50%</li><li class="blue">Blue, 50%</li></ul>
+<ul class="pair grey"><li class="yellow">Without hue</li><li class="blue">Without hue</li></ul>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; }
+.pair { list-style: none; display: flex; gap: 8px; margin: 0 0 8px; padding: 0; }
+li { flex: 1; padding: 22px 8px; text-align: center; border-radius: 8px; }
+.yellow { background: hsl(60, 100%, 50%); color: black; }
+.blue { background: hsl(240, 100%, 50%); color: white; }
+.grey { filter: grayscale(1); }
 @end
 
-## The thresholds
+@quiz Why does the yellow turn into a pale grey and the blue into a dark one?
++ The eye is far more sensitive to some light than to other light, and HSL ignores that | Right. Green light counts for a lot to your eye and blue for very little. Yellow has green in it.
+- The blue was set darker than the yellow | Both were set to 50%. That's the surprise.
+- Grey always makes blue darker than it really is | The grey version is close to how much light each one gives your eye. The colour version hid it.
+@end
 
-WCAG, the web accessibility standard, sets minimums. Level AA is the one most teams and many laws aim for. Level AAA is stricter.
+## Contrast is a number
+
+### How much light
+
+**Luminance** is how much light a colour gives off, counted the way your eye counts it. It runs from 0 for black to 1 for white. Pure yellow scores about 0.93 and pure blue about 0.07.
+
+### Comparing two colours
+
+The **contrast ratio** compares the lighter colour with the darker one. It's written like "4.5 to 1". The same colour twice gives 1 to 1, and black on white gives 21 to 1.
+
+@see html Five greys on white, each with its number
+<ul>
+  <li class="g1">1.6 to 1. Opening hours</li>
+  <li class="g2">3.0 to 1. Opening hours</li>
+  <li class="g3">4.5 to 1. Opening hours</li>
+  <li class="g4">7 to 1. Opening hours</li>
+  <li class="g5">21 to 1. Opening hours</li>
+</ul>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; background: white; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { margin: 4px 0; }
+.g1 { color: #cccccc; } .g2 { color: #949494; } .g3 { color: #767676; } .g4 { color: #595959; } .g5 { color: #000000; }
+@end
+
+@word luminance :: How much light a colour gives off, as the eye counts it, from 0 (black) to 1 (white).
+@word contrast ratio :: A number from 1 to 21 that says how far apart two colours are in luminance.
+
+### One sum, once
+
+You'll let a tool do this. Doing it once shows why your eyes can't be the judge.
+
+@walk text A grey that passes and one that fails
+The grey `#767676` as text on a white page. Contrast is (lighter + 0.05) ÷ (darker + 0.05).
+== step
+| grey = 0.181
+| white = 1
+Luminance first. This grey gives off 0.181 of what white does.
+== step
+| expr~: (1 + 0.05) ÷ (0.181 + 0.05)
+White is the lighter one, so it goes on top. The 0.05 stands for light that bounces off a real screen.
+== step
+| expr~: 1.05 ÷ 0.231 = 4.54
+| ask: One step lighter, `#777777`, gives 4.48. Can you see the difference? :: No, but one passes and one fails | Yes, clearly | No, so both pass
+The line you have to reach for ordinary text is 4.5. So 4.54 passes and 4.48 doesn't, and the two greys look the same. Measure.
+@end
+
+## Which number do you need?
+
+**WCAG**, the standard for web pages that everyone can use, sets the lowest ratio that's allowed. It has levels. **AA** is the one most teams and many laws aim for, and AAA is stricter.
 
 @rule WCAG 2.2 contrast minimums
-| What | AA | AAA |
+| What you're looking at | AA | AAA |
 |---|---|---|
 | normal text | 4.5 | 7 |
-| large text: 24px or more, or bold from about 18.66px | 3 | 4.5 |
-| the parts you need to see to use a control or read a graphic, such as a field's border | 3 | no extra rule |
+| large text: 24px or more, or bold from about 19px | 3 | 4.5 |
+| what you must see to use a control, such as the edge of a text box | 3 | no rule |
 
-No requirement: disabled controls, pure decoration and logos. **Never round up.** 4.48 fails 4.5.
+Disabled controls, decoration and logos are exempt. **Never round up.** 4.48 fails 4.5.
 @end
 
-@walk js Why #767676 passes and #777777 doesn't
-== code
-const channel = 118 / 255;
-const light = ((channel + 0.055) / 1.055) ** 2.4;
-console.log(light.toFixed(3));
-console.log((1.05 / (light + 0.05)).toFixed(2));
-== step 1
-| channel = 0.463
-`76` in a colour code is 118 out of 255. All three channels are the same in a grey.
-== step 2
-| light = 0.181
-After undoing the curve, this grey gives 0.181 of white's light. The three weights add up to 1, so for a grey the luminance is this number.
-== step 3
-| out: 0.181
-Rounded to three decimals, that's the luminance the next line uses.
-== step 4
-| ask: White's luminance is 1. What goes on top of the division? :: 1 + 0.05 | 0.181 + 0.05 | 1 - 0.181
-| out: 4.54
-White is lighter, so 1.05 goes on top: 1.05 ÷ 0.231 = 4.54. That passes. For `#777777`, one step lighter, the same sum gives 4.48, which fails, and your eyes can't see the difference. So measure.
+@see html One grey at 3.45 to 1
+<h2>Ferry times</h2>
+<section class="line">The last boat leaves at 21:40.</section>
+<button>Your name</button>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; background: white; }
+h2 { margin: 0; font-size: 24px; color: #8a8a8a; }
+.line { color: #8a8a8a; margin: 4px 0 8px; }
+button { font: inherit; width: 12rem; text-align: left; padding: 8px; background: white; color: #1f2933; border: 1px solid #8a8a8a; border-radius: 6px; }
+== note
+The heading and the border of the box are allowed. The sentence under the heading isn't.
 @end
 
-@quiz A grey, `#8a8a8a`, measures 3.45 to 1 on white. Where may it be used under AA? Choose all that apply.
+@quiz That grey measures 3.45 to 1 on white. Where may it be used under AA? Choose all that apply.
 + A 24px regular heading | 24px counts as large, which needs 3.
-+ A 19px bold subheading | Bold text counts as large from about 18.66px.
-+ The border of a text field | A part needed to see the control needs 3.
-+ The label of a disabled button | Disabled controls are exempt. People still have to work out what it says, so don't go much fainter.
++ A 19px bold subheading | Bold text counts as large from about 19px.
++ The border of a text box | A part you need to see to use the box needs 3.
++ The label of a disabled button | Disabled controls are exempt. People still have to make it out, so don't go much fainter.
 - A 16px paragraph | Normal text needs 4.5.
 - A 19px regular line | Without bold, large starts at 24px.
 == why
-"Does this colour pass?" has no answer. It passes or fails for a background, a size, a weight and a job.
+"Does this colour pass?" has no answer on its own. It passes or fails for a background, a size, a weight and a job.
 @end
 
-@why Why 4.5
-The numbers come from older standards for screens (ISO 9241-3 and ANSI/HFES 100), which recommended at least 3 to 1 for ordinary reading. WCAG's authors multiplied by about 1.5 to make up for the contrast lost at 20/40 vision, a moderate loss of sharpness that's common with age. Large letters have thicker strokes and are easier to make out, so they can stay at 3.
+### Words on a photo
 
-The formula has known weak spots, especially with light text on dark colours. Its successor, WCAG 3, had not chosen a contrast method as of April 2026. You may hear of one called APCA. It isn't part of any WCAG standard, so test against 2.2.
-@end
+A photo is light in one spot and dark in another, so the text has to pass against the worst spot behind it. The usual fix is a **scrim**, a see-through dark layer between the photo and the words.
 
-## Try pairs yourself
-
-@demo html A contrast bench
-Pick a text colour and a background. Find two colours that look different to you and still fail. Then tick Grey.
-== file index.html
-<!doctype html>
-<html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
-<body>
-  <label>Text <input type="color" id="fg" value="#d9730d"></label>
-  <label>Background <input type="color" id="bg" value="#ffffff"></label>
-  <label><input type="checkbox" id="grey"> Grey</label>
-  <p id="ratio" aria-live="polite"></p>
-  <div id="sample">
-    <p class="big">Large heading, 24px</p>
-    <p>Ordinary text at 16px: the hall opens at seven.</p>
-  </div>
-  <script src="app.js"></script>
-</body>
-</html>
-== file style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; padding: 20px; }
-label { margin-right: 14px; }
-#sample { padding: 4px 16px; border: 1px solid #ccd4dd; }
-.big { font-size: 24px; }
-body:has(#grey:checked) #sample { filter: grayscale(1); }
-== file app.js
-const luminance = (hex) => {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-const show = () => {
-  const fg = document.getElementById('fg').value;
-  const bg = document.getElementById('bg').value;
-  const [hi, lo] = [luminance(fg), luminance(bg)].sort((a, b) => b - a);
-  const ratio = (hi + 0.05) / (lo + 0.05);
-  const verdict = ratio >= 4.5 ? 'passes for all text' : ratio >= 3 ? 'passes for large text only' : 'fails';
-  document.getElementById('ratio').textContent = `${Math.floor(ratio * 100) / 100} to 1: ${verdict}`;
-  Object.assign(document.getElementById('sample').style, { color: fg, background: bg });
-};
-document.addEventListener('input', show);
-show();
-== tests
-test('the ratio and verdict follow the colours', () => {
-  fireEvent.input($('#fg'), { target: { value: '#777777' } });
-  expect($('#ratio').textContent).toContain('4.47');
-  expect($('#ratio').textContent).toContain('large text only');
-  fireEvent.input($('#fg'), { target: { value: '#000000' } });
-  expect($('#ratio').textContent).toContain('21');
-});
-== why
-The bench cuts the ratio off after two decimals instead of rounding it, so 4.478 shows as 4.47 and can't be mistaken for a pass.
-@end
-
-@code js Black or white
-A calendar lets each team pick any colour for its events. Finish `textOn(background)` so it returns `"#000000"` or `"#ffffff"`, whichever contrasts more. `contrast` is given.
-== starter
-function contrast(one, two) {
-  const lum = (hex) => {
-    const [r, g, b] = [1, 3, 5].map((i) => {
-      const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const [hi, lo] = [lum(one), lum(two)].sort((a, b) => b - a);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
-function textOn(background) {
-  return "#ffffff";
-}
-== solution
-function contrast(one, two) {
-  const lum = (hex) => {
-    const [r, g, b] = [1, 3, 5].map((i) => {
-      const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const [hi, lo] = [lum(one), lum(two)].sort((a, b) => b - a);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
-function textOn(background) {
-  return contrast(background, "#000000") >= contrast(background, "#ffffff") ? "#000000" : "#ffffff";
-}
-== tests
-check("on white", textOn("#ffffff"), "#000000");
-check("on a deep blue", textOn("#1f5fbf"), "#ffffff");
-check("on a bright yellow", textOn("#ffd400"), "#000000");
-check("on pure red", textOn("#ff0000"), "#000000");
-check("on a middle grey", textOn("#767676"), "#000000");
-check("on a slightly darker grey", textOn("#707070"), "#ffffff");
-== hint
-You don't need a rule about "light" or "dark" backgrounds. Measure both choices.
-== hint
-Compare `contrast(background, "#000000")` with `contrast(background, "#ffffff")`.
-== wrong
-function textOn(background) {
-  const sum = [1, 3, 5].reduce((n, i) => n + parseInt(background.slice(i, i + 2), 16), 0);
-  return sum > 382 ? "#000000" : "#ffffff";
-}
-== why
-White on pure red is 4.0 and black on it is 5.25, though most people would have guessed white. Averaging the channel numbers gets it wrong for the same reason HSL does.
-@end
-
-## Text on a photograph
-
-A photo has no single luminance, so the text must pass against the lightest or darkest patch behind it. The usual fix is a **scrim**: a see-through dark layer between picture and text.
-
-@code js How dark must the scrim be?
-White text sits on a photo, under black with some opacity `a` from 0 to 1. `under(hex, a)` gives the colour that results. Return the smallest `a`, in steps of 0.01, at which white text reaches 4.5 to 1 over that photo colour.
-== starter
-function contrast(one, two) {
-  const lum = (hex) => {
-    const [r, g, b] = [1, 3, 5].map((i) => {
-      const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const [hi, lo] = [lum(one), lum(two)].sort((a, b) => b - a);
-  return (hi + 0.05) / (lo + 0.05);
-}
-const under = (hex, a) =>
-  "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - a)).toString(16).padStart(2, "0")).join("");
-
-function scrim(photo) {
-  return 0.5;
-}
-== solution
-function contrast(one, two) {
-  const lum = (hex) => {
-    const [r, g, b] = [1, 3, 5].map((i) => {
-      const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const [hi, lo] = [lum(one), lum(two)].sort((a, b) => b - a);
-  return (hi + 0.05) / (lo + 0.05);
-}
-const under = (hex, a) =>
-  "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - a)).toString(16).padStart(2, "0")).join("");
-
-function scrim(photo) {
-  for (let step = 0; step <= 100; step++) {
-    if (contrast("#ffffff", under(photo, step / 100)) >= 4.5) return step / 100;
-  }
-  return 1;
-}
-== tests
-check("a white patch, the worst case", scrim("#ffffff"), 0.54);
-check("a sky", scrim("#87ceeb"), 0.4);
-check("a grey wall", scrim("#999999"), 0.23);
-check("a yellow flower", scrim("#ffff00"), 0.52);
-check("an already dark patch needs none", scrim("#333333"), 0);
-== hint
-There are only 101 possible answers. Try them from the lightest scrim upwards.
-== hint
-Loop `step` from 0 to 100 and return `step / 100` the first time `contrast("#ffffff", under(photo, step / 100))` is at least 4.5.
-== wrong
-function scrim(photo) {
-  return contrast("#ffffff", photo) >= 4.5 ? 0 : 0.5;
-}
-== why
-A 0.54 scrim makes white text safe over any photo, because no patch is lighter than white. When you can't know what users will upload, design for that worst case.
+@see html Without and with a scrim
+<section class="two">
+  <section class="photo"><h2>Sunrise swim</h2></section>
+  <section class="photo"><h2 class="scrim">Sunrise swim</h2></section>
+</section>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; }
+.two { display: flex; flex-wrap: wrap; gap: 12px; }
+.photo { flex: 1 1 10rem; height: 130px; display: flex; flex-direction: column; justify-content: flex-end; border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 30% 85%, white 0 30%, #ffe9b0 45%, #87ceeb 75%); }
+h2 { margin: 0; padding: 14px; color: white; font-size: 20px; }
+.scrim { background: rgb(0 0 0 / 0.55); }
+== note
+The words are in both. A black layer at 55% keeps white text readable even over pure white.
 @end
 
 ## Never by colour alone
 
-About 1 in 12 men and 1 in 200 women of Northern European ancestry have a red-green colour vision deficiency. Sun on a screen and black and white printing remove colour for everyone. So say it a second way: a word, an icon with a name, an underline or a shape.
+About 1 in 12 men and 1 in 200 women of Northern European ancestry find red and green hard to tell apart. Bright sun and black and white printing take colour from everyone.
 
-Colour also works best when each one has one job. **Neutrals** (white, greys, near black) carry most of the screen. One **accent** means "you can act on this". **Status** colours mean success, warning or error, and always come with a word.
-
-@sort Which role should each one take?
-== buckets
-Neutral
-Accent
-Status
-== items
-1 The background behind the whole app | It should recede.
-2 The "Book a slot" button | The one thing to press. The accent points at it.
-3 "Payment failed" | A meaning that must not be confused with anything else.
-1 The thin line between two rows | Structure, with no message.
-2 A link inside a paragraph | It can be acted on, so it shares the accent.
-3 "Saved" after a form is sent | Success.
-== why
-If the accent also decorates headings and icons, it stops meaning "you can press this".
+@see html A ferry board, then printed without colour
+<ul><li class="ok">08:00 to Skerry</li><li class="no">09:15 to Skerry</li></ul>
+<ul class="grey"><li class="ok">08:00 to Skerry</li><li class="no">09:15 to Skerry</li></ul>
+<ul class="grey"><li class="ok">08:00 to Skerry, on time</li><li class="no">09:15 to Skerry, cancelled</li></ul>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; }
+ul { list-style: none; border: 1px solid #ccd4dd; border-radius: 8px; padding: 4px 12px; margin: 0 0 10px; }
+li { margin: 6px 0; }
+li::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; }
+.ok::before { background: #2e8b47; }
+.no::before { background: #c0392b; }
+.grey { filter: grayscale(1); }
 @end
+
+So say it a second way: a word, an underline, a shape or an icon with a name.
 
 @inspect What disappears without colour?
 Imagine this ferry board printed in black and white. Click the three places where the meaning is lost.
@@ -431,6 +241,45 @@ input { font: inherit; padding: 8px; border: 2px solid #c0392b; border-radius: 6
 label :: An error that is only a red border | Nothing says what's wrong. Add a message under the field.
 == why
 Keep the colours, because they're quick for people who see them. Add the words for everyone else.
+@end
+
+### Give each colour one job
+
+**Neutrals**, the whites and greys, carry most of the screen. One **accent** colour means "you can act on this". **Status** colours mean success, warning or error, and always come with a word.
+
+@word ~accent :: The one strong colour that marks what you can press or follow.
+
+@sort Which role should each one take?
+== buckets
+Neutral
+Accent
+Status
+== items
+1 The background behind the whole app | It should recede.
+2 The "Book a slot" button | The one thing to press. The accent points at it.
+3 "Payment failed" | A meaning that must not be confused with anything else.
+1 The thin line between two rows | Structure, with no message.
+2 A link inside a paragraph | It can be acted on, so it shares the accent.
+3 "Saved" after a form is sent | Success.
+== why
+If the accent also decorates headings and icons, it stops meaning "you can press this".
+@end
+
+## Repair a screen
+
+Now use both ideas at once: every line must reach its number, and red must mean bad news. In the editor, click a piece of the page and change its **Colour** setting.
+
+@pic Check in this order
+<svg viewBox="0 0 440 170">
+  <rect class="main" x="10" y="10" width="420" height="42" rx="8"/>
+  <text x="220" y="37">1. What is behind each line?</text>
+  <rect class="box" x="10" y="64" width="420" height="42" rx="8"/>
+  <text x="220" y="91">2. Which number does it need?</text>
+  <rect class="box" x="10" y="118" width="420" height="42" rx="8"/>
+  <text x="220" y="145">3. Does colour say anything by itself?</text>
+</svg>
+== alt
+Three checks from top to bottom: what is behind each line, which ratio it needs, and whether colour carries a message alone.
 @end
 
 @studio Repair a library screen
@@ -489,13 +338,23 @@ On the dark section, choose Light. Quiet is a grey made for white backgrounds.
 A colour that passes on white can vanish on a dark fill, so check each pair you use.
 @end
 
+@deep How luminance is worked out
+Divide red, green and blue by 255, giving a value v from 0 to 1. Colour codes are spaced to look even, so they aren't amounts of light: if v is 0.04045 or less use v ÷ 12.92, otherwise ((v + 0.055) ÷ 1.055) to the power 2.4. Then weigh and add: 0.2126 red + 0.7152 green + 0.0722 blue.
+
+The 4.5 comes from older screen standards that asked for at least 3 to 1. WCAG's authors multiplied by about 1.5 to make up for the sight lost at 20/40 vision, which is common with age.
+
+WCAG 3, its successor, had not chosen a way to measure contrast as of April 2026. You may hear of one called APCA. It isn't part of any WCAG standard, so test against 2.2.
+@end
+
 @ask
-? Do I have to use one accent only?
-It's a strong default, not a law. Two can work if each has its own job. Trouble starts when a colour means "press me" in one place and decoration in another.
+? How do I check contrast in real work?
+Design tools show the ratio beside a colour, and so does your browser. Check each pair of text and background you use, in every state.
 ? My brand colour fails on white. Now what?
-Keep it for large shapes and logos, and make a darker version of the same hue for text and buttons. The next lesson builds those versions.
+Keep it for large shapes and logos, and make a darker version of the same hue for text and buttons.
+? An interviewer asks how you choose colours. What do I say?
+Say that neutrals carry the screen, one accent marks actions, status colours come with words, and you measure every pair against 4.5 or 3.
 @end
 
 @card What contrast does WCAG AA ask for? :: 4.5 to 1 for normal text, 3 to 1 for large text and for the parts needed to see a control.
-@card Why can't you judge contrast from HSL lightness? :: It ignores how sensitive the eye is to each channel. Pure yellow and pure blue are both 50% but differ hugely in luminance.
+@card Why can't you judge contrast from HSL lightness? :: It ignores how sensitive the eye is to each colour. Pure yellow and pure blue are both 50% but differ hugely in luminance.
 @card How do you stop colour from being the only signal? :: Add a word, a labelled icon, an underline or a shape.

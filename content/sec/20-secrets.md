@@ -1,10 +1,27 @@
 ---
 title: Secrets in the wrong places
 goal: Keep keys out of your code, and act in the right order when one leaks.
-min: 27
+min: 20
+v: 2
 needs: work/git-basics, api/express, react/state
 ---
 Toolshed takes deposits through a payment service, which recognises Toolshed by a long password called an **API key**. A volunteer once saved that key in `config.js`, committed it, noticed, and removed it in the next commit. The file is clean now.
+
+@pic Two commits, one clean file
+<svg viewBox="0 0 460 170">
+  <rect class="bad" x="10" y="40" width="200" height="72" rx="10"/>
+  <text x="110" y="70">first commit</text>
+  <text class="soft" x="110" y="96">key in the file</text>
+  <path d="M216 76h28"/>
+  <path class="solid" d="M242 69l10 7-10 7z"/>
+  <rect class="good" x="256" y="40" width="194" height="72" rx="10"/>
+  <text x="353" y="70">second commit</text>
+  <text class="soft" x="353" y="96">key removed</text>
+  <text class="soft" x="230" y="150">both are still in the history</text>
+</svg>
+== alt
+The first commit holds the key and the second removes it, and git keeps both.
+@end
 
 @term Is the old key really gone?
 Find the key that used to be in `config.js`, and save it in a file called `found.txt`. `git log --oneline` lists the commits, and `git show` followed by a commit's id shows what that commit changed. `echo some-text > found.txt` writes a file. The key here is made up.
@@ -31,6 +48,12 @@ Git keeps every version of every file. A later commit adds a new version and lea
 @end
 
 A **secret** is any value that gets its holder in: passwords, API keys, tokens, private keys, database addresses with a password inside. The test is what a stranger could do after reading it.
+
+@word ~secret, secrets :: A value that gets whoever holds it in, such as a password or an API key.
+
+## Deleting it isn't enough
+
+Every clone of a repository holds the whole history. Follow one key through a team.
 
 @walk text What "delete it" really does
 == code
@@ -64,7 +87,22 @@ So the order of work after a leak is fixed, and history comes last.
 4. **Clean up**: remove it from the code, logs and chat, and rewrite history only if it's still worth the disruption.
 @end
 
-A leak is anywhere the value reached someone or something that shouldn't have it: a public or private repository, a screenshot, a ticket, a log, a chat message.
+A leak is anywhere the value reached someone or something that shouldn't have it: a repository, public or private, a screenshot, a ticket, a log, a chat message.
+
+## The order after a leak
+
+Now do it for real, with somebody who's worried.
+
+@flow Replace, then revoke
+== between Payment service | You | Toolshed server
+== steps
+2 > 1 create a new key
+2 > 3 put it in the settings, restart
+2 > 1 revoke the old key
+2 > 1 check the log for calls you didn't make
+== note
+Where stopping the old key breaks nothing, revoke it first.
+@end
 
 @chat The key in the screenshot
 It's Friday afternoon. Sam has posted a screenshot in Toolshed's volunteer chat, and the payment key is readable in it.
@@ -102,9 +140,31 @@ Revoke and replace first. Where stopping the old key would break things, make th
 
 ## Where secrets live
 
-The code should say **which** secret it needs, and get the value from outside when it runs. The common way is an **environment variable**, a named value that the system hands to a program: `process.env.PAY_KEY`. On your machine they usually sit in a file called `.env`, which must be listed in `.gitignore` before the first commit.
+The code should say **which** secret it needs and get the value from outside when it runs. The common way is an **environment variable**, a named value that the system hands to a program: `process.env.PAY_KEY`.
 
-Environment variables are convenient and fairly weak. Every part of the program can read them, and they can end up in crash reports and debug pages. A **secret manager**, a service that stores secrets, controls who reads each one and records it, is better once more than one person or machine is involved.
+@pic The value stays out of the repository
+<svg viewBox="0 0 460 200">
+  <rect class="box" x="10" y="20" width="190" height="90" rx="10"/>
+  <text x="105" y="50">in git</text>
+  <text class="code" x="105" y="84">process.env</text>
+  <rect class="mark" x="260" y="20" width="190" height="90" rx="10"/>
+  <text x="355" y="50">never in git</text>
+  <text class="code" x="355" y="84">.env</text>
+  <path d="M105 116l80 32M355 116l-80 32"/>
+  <rect class="main" x="110" y="150" width="240" height="40" rx="8"/>
+  <text x="230" y="176">the running program</text>
+</svg>
+== alt
+The code in git only names the variable. The value sits in a .env file outside git, and the two meet when the program runs.
+@end
+
+On your machine they usually sit in a file called `.env`, which must be listed in `.gitignore` before the first commit.
+
+### Stronger than environment variables
+
+Every part of a program can read them, and they can end up in crash reports and debug pages. A **secret manager**, a service that stores secrets, controls who reads each one and records it, is better once more than one person or machine is involved.
+
+Suppose `.env` was committed early on. Real git stops tracking it with `git rm --cached .env`. The terminal below doesn't have that command, so you take the long way. In it, `mv` moves a file, `..` is the folder above, and `git status` shows what changed.
 
 @term Stop tracking .env
 Someone committed `.env`. Make git stop tracking it, keep the file on your disk, make sure it can't be added again, and commit. Real git has one command for the first part, `git rm --cached .env`. This terminal doesn't have it, so take the long way: move the file out, `git add .env` to record that it's gone, commit, and move it back.
@@ -139,7 +199,21 @@ Stage `.gitignore` and commit. `git status` should no longer mention `.env`.
 The next commits are clean, but the key is still in the first one. In real life you'd now revoke it: this stops the next leak and does nothing about the past one.
 @end
 
-A browser is outside your walls. Everything you send it, including all your JavaScript, can be read with the developer tools. Build tools make this easy to miss: variables whose names start with `VITE_` or `NEXT_PUBLIC_` are copied **into** the browser code on purpose. A `.env` file protects nothing that ends up in that bundle.
+## A browser can't keep a secret
+
+A browser is outside your walls. Everything you send it, including all your JavaScript, can be read with the developer tools. Build tools make this easy to miss: variables whose names start with `VITE_` or `NEXT_PUBLIC_` are copied **into** the browser code on purpose.
+
+@flow Keep the key behind your own route
+== between Browser | Your server | Texting service
+== steps
+1 > 2 remind loan 7
+2 . looks up the phone, adds the key
+2 > 3 send this message
+3 > 2 sent
+2 > 1 done
+== note
+The key never leaves your server.
+@end
 
 @sort Toolshed's site is built with Vite. Who can read each value?
 == buckets
@@ -154,6 +228,8 @@ Only the server and those who run it
 == why
 Ask where the value ends up, not which file it started in. `.env` only keeps it out of git.
 @end
+
+In this exercise, `sendText(key, to, message)` talks to the texting service.
 
 @web fullstack Move the key behind your own route
 The reminder button sends a text message straight from React, with the key in the code. Move the sending to the server. The page calls `POST /api/reminders` with `{ loanId }` only. The server reads `process.env.TEXT_KEY`, looks up the phone number itself and writes the message itself. An unknown loan gets `404`.
@@ -314,55 +390,11 @@ The key stays on the server, and the new route can do one narrow thing. A real a
 
 Assume one secret will get out, and limit what it can do. Give each service and each environment (your laptop, testing, live) its **own** secret with only the rights it needs. Then you know which one leaked, replacing it breaks one thing, and a test key can't move real money.
 
-Prefer secrets that expire soon. A build server can prove who it is with a short-lived signed token, a method called **OIDC** (OpenID Connect), and get temporary access to your cloud. Then there's no permanent cloud key stored in it to steal.
+Prefer secrets that expire soon. A build server can prove who it is with a short-lived signed token, a method called **OIDC** (OpenID Connect), and get temporary access to your cloud. Then no permanent cloud key is stored in it to steal.
 
-Logs are a common leak, because it's tempting to print a whole request. Remove secrets before writing.
+### Logs leak too
 
-@code js Redact before logging
-Write `redact(value)`. It returns a copy in which the value of every key named `password`, `token`, `authorization`, `cookie` or `apiKey` is replaced with `"[redacted]"`, at any depth, inside arrays too, ignoring capital letters in key names. The original must not change.
-== starter
-function redact(value) {
-  if (value.password) value.password = "[redacted]";
-  return value;
-}
-== solution
-const HIDE = ["password", "token", "authorization", "cookie", "apikey"];
-
-function redact(value) {
-  if (Array.isArray(value)) return value.map(redact);
-  if (typeof value !== "object" || value === null) return value;
-  return Object.fromEntries(
-    Object.entries(value).map(([key, inner]) => [key, HIDE.includes(key.toLowerCase()) ? "[redacted]" : redact(inner)]),
-  );
-}
-== tests
-const entry = { user: "noor", password: "hunter2", headers: { Authorization: "Bearer abc", accept: "*/*" }, tries: [{ token: "t1" }, { token: "t2" }], apiKey: "k", note: null, count: 3 };
-check("secrets are replaced at every depth", redact(entry), { user: "noor", password: "[redacted]", headers: { Authorization: "[redacted]", accept: "*/*" }, tries: [{ token: "[redacted]" }, { token: "[redacted]" }], apiKey: "[redacted]", note: null, count: 3 });
-check("the original is untouched", entry.password, "hunter2");
-check("nested originals too", entry.headers.Authorization, "Bearer abc");
-check("plain values pass through", redact("hello"), "hello");
-check("arrays stay arrays", Array.isArray(redact([1, 2])), true);
-== wrong
-function redact(value) {
-  const copy = { ...value };
-  for (const key of ["password", "token", "authorization", "cookie", "apiKey"]) {
-    if (key in copy) copy[key] = "[redacted]";
-  }
-  return copy;
-}
-== hint
-Handle three cases in order: an array, something that isn't an object (give it back), and an object.
-== hint
-`Object.entries(value)` gives pairs. Change the pairs and rebuild with `Object.fromEntries`.
-== hint
-The function calls itself on each inner value, so depth takes care of itself. Compare `key.toLowerCase()` with a list in small letters.
-== why
-Building a new value means the code that still needs the real password isn't affected. A list of key names misses secrets hiding in ordinary text, so the safer habit is to log only the fields you chose.
-@end
-
-@why Why a private repository isn't a safe place
-Git was built so that every copy is complete, which is what lets people work offline and recover from a lost server. The price for secrets is that they travel with each copy: to every colleague's laptop, to build machines, to any tool you connect. A private repository can also be made public, or one account can be taken over. None of those events would matter much if the key weren't in there.
-@end
+It's tempting to print a whole request. Take secrets out before writing, or log only the fields you chose.
 
 @quiz A volunteer says: "Our repository is private, so one payment key for laptops, testing and the live site is fine. It's less to manage." What's the best answer?
 + Every copy of the repository carries the key, and one leak from anywhere exposes real money. Keep it out of the code and give each environment its own | Right. A test key that leaks from a laptop then can't charge anyone.
@@ -371,10 +403,16 @@ Git was built so that every copy is complete, which is what lets people work off
 
 @end
 
-Scanners can catch a key before it spreads. A **pre-commit hook**, a check git runs on your machine before saving a commit, can refuse it. On GitHub.com, **push protection for users** is on by default and blocks known kinds of secret from being pushed to public repositories. Protection for private repositories has to be switched on by the owner and needs a paid GitHub feature. Scanners recognise known formats, so they miss some secrets.
+Scanners can catch a key before it spreads. A **pre-commit hook**, a check git runs on your machine before saving a commit, can refuse it. On GitHub.com, **push protection for users** is on by default and blocks known kinds of secret from being pushed to public repositories.
+
+For private repositories the owner has to switch protection on, and it needs a paid GitHub feature. Scanners recognise known formats, so they miss some.
+
+@why Why a private repository isn't a safe place
+Git was built so that every copy is complete, which lets people work offline and recover from a lost server. The price for secrets is that they travel with each copy: to every colleague's laptop, to build machines, to any tool you connect. A private repository can also be made public, or one account can be taken over.
+@end
 
 @ask
-? Can I encrypt the .env file and commit it?
+? Can I encrypt the `.env` file and commit it?
 Some tools do this. Then there's one decryption key to protect, and everyone who has it can read everything. A secret manager gives finer control.
 ? Are public keys secrets?
 No. Some services also give a "publishable" key meant for browsers. Read their documentation for what it can do, and never assume from the name.

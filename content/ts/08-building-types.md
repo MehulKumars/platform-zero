@@ -1,32 +1,47 @@
 ---
 title: Types from other types
 goal: Write each fact once and derive the other types from it.
-min: 28
+min: 20
+v: 2
 needs: ts/generics, ts/shapes
 ---
-A clinic app has an `Appointment`. Then someone needs a type for the edit form, one for the list view and one for a change request. Written out by hand, that's four types repeating the same property names, and the day `minutes` becomes `duration`, somebody updates three of them.
+A clinic app has an `Appointment`. Then someone needs a type for the edit form, one for the list view and one for a change request. Written by hand, that's four types repeating the same names. The day `minutes` becomes `duration`, somebody updates three of them.
 
-TypeScript can compute one type from another. Three small tools do most of the reading:
-
-```ts
-type Appointment = { id: string; patient: string; minutes: number };
-
-type Field = keyof Appointment;           // "id" | "patient" | "minutes"
-type Minutes = Appointment["minutes"];    // number
-const defaults = { minutes: 20, room: "A" };
-type Defaults = typeof defaults;          // { minutes: number; room: string }
-```
-
-@rule Reading a type out of something
-| You write | You get |
-|---|---|
-| `keyof T` | the union of `T`'s property names |
-| `T["name"]` | the type of that property. A union of keys gives a union of their types |
-| `T[number]` | the type of an element, when `T` is an array or tuple type |
-| `typeof value` | the type the checker already has for a value |
-
-`typeof` in a type position is a different operator from the `typeof` that runs in your code. One gives back a type and is erased. The other gives back a string such as `"object"` while the program runs.
+@pic One source, the rest computed
+<svg viewBox="0 0 460 190">
+  <rect class="main" x="10" y="70" width="170" height="50" rx="8"/>
+  <text class="code" x="95" y="101">Appointment</text>
+  <path d="M180 95l88-58M180 95h88M180 95l88 58"/>
+  <rect class="box" x="268" y="14" width="182" height="44" rx="8"/>
+  <text x="359" y="42">edit form</text>
+  <rect class="box" x="268" y="73" width="182" height="44" rx="8"/>
+  <text x="359" y="101">list view</text>
+  <rect class="box" x="268" y="132" width="182" height="44" rx="8"/>
+  <text x="359" y="160">change request</text>
+</svg>
+== alt
+The type Appointment on the left has lines to three other types: the edit form, the list view and the change request.
 @end
+
+TypeScript can compute one type from another. Change the source and the others follow.
+
+### Read a type out of something
+
+@see ts Three small tools
+type Appointment = { id: string; patient: string; minutes: number };
+type Field = keyof Appointment;          // "id" | "patient" | "minutes"
+type Minutes = Appointment["minutes"];   // number
+const defaults = { minutes: 20 };
+type Defaults = typeof defaults;         // { minutes: number }
+const f: Field = "patient";
+console.log(f);
+== output
+patient
+@end
+
+`keyof T` is the union of `T`'s property names. `T["minutes"]` is that property's type. `T[number]` is the type of an item, when `T` is an array type. `typeof value` is the type the checker already has for a value.
+
+This `typeof` is a different operator from the one in running code. It gives a type and is erased.
 
 @predict ts What does the checker say?
 const config = { theme: "dark" };
@@ -55,7 +70,15 @@ Read it from the right. `config` is a value, `typeof config` is its type, and `k
 
 ## Start from the values
 
-Types are erased, so a type can't be looped over or searched while the program runs. When you need the list at run time too, write the value first and derive the type from it.
+Types are erased, so you can't loop over one while the program runs. When you need the list at run time too, write the value first and derive the type from it.
+
+@anatomy ts A union from a list
+const ROLES = ["nurse", "doctor"] as const;
+type Role = (typeof ROLES)[number];
+== part as const :: Keep the words | Without it the list is only a `string[]`.
+== part typeof ROLES :: Its type | From the value to a type.
+== part [number] :: Any item | The type of whatever stands at a number.
+@end
 
 @code ts One list, one type
 Roles are listed once. Derive `Role` from `ROLES`, make `LABELS` require a label for every role, and write `isRole`.
@@ -105,28 +128,29 @@ function isRole(value: string): value is Role { return true; }
 Add `"porter"` to `ROLES` and the checker points at `LABELS` until you give it a label. Without `as const`, `ROLES` would be a `string[]` and `(typeof ROLES)[number]` would be plain `string`.
 @end
 
-## Helpers that come with the language
+## Helpers that come with TypeScript
 
-These are generic types that are always available. `T` is a type you give them, and `K` is a key or a union of keys.
+These generic types are always there. `T` is a type you give them, and `K` is a key or a union of keys.
 
-| Object types | Gives you |
+| For objects | Gives you |
 |---|---|
 | `Partial<T>`, `Required<T>` | every property optional, or required |
 | `Readonly<T>` | every property read-only |
 | `Pick<T, K>`, `Omit<T, K>` | only those keys, or all but those |
-| `Record<K, V>` | an object with keys `K` and values `V` |
+| `Record<K, V>` | keys `K` with values `V` |
 
-| Unions and functions | Gives you |
+| For unions and functions | Gives you |
 |---|---|
-| `Exclude<U, X>` | the members of union `U` that don't fit `X` |
-| `Extract<U, X>` | the members that do |
+| `Exclude<U, X>`, `Extract<U, X>` | members of `U` that don't fit `X`, or that do |
 | `NonNullable<T>` | `T` without `null` and `undefined` |
 | `Awaited<P>` | what `await` would give |
-| `ReturnType<F>`, `Parameters<F>` | what a function type returns, or a tuple of what it takes |
+| `ReturnType<F>`, `Parameters<F>` | what a function type returns, or takes |
 
-`ReturnType` and `Parameters` want a function **type**, so with a real function you write `ReturnType<typeof makeOrder>`.
+`ReturnType` wants a function **type**, so for a real function you write `ReturnType<typeof makeOrder>`.
 
-Helpers nest. To work one out, start at the innermost angle brackets and move outwards, as you would with brackets in a sum.
+### Work from the inside out
+
+Helpers nest. Start at the innermost angle brackets and move outwards.
 
 @walk ts A change request, worked out from the inside
 == code
@@ -147,29 +171,6 @@ The name `Appointment` stands for this object type.
 `Partial` adds `?` to each property that's left. This is `Change`. It has no `id`, so a change request can't carry a new one.
 @end
 
-@quiz `type Public = Omit<User, "pasword">` has a typo. What happens?
-- A type error, because `User` has no `pasword` | `Pick` would complain. `Omit` accepts any key.
-+ It compiles, and `Public` still has `password` | Right. No property matched, so none was removed. For secrets, list what you allow with `Pick`.
-- `Public` becomes `never` | Removing a key that isn't there leaves the type as it was.
-@end
-
-@predict ts The type has no password. What gets printed?
-type User = { name: string; password: string };
-type PublicUser = Omit<User, "password">;
-
-const stored: User = { name: "Ada", password: "s3cret" };
-const safe: PublicUser = stored;
-console.log(JSON.stringify(safe));
-== options
-{"name":"Ada"}
-{"name":"Ada","password":"s3cret"}
-Type error: Property 'password' does not exist on type 'PublicUser'.
-== output
-{"name":"Ada","password":"s3cret"}
-== why
-A helper builds a new **type**. It never touches a value. `safe` and `stored` are one object, and it's allowed because an object with extra properties still fits the shape. To leave the password out of a response, run code that builds a new object: `{ name: stored.name }`.
-@end
-
 @sort Which helper fits?
 == buckets
 Pick or Omit
@@ -185,6 +186,38 @@ Exclude or Extract
 4 Only the events in a union whose name starts with `user.` | You keep the members that fit a pattern.
 == why
 Ask what you're cutting: properties of an object, or members of a union. `Pick` and `Omit` do the first, `Extract` and `Exclude` the second.
+@end
+
+## A type never touches a value
+
+A helper builds a new type. The object in memory is the same as before. This matters most for things you must not send out, such as passwords.
+
+@predict ts The type has no password. What gets printed?
+type User = { name: string; password: string };
+type PublicUser = Omit<User, "password">;
+
+const stored: User = { name: "Ada", password: "s3cret" };
+const safe: PublicUser = stored;
+console.log(JSON.stringify(safe));
+== options
+{"name":"Ada"}
+{"name":"Ada","password":"s3cret"}
+Type error: Property 'password' does not exist on type 'PublicUser'.
+== output
+{"name":"Ada","password":"s3cret"}
+== why
+A helper builds a new **type**. It never touches a value. `safe` and `stored` are one object, and it's allowed because an object with extra properties still fits the shape. To leave the password out of what you send, run code that builds a new object: `{ name: stored.name }`.
+@end
+
+@quiz `type Public = Omit<User, "pasword">` has a typo. What happens?
+- A type error, because `User` has no `pasword` | `Pick` would complain. `Omit` accepts any key.
++ It compiles, and `Public` still has `password` | Right. No property matched, so none was removed. For secrets, list what you allow with `Pick`.
+- `Public` becomes `never` | Removing a key that isn't there leaves the type as it was.
+@end
+
+@rule Sending an object to somebody else
+- Build a new object with only the fields you mean to send.
+- In the type, list what you allow with `Pick`. A property added later then stays out until you choose it.
 @end
 
 @code ts Patch without touching the id
@@ -223,17 +256,20 @@ Combine two helpers: remove `id`, then make the rest optional.
 Because it's written in terms of `T`, the rule follows every record type you pass, including ones written next year.
 @end
 
-## Mapped types: how the helpers are made
+## Mapped types: how helpers are made
 
-`Partial` isn't built into the checker. It's one line that you could have written:
+`Partial` isn't built into the checker. It's one line you could have written.
 
-```ts
+@anatomy ts A mapped type
 type MyPartial<T> = { [K in keyof T]?: T[K] };
-```
+== part K in keyof T :: Each name | One property for every name in `T`.
+== part ? :: Optional | Added to each property.
+== part T[K] :: Its type | The type that property had.
+@end
 
-This is a **mapped type**. `[K in keyof T]` means "make one property for each name in `T`", with `K` standing for the current name. After the colon you say what type that property gets, and `T[K]` is "the type it had".
+This is a **mapped type**. `readonly` before the bracket makes each property read-only. A minus takes a mark away: `Required<T>` is `{ [K in keyof T]-?: T[K] }`.
 
-A `?` after the bracket makes each property optional, and `readonly` before it makes each read-only. A minus sign takes the mark away: `Required<T>` is `{ [K in keyof T]-?: T[K] }`.
+@word mapped type, mapped types :: A type that makes one property for each name in a union, such as every key of another type.
 
 @walk ts Running a mapped type by hand
 == code
@@ -280,9 +316,9 @@ Add `?` after the closing square bracket.
 The names come from `T`, so an error object can't mention a field the form doesn't have.
 @end
 
-## Helpers are shallow
+## Helpers only go one level deep
 
-`Partial`, `Readonly` and the rest work on the top level only. A property that holds an object keeps that object's type unchanged.
+`Partial`, `Readonly` and the rest change the top level. A property that holds an object keeps that object's type.
 
 @predict ts The settings are Readonly. What does this print?
 type Settings = { name: string; limits: { seats: number } };
@@ -299,7 +335,7 @@ Type error: Cannot assign to 'seats' because it is a read-only property.
 `Readonly` marks `name` and `limits`, so `s.limits = ...` is refused. `seats` belongs to the inner object, which nobody marked.
 @end
 
-A mapped type can use itself on the right side, and that reaches every level. On a plain value such as a `string` or a `number`, a mapped type over `keyof T` gives the value's type back unchanged, so the repetition stops there by itself.
+A mapped type can use itself on the right side, and that reaches every level. On a `string` or a `number`, a mapped type over `keyof T` gives the type back unchanged, so the repetition stops by itself.
 
 @code ts Read-only all the way down
 Write `DeepReadonly<T>`, so that nothing at any depth can be reassigned, including items inside arrays.
@@ -327,20 +363,22 @@ It's a mapped type with `readonly` in front of the bracket.
 == hint
 What should each property's type be? The deep version of `T[K]`.
 == why
-When `T` is an array, a mapped type over it produces a read-only array and runs on the element type, which is why `push` disappears too. It's still only a check: nothing is frozen while the program runs.
+When `T` is an array, a mapped type over it produces a read-only array and runs on the item type, which is why `push` disappears too. It's still only a check: nothing is frozen while the program runs.
 @end
 
 @why Why derive types at all
 Two hand-written copies of one fact drift apart, and the checker can't know they were meant to match. A derived type states the relationship. When the source changes, every place that no longer fits turns red, at the line that has to change.
 
-The cost is that a reader has to work the type out, as you did above. So derive when two things must change together. If an API reply and a form only happen to look alike today, two plain types are clearer and let them go separate ways.
+The cost is that a reader has to work the type out, as you did above. So derive when two things must change together. If a saved record and a form only happen to look alike today, two plain types are clearer and let them go separate ways.
 @end
 
 @deep Where the homemade versions differ
-A mapped type over `keyof T` keeps each property's `readonly` and `?` unless you add or remove them, which is why `MyPartial` behaves like `Partial`. It has a catch with functions: `DeepReadonly` turns a function property into an object with no call signature, because a mapped type only copies properties. Library versions test for functions first, using the conditional types in the next lesson.
+A mapped type over `keyof T` keeps each property's `readonly` and `?` unless you add or remove them, which is why `MyPartial` behaves like `Partial`. It has a catch with functions: `DeepReadonly` turns a function property into an object with no call signature, because a mapped type only copies properties. Library versions test for functions first, using a type that can choose, which the next lesson teaches.
 @end
 
 @ask
+? An interviewer asks for the difference between `Pick` and `Omit`, and `Exclude` and `Extract`. What do I say?
+The first pair cuts properties of an object type. The second pair cuts members of a union. Then offer to write `MyPartial` as a mapped type, which shows you know how they're built.
 ? Do these helpers cost anything when the program runs?
 No. All of them are erased with the other types. The only run-time code in this lesson is the code you wrote.
 ? How do I check what a derived type came out as?

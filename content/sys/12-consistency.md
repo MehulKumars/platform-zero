@@ -1,10 +1,33 @@
 ---
 title: What a read may return
-goal: State exactly what a system promises to readers, and what it gives up when the network splits.
-min: 30
+goal: State what a system promises to readers, and what it gives up when the network splits.
+min: 20
+v: 2
 needs: sys/replication
 ---
-A **consistency model** is a promise about which values a read may return when data has copies and many clients. The strongest promise for reads and writes of a single item is **linearizability**: the system behaves as if there were one copy, and every operation happens at one instant somewhere between the moment it was called and the moment it returned.
+A hotel has 2 free rooms, and Ana books one. Two people look while the booking is being saved. One is told "1". The other looks **later** and is told "2".
+
+@pic Two readers, two copies
+<svg viewBox="0 0 460 210">
+  <rect class="main" x="160" y="10" width="140" height="52" rx="10"/>
+  <text x="230" y="42">Ana books</text>
+  <path d="M190 62L115 112M270 62l75 50"/>
+  <text class="soft" x="95" y="82">arrived</text>
+  <text class="soft" x="370" y="82">on the way</text>
+  <rect class="good" x="30" y="112" width="160" height="46" rx="8"/>
+  <text x="110" y="141">copy 1: 1 room</text>
+  <rect class="mark" x="270" y="112" width="160" height="46" rx="8"/>
+  <text x="350" y="141">copy 2: 2 rooms</text>
+  <text class="soft" x="110" y="192">Ben asks here</text>
+  <text class="soft" x="350" y="192">then Cy asks here</text>
+</svg>
+== alt
+Ana's booking has reached copy 1 and not copy 2. Ben reads copy 1 and is told 1 room. Cy reads copy 2 afterwards and is told 2 rooms.
+@end
+
+Is that a bug? It depends on what the system promised. A **consistency model** is that promise: which values a read may return when data has copies and many clients.
+
+@word consistency model, consistency models :: A system's promise about which values a read may return.
 
 @viz Is this history possible with one copy?
 A counter of free rooms starts at 2. Each bar is one operation, from call to return, in milliseconds.
@@ -16,22 +39,30 @@ show(spans(ops, bad=2, ok=1), note="Cy's read starts at 30, after Ben's has retu
 show(spans([ops[0], (10, 20, "Ben: read gets 2"), (30, 40, "Cy: read gets 1")], ok=[0, 1, 2]), note="This one is fine. Put the instant of the change between 20 and 30: Ben reads before it and Cy after it.")
 @end
 
-@rule Judging a history as linearizable
-Try to give every operation one instant such that all of these hold.
+## One copy, in real time
 
-1. The instant lies between the operation's call and its return.
-2. Reading the instants in order, every read returns the value of the last write before it.
-3. So once one operation has finished, everything that starts later sees its effect or something newer.
+The strongest promise for reads and writes of a single item is **linearizability**. The system behaves as if there were one copy. Each operation takes effect at one instant between the moment it was called and the moment it returned.
 
-Operations whose bars overlap may be ordered either way. If no choice of instants works, the history isn't linearizable.
+@word linearizable, linearizability :: Behaving like one copy: every operation takes effect at one instant between its call and its return.
+
+@rule Judging a history
+Try to give every operation one instant such that:
+
+1. It lies between the operation's call and its return.
+2. Every read returns the value of the last write before its instant.
+
+If no choice of instants works, the history isn't linearizable.
 @end
 
-@quiz A value starts at `old`. A writes `new` from 0 to 100 ms. B reads from 20 to 30 and gets `old`. C reads from 110 to 120 and gets `old`. Is the history linearizable?
+So once a write has returned, everything that starts later sees it or something newer. Operations that overlap may go either way.
+
+@quiz A value starts at `old`. A writes `new` from 0 to 100 ms. B reads from 20 to 30 and gets `old`. C reads from 110 to 120 and gets `old`. Is that linearizable?
 + No: C started after the write had returned, so it had to see `new` | B is fine, since the change can happen after B's instant. C isn't, since the write finished at 100.
 - Yes: B saw `old`, so the write hadn't happened yet, and C may agree with B | The write had returned by 100, so it happened before then. C started at 110.
 - No: B's read overlaps the write, so B had to see `new` | An overlapping read may see either.
-
 @end
+
+### What it costs
 
 @walk text Two replicas, two clients
 Writes go to replica 1, which forwards them to replica 2 afterwards.
@@ -56,20 +87,42 @@ The message arrives. From now on both copies agree.
 To be linearizable, the write can't return while a copy that serves reads lacks it. That means a round trip on every write, and if the message can't get through, the write can't succeed. Reads made during the write need care too, or one reader could get 7 from replica 1 and a later one 0 from replica 2.
 @end
 
-## Weaker promises, and what each one still forbids
+## Weaker promises
 
-| Model | Promise | Still allowed |
-|---|---|---|
-| Linearizable | one copy, in real time | nothing stale |
-| Sequential | everyone sees one same order, which keeps each client's own order | that order may lag behind real time |
-| Causal | if one write could have caused another, all see the cause first | unrelated writes seen in different orders |
-| Read your writes | you see your own earlier writes | others' writes arrive late |
-| Monotonic reads | your reads never go back in time | every read can be old |
-| Eventual | if writes stop, the copies end up equal | almost anything meanwhile |
+Waiting on every write is often too much. So systems promise less, and it helps to know exactly how much less.
 
-Eventual consistency has no time limit in it. "The copies will agree" can mean in 5 ms or, during a network fault, in an hour.
+@pic From strongest to weakest
+<svg viewBox="0 0 460 236">
+  <rect class="main" x="10" y="10" width="440" height="40" rx="8"/>
+  <text x="230" y="36">linearizable</text>
+  <rect class="box" x="10" y="58" width="440" height="40" rx="8"/>
+  <text x="230" y="84">sequential</text>
+  <rect class="box" x="10" y="106" width="440" height="40" rx="8"/>
+  <text x="230" y="132">causal</text>
+  <rect class="box" x="10" y="154" width="215" height="40" rx="8"/>
+  <text x="117" y="180">read your writes</text>
+  <rect class="box" x="235" y="154" width="215" height="40" rx="8"/>
+  <text x="342" y="180">monotonic reads</text>
+  <rect class="dash" x="10" y="200" width="440" height="30" rx="8"/>
+  <text x="230" y="221">eventual</text>
+</svg>
+== alt
+A ladder of promises: linearizable at the top, then sequential, causal, then read your writes and monotonic reads side by side, and eventual at the bottom.
+@end
 
-@sort Each of these surprises someone. Which is the weakest promise in the list that rules it out?
+@rule What each one promises
+| Model | Promise |
+|---|---|
+| sequential | everyone sees one same order, with each client's own steps in order, though it may lag behind real time |
+| causal | if one write could have caused another, all see the cause first |
+| read your writes | you see your own earlier writes |
+| monotonic reads | your reads never go back in time |
+| eventual | if writes stop, the copies end up equal |
+@end
+
+Eventual has no time limit in it. "The copies will agree" can mean in 5 ms or, during a network fault, in an hour.
+
+@sort Which is the weakest promise in the list that rules each surprise out?
 == buckets
 Read your writes
 Monotonic reads
@@ -84,101 +137,153 @@ Linearizable
 The last one is what separates linearizability from the rest. The others are about what one client saw or wrote, or about chains the system can track.
 @end
 
-@predict py A follower that is two writes behind
-log = []
+## Test a promise
 
-def write(value):
-    log.append(value)
+A promise you can state is one you can check. Tools such as Jepsen record what real databases returned and look for histories the promise forbids. Here's a small one.
 
-def read(lag):
-    seen = len(log) - lag
-    return log[seen - 1] if seen > 0 else None
+@predict js A follower that is two writes behind
+const log = [];
+const read = (lag) => log[log.length - 1 - lag];
 
-write("draft")
-write("v1")
-write("v2")
-first = read(lag=0)
-second = read(lag=2)
-write("v3")
-third = read(lag=2)
-print(first, second, third)
+log.push("draft", "v1", "v2");
+const first = read(0);
+const second = read(2);
+log.push("v3");
+
+console.log(first, second, read(2));
+== options
+v2 draft v1
+v2 draft draft
+v3 v1 v1
 == output
 v2 draft v1
 == why
-A reader that asks an up to date copy and then one that lags sees `v2` and then `draft`, so monotonic reads is broken. The third read shows the lagging copy moving forward: it's always consistent with some past moment.
-== step 13
-| first = "v2"
-Lag 0 reads the latest entry.
-== step 14
-| second = "draft"
-Three entries, two missing: this copy holds only the first.
-== step 16
-| third = "v1"
-| out: v2 draft v1
-The log grew to four, and two behind is now the second entry.
+A reader that asks an up to date copy and then one that lags sees `v2` and then `draft`, which breaks monotonic reads. The last read shows the lagging copy moving forward. It always matches some past moment.
 @end
 
-@code py Catch a broken read-your-writes
-`log` is a list of `(client, op, key, version)` in the order things happened, with `op` either `"w"` or `"r"`. Versions of a key only go up. Return the positions of reads that got a version older than one **the same client** had written to that key before.
+@flow Ana misses her own change
+== between Ana | Leader | Follower
+== steps
+1 > 2 set bio, version 2
+2 > 1 saved
+1 > 3 read bio
+3 > 1 version 1
+@end
+
+@code js Catch a broken read-your-writes
+`log` lists `[client, op, key, version]` in the order things happened, with `op` either `"w"` or `"r"`. Versions of a key only go up. Return the positions of reads that got a version older than one **the same client** had written to that key before.
 == starter
-def violations(log):
-    latest = {}
-    bad = []
-    for i, (client, op, key, version) in enumerate(log):
-        if op == "w":
-            latest[key] = version
-        elif version < latest.get(key, 0):
-            bad.append(i)
-    return bad
+function violations(log) {
+  const latest = new Map();
+  const bad = [];
+  log.forEach(([client, op, key, version], i) => {
+    if (op === "w") latest.set(key, version);
+    else if (version < (latest.get(key) ?? 0)) bad.push(i);
+  });
+  return bad;
+}
 == solution
-def violations(log):
-    latest = {}
-    bad = []
-    for i, (client, op, key, version) in enumerate(log):
-        if op == "w":
-            latest[client, key] = max(version, latest.get((client, key), 0))
-        elif version < latest.get((client, key), 0):
-            bad.append(i)
-    return bad
+function violations(log) {
+  const latest = new Map();
+  const bad = [];
+  log.forEach(([client, op, key, version], i) => {
+    const own = client + " " + key;
+    const written = latest.get(own) ?? 0;
+    if (op === "w") latest.set(own, Math.max(version, written));
+    else if (version < written) bad.push(i);
+  });
+  return bad;
+}
 == tests
-check("own write missing", violations([("ana", "w", "bio", 2), ("ana", "r", "bio", 1)]), [1])
-check("seeing it is fine", violations([("ana", "w", "bio", 2), ("ana", "r", "bio", 2), ("ana", "r", "bio", 3)]), [])
-check("someone else may be stale", violations([("ana", "w", "bio", 2), ("ben", "r", "bio", 1)]), [])
-check("reading creates no promise here", violations([("ana", "r", "bio", 5), ("ana", "r", "bio", 3)]), [])
-check("keys are separate", violations([("ana", "w", "bio", 5), ("ana", "r", "name", 1)]), [])
-check("several", violations([("a", "w", "k", 3), ("b", "w", "k", 4), ("a", "r", "k", 3), ("b", "r", "k", 3), ("a", "r", "k", 2)]), [3, 4])
+check("own write missing", violations([["ana", "w", "bio", 2], ["ana", "r", "bio", 1]]), [1]);
+check("seeing it is fine", violations([["ana", "w", "bio", 2], ["ana", "r", "bio", 2], ["ana", "r", "bio", 3]]), []);
+check("someone else may be stale", violations([["ana", "w", "bio", 2], ["ben", "r", "bio", 1]]), []);
+check("reading creates no promise here", violations([["ana", "r", "bio", 5], ["ana", "r", "bio", 3]]), []);
+check("keys are separate", violations([["ana", "w", "bio", 5], ["ana", "r", "name", 1]]), []);
+check("several", violations([["a", "w", "k", 3], ["b", "w", "k", 4], ["a", "r", "k", 3], ["b", "r", "k", 3], ["a", "r", "k", 2]]), [3, 4]);
 == wrong
-def violations(log):
-    latest, bad = {}, []
-    for i, (client, op, key, version) in enumerate(log):
-        if version < latest.get((client, key), 0) and op == "r": bad.append(i)
-        latest[client, key] = max(version, latest.get((client, key), 0))
-    return bad
+function violations(log) {
+  const latest = new Map(), bad = [];
+  log.forEach(([client, op, key, version], i) => {
+    const own = client + " " + key;
+    if (op === "r" && version < (latest.get(own) ?? 0)) bad.push(i);
+    latest.set(own, Math.max(version, latest.get(own) ?? 0));
+  });
+  return bad;
+}
 == hint
 The starter remembers the latest write by anyone. Whose writes does the promise cover?
 == hint
-Use `(client, key)` as the dictionary key, and update it only on writes.
+Make the key of the `Map` from both the client and the key, and update it only on writes.
 == why
 The promise is personal: Ben reading Ana's old bio breaks nothing here. Updating on reads too would check monotonic reads, a different promise.
 @end
 
-## CAP, said precisely
+## When the network splits
 
-The CAP theorem, proved by Gilbert and Lynch, is about three words with narrow meanings.
+A **partition** is a network fault where some machines can't reach others: messages are lost or delayed without limit. You don't choose whether it happens.
 
-- **C** is linearizability. It is not the C in ACID, which means a transaction leaves your data obeying your rules.
-- **A** means every request to a node that hasn't crashed gets a proper answer, not an error and not silence.
-- **P** is a **partition**: messages between nodes are lost or delayed without limit.
+@word ~partition, partitions, partitioned :: A network fault that cuts machines off from each other, so their messages don't arrive.
 
-@rule What the theorem says
-While a partition lasts, a system can't give both C and A. A node that is cut off must either refuse (keeping C, giving up A) or answer from what it has (keeping A, giving up C).
-
-Partitions aren't something you choose, so "pick two of three" is a bad summary. A database spread over several machines can't be "CA".
+@pic A partition, and a choice
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="20" y="40" width="160" height="60" rx="10"/>
+  <text x="100" y="76">Mumbai</text>
+  <rect class="box" x="280" y="40" width="160" height="60" rx="10"/>
+  <text x="360" y="76">Frankfurt</text>
+  <path d="M180 70h34M246 70h34"/>
+  <text class="big" x="230" y="77">x</text>
+  <text class="soft" x="230" y="24">the link is cut</text>
+  <rect class="mark" x="20" y="126" width="200" height="50" rx="8"/>
+  <text x="120" y="157">refuse requests</text>
+  <rect class="mark" x="240" y="126" width="200" height="50" rx="8"/>
+  <text x="340" y="157">answer, maybe stale</text>
+</svg>
+== alt
+Two sites with the link between them cut. A cut-off site can either refuse requests or answer from what it has, which may be stale.
 @end
 
-Most of the time nothing is partitioned. **PACELC** adds the everyday half: if **P**artitioned, choose **A** or **C**, **E**lse choose **L**atency or **C**onsistency. With copies in two regions 150 ms apart, a linearizable write costs at least that round trip on every ordinary day.
+The **CAP theorem** says it precisely. **C** is linearizability. **A** means every request to a machine that hasn't crashed gets a proper answer. **P** is a partition. While a partition lasts, you can't have both C and A.
 
-In the paper that introduced PACELC, Daniel Abadi classes the default settings of Dynamo and Cassandra as PA/EL, and Bigtable and HBase as PC/EC. Settings change the answer, so describe each operation: what it returns, and what it does when cut off.
+So "pick two of three" is a bad summary. A database spread over several machines can't choose to have no partitions. And this C isn't the C in ACID, which is about your data obeying its rules.
+
+@word CAP theorem, CAP :: While a network partition lasts, a system can't stay both linearizable and answering on every machine.
+
+### On every ordinary day
+
+Most of the time nothing is partitioned. **PACELC** adds that half: if **P**artitioned, choose **A** or **C**, **E**lse choose **L**atency or **C**onsistency.
+
+With copies in two regions 150 ms apart, a linearizable write costs at least that round trip, every time.
+
+@quiz Nothing is broken today. A write to a linearizable store with copies in Mumbai and Frankfurt still takes 150 ms or more. Which part of PACELC is that?
++ Else: latency was traded for consistency | Right. No partition, so it's the "else" half, and the store chose consistency.
+- Partitioned: consistency was chosen | There's no partition today. That's the other half.
+- Neither, it's only a slow network | The distance is real, but waiting for the other copy before answering is a choice the store makes.
+@end
+
+## Choose for each request
+
+"Our database is CP" says nothing about what one button does. Ask two things of each operation: may its answer be stale, and may it be refused?
+
+@pic One app, three promises
+<svg viewBox="0 0 460 180">
+  <rect class="box" x="10" y="10" width="200" height="44" rx="8"/>
+  <text x="110" y="38">buy a ticket</text>
+  <rect class="box" x="10" y="68" width="200" height="44" rx="8"/>
+  <text x="110" y="96">show the seat map</text>
+  <rect class="box" x="10" y="126" width="200" height="44" rx="8"/>
+  <text x="110" y="154">count page views</text>
+  <path d="M210 32h40M210 90h40M210 148h40"/>
+  <rect class="main" x="250" y="10" width="200" height="44" rx="8"/>
+  <text x="350" y="38">never stale</text>
+  <rect class="box" x="250" y="68" width="200" height="44" rx="8"/>
+  <text x="350" y="96">a little stale</text>
+  <rect class="box" x="250" y="126" width="200" height="44" rx="8"/>
+  <text x="350" y="154">very stale is fine</text>
+</svg>
+== alt
+Three operations of a ticket app and how stale each may be: buying never, the seat map a little, page view counts a lot.
+@end
 
 @chat The colleague who says "we're CP"
 You're reviewing a design for a ticket system with servers in two regions.
@@ -204,10 +309,6 @@ END You paid for a promise the seat map didn't need. Ask what harm a stale answe
 Don't argue about labels. Go through the operations one by one: may it be stale, and may it be refused?
 @end
 
-@why Why strong promises cost time and uptime
-To behave as one copy, the machines have to agree on an order before answering, and agreeing means messages. That costs a round trip on every operation that needs it, and it can't happen at all with a machine you can't reach. Weaker models let a node answer from what it already knows. So you pay for the strong one only where a stale answer does harm.
-@end
-
 @open Choose a model for each: claiming a username, the like counter on a video, and replies under a comment. Say what a user would see if you chose too weak a one.
 == model
 Username claim: linearizable, for example a unique constraint on one leader. Too weak, and two people both get the same name. It's acceptable to refuse claims during a partition.
@@ -222,17 +323,23 @@ Replies: causal. Too weak, and an answer appears above an empty space where its 
 - Mentions what each choice does during a partition or costs in latency
 @end
 
+@why Why strong promises cost time and uptime
+To behave as one copy, the machines have to agree on an order before answering, and agreeing means messages. That costs a round trip on every operation that needs it, and it can't happen at all with a machine you can't reach. So you pay for it only where a stale answer does harm.
+@end
+
 @deep Linearizable is not serializable
-Linearizability is about single objects and real time. **Serializability** is about transactions that touch many objects: the result must equal running them one at a time in **some** order, which needn't match the clock. A system that gives both is **strictly serializable**. The next lessons come back to this.
+Linearizability is about single items and real time. **Serializability** is about transactions that touch many items: the result must equal running them one at a time in **some** order, which needn't match the clock. A system that gives both is **strictly serializable**.
+
+In the paper that introduced PACELC, Daniel Abadi classes the default settings of Dynamo and Cassandra as PA/EL, and Bigtable and HBase as PC/EC. Settings change the answer.
 @end
 
 @ask
 ? Is a single database server linearizable?
-For single operations on one server, yes in effect: there's one copy. The promise is lost when you add replicas or caches that answer reads on their own.
-? Do I need to prove histories by hand at work?
-Rarely. You need to ask of each read whether it may be stale. Tools such as Jepsen check recorded histories of real databases in this way.
+For single operations on one server, yes in effect: there's one copy. The promise is lost when replicas or caches answer reads on their own.
 ? Is causal consistency available during a partition?
-It can be: a client that stays with the same replica can keep reading and writing causally. That makes it the strongest kind of promise worth looking at when you can't refuse requests.
+It can be: a client that stays with the same replica can keep reading and writing causally. It's a strong promise to look at when you can't refuse requests.
+? An interviewer asks "CP or AP?"
+Answer for one operation at a time. "During a split, buying is refused on the small side. The seat map is still served, a little old." Then give the everyday latency cost.
 @end
 
 @card What does linearizable mean? :: It behaves like one copy: each operation takes effect at one instant between its call and its return.

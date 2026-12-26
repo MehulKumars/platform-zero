@@ -1,10 +1,13 @@
 ---
 title: Async, failures and overloads
 goal: Type asynchronous work, expected failures and functions with more than one call shape.
-min: 32
+min: 20
+v: 2
 needs: ts/generics, ts/edges, js/async
 ---
-@predict ts Someone forgot a keyword.
+A café's till works out a receipt. The price comes from another computer, so it takes a moment to arrive. Someone forgot one keyword.
+
+@predict ts What happens?
 async function price(): Promise<number> {
   return 4;
 }
@@ -17,14 +20,36 @@ Type error: Operator '+' cannot be applied to types 'Promise<number>' and '1'.
 == output
 Type error: Operator '+' cannot be applied to types 'Promise<number>' and '1'.
 == why
-An `async` function always returns a promise, so calling `price()` gives a `Promise<number>`, a promise that will later hold a number. JavaScript would have joined it into `"[object Promise]1"`. The checker stops you before that.
+An `async` function always returns a promise, so `price()` gives a `Promise<number>`, a promise that will later hold a number. JavaScript would have glued it into `"[object Promise]1"`. The checker stops you first.
 @end
 
-A promise's type says what it will hold: `Promise<string>`, `Promise<User[]>`, and `Promise<void>` for work with nothing to hand back. `await` takes one layer off, so awaiting a `Promise<number>` gives a `number`. In an `async` function you write the promise in the return type, and `return` the plain value.
+## A promise says what it will hold
 
-`Promise.all` is where the types do some real work. Given separate promises in an array you write on the spot, it remembers which position holds what.
+A promise's type names the value inside: `Promise<string>`, `Promise<User[]>`, or `Promise<void>` for work with nothing to hand back. `await` takes that one layer off.
 
-@walk ts Following two types through Promise.all
+@pic await takes off the layer
+<svg viewBox="0 0 460 140">
+  <rect class="box" x="10" y="20" width="190" height="90" rx="14"/>
+  <text class="code" x="105" y="48">Promise</text>
+  <rect class="main" x="50" y="60" width="110" height="38" rx="8"/>
+  <text class="code" x="105" y="85">number</text>
+  <path d="M208 65h100"/>
+  <path class="solid" d="M308 58l12 7-12 7z"/>
+  <text class="code" x="260" y="50">await</text>
+  <rect class="main" x="340" y="46" width="110" height="38" rx="8"/>
+  <text class="code" x="395" y="71">number</text>
+</svg>
+== alt
+A promise holding a number, and after await just the number.
+@end
+
+In an `async` function you write the promise in the return type, and `return` the plain value.
+
+### Several at once
+
+`Promise.all` remembers which position holds what, when you write the array on the spot.
+
+@walk ts Two types through Promise.all
 == code
 declare function price(): Promise<number>;
 declare function label(): Promise<string>;
@@ -33,23 +58,21 @@ const [cost, name] = await Promise.all([price(), label()]);
 == step 4
 | expr~: await Promise.all([price(), label()])
 | expr~: await Promise.all([«Promise<number>», «Promise<string>»])
-Each call is worked out first, from its declared return type. (`declare` describes a function that exists somewhere else.)
+Each call gives the promise in its return type. `declare` describes a function that's written somewhere else.
 == step 4
-| ask: What type does Promise.all return here? :: Promise<[number, string]> | Promise<(number \| string)[]> | [Promise<number>, Promise<string>]
+| ask: What does Promise.all give here? :: Promise<[number, string]> | Promise<(number \| string)[]> | [Promise<number>, Promise<string>]
 | expr~: await «Promise<[number, string]>»
-`Promise.all` returns one promise for a tuple: each input's awaited type, in the same position.
+One promise for a tuple, with each value in the same position.
 == step 4
 | expr~: «[number, string]»
 `await` removes the `Promise` layer.
 == step 4
 | cost = number
 | name = string
-Taking the tuple apart gives each name the type at its position.
+Taking the tuple apart gives each name its position's type.
 @end
 
-The type that means "what `await` would give" is `Awaited<T>`. With a function at hand, `Awaited<ReturnType<typeof price>>` is `number`.
-
-@predict ts The two names were written in the wrong order.
+@predict ts The two calls are in the wrong order.
 async function price(): Promise<number> { return 4; }
 async function label(): Promise<string> { return "tea"; }
 
@@ -65,20 +88,34 @@ Type error: Property 'toFixed' does not exist on type 'string | number'.
 == output
 Type error: Property 'toFixed' does not exist on type 'string'. Did you mean 'fixed'?
 == why
-`label()` comes first in the array, so the first name receives a `string`. Positions are tracked, and the mix-up is caught here rather than on a customer's receipt.
+`label()` comes first in the array, so the first name receives a `string`. The mix-up is caught here and not on a customer's receipt.
 @end
 
-## Failures you expect
+## Put failures in the type
 
-A function's type describes what it returns. It says nothing about what it throws: `(id: string) => Promise<User>` might reject for ten reasons, and no caller is made to handle any of them. That's also why the value in `catch` is `unknown`.
+A function's type describes what it returns. It says nothing about what it throws, so no caller is made to handle anything. That's also why the value in `catch` is `unknown`.
 
-For a failure that's a normal part of the job, such as a declined card or a full class, you can **return** it. Then it's in the type.
+A declined card or a full class is a normal part of the job. For failures like that, you can **return** the failure. Then it's in the type.
 
 ```ts
 type Result<T> = { ok: true; value: T } | { ok: false; error: Error };
 ```
 
-This is a union with a tag, `ok`, and it's generic, so it works for any kind of value.
+@pic Two ways out of one function
+<svg viewBox="0 0 460 160">
+  <rect class="box" x="10" y="55" width="120" height="50" rx="10"/>
+  <text class="code" x="70" y="86">pay()</text>
+  <path d="M136 72l100-36M136 88l100 36"/>
+  <rect class="good" x="240" y="12" width="210" height="52" rx="10"/>
+  <text class="code" x="345" y="44">ok: true, value</text>
+  <rect class="bad" x="240" y="96" width="210" height="52" rx="10"/>
+  <text class="code" x="345" y="128">ok: false, error</text>
+</svg>
+== alt
+The function returns either a result with ok true and a value, or a result with ok false and an error.
+@end
+
+This is a union with a tag, `ok`, and it's generic, so it works for any value.
 
 @walk ts Narrowing a result
 == code
@@ -89,16 +126,15 @@ function show(r: Result<number>): string {
   return r.value.toFixed(2);
 }
 == step 1
-| expr~: Result<number>
-| expr~: { ok: true; value: «number» } | { ok: false; error: Error }
-Put `number` where `T` was. `r` is one of these two, and nobody knows which yet. Only `ok` can be read, because only `ok` is in both.
+| r: type = { ok: true; value: number } | { ok: false; error: Error }
+Put `number` where `T` was. Only `ok` can be read now, since it's the only property in both.
 == step 2 3
-| expr~: r is { ok: false; error: Error }
-Inside the `if`, `r.ok` is `false`. Only one member has that tag, so `r.error` is allowed.
+| r: type = { ok: false; error: Error }
+Inside the `if`, `ok` is `false`. Only one member has that tag, so `r.error` is allowed.
 == step 5
-| ask: What can you read from r on this line? :: ok and value | ok, value and error | only ok
-| expr~: r is { ok: true; value: number }
-The `if` returned, so the failed case can't reach this line. What's left has a `value`.
+| ask: What can you read from r here? :: ok and value | ok, value and error | only ok
+| r: type = { ok: true; value: number }
+The `if` returned, so the failed case can't reach this line.
 @end
 
 @code ts Turn a throw into a value
@@ -148,13 +184,24 @@ In `catch`, check `err instanceof Error` and wrap anything else with `new Error(
 The caller can't reach `value` without testing `ok` first. `err as Error` would satisfy the checker and hand a plain string to code that reads `.message`. Keep `throw` for bugs, and return a result for outcomes the caller has to deal with.
 @end
 
-## A response is unchecked data
+## A reply is unchecked data
 
-`res.json()`, which reads the body of a `fetch` response, returns `Promise<any>`. `any` fits everywhere, so whatever you say the body is, the checker agrees.
+`fetch` asks another computer for data. `res.json()` reads the body of the reply, and its type is `Promise<any>`. `any` fits everywhere, so whatever you say the body is, the checker agrees.
 
-Libraries often offer `getJson<Order>(url)`. Unless the function takes something that does the checking, such as a schema, the `<Order>` is only `as Order` written another way.
+@flow Where the types stop
+== between Your code | Server
+== steps
+1 > 2 fetch("/orders/7")
+2 > 1 a reply, as text
+1 . res.json() gives any
+1 . your check gives Order
+== note
+Nothing promises that the server sends what you expect.
+@end
 
-@spot ts This compiles, and one day `order.total.toFixed(2)` crashes on a server reply. Which line claimed too much?
+A helper such as `getJson<Order>(url)` looks safe. Unless it takes something that does the checking, such as a schema, `<Order>` is only `as Order` written another way.
+
+@spot ts `loadOrder` compiles, and one day `order.total.toFixed(2)` crashes on a server reply. Which line claimed too much?
 == code
 type Order = { id: string; total: number };
 
@@ -165,7 +212,115 @@ async function loadOrder(url: string): Promise<Order> {
   return body as Order; //!!
 }
 == why
-Nothing looked inside `body`. If the server sends `total` as text, the value travels on wearing the type `Order` until something treats it as a number. Run a guard or a schema on `body`, and throw or return a failed result when it doesn't match.
+Nothing looked inside `body`. If the server sends `total` as text, it travels on wearing the type `Order`. Run a guard or a schema on `body`, and throw or return a failed result when it doesn't match.
+@end
+
+## One function, two call shapes
+
+Sometimes the type of the result depends on the type of the argument. A union in both places loses that link. **Overloads** keep it: you list the call shapes, then write one body.
+
+```ts
+function parse(input: string): number;
+function parse(input: string[]): number[];
+function parse(input: string | string[]): number | number[] {
+  return Array.isArray(input) ? input.map(Number) : Number(input);
+}
+```
+
+@rule How a call is checked
+1. The signatures above the body are tried from top to bottom.
+2. The first that fits gives the result's type, so put the more particular ones first.
+3. The signature on the body can't be called. It only has to cover the others.
+@end
+
+@word overload, overloads :: Several call signatures listed above one function body, one for each way of calling it.
+
+@predict ts The body handles strings and arrays. What about a value that may be either?
+function size(x: string): number;
+function size(x: string[]): number;
+function size(x: string | string[]): number {
+  return x.length;
+}
+function report(input: string | string[]) {
+  return size(input);
+}
+console.log(report("four"));
+== options
+4
+Type error: No overload matches this call.
+== output
+Type error: No overload matches this call.
+== why
+Each signature is tried alone, and `string | string[]` fits neither. The third line would accept it, but it's the body's signature and is hidden. Both return `number`, so one signature with a union was enough here.
+== step 7
+| expr~: size(input), where input is string | string[]
+This is the call to check.
+== step 1
+| expr~: does string | string[] fit string? «no»
+A `string[]` can't go where a `string` is expected.
+== step 2
+| expr~: does string | string[] fit string[]? «no»
+A `string` can't go there either.
+== step 7
+| expr~: «no signature left»
+The body's signature isn't on the list of choices.
+@end
+
+@code ts One or many
+`find(id)` gives one user or `undefined`. `find([ids])` gives the array of users that exist. Add overloads so each call gets the right type.
+== starter
+type User = { id: number; name: string };
+const users: User[] = [{ id: 1, name: "Asha" }, { id: 2, name: "Ben" }];
+
+function find(id: number | number[]): any {
+  if (Array.isArray(id)) return users.filter((u) => id.includes(u.id));
+  return users.find((u) => u.id === id);
+}
+== solution
+type User = { id: number; name: string };
+const users: User[] = [{ id: 1, name: "Asha" }, { id: 2, name: "Ben" }];
+
+function find(id: number): User | undefined;
+function find(ids: number[]): User[];
+function find(id: number | number[]): User | User[] | undefined {
+  if (Array.isArray(id)) return users.filter((u) => id.includes(u.id));
+  return users.find((u) => u.id === id);
+}
+== tests
+const one = find(1);
+typeIs<Equal<typeof one, User | undefined>>();
+const many = find([2, 9]);
+typeIs<Equal<typeof many, User[]>>();
+check("one", one?.name, "Asha");
+check("many", many.map((u) => u.name), ["Ben"]);
+== wrong
+type User = { id: number; name: string };
+const users: User[] = [{ id: 1, name: "Asha" }, { id: 2, name: "Ben" }];
+function find(id: number | number[]): User | User[] | undefined {
+  if (Array.isArray(id)) return users.filter((u) => id.includes(u.id));
+  return users.find((u) => u.id === id);
+}
+== hint
+Write two signatures without bodies above the function.
+== hint
+`function find(id: number): User | undefined;` and `function find(ids: number[]): User[];`
+== why
+The checker doesn't prove that the body returns an array exactly when an array came in. The overloads are your promise, so test both shapes. When the two share little, two functions with two names are often clearer.
+@end
+
+## On your own
+
+A booking app calls a service that's sometimes busy. Before giving up, it should try a few more times.
+
+@flow Three tries at most
+== between retry | Service
+== steps
+1 > 2 run()
+2 > 1 busy
+1 > 2 run() again
+2 > 1 seated
+1 . gives { ok: true }
+
 @end
 
 @code ts Try again, then report
@@ -241,123 +396,17 @@ Write `await run()` inside the `try`. Without `await`, the rejection happens aft
 The return type now tells every caller that this can fail, and the checker makes them look at `ok`.
 @end
 
-## One function, several call shapes
-
-Sometimes the return type depends on which kind of argument arrived. A union in the parameter and a union in the result lose that link. **Overloads** keep it: you list the call shapes, then write one body underneath.
-
-```ts
-function parse(input: string): number;
-function parse(input: string[]): number[];
-function parse(input: string | string[]): number | number[] {
-  return Array.isArray(input) ? input.map(Number) : Number(input);
-}
-```
-
-@rule How a call to an overloaded function is checked
-1. The signatures above the body are tried from top to bottom.
-2. The first one that the arguments fit is used, and its return type is the result. So put the more particular signatures first.
-3. The signature on the body itself can't be called. It only has to cover all the others.
-4. A call that fits none of them is an error, even when the body could have handled it.
-@end
-
-@predict ts The body handles strings and arrays. What about a value that may be either?
-function size(x: string): number;
-function size(x: string[]): number;
-function size(x: string | string[]): number {
-  return x.length;
-}
-function report(input: string | string[]) {
-  return size(input);
-}
-console.log(report("four"));
-== options
-4
-Type error: No overload matches this call.
-== output
-Type error: No overload matches this call.
-== why
-Each signature is tried alone, and a `string | string[]` fits neither of them. The third line, which would accept it, is the body's signature and is hidden. Here the overloads were a mistake: both return `number`, so one signature with `x: string | string[]` says it all.
-== step 7
-| expr~: size(input), where input is string | string[]
-The call inside `report` is the one to check. What do the signatures make of it?
-== step 1
-| expr~: does string | string[] fit string? «no»
-The first signature. A `string[]` can't go where a `string` is expected.
-== step 2
-| expr~: does string | string[] fit string[]? «no»
-The second signature. A `string` can't go there either.
-== step 7
-| expr~: «no signature left»
-The body's signature isn't on the list of choices.
-@end
-
-@code ts One or many
-`find(id)` gives one user or `undefined`. `find([ids])` gives the list of users that exist. Add overloads so each call gets the right type.
-== starter
-type User = { id: number; name: string };
-const users: User[] = [{ id: 1, name: "Asha" }, { id: 2, name: "Ben" }];
-
-function find(id: number | number[]): any {
-  if (Array.isArray(id)) return users.filter((u) => id.includes(u.id));
-  return users.find((u) => u.id === id);
-}
-== solution
-type User = { id: number; name: string };
-const users: User[] = [{ id: 1, name: "Asha" }, { id: 2, name: "Ben" }];
-
-function find(id: number): User | undefined;
-function find(ids: number[]): User[];
-function find(id: number | number[]): User | User[] | undefined {
-  if (Array.isArray(id)) return users.filter((u) => id.includes(u.id));
-  return users.find((u) => u.id === id);
-}
-== tests
-const one = find(1);
-typeIs<Equal<typeof one, User | undefined>>();
-const many = find([2, 9]);
-typeIs<Equal<typeof many, User[]>>();
-check("one", one?.name, "Asha");
-check("many", many.map((u) => u.name), ["Ben"]);
-== wrong
-type User = { id: number; name: string };
-const users: User[] = [{ id: 1, name: "Asha" }, { id: 2, name: "Ben" }];
-function find(id: number | number[]): User | User[] | undefined {
-  if (Array.isArray(id)) return users.filter((u) => id.includes(u.id));
-  return users.find((u) => u.id === id);
-}
-== hint
-Write two signatures without bodies above the function.
-== hint
-`function find(id: number): User | undefined;` and `function find(ids: number[]): User[];`
-== why
-The checker doesn't prove that the body returns a list exactly when a list came in. The overloads are your promise, so test both shapes. When the two shapes share little, two functions with two names are often clearer.
-@end
-
 @why Why failures aren't in the types
-Any line can throw: your code, a library, the language itself on reading a property of `undefined`. Listing all of that in a function's type isn't something TypeScript attempts, so it records returns only. A returned failure is data, and data is what the checker is good at.
-
-The price of `Result` is that every caller writes a check, and passing a failure up takes a line at each level. Use it where the next caller has a real choice to make, and keep `throw` for the things nobody planned.
+Any line can throw: your code, a package, or the language itself when you read a property of `undefined`. TypeScript doesn't try to list all of that, so it records returns only. A returned failure is data, and data is what the checker is good at. The price is a check at every caller, so use `Result` where the caller has a real choice to make.
 @end
-
-## A note for later
-
-When you reach React, a component's props are typed like any other function's parameter. Nothing new is needed:
-
-```tsx
-type Props = { seats: number; onChange: (next: number) => void };
-
-function Picker({ seats, onChange }: Props) {
-  return <button onClick={() => onChange(seats + 1)}>{seats}</button>;
-}
-```
 
 @ask
-? Should I annotate return types?
-For exported functions, yes. It keeps your promise to callers stable and puts a mistake's error inside the function instead of far away. For small local functions, inference is fine.
 ? Does `Promise<T>` say anything about failure?
 No. It names the success value only. A rejection can carry anything, which is why `catch` gives you `unknown`.
-? Is there a library for `Result`?
-Several. The few lines above are enough to start with, and a team that agrees on one shape gets most of the benefit.
+? Result or `throw`?
+"I return a result for failures the caller should decide about, such as a declined card. I throw for bugs." Give one example of each.
+? Should I annotate return types?
+For functions other files use, yes. It keeps your promise to callers stable and puts a mistake's error inside the function.
 @end
 
 @card Why return a result instead of throwing? :: The failure shows in the type, so the caller has to deal with it. A throw never shows.

@@ -2,12 +2,53 @@
 title: Ready before anyone asks
 goal: Split a page into parts made at build time, parts cached for everyone and parts made for each request.
 min: 28
+v: 2
 needs: next/caching, next/data-streaming
 checkpoint: yes
 ---
-A product page has a heading, a price list that changes now and then, and "Hello Mira, 2 items in your basket". Only the last one depends on who's asking. Making the visitor wait for all three, every time, wastes the first two.
+A kayak shop's product page has a heading, a price list that changes now and then, and "Hello Mira, 2 items in your basket". Only the last one depends on who's asking.
 
-With `cacheComponents` on (new apps have it), `next build` runs your pages ahead of time and saves whatever it can finish without a visitor. That saved part is the **static shell**. It can be sent the moment someone asks, and the rest streams into its gaps.
+@pic One page, three kinds of part
+<svg viewBox="0 0 460 210">
+  <rect class="box" x="10" y="12" width="270" height="186" rx="10"/>
+  <rect class="good" x="26" y="28" width="238" height="42" rx="6"/>
+  <text x="145" y="54">Sea kayaks</text>
+  <rect class="main" x="26" y="80" width="238" height="56" rx="6"/>
+  <text x="145" y="113">price list</text>
+  <rect class="mark" x="26" y="146" width="238" height="40" rx="6"/>
+  <text x="145" y="171">Hello Mira, 2 items</text>
+  <text class="start soft" x="296" y="54">same for all</text>
+  <text class="start soft" x="296" y="113">now and then</text>
+  <text class="start soft" x="296" y="171">only Mira's</text>
+</svg>
+== alt
+A page with a heading that's the same for everyone, a price list that changes now and then, and a greeting that depends on the visitor.
+@end
+
+If Mira waits for all three to be made on every visit, the server redoes work whose answer it already had.
+
+@quiz Which part can't be made before Mira arrives?
++ The greeting | Right. It names her and counts her basket, so it needs to know who's asking.
+- The heading | It says the same to everyone, so it can be made any time.
+- The price list | It changes now and then, but it's the same for every visitor.
+@end
+
+## What if the build did the early work?
+
+With `cacheComponents` on (new apps have it), `next build` runs your pages ahead of time. It saves whatever it can finish without a visitor. That saved part is the **static shell**. It's sent the moment someone asks, and the rest streams into its gaps.
+
+@word ~static shell, shell, static shells :: The part of a page that was finished at build time and can be sent at once, with gaps where the rest streams in.
+
+@flow The build, then a visit
+== between Build | Server | Mira
+== steps
+1 . runs your pages
+1 > 2 saves the shell
+3 > 2 asks for the page
+2 > 3 sends the shell at once
+2 . makes her greeting
+2 > 3 streams it into the gap
+@end
 
 @predict js A tiny model of a build and two visits. What prints?
 const log = [];
@@ -30,23 +71,25 @@ heading | greeting Mira | greeting Jon
 The heading ran once, at build time, and both visits reused its result. The greeting needs a name, which only exists when somebody visits, so it runs each time.
 @end
 
-## What the build can finish
+## What goes into the shell
+
+For every component, the build asks one thing: can I finish this with nobody visiting?
 
 @rule Where each part of a page ends up
 | What the component does | When it runs | In the shell? |
 |---|---|---|
 | Pure work: fixed markup, arithmetic, imported data | at build | yes |
-| Synchronous reads, such as a file with `readFileSync` or a `node:sqlite` query | at build | yes |
+| Synchronous reads, such as `readFileSync` or a `node:sqlite` query | at build | yes |
 | Awaits a `'use cache'` function that needs no request data | at build, then as `cacheLife` says | yes |
-| Awaits uncached data, or `cookies()`, `headers()`, `params`, `searchParams` | at each request | no, it must be inside `<Suspense>`, and the **fallback** is in the shell |
-
-If something in the last row is awaited outside every `<Suspense>`, the build has nothing it can show there. Next.js reports a **blocking route** error.
+| Awaits uncached data, or `cookies()`, `headers()`, `params`, `searchParams` | at each request | no. It must be inside `<Suspense>`, and the **fallback** is in the shell |
 @end
 
-Two consequences surprise people. A database query with a synchronous driver runs **once, at build**, so the page shows the rows as they were then. And `<Suspense>` doesn't make anything run per request. It only says what to show if its contents aren't ready.
+If something in the last row is awaited outside every `<Suspense>`, the build has nothing to show in that place. Next.js reports a **blocking route** error.
 
-@walk text Sorting a product page into three piles
-The page `/tours` has four parts.
+### Three piles for one page
+
+@walk text Sorting the `/tours` page
+The page has four parts.
 == step
 | row Parts: heading | price list | basket count | footer
 Take one part at a time and ask what it needs before it can be drawn.
@@ -81,9 +124,42 @@ Streamed per request
 Ask: could this be drawn with nobody visiting? If yes, or if it's cached for everyone, it belongs in the shell.
 @end
 
+### Two things that surprise people
+
+A query with a synchronous driver, such as `node:sqlite`, runs **once, at build**. The page shows the rows as they were then.
+
+And `<Suspense>` doesn't make anything run per request. It only says what to show while its contents aren't ready.
+
+@why Why a shell at all
+A finished piece of HTML can be kept on servers close to visitors, called a CDN, and sent with no work. Older setups made you choose for a whole page: fast and shared, or personal and slow. Splitting at `<Suspense>` boundaries lets one response be both. The price is that you say, part by part, what may be prepared and what must wait.
+@end
+
 ## Push the await down
 
-Only the component that waits, and everything it would have drawn, drops out of the shell. So `await` as low in the tree as you can. You don't need to await a promise just to pass it on:
+Only the component that waits, and everything it would have drawn, drops out of the shell. So where you write `await` decides how much is left.
+
+@pic The same layout, with the await in two places
+<svg viewBox="0 0 460 190">
+  <text class="soft" x="115" y="20">await at the top</text>
+  <text class="soft" x="345" y="20">await lower down</text>
+  <rect class="bad" x="20" y="34" width="190" height="144" rx="10"/>
+  <text x="115" y="62">layout waits</text>
+  <rect class="box" x="40" y="78" width="150" height="36" rx="6"/>
+  <text x="115" y="101">shop name</text>
+  <rect class="box" x="40" y="124" width="150" height="36" rx="6"/>
+  <text x="115" y="147">tour number</text>
+  <rect class="box" x="250" y="34" width="190" height="144" rx="10"/>
+  <text x="345" y="62">layout</text>
+  <rect class="good" x="270" y="78" width="150" height="36" rx="6"/>
+  <text x="345" y="101">shop name</text>
+  <rect class="mark" x="270" y="124" width="150" height="36" rx="6"/>
+  <text x="345" y="147">number waits</text>
+</svg>
+== alt
+When the whole layout waits, nothing inside it can be prepared. When only the small part that needs the number waits, the rest is ready.
+@end
+
+You don't need to await a promise only to pass it on. Hand it down, and let the component that needs the value wait for it:
 
 ```jsx
 export default function Page({ searchParams }) {   // not async
@@ -183,11 +259,39 @@ Pass `params` to it without awaiting, and wrap it in `<Suspense>`. The layout no
 A `<Suspense>` covers only what's inside it. The await has to move below the boundary.
 @end
 
-If you know the addresses, say so. Export `generateStaticParams` from the page or layout, returning a list such as `[{ id: '1' }, { id: '2' }]`, and the build prerenders each of those. An address that isn't listed gets a general shell first, and Next.js can then cache the finished page for later visitors. With `partialPrefetching` on, a `<Link>` fetches the shared shell before the click, so the next screen appears at once.
+### When you know the addresses
+
+Export `generateStaticParams` from the page or layout, returning a list such as `[{ id: '1' }, { id: '2' }]`. The build then prerenders each of those, which means it makes them ahead of time.
+
+An address that isn't listed gets a general shell first. Next.js can then cache the finished page for later visitors.
+
+With `partialPrefetching` on, a `<Link>` fetches the shared shell before the click, so the next screen appears at once.
 
 ## Values that differ each time
 
-`Math.random()`, `Date.now()` and `crypto.randomUUID()` give a new answer on each call. At build time there's one call, so a "current time" baked into the shell never moves. Next.js makes you choose:
+`Math.random()`, `Date.now()` and `crypto.randomUUID()` give a new answer on each call. At build time there's one call, so a "current time" baked into the shell never moves.
+
+@pic One call at build, the same answer for everyone
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="45" width="130" height="60" rx="10"/>
+  <text x="75" y="70">build, 09:00</text>
+  <text class="code" x="75" y="92">Date.now()</text>
+  <path d="M140 75h40"/>
+  <rect class="main" x="180" y="45" width="100" height="60" rx="10"/>
+  <text x="230" y="80">"09:00"</text>
+  <path d="M280 75L330 30M280 75h50M280 75l50 45"/>
+  <rect class="box" x="330" y="10" width="120" height="36" rx="8"/>
+  <text x="390" y="33">at 11:00</text>
+  <rect class="box" x="330" y="57" width="120" height="36" rx="8"/>
+  <text x="390" y="80">at 15:00</text>
+  <rect class="box" x="330" y="104" width="120" height="36" rx="8"/>
+  <text x="390" y="127">next week</text>
+</svg>
+== alt
+The time is read once at build and saved. Visitors at 11:00, 15:00 and a week later all see 09:00.
+@end
+
+Next.js makes you say which you meant.
 
 @rule Time and randomness in a component
 1. Should everyone share one value for a while? Compute it inside a `'use cache'` function.
@@ -310,11 +414,27 @@ In it, `await connection()` first. Wrap the component in `<Suspense>`.
 The number is now made after the request arrives, in the one part of the page that has to wait for it.
 @end
 
-@why Why a shell at all
-A finished piece of HTML can be kept on servers close to visitors, called a CDN, and sent with no work. Older setups made you pick for the whole page: fast and the same for everyone, or personal and slow to start. Splitting at `<Suspense>` boundaries lets one response be both. The price is that you have to say, part by part, what may be prepared and what must wait.
+## Mix all three
+
+Now the shop page from the start, in small. It has one part of each kind, and the build has to accept it.
+
+@pic What `/shop` has to show
+<svg viewBox="0 0 460 190">
+  <rect class="good" x="10" y="12" width="270" height="42" rx="8"/>
+  <text x="145" y="38">heading</text>
+  <rect class="mark" x="10" y="64" width="270" height="42" rx="8"/>
+  <text x="145" y="90">greeting from a cookie</text>
+  <rect class="main" x="10" y="116" width="270" height="62" rx="8"/>
+  <text x="145" y="152">product list</text>
+  <text class="start soft" x="296" y="38">fixed</text>
+  <text class="start soft" x="296" y="90">each request</text>
+  <text class="start soft" x="296" y="152">read once, shared</text>
+</svg>
+== alt
+A fixed heading, a greeting made for each request, and a product list read once and shared by everyone.
 @end
 
-## Mix all three
+In the files, `readProducts()` in `lib/db.js` reads the database and logs a line each time, so you can tell how often it ran.
 
 @web next A shop page with three kinds of part
 `/shop` should have a fixed heading, a product list read from the database **once** for everyone, and a greeting from the `name` cookie. The build must be able to prepare the page.

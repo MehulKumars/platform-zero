@@ -1,14 +1,36 @@
 ---
 title: Server and client components
 goal: Draw the line between server and browser code, and predict what crosses it.
-min: 30
+min: 20
+v: 2
 needs: next/where-pages-are-made, react/state
 ---
-A café's product page reads a price from a database and has a heart button for favourites. The database needs a secret password, so that code must never reach a visitor's phone. The button needs to react to a tap, so its code must.
+A café's product page reads a price from a database and has a heart button for favourites. The database needs a secret password, so that code must never reach a visitor's phone. The button reacts to a tap, so its code must.
 
-In the `app` folder every component is a **server component** unless something says otherwise. It can be `async`, read databases and use secrets, and its code is never sent. It can't use `useState`, `useEffect` or `onClick`, because it's finished before anyone can tap anything.
+@pic One page, two places
+<svg viewBox="0 0 460 180">
+  <text class="soft" x="112" y="22">stays on the server</text>
+  <rect class="box" x="10" y="36" width="205" height="134" rx="12"/>
+  <text x="112" y="72">read the price</text>
+  <text x="112" y="106">secret password</text>
+  <text x="112" y="140">page.jsx</text>
+  <text class="soft" x="348" y="22">goes to the browser</text>
+  <rect class="main" x="245" y="36" width="205" height="134" rx="12"/>
+  <text x="348" y="72">heart button</text>
+  <text x="348" y="106">remembers a tap</text>
+  <text x="348" y="140">favourite.jsx</text>
+</svg>
+== alt
+Two boxes. On the server: reading the price, the secret password and page.jsx. Sent to the browser: the heart button, which remembers a tap, in favourite.jsx.
+@end
+
+A **database** is a program that keeps an app's data, such as prices and orders, and answers questions about it.
+
+In the `app` folder every component is a **server component** unless something says otherwise. It can be `async`, read databases and use secrets. It can't use `useState`, `useEffect` or `onClick`, because it's finished before anyone can tap anything.
 
 A file whose first line is `'use client'` holds **client components**, which can do all of that.
+
+@word ~database, databases :: A program that keeps an app's data, such as its orders, and answers questions about it.
 
 @sort Which kind does each job need?
 == buckets
@@ -24,6 +46,21 @@ Needs a client component
 == why
 Start on the server. Move a piece to the client when it needs state, an effect, an event or a browser feature.
 @end
+
+## Give the button its own file
+
+The line `'use client'` is a **directive**, a note to the tool that builds your app. It goes at the very top of a file.
+
+@anatomy jsx A client component's file
+'use client';
+export default function Favourite() {
+== part 'use client' :: The directive | Says this file's code is sent to the browser.
+== part Favourite :: A component | It may now use state and event handlers.
+@end
+
+The file `lib/menu.js` below starts with `import 'server-only';`. That line makes the build stop if the file is ever pulled into browser code. The page asks it for the drink with `getDrink()`.
+
+@word ~directive, directives :: A line of text at the top of a file or function, such as `'use client'`, that tells the build how to treat it.
 
 @web next Give the button its own file
 This page won't run: it's a server component, and it uses `useState`. Move the heart button into `app/favourite.jsx` as a client component. `lib/menu.js` holds things that must stay on the server, so the page has to stay there too.
@@ -123,12 +160,32 @@ The `useState` and the button move to `favourite.jsx`, with `'use client'` as it
 == hint
 The page keeps `await getDrink()` and renders `<Favourite />` where the button was.
 == why
-The line `'use client'` is where server code ends. Everything that file imports goes to the browser with it, so you put it as low in the tree as you can. `import 'server-only'` turns an accidental import into an error instead of a leak.
+The line `'use client'` is where server code ends. Everything that file imports goes to the browser with it, so put it low in the tree. `import 'server-only'` turns an accidental import into an error instead of a leak.
 @end
 
-## The line is drawn between imports
+## The line follows imports
 
-`'use client'` is written at the top of one file, but it affects more than that file. To see how far it reaches, look at which file imports which. That map is called the **module graph**, and a "module" here means one file.
+`'use client'` is written in one file and affects more than that file. To see how far it reaches, look at which file imports which. That map is called the **module graph**, and a "module" here means one file.
+
+@pic An arrow means "imports"
+<svg viewBox="0 0 460 250">
+  <rect class="box" x="150" y="10" width="160" height="40" rx="8"/>
+  <text class="code" x="230" y="35">page.jsx</text>
+  <rect class="box" x="20" y="104" width="160" height="40" rx="8"/>
+  <text class="code" x="100" y="129">menu.js</text>
+  <rect class="main" x="280" y="104" width="160" height="40" rx="8"/>
+  <text class="code" x="360" y="129">basket.jsx</text>
+  <rect class="main" x="280" y="198" width="160" height="40" rx="8"/>
+  <text class="code" x="360" y="223">stepper.jsx</text>
+  <path d="M190 50L120 104"/>
+  <path d="M270 50L340 104"/>
+  <path d="M360 144v54"/>
+  <text class="soft" x="413" y="176">client</text>
+  <text class="soft" x="100" y="176">server</text>
+</svg>
+== alt
+page.jsx imports menu.js and basket.jsx. basket.jsx, marked use client, imports stepper.jsx. basket and stepper are client code. page and menu are server code.
+@end
 
 @rule Which code goes to the browser
 1. Start on the server. Layouts and pages are server code, and so is every file they import.
@@ -184,20 +241,24 @@ Sent to the browser
 Follow the imports downward from each `'use client'`. Whatever you reach is in the download. So put the directive on the smallest file that needs the browser, and keep big libraries above it.
 @end
 
-## It doesn't mean "browser only"
+## Pass it through, don't import it
 
-Client components are also run on the server, to make the HTML of a first visit. The directive means "this code **also** goes to the browser".
-
-@quiz A client component has `const wide = window.innerWidth > 800;` in its body. What happens on a first visit?
-- It works, because client components run in the browser | They run on the server first, to make the HTML, and there's no `window` there.
-+ Rendering it on the server fails, because `window` isn't defined | Right. Read browser things in an effect or an event handler, which only run in the browser.
-- Next.js skips the component on the server | It doesn't skip it. It runs it like any other.
-
-@end
-
-## Passing through, without importing
+The directive doesn't mean "browser only". Client components also run on the server, to make the HTML of a first visit. It means "this code **also** goes to the browser". So `window` in a component's body fails on the server, where there's none.
 
 Rule 5 is how server content gets inside a client box.
+
+@pic Handed in as children
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="10" width="440" height="170" rx="12"/>
+  <text class="code start" x="28" y="36">page.jsx, on the server</text>
+  <rect class="main" x="40" y="52" width="380" height="108" rx="10"/>
+  <text class="code start" x="56" y="78">Panel, a client component</text>
+  <rect class="mark" x="80" y="94" width="300" height="50" rx="8"/>
+  <text class="code" x="230" y="125">children: Reviews, server</text>
+</svg>
+== alt
+page.jsx draws Panel, a client component, and hands it Reviews, a server component, as its children.
+@end
 
 @web next Server content inside a client box
 `Panel` opens and closes, so it's a client component. It imports `Reviews`, which reads from the server, and that fails. Make `Reviews` stay a server component and still appear inside the panel.
@@ -307,54 +368,11 @@ The page imports both, and writes `<Panel><Reviews /></Panel>`. The panel render
 The page runs on the server, so it renders `Reviews` there and hands the result to `Panel` as `children`. The panel file imports nothing from the server. It receives finished output and decides where, and whether, to show it.
 @end
 
-## What can cross
+### Context and libraries
 
-A prop going from a server component to a client component is written into the payload and sent over the network. React has to **serialise** it: turn it into data that can be rebuilt on the other side.
+Server components can't create or read React context, so `createContext()` belongs in a client file. The provider has to be a client component that takes `children`. That way the layout stays on the server, and so does whatever pages put inside.
 
-@rule What a server component may pass to a client component
-| Crosses | Doesn't cross |
-|---|---|
-| strings, numbers, booleans, `null`, `undefined`, big integers | ordinary functions |
-| plain objects and arrays of things that cross | instances of your own classes |
-| `Date`, `Map`, `Set` | objects with no prototype |
-| promises (the client reads them with `use`) | most other built-ins, such as a `URL` |
-| elements such as `<Reviews />` | |
-| server functions, marked `'use server'` | |
-@end
-
-A **plain object** is one written as `{ ... }`. An object with no prototype looks almost the same as one, and some database libraries return rows like that. Copying it with `{ ...row }` makes it plain.
-
-@spot jsx One prop can't cross from this server component to the client `Chart`. Which?
-== code
-export default async function Page() {
-  const rows = await getSales();
-  return (
-    <Chart
-      rows={rows.map((r) => ({ day: r.day, total: r.total }))}  ~~ Plain objects in an array travel fine.
-      title="This week"  ~~ A string.
-      since={new Date('2026-12-01')}  ~~ Dates are on the list of things React can serialise.
-      format={(n) => `€${n}`} //!!
-    />
-  );
-}
-== why
-The function would have to be sent as code, and it can't. The error reads "Functions cannot be passed directly to Client Components". Define `format` inside `Chart`, or pass `currency="EUR"` and format there.
-@end
-
-@quiz A server component passes these props to a client component. Which ones arrive? Choose all.
-+ `soldOn={new Date()}` | Dates are serialised and arrive as dates.
-+ `stock={new Map([['oat', 3]])}` | Maps cross, and arrive as maps.
-- `basket={new Basket()}`, where `Basket` is your class | Its methods are code. Send the data it holds as a plain object.
-+ `reviews={getReviews()}`, a promise, not awaited | The promise crosses. The client component reads it with `use` inside a `<Suspense>`.
-- `onSave={(id) => save(id)}` | A function written here can't be sent. It has to be a server function, or be defined in the client file.
-
-@end
-
-## Context and libraries
-
-Server components can't create or read React context. The provider has to be a client component, and it takes `children`. That way the layout stays on the server, and so does whatever pages put inside.
-
-A library from npm that uses hooks but has no `'use client'` of its own breaks when a server component imports it. Give it a doorway of your own, one small file:
+A package from npm that uses hooks but has no `'use client'` of its own breaks when a server component imports it. Give it a doorway of your own.
 
 ```jsx
 // app/carousel.jsx
@@ -494,11 +512,77 @@ The provider is a client component: it holds state and creates context. It needs
 The provider is a client file, and everything passing through it as `children`, the stock list included, was rendered on the server. Importing `Stock` from the provider would have turned it into client code, and `server-only` refuses that.
 @end
 
-## Secrets in the wrong place
+## What can cross
 
-A secret usually sits in an **environment variable**, a named value given to the program from outside the code, read as `process.env.STRIPE_KEY`. In client code Next.js replaces it with an empty string, unless the name starts with `NEXT_PUBLIC_`.
+A prop going from a server component to a client component travels over the network. React has to **serialise** it: turn it into data that can be rebuilt on the other side.
 
-A `NEXT_PUBLIC_` value is pasted into the JavaScript during the build. Anyone can read it there, and changing it later does nothing until you build again.
+@pic Only data gets through
+<svg viewBox="0 0 460 170">
+  <rect class="box" x="10" y="20" width="110" height="130" rx="10"/>
+  <text x="65" y="90">Server</text>
+  <rect class="main" x="340" y="20" width="110" height="130" rx="10"/>
+  <text x="395" y="90">Browser</text>
+  <path d="M120 52h208"/>
+  <path class="solid" d="M328 44l12 8-12 8z"/>
+  <text x="228" y="42">"Flat white", 4</text>
+  <path class="dash" d="M120 118h96"/>
+  <rect class="bad" x="216" y="96" width="110" height="44" rx="8"/>
+  <text class="code" x="271" y="123">(n) => n</text>
+</svg>
+== alt
+Text and numbers travel from the server to the browser. A function is stopped on the way.
+@end
+
+@word ~serialise, serialised, serialises :: To turn a value into data that can be sent and rebuilt somewhere else.
+
+@rule What a server component may pass to a client component
+| Crosses | Doesn't cross |
+|---|---|
+| strings, numbers, booleans, `null`, `undefined`, big integers | ordinary functions |
+| plain objects and arrays of things that cross | instances of your own classes |
+| `Date`, `Map`, `Set` | objects with no prototype |
+| promises (the client reads them with `use`) | most other built-ins, such as a `URL` |
+| elements such as `<Reviews />` | |
+| server functions, marked `'use server'` | |
+@end
+
+A **plain object** is one written as `{ ... }`. Some database libraries return rows that only look like one, and copying a row with `{ ...row }` makes it plain.
+
+In this one, `getSales()` reads a week of sales from the database.
+
+@spot jsx One prop can't cross from this server component to the client `Chart`. Which?
+== code
+export default async function Page() {
+  const rows = await getSales();
+  return (
+    <Chart
+      rows={rows.map((r) => ({ day: r.day, total: r.total }))}  ~~ Plain objects in an array travel fine.
+      title="This week"  ~~ A string.
+      since={new Date('2026-12-01')}  ~~ Dates are on the list of things React can serialise.
+      format={(n) => `€${n}`} //!!
+    />
+  );
+}
+== why
+The function would have to be sent as code, and it can't. The error reads "Functions cannot be passed directly to Client Components". Define `format` inside `Chart`, or pass `currency="EUR"` and format there.
+@end
+
+## Secrets stay behind
+
+A secret usually sits in an **environment variable**, a named value given to the program from outside the code, read as `process.env.STRIPE_KEY`.
+
+@flow What happens to a variable at build
+== between .env file | Build | Browser code
+== steps
+1 > 2 `STRIPE_KEY`
+2 > 3 an empty string
+1 > 2 `NEXT_PUBLIC_MAP_KEY`
+2 > 3 the value, pasted in
+== note
+A public value is fixed at build. Changing it later does nothing until you build again.
+@end
+
+@word environment variable, environment variables :: A named value given to a program from outside its code, such as a password.
 
 @quiz A client component reads `process.env.STRIPE_KEY`. What happens in a real Next.js build?
 - The key is sent to the browser | Next.js holds back variables that aren't marked public.
@@ -507,7 +591,9 @@ A `NEXT_PUBLIC_` value is pasted into the JavaScript during the build. Anyone ca
 
 @end
 
-A file that must never reach the browser can say so, with `import 'server-only';` as a line. If any client file imports it, the build stops.
+A file that must never reach the browser can say so with `import 'server-only';`. If any client file imports it, the build stops.
+
+### When it goes wrong
 
 | The error says | What happened |
 |---|---|
@@ -517,7 +603,7 @@ A file that must never reach the browser can say so, with `import 'server-only';
 | `'server-only' cannot be imported from a Client Component module` | Server code was pulled into the download. |
 
 @why Why server is the default
-Every file sent to the browser has to be downloaded and run, often on a phone. With the server as the default, a large library or a secret stays behind unless you ask for it to travel. The cost is that you have to think about the line, and only data can cross it, because a network carries data and can't carry a running function with everything it remembers.
+Every file sent to the browser has to be downloaded and run, often on a phone. With the server as the default, a large library or a secret stays behind unless you ask for it to travel. The cost is that you have to think about the line. Only data can cross it, because a network carries data and can't carry a running function.
 @end
 
 The preview checks these rules as React does, with some messages worded differently. It has no build, so it doesn't replace environment variables.

@@ -1,10 +1,17 @@
 ---
 title: SQL from your server
 goal: Query a database from Node without letting input become SQL, and turn rows into replies.
-min: 28
+min: 20
+v: 2
 needs: api/validation, sql/select, sql/joins
 ---
-This clinic search is meant to find one patient by name. Attack it. Send `GET /patients?name=Lena`, then `GET /patients?name=' OR '1'='1`, and read the query in the log each time.
+A clinic's site has a search that's meant to find one patient by name. A stranger types something that isn't a name, and gets every patient's medical note.
+
+The server uses `node:sqlite`, the database that comes built into Node. `new DatabaseSync(':memory:')` opens one that lives in memory and vanishes when the program stops.
+
+Then `db.exec(text)` runs SQL that needs no answer, and `db.prepare(text).all()` runs a query and gives back the rows.
+
+Attack it yourself. Send `GET /patients?name=Lena`, then `GET /patients?name=' OR '1'='1`, and read the query in the log each time.
 
 @demo api Break your own server
 The database is real SQLite, running in this page. Nothing here can harm anything outside it.
@@ -36,44 +43,46 @@ test('a quote in the input turns it into SQL', async () => {
 The second request got every patient's note. The `'` you sent closed the string that the code had opened, and what followed was read as part of the query. This is **SQL injection**.
 @end
 
-`node:sqlite` is the database that comes built into Node. `new DatabaseSync(':memory:')` opens one that lives in memory and vanishes when the program stops, and `db.exec(text)` runs SQL that needs no answer, such as `create table`.
+### One string, two authors
 
-A database never sees your JavaScript. It receives one piece of text and has to work out from that text alone what you want. By the time the query above arrives, nothing marks which characters you typed and which the caller sent.
+A database never sees your JavaScript. It receives one piece of text and has to work out from that text alone what you want.
 
-@predict js A login check builds its query like this. What reaches the database?
-const email = "boss@shop.test' --";
-const password = "anything";
-console.log(`select * from users where email = '${email}' and password = '${password}'`);
-== options
-select * from users where email = 'boss@shop.test\' --' and password = 'anything'
-select * from users where email = 'boss@shop.test' --' and password = 'anything'
-select * from users where email = 'boss@shop.test' and password = 'anything'
-== output
-select * from users where email = 'boss@shop.test' --' and password = 'anything'
-== why
-A template string pastes the text in exactly as it is. In SQL, `--` starts a comment, so the database ignores everything after it, **including the password check**. The attacker logs in as the boss without knowing any password.
+@pic Where the typed text ends up
+<svg viewBox="0 0 460 200">
+  <text class="soft" x="230" y="24">your code writes</text>
+  <rect class="box" x="10" y="36" width="440" height="40" rx="8"/>
+  <text class="code" x="230" y="61">where name = '${name}'</text>
+  <path d="M230 80v38"/>
+  <path class="solid" d="M222 114l8 12 8-12z"/>
+  <text class="soft" x="230" y="150">the database reads</text>
+  <rect class="box" x="10" y="160" width="440" height="34" rx="8"/>
+  <rect class="bad" x="272" y="164" width="108" height="26" rx="4"/>
+  <text class="code end" x="268" y="182">where name = ''</text>
+  <text class="code" x="326" y="182">OR '1'='1'</text>
+</svg>
+== alt
+The code pastes the name between two quotes. The database receives one string, in which the typed text has added an OR condition of its own.
 @end
 
-## Send the query and the values separately
+Nothing in that string marks which characters you typed and which the caller sent. This is **SQL injection**.
 
-The fix is a **prepared statement** with **parameters**. You write `?` in the SQL where a value belongs, and hand the values over separately.
+## Send values separately
 
-```js
-const find = db.prepare('select name, note from patients where name = ?');
+The fix is a **prepared statement** with **parameters**. You write `?` in the SQL where a value belongs, and hand the value over separately.
+
+@anatomy js A query with a parameter
+const find = db.prepare('select name from patients where name = ?');
 const rows = find.all(req.query.name);
-```
-
-@rule What happens to a prepared statement
-1. `db.prepare(sql)` gives the SQL text to the database, which reads it and **compiles** it: it works out which tables, columns and conditions the query has, and makes a plan. Each `?` is a marked hole for one value.
-2. `.all(...)`, `.get(...)` or `.run(...)` **binds** your values to the holes, in order: first value, first `?`.
-3. The compiled plan runs. A bound value is compared, stored or added up. It is never read as SQL, whatever characters it holds.
-
-| Method | Use it for | You get back |
-|---|---|---|
-| `.all(...)` | reading any number of rows | an array of row objects, `[]` if nothing matched |
-| `.get(...)` | reading at most one row | the first row, or `undefined` if nothing matched |
-| `.run(...)` | writing | `{ changes, lastInsertRowid }`: how many rows changed, and the id of the last new one |
+== part prepare :: Prepare | The database reads the SQL now, without any value.
+== part ? :: Parameter | A marked hole for exactly one value.
+== part all :: Run | Fills the holes in order and runs the query.
+== part req.query.name :: The value | It is only ever compared. It is never read as SQL.
 @end
+
+@word prepared statement, prepared statements :: SQL that the database reads before it gets the values, such as <code>where name = ?</code>.
+@word ~parameter, parameters :: A <code>?</code> in SQL that a value is put into later, separately from the text.
+
+### The same attack, twice
 
 @walk js The same attack, against both versions
 The caller sends the name `' OR '1'='1`.
@@ -107,10 +116,14 @@ This string has no input in it. It's the same for every request.
 Only now is the value bound. The database looks for a patient whose name is those eleven characters, finds none and returns `[]`.
 @end
 
-@why Why values travel separately
-The older answer to injection was **escaping**: changing each dangerous character in the input before pasting it in, such as writing `'` as `''`. It works only if you pick the right rule for that database and that position, and remember it every time. A number pasted without quotes, such as `id = ${id}`, has no quote to escape and is still wide open.
+### Three ways to run it
 
-Parameters remove the question. The code and the data never share one string, so there's nothing to filter. The price is small: you keep a list of values next to the query.
+@rule Which method to call
+| Method | Use it for | You get back |
+|---|---|---|
+| `.all(...)` | reading any number of rows | an array of row objects, `[]` if nothing matched |
+| `.get(...)` | reading at most one row | the first row, or `undefined` |
+| `.run(...)` | writing | `{ changes, lastInsertRowid }`: rows changed, and the last new id |
 @end
 
 @spot js Three queries from a shop. Which one can be injected?
@@ -123,25 +136,42 @@ const open = db.prepare(`select * from orders where status = '${req.body.status}
 What matters is where the text came from. `prepare` compiles whatever it is given, so if the input is already pasted into the string, preparing it protects nothing.
 @end
 
-## Names can't be parameters
+@why Why values travel separately
+The older answer to injection was **escaping**: changing each dangerous character in the input before pasting it in, such as writing `'` as `''`. It works only if you pick the right rule for that database and that position, and remember it every time. A number pasted without quotes, such as `id = ${id}`, has no quote to escape and is still wide open.
 
-A `?` stands for a **value**. It can't stand for a table name, a column name or `asc` and `desc`, because the database needs those to make its plan in step 1. `order by ?` with `'title'` sorts by a fixed piece of text, which is the same for every row, so nothing is sorted.
+Parameters remove the question. The code and the data never share one string, so there's nothing to filter. The price is small: you keep a list of values next to the query.
+@end
+
+## Names and rows
+
+A `?` stands for a **value**. It can't stand for a table name, a column name, `asc` or `desc`, because the database needs those to plan the query before any value arrives.
+
+`order by ?` with `'title'` sorts by a fixed piece of text. It's the same for every row, so nothing gets sorted.
+
+### An allow list
 
 When the caller may choose a column, keep an **allow list**: an object whose keys are the choices you accept and whose values are the SQL you wrote.
 
-```js
+@see js Only your own strings reach the query
 const SORTS = { title: 'title', year: 'published_year' };
-if (!Object.hasOwn(SORTS, sort)) return res.status(400).json({ error: 'Unknown sort' });
-const column = SORTS[sort];
-```
+for (const sort of ['year', 'cost_price', 'constructor']) {
+  console.log(sort, Object.hasOwn(SORTS, sort) ? SORTS[sort] : 'refused');
+}
+== output
+year published_year
+cost_price refused
+constructor refused
+@end
 
-`Object.hasOwn` asks whether the object itself has that key. A test such as `if (!SORTS[sort])` would let `sort=constructor` through, because every object inherits a property of that name.
+`Object.hasOwn` asks whether the object itself has that key. A test such as `if (!SORTS[sort])` would let `constructor` through, because every object inherits a property of that name.
 
-## Rows are not replies
+### Rows aren't replies
 
-A row comes back as an object with one property per selected column, named as in the database. Database columns are usually written `published_year` and JSON for JavaScript callers `publishedYear`, so you **map** each row: build the object you promised from the row you got.
+A row is an object with one property for each selected column, named as in the database. Columns are often written `published_year`, and JSON for JavaScript callers `publishedYear`. So you **map** each row into the object you promised.
 
-Name your columns. `select *` sends whatever the table holds, including columns that someone adds next year, such as a cost price or a password hash.
+Name your columns, too. `select *` sends whatever the table holds, including a private column that someone adds next year.
+
+For this exercise you also need `like '%sea%'`, which finds text that contains "sea". The `%` signs are part of the value you bind.
 
 @web api Close the hole
 `GET /books?q=sea` finds titles **containing** `q`, and `?sort=` may be `title` or `year` (default `title`). Any other sort gets `400`. Reply with objects like `{"title": "...", "publishedYear": 1952}`.
@@ -242,40 +272,28 @@ A `?` can't stand for a column name. Keep an object of the sorts you allow, chec
 == hint
 Name the columns you select, then `map` each row to the shape you promised.
 == why
-Values go in parameters. Column names can't, so they come from a list you wrote. Mapping rows keeps private columns such as `cost_price` out of replies.
+Values go in parameters. Column names can't, so they come from a list you wrote. Building each row yourself keeps private columns such as `cost_price` out of replies.
 @end
 
-## Wildcards inside like
+## Lists and search words
 
-After `like`, `%` means "any run of characters" and `_` means "any one character". A parameter doesn't change that. A caller who searches for `%` still can't alter the query, but gets every row, and someone searching for `100%` also finds `1000`.
+"Give me these three products" is `in (...)` in SQL. One `?` holds one value, so you need one for each item. Build the question marks from the **length** of the list, then bind the items.
 
-To mean the characters themselves, choose an **escape character**, name it with `escape`, and put it in front of each `%`, `_` and escape character in the input.
-
-@predict js The function prepares a search word for like. What does this print?
-const literal = (q) => q.replace(/[\\%_]/g, (ch) => '\\' + ch);
-console.log(`%${literal('50% off')}%`);
-console.log(`%${literal('a_b')}%`);
-== options
-%50% off%\n%a_b%
-\%50\% off\%\n\%a\_b\%
-%50\% off%\n%a\_b%
+@see js Three ids, three question marks
+const ids = [3, 1, 4];
+const marks = ids.map(() => '?').join(', ');
+console.log(`select name from products where id in (${marks})`);
 == output
-%50\% off%
-%a\_b%
-== why
-Only the caller's `%` and `_` get a backslash. The two `%` signs you add around the word stay as wildcards. The query must say which character does the escaping: `where title like ? escape '\'`. Inside a JavaScript string you type that backslash twice, `escape '\\'`.
+select name from products where id in (?, ?, ?)
+== note
+Run it with `.all(...ids)`. The dots pass each id as a separate value.
 @end
 
-## A list of values
+The template string is safe because `marks` holds only your question marks and commas.
 
-For "give me these five products" SQL has `in (...)`. One `?` holds one value, so you need one `?` for each item. You build the question marks from the **length** of the list, and bind the items.
+Handle an empty list yourself and return `[]`. SQLite accepts `in ()`, but PostgreSQL calls it a syntax error, and you save a query.
 
-```js
-const marks = ids.map(() => '?').join(', '); // three ids give "?, ?, ?"
-const rows = db.prepare(`select id, name from products where id in (${marks})`).all(...ids);
-```
-
-The template string is safe because `marks` contains only your question marks and commas. Handle the empty list yourself and return `[]`: SQLite accepts `in ()`, but PostgreSQL calls it a syntax error, and you save a query.
+The list arrives in a body, so check it first. In zod, `z.array(...)` describes a list, and `.max(50)` caps its length.
 
 @web api Fill the basket
 `POST /products/lookup` takes `{"ids": [3, 1]}` and replies with those products as `[{"id", "name", "cents"}]`, ordered by id. Ids that don't exist are left out, and an empty list replies `[]`. If `ids` isn't a list of whole numbers above 0, or has more than 50, reply `400`.
@@ -388,19 +406,39 @@ Make the marks with `ids.map(() => '?').join(', ')` and bind with `.all(...ids)`
 The only thing the caller controls in the SQL text is how many question marks there are, and you capped that.
 @end
 
-## Writing, and when the database says no
+### Wildcards inside like
 
-A write can hand the new row straight back with `returning`. Because it now returns a row, you call `.get()`.
+After `like`, `%` means "any run of characters" and `_` means "any one character". A parameter doesn't change that. Someone searching for `100%` also finds `1000`.
 
-```js
-const user = db.prepare('insert into users (email) values (?) returning id, email').get(email);
-```
+To mean the characters themselves, put an **escape character** in front of them and name it with `escape`.
 
-A **constraint** is a rule the database enforces on every write: `not null`, `unique`, `check`, a foreign key. When a write breaks one, nothing is written and `node:sqlite` throws an error whose message names the rule, such as `UNIQUE constraint failed: users.email`.
+@see js Escaping what the caller typed
+const literal = (q) => q.replace(/[\\%_]/g, (ch) => '\\' + ch);
+console.log(`%${literal('50% off')}%`);
+== output
+%50\% off%
+== note
+The query says `name like ? escape '\'`. Inside a JavaScript string you type that backslash twice.
+@end
 
-A duplicate email is an expected event, so the caller should get `409 Conflict`, the status for "this clashes with what's already there". Any other database error is your fault or the disk's, and belongs in a 500.
+## When a write is refused
 
-You might look first with a `select` and insert only if nothing is found. The constraint is still needed, because two requests can both look before either one writes, as the next lesson shows. So write, and handle the refusal.
+A write can hand the new row straight back with `returning`. It now returns a row, so you call `.get()`.
+
+A **constraint** is a rule the database enforces on every write, such as `not null` or `unique`. When a write breaks one, nothing is written and `node:sqlite` throws an error that names the rule.
+
+@flow Signing up with an email that's taken
+== between Caller | Your server | Database
+== steps
+1 > 2 POST /members
+2 > 3 insert ... returning
+3 > 2 UNIQUE constraint failed: members.email
+2 > 1 409 Conflict
+@end
+
+A duplicate email is an expected event, so the caller gets `409 Conflict`, the status for "this clashes with what's already there". Any other database error belongs in a 500.
+
+You might look first with a `select` and insert only if nothing is found. Keep the constraint anyway: two requests can both look before either writes. So write, and handle the refusal.
 
 @web api Sign the member up
 `POST /members` takes `{"email", "name"}` and replies `201` with `{"id", "email", "name"}`. A taken email gets `409`. A missing or empty field gets `400`. `GET /members/:id` replies with that member, or `404`.
@@ -540,21 +578,42 @@ In the `catch`, look for `UNIQUE constraint failed` in `error.message`, and `thr
 The insert and its refusal are one step inside the database, so the answer is right however many requests arrive together. Real Node also puts a numeric `errcode` on the error, which is sturdier to check than the wording.
 @end
 
-`node:sqlite` is **synchronous**: `.all()` returns the rows directly, with no `await`, and while a query runs your server does nothing else. That's fine for quick queries on a small app. Node 26 labels the module a release candidate, meaning it's close to final. Clients for database servers such as PostgreSQL are asynchronous.
+## Filters that come and go
 
-## Optional filters
+A search page has filters that may or may not be filled in. One fixed query can't hold a `?` for a filter that isn't there.
 
-A search page often has filters that may or may not be filled in. You can't write one fixed query with a `?` for a filter that isn't there. Build two lists side by side: conditions you wrote, and the values for their holes, always added together.
+So build two lists side by side: conditions you wrote, and the values for their holes. Always push to both together.
 
-```js
+@walk js Only the filters that were sent
+== code
 const where = [];
 const values = [];
-if (colour !== undefined) {
-  where.push('colour = ?');
-  values.push(colour);
-}
-const sql = 'select name from bikes' + (where.length ? ' where ' + where.join(' and ') : '');
-```
+const colour = 'red', size = undefined;
+if (colour !== undefined) { where.push('colour = ?'); values.push(colour); }
+if (size !== undefined) { where.push('size = ?'); values.push(size); }
+const clause = where.length ? ' where ' + where.join(' and ') : '';
+console.log('select name from bikes' + clause);
+== step 1 2
+| row where:
+| row values:
+Two empty lists.
+== step 4
+| row where: colour = ?
+| row values: 'red'
+A colour was sent, so one condition and its value go in.
+== step 5
+| ask: What gets added for size? :: nothing at all | size = ? with undefined | size = null
+No size was sent, so neither list changes.
+== step 7
+| out: select name from bikes where colour = ?
+The SQL holds only your strings. Run it with `.all(...values)`.
+@end
+
+@deep Synchronous here, asynchronous elsewhere
+`node:sqlite` is **synchronous**: `.all()` returns the rows with no `await`, and while a query runs your server does nothing else. That's fine for quick queries in a small app. Node 26 labels the module a release candidate, meaning it's close to final. Clients for database servers such as PostgreSQL give back promises, so there you `await` each query.
+@end
+
+Now put it together. This one has less help.
 
 @web api Search the events
 `GET /events` lists events as `[{"name", "city", "price"}]`. Every filter is optional: `city` (exact), `q` (name contains these characters, where `%` and `_` mean only themselves), `maxPrice` (that price or less, a whole number from 0, anything else is `400`), and `sort`, which is `name` (default) or `price`, cheapest first. Any other sort is `400`. An empty `q` or `city` means no filter.
@@ -696,12 +755,12 @@ The SQL is assembled only from strings you wrote, and every caller value sits in
 ? If I already validate with zod, do I still need parameters?
 Yes. Validation checks that a value is sensible for your app, and a sensible name such as `O'Brien` still contains a quote. Parameters keep any valid value from being read as SQL.
 ? Should I prepare the statement inside the handler or once at the top?
-Either is correct. Preparing once at the top saves the database compiling the same text on every request, which matters only when the query is run very often.
+Either is correct. Preparing once at the top saves the database reading the same text on every request, which matters only when the query runs very often.
 ? Do query builders and ORMs make injection impossible?
 Their normal methods send parameters for you. Most also let you write raw SQL, and there the same rule applies: values as parameters, names from your own list.
 @end
 
-@card How do parameters stop SQL injection? :: The database compiles the SQL before it gets the values, so a value is only ever data.
+@card How do parameters stop SQL injection? :: The database reads the SQL before it gets the values, so a value is only ever data.
 @card How do you let callers choose a sort column safely? :: Pick the column from a list you wrote. A parameter can't stand for a name.
 @card What do <code>.get()</code> and <code>.all()</code> give when nothing matches? :: <code>.get()</code> gives <code>undefined</code>, and <code>.all()</code> gives an empty array.
 @card How do you match a list of ids with parameters? :: One <code>?</code> per item inside <code>in (...)</code>, and no query at all for an empty list.

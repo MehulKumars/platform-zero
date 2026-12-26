@@ -1,12 +1,22 @@
 ---
 title: A second wall
 goal: Write a content policy that stops injected script, and roll it out without breaking the site.
-min: 30
+min: 20
+v: 2
 needs: sec/output-contexts, api/express
 ---
-Toolshed's templates escape everything. Then someone adds a "branch notice" box in a hurry and pastes the notice into the page unescaped. One forgotten line is enough for XSS, unless something else is standing behind it.
+Toolshed's pages escape everything. Then someone adds a branch notice in a hurry and pastes it into the page unescaped. One forgotten line is enough for XSS, unless something else is standing behind it.
 
-That something is a **Content Security Policy**, or **CSP**: a response header in which your server tells the browser what this page is allowed to load and run.
+That something is a **Content Security Policy**, or **CSP**. It's a response header in which your server tells the browser what this page may load and run.
+
+@flow The server sets the rules, the browser keeps them
+== between Your server | Visitor's browser
+== steps
+1 > 2 the page, plus a policy header
+2 . reads the policy first
+2 . meets an injected handler
+2 . refuses to run it
+@end
 
 @quiz The policy says scripts may only come from Toolshed's own files. An unescaped notice adds `<img src="x" onerror="hi()">`. What happens?
 - The browser removes the whole notice from the page | A policy limits loading and running. It doesn't edit your HTML.
@@ -14,37 +24,66 @@ That something is a **Content Security Policy**, or **CSP**: a response header i
 - `hi()` runs, because the notice came from Toolshed's own server | The handler is inline code, not one of your script files. The browser can't tell who typed it.
 @end
 
+@word CSP :: Content Security Policy: a response header that says what a page may load and run.
+
 ## Reading a policy
 
-A policy is a list of **directives** separated by `;`. Each names a kind of thing and then the places it may come from.
+A policy is a list of **directives** separated by `;`. Each one names a kind of thing, then the places it may come from.
 
-```http
-Content-Security-Policy: default-src 'self'; img-src 'self' https://photos.toolshed.example
-```
+@anatomy http Two directives
+Content-Security-Policy: default-src 'self'; img-src https://photos.toolshed.example
+== part default-src :: Fallback | For every kind of thing that has no directive of its own.
+== part 'self' :: Your origin | Only files from your own site.
+== part img-src :: Pictures | Replaces the fallback for pictures.
+== part https://photos.toolshed.example :: A source | The one place pictures may come from.
+@end
 
-`'self'` means your own origin. A script that is written inside the HTML, between `<script>` tags or in an `on...` attribute, is called **inline**. Any `script-src` or `default-src` blocks inline script unless it says otherwise.
+A script written inside the HTML, between `<script>` tags or in an `on...` attribute, is called **inline**. A `script-src` or `default-src` blocks inline script unless it says otherwise.
+
+@word directive, directives :: One rule in a policy, such as `img-src 'self'` for pictures.
+@word ~inline :: Written inside the HTML itself, such as code in an `onclick` attribute.
 
 @rule How a policy is read
 1. `script-src` covers scripts, `img-src` pictures, `object-src` old plugin content, and so on.
 2. A kind with no directive of its own uses `default-src`.
-3. `base-uri`, `form-action` and `frame-ancestors` don't fall back to `default-src`. If you leave one out, it allows anything.
+3. `base-uri`, `form-action` and `frame-ancestors` don't fall back. Leave one out and it allows anything.
 4. `base-uri` limits the `<base>` element, which changes where relative addresses point.
-5. Without `default-src` or a specific directive, that kind of thing is allowed.
+5. With no `default-src` and no directive of its own, a kind is allowed.
 @end
 
-## Telling your scripts from injected ones
+@quiz Under `default-src 'self'; img-src https://photos.toolshed.example`, may the page show `/logo.png` from your own site?
+- Yes, `default-src 'self'` allows your own site | `default-src` is only a fallback. Pictures have their own directive, so the fallback isn't asked.
++ No, `img-src` replaces the fallback for pictures, and it doesn't list your site | Right. A specific directive replaces `default-src`. It doesn't add to it.
+- Yes, your own site is always allowed | Nothing is allowed by itself once a directive covers it. You have to write `'self'`.
+@end
 
-An injected script and yours look alike in the HTML. A **nonce** separates them. It is a random value your server makes for one response, puts in the header, and writes on each script tag it meant to be there.
+## A nonce marks your own scripts
+
+An injected script and yours look alike in the HTML. A **nonce** tells them apart. It's a random value your server makes for one response, puts in the header, and writes on each script tag it meant to be there.
+
+@pic The header and your tag carry the same value
+<svg viewBox="0 0 460 214">
+  <rect class="main" x="100" y="14" width="260" height="46" rx="8"/>
+  <text x="230" y="42">header: nonce R4nd</text>
+  <path d="M170 66L110 118M290 66l60 52"/>
+  <rect class="good" x="10" y="124" width="200" height="46" rx="8"/>
+  <text x="110" y="152">your tag: R4nd</text>
+  <rect class="bad" x="250" y="124" width="200" height="46" rx="8"/>
+  <text x="350" y="152">injected: none</text>
+  <text x="110" y="200">runs</text>
+  <text x="350" y="200">blocked</text>
+</svg>
+== alt
+The header names a nonce. Your script tag carries the same nonce and runs. The injected tag has none and is blocked.
+@end
 
 ```http
-Content-Security-Policy: script-src 'nonce-mF3kq9Zp0yWc2r1TqJx8Lg==' 'strict-dynamic'; object-src 'none'; base-uri 'none'
+Content-Security-Policy: script-src 'nonce-R4nd' 'strict-dynamic'; object-src 'none'; base-uri 'none'
 ```
 
-```html
-<script nonce="mF3kq9Zp0yWc2r1TqJx8Lg==" src="/app.js"></script>
-```
+This shape is usually called a **strict** policy. `'strict-dynamic'` means a script you trusted may load further scripts, and they're trusted too. A real nonce is new for every response and impossible to guess, such as 16 bytes from `randomBytes`.
 
-This shape is usually called a **strict** policy. `'strict-dynamic'` means that a script you trusted may load further scripts, and they're trusted too. The nonce must be new for every response and impossible to guess, for example 16 bytes from `randomBytes`.
+@word nonce, nonces :: A random value made for one response, which marks the script tags your server meant to send.
 
 @walk html One page, four things that got in
 The header is `script-src 'nonce-R4nd' 'strict-dynamic'; object-src 'none'; base-uri 'none'`.
@@ -87,17 +126,17 @@ Blocked
 The browser asks one thing of each script tag in your HTML: did the server vouch for it in this response?
 @end
 
-@why Why a nonce and not a list of trusted sites
-The first policies listed hosts: scripts from here and there are fine. In practice the lists grew long, and a large host often serves some file that can be steered into running other code, so research from Google found most such lists could be bypassed. A list also says nothing about *which tag* asked for a file.
-
-A nonce is about the tag itself. The price is that the server must build each page, and no cache may hand the same nonce to everybody.
-@end
-
 ## Three ways people undo it
+
+### Allowing everything inline
 
 `'unsafe-inline'` allows all inline script, which is the thing you're trying to stop. It's often added "to make it work". Modern browsers ignore it when a nonce or hash is also listed, so you'll see it kept only as a fallback for very old ones.
 
-A **fixed** nonce is the second. The third is adding nonces by rewriting the finished page.
+### Reusing or handing out the nonce
+
+The second way is a nonce made once at startup. It's the same in every response, so anyone can read it and copy it.
+
+The third is adding nonces by rewriting the finished page.
 
 @spot js The policy is strict, and injected scripts still run. Which line causes it?
 == code
@@ -110,27 +149,6 @@ app.get('/notice', (req, res) => {
 == why
 The replace can't know which tags you wrote. It hands the nonce to an injected tag as well, so the policy vouches for it. Put `nonce="${nonce}"` into the tags in your template, one by one.
 @end
-
-@fill js Finish the strict header, then check what was built
-== code
-const nonce = 'k2n8Qm';
-const policy = [
-  `[[script-src]] 'nonce-${nonce}' '[[strict-dynamic]]'`,
-  `object-src [['none']]`,
-  `[[base-uri]] 'none'`,
-].join('; ');
-console.log(policy);
-== output
-script-src 'nonce-k2n8Qm' 'strict-dynamic'; object-src 'none'; base-uri 'none'
-== why
-`script-src` holds the nonce. `object-src 'none'` shuts out plugin content, and `base-uri 'none'` stops an injected `<base>` from sending your relative script addresses elsewhere. `base-uri` has to be written out, because it doesn't fall back.
-@end
-
-## Rolling it out
-
-Switching a strict policy on for an old site usually breaks something. So first send it as `Content-Security-Policy-Report-Only`. The browser runs everything as before and reports what it **would** have blocked. You see the reports in the console, or have them sent to your server with the `report-to` or older `report-uri` directive. Fix those places, then switch to the enforcing header.
-
-For a static page there's no server to make a nonce. You list a **hash** of each inline script instead, such as `'sha256-...'`. The browser hashes the script and compares. Change one space in the script and the hash no longer matches.
 
 @web api A fresh nonce for every response
 `GET /` shows a branch notice. It isn't escaped, on purpose: leave that line alone and let the policy catch it. Send a strict policy with a new random nonce each time, and put the nonce on your own script tag only.
@@ -237,62 +255,40 @@ Set the header with `res.set` before you send, and write `nonce="${nonce}"` into
 The injected tag is still in the page. It has no nonce, so a browser refuses to run it. The unescaped line is still a bug to fix: the policy does nothing about injected links or forms.
 @end
 
-Now model the browser's decision yourself, for inline scripts.
-
-@code js Would this inline script run?
-Write `allows(policy, script)`. `policy` is a header value. `script` is `{ nonce, hash }`: the nonce on the tag (or `undefined`) and the hash of its contents, such as `'sha256-abc='`.
-
-- Use the `script-src` directive, or `default-src` if there is none. With neither, the script runs.
-- `'nonce-X'` allows a tag whose nonce is `X`. `'sha256-...'` allows a matching hash.
-- `'unsafe-inline'` allows anything, **unless** the list also holds a nonce, a hash or `'strict-dynamic'`.
-== starter
-function allows(policy, script) {
-  return policy.includes("'unsafe-inline'") || policy.includes(`'nonce-${script.nonce}'`);
-}
-== solution
-function allows(policy, script) {
-  const directives = {};
-  for (const part of policy.split(';')) {
-    const [name, ...values] = part.trim().split(/\s+/);
-    if (name && !(name in directives)) directives[name] = values;
-  }
-  const list = directives['script-src'] ?? directives['default-src'];
-  if (!list) return true;
-  if (script.nonce !== undefined && list.includes(`'nonce-${script.nonce}'`)) return true;
-  if (list.includes(`'${script.hash}'`)) return true;
-  const specific = list.some((v) => /^'(nonce-|sha256-|sha384-|sha512-|strict-dynamic')/.test(v));
-  return list.includes("'unsafe-inline'") && !specific;
-}
-== tests
-const s = { nonce: undefined, hash: "sha256-abc=" };
-const n = { nonce: "R4nd", hash: "sha256-zzz=" };
-check("matching nonce", allows("script-src 'nonce-R4nd'", n), true);
-check("wrong nonce", allows("script-src 'nonce-Other'", n), false);
-check("matching hash", allows("script-src 'sha256-abc='", s), true);
-check("no script rules at all", allows("img-src 'self'", s), true);
-check("default-src is the fallback", allows("default-src 'self'", s), false);
-check("script-src replaces default-src", allows("default-src 'unsafe-inline'; script-src 'self'", s), false);
-check("unsafe-inline alone", allows("script-src 'self' 'unsafe-inline'", s), true);
-check("a nonce switches unsafe-inline off", allows("script-src 'unsafe-inline' 'nonce-R4nd'", s), false);
-check("strict-dynamic switches it off", allows("script-src 'unsafe-inline' 'strict-dynamic'", s), false);
-check("a nonce under style-src is not for scripts", allows("style-src 'nonce-R4nd'; script-src 'self'", n), false);
-check("no nonce is not the text undefined", allows("script-src 'nonce-undefined'", s), false);
-== wrong
-function allows(policy, script) {
-  const list = policy.split(';').find((p) => p.trim().startsWith('script-src')) ?? policy;
-  return list.includes("'unsafe-inline'") || list.includes(`'nonce-${script.nonce}'`) || list.includes(`'${script.hash}'`);
-}
-== hint
-First split the header at `;`, then each part at spaces. The first word is the directive's name.
-== hint
-Pick one list: `script-src ?? default-src`. Every later question is asked of that list only.
-== why
-The two surprises are both rules of real browsers: a directive replaces `default-src` and doesn't add to it, and listing a nonce or hash makes `'unsafe-inline'` count for nothing.
+@why Why a nonce and not a list of trusted sites
+The first policies listed hosts. The lists grew long, and a large host often serves some file that can be steered into running other code. Research from Google found most such lists could be bypassed. A nonce is about the tag itself. The price is that the server must build each page, and no cache may hand everybody the same nonce.
 @end
 
-## Making the dangerous sinks refuse strings
+## Rolling it out
 
-A nonce can't stop your own script from passing attacker text to `innerHTML`. **Trusted Types** can help there. With `require-trusted-types-for 'script'` in the policy, sinks such as `innerHTML` throw a `TypeError` when given a plain string. They accept only objects made by a **policy** you registered, which is where your sanitiser goes:
+Switching a strict policy on for an old site usually breaks something. So first send it as `Content-Security-Policy-Report-Only`.
+
+@flow Report first, enforce later
+== between Visitor's browser | Your server
+== steps
+2 > 1 page with a report-only policy
+1 . runs everything as before
+1 > 2 reports what it would have blocked
+2 . you fix those pages
+2 > 1 page with the enforced policy
+@end
+
+Reports show in the browser's console, and the `report-to` or older `report-uri` directive can send them to your server.
+
+@order text Put a safe rollout in order
+== lines
+Send the policy as Report-Only
+Read what the browser says it would block
+Move inline handlers into script files and tag your scripts
+Switch to the enforcing header
+== why
+Report-only breaks nothing, so it shows you the damage in advance. Enforce only when the reports about your own code have stopped.
+@end
+
+For a static page there's no server to make a nonce. You list a **hash** of each inline script instead, such as `'sha256-...'`. The browser hashes the script and compares. Change one space and it no longer matches.
+
+@deep Trusted Types: sinks that refuse strings
+A nonce can't stop your own script from passing attacker text to `innerHTML`. With `require-trusted-types-for 'script'` in the policy, sinks such as `innerHTML` throw a `TypeError` when given a plain string. They accept only objects made by a policy object you registered, which is where your sanitiser goes:
 
 ```js
 const clean = trustedTypes.createPolicy('notes', {
@@ -301,11 +297,27 @@ const clean = trustedTypes.createPolicy('notes', {
 box.innerHTML = clean.createHTML(note);
 ```
 
-It works across the major browsers' current versions since February 2026. Older ones ignore it, so treat it as one more layer and keep using `textContent` where text is all you need.
+It works across the major browsers' current versions since February 2026. Older ones ignore it, so treat it as one more layer.
+@end
 
-A CSP is a backstop. It limits what an injected script can do, and it doesn't remove the markup, stop every way of leaking data or replace escaping.
+## Fix the page, then add the wall
 
-Time to put this unit together.
+A CSP is a backstop. It limits what an injected script can do. It doesn't remove the injected markup, stop every way of leaking data or replace escaping. So you do both, in this order.
+
+@pic Two layers, and what each one does
+<svg viewBox="0 0 460 190">
+  <rect class="dash" x="10" y="10" width="440" height="170" rx="12"/>
+  <text x="230" y="38">policy: injected script doesn't run</text>
+  <rect class="box" x="50" y="56" width="360" height="104" rx="10"/>
+  <text x="230" y="86">escaping: nothing gets injected</text>
+  <rect class="main" x="140" y="102" width="180" height="42" rx="8"/>
+  <text x="230" y="128">your page</text>
+</svg>
+== alt
+Escaping is the inner layer around the page, and the policy is the outer one.
+@end
+
+This page has one new habit to remove. The policy will block its `onclick`, so put the name in `data-name`.
 
 @web api Fix the branch page, then add the wall
 `GET /branch?q=...` has several XSS holes: a reflected search, stored notes, and values in the wrong context. Fix them all, keeping the database as it is. Then send a strict policy with a fresh nonce, and give your own script that nonce. Replace the `onclick` with `data-name`, since the policy would block it.
@@ -436,7 +448,7 @@ Escaping, URL checking and moving code out of attributes remove the bugs. The po
 @end
 
 @ask
-? Should my own policy have `default-src` too?
+? Should my policy have `default-src` too?
 It's a good addition once the script rules work, since it limits pictures, fonts and connections. Start with the strict script policy, which does the most against XSS.
 ? Can I set a policy with a `<meta>` tag?
 Yes, for most directives, when you can't set headers. It applies only from where it appears, and it can't carry `frame-ancestors` or report-only mode.

@@ -1,294 +1,352 @@
 ---
 title: The terminal
-goal: Move, look, create, copy and remove files from the command line.
-min: 28
+goal: Move around, make, copy and remove files by typing commands.
+min: 15
+v: 2
 ---
-You want to move 200 photos from a trip into one folder and the videos into another. With a mouse that's an evening. Typed as commands it's a few short lines, and you can keep the lines for the next trip.
+Ines runs a pottery studio and you look after her website's folder. Until now you've made folders and moved files by clicking. You can also tell the computer what to do by typing.
 
-Two words get used for the same black window. The **terminal** is the window: it takes your typing and shows text. The **shell** is the program running inside it, which reads each line you type and acts on it. Common shells are `bash`, `zsh` (the usual one on a Mac) and PowerShell on Windows. This course uses the style of `bash` and `zsh`.
+A **terminal** is a window where you type an instruction and the computer answers in text. One instruction is a **command**. Many tools for building websites have no buttons, so this is how you use them.
 
-## The prompt and the shape of a command
+@anatomy text One line in a terminal
+you ~ $ ls
+== part you ~ $ :: Prompt | The computer saying it's ready. You don't type this.
+== part ls :: Command | What you type, followed by Enter.
+@end
 
-The shell shows a **prompt** when it's waiting for you, often ending in `$`. You don't type the `$`. In this page's practice terminal the prompt shows your current folder, so you can see where you are.
+The answer appears on the lines below. The part where you're ready to type is called the **prompt**.
+
+@word terminal, terminals :: A window where you type commands and read the answers.
+@word ~command, commands :: One instruction typed into a terminal, such as `ls`.
+@word ~prompt :: The text the terminal shows when it's waiting for you, such as `you ~ $`.
+
+### Your first two commands
+
+`pwd` shows which folder you're in. `ls` lists what's in that folder. Folders end in `/` in this practice terminal.
+
+@term Ask two questions
+Type `pwd` and press Enter. Then type `ls` and press Enter.
+== setup
+mkdir -p pottery/photos
+write pottery/index.html "<h1>Clay House</h1>"
+== goals
+You asked where you are :: ran pwd
+You listed the folder :: ran ls
+== solution
+pwd
+ls
+== hint
+Type the three letters `pwd`, then press Enter.
+== why
+The terminal is always in one folder. `pwd` names it and `ls` shows what's in it. `~` in the prompt is short for your home folder.
+@end
+
+## Go into a folder and back
+
+`cd` changes the folder you're in. Write the folder's name after it, with a space between. `cd ..` goes back out to the folder that holds this one.
+
+@anatomy text A command with something to work on
+cd photos
+== part cd :: Command | Change folder.
+== part photos :: Which one | The folder to go into.
+@end
+
+@pic Where each command takes you
+<svg viewBox="0 0 460 190">
+<rect class="box" x="140" y="10" width="180" height="44" rx="8"/>
+<text class="code" x="230" y="38">pottery</text>
+<rect class="main" x="10" y="130" width="180" height="44" rx="8"/>
+<text class="code" x="100" y="158">photos</text>
+<rect class="box" x="270" y="130" width="180" height="44" rx="8"/>
+<text class="code" x="360" y="158">papers</text>
+<path d="M180 54L100 119"/>
+<path class="solid" d="M93 119l7 11 7-11z"/>
+<path d="M280 54L360 119"/>
+<path class="solid" d="M353 119l7 11 7-11z"/>
+<text class="code" x="70" y="88">cd photos</text>
+<text class="soft" x="230" y="120">cd .. goes back up</text>
+</svg>
+== alt
+The folder pottery holds photos and papers. cd photos goes down from pottery, and cd .. comes back up.
+@end
+
+### Two keys that save typing
+
+Two keys save typing. Press **Tab** after a few letters and the terminal finishes the name. Press the **↑** key to get your last command back.
+
+@term Find the price list
+Somewhere under `pottery` is a price list, `prices.txt`. Walk until `ls` shows it, and stop in that folder.
+== setup
+mkdir -p pottery/photos pottery/papers/2026
+write pottery/index.html "<h1>Clay House</h1>"
+write pottery/papers/2026/prices.txt "mug 18"
+== goals
+You are in the folder with the price list :: cwd /home/you/pottery/papers/2026
+You listed it there :: ran ls
+== solution
+ls
+cd pottery
+ls
+cd papers
+ls
+cd 2026
+ls
+== hint
+Start with `ls`. Then `cd` into a folder you see, and `ls` again.
+== hint
+Wrong turn? `cd ..` takes you back out. The list is under `papers`.
+== why
+Look, move, look again. When you're lost, `pwd` tells you where you are, and `cd` with nothing after it takes you home.
+@end
+
+## Make folders and files
+
+`mkdir` makes a folder. `touch` makes an empty file. Both take the new name after a space, and both say nothing when they work. In a terminal, silence usually means it went well.
+
+@pic Before and after two commands
+<svg viewBox="0 0 460 210">
+<text x="110" y="24">Before</text>
+<text x="350" y="24">After</text>
+<rect class="box" x="10" y="40" width="200" height="150" rx="8"/>
+<text class="start code" x="26" y="68">pottery</text>
+<rect class="box" x="250" y="40" width="200" height="150" rx="8"/>
+<text class="start code" x="266" y="68">pottery</text>
+<rect class="mark" x="266" y="84" width="168" height="90" rx="8"/>
+<text class="start code" x="282" y="110">events</text>
+<rect class="good" x="282" y="122" width="136" height="38" rx="8"/>
+<text class="code" x="350" y="146">index.html</text>
+<path d="M214 115h20"/>
+<path class="solid" d="M234 108l11 7-11 7z"/>
+</svg>
+== alt
+Before, pottery is empty. After, it holds a folder events with a file index.html inside.
+@end
 
 ```
-ls -l photos
+mkdir events
+touch events/index.html
 ```
 
-This line has three words. The first, `ls`, is the **command**: which program or action you want. `-l` is an **option** (or flag), which changes how it behaves; here it asks for one line per file with details. `photos` is an **argument**: the thing to act on.
+The second line names a file inside `events`, with the same kind of path as in a page.
 
-@rule How the shell reads a line
-1. It splits the line into words at spaces.
-2. Quotes hold text together: `"old reports"` is one word, and the quotes themselves are removed.
-3. It replaces unquoted patterns such as `*.jpg` with the names of matching files.
-4. The first word names the command. All the other words are handed to it.
-5. The command starts only now. It never sees your spaces, your quotes or your `*`.
+A space ends a name, so `mkdir open day` makes two folders. Use `open-day`.
+
+@term Start a page for the open day
+You're in `pottery`. Make a folder `open-day`, and inside it two empty files, `index.html` and `style.css`.
+== setup
+mkdir pottery
+write pottery/index.html "<h1>Clay House</h1>"
+cd pottery
+== goals
+The folder exists :: dir pottery/open-day
+It has a page :: file pottery/open-day/index.html
+It has a style sheet :: file pottery/open-day/style.css
+== solution
+mkdir open-day
+touch open-day/index.html open-day/style.css
+ls open-day
+== hint
+The folder first: `mkdir open-day`.
+== hint
+Then `touch open-day/index.html`, and the same for `style.css`.
+== why
+You can also `cd open-day` first and use the short names. `ls open-day` lists a folder without going into it.
 @end
 
-@walk sh cp report.txt "old reports/" split into words
-`cp` copies. You want `report.txt` copied into a folder called `old reports`.
-== code
-cp report.txt "old reports/"
-== step 1
-| Unread = cp report.txt "old reports/"
-The shell has the whole line as one piece of text.
-== step
-| row Words: cp
-| Unread = report.txt "old reports/"
-It reads up to the first space. That's the first word, the command.
-== step
-| row Words: cp | report.txt
-| Unread = "old reports/"
-The next space ends the second word.
-== step
-| row Words: cp | report.txt | old reports/
-| Unread gone
-| ask: How many arguments does cp receive? :: two | three | one
-A quote opens, so the space between `old` and `reports` doesn't split. The closing quote ends the protected part and both quotes are dropped. `cp` gets two arguments: what to copy, and where to.
+## Copy, move and rename
+
+`cp` copies. `mv` moves. Each needs two things: what you have, then where it goes.
+
+@pic Copying keeps one, moving doesn't
+<svg viewBox="0 0 460 190">
+<text class="code big" x="40" y="52">cp</text>
+<rect class="box" x="90" y="26" width="150" height="42" rx="8"/>
+<text class="code" x="165" y="52">a.html</text>
+<path d="M244 47h24"/>
+<path class="solid" d="M268 40l11 7-11 7z"/>
+<rect class="box" x="286" y="26" width="80" height="42" rx="8"/>
+<text class="code" x="326" y="52">a.html</text>
+<rect class="good" x="374" y="26" width="80" height="42" rx="8"/>
+<text class="code" x="414" y="52">b.html</text>
+<text class="code big" x="40" y="142">mv</text>
+<rect class="box" x="90" y="116" width="150" height="42" rx="8"/>
+<text class="code" x="165" y="142">a.html</text>
+<path d="M244 137h24"/>
+<path class="solid" d="M268 130l11 7-11 7z"/>
+<rect class="dash open" x="286" y="116" width="80" height="42" rx="8"/>
+<rect class="good" x="374" y="116" width="80" height="42" rx="8"/>
+<text class="code" x="414" y="142">b.html</text>
+<text class="soft" x="370" y="96">two files</text>
+<text class="soft" x="370" y="182">still one file</text>
+</svg>
+== alt
+cp leaves the first file a and adds a second, b. mv leaves only b.
 @end
 
-@quiz Without the quotes, what would `cp report.txt old reports/` ask for?
-+ Copy two things, `report.txt` and `old`, into a folder called `reports` | Right. The last argument is the destination, and the space made `old` a separate file to copy.
-- The same as with quotes, because the shell can tell they belong together | The shell has no way to know. A space splits words unless it's quoted.
-- Copy `report.txt` to `old`, ignoring the rest | Nothing is ignored. Every word is passed on.
-@end
-
-## Looking around
-
-| Command | What it does |
+| Command | What happens |
 |---|---|
-| `pwd` | print the current folder |
-| `cd folder` | change the current folder. `cd ..` goes up, `cd` alone goes home |
-| `ls` | list the folder. `-a` adds hidden names, `-l` adds details, `-la` does both |
-| `cat file` | print a whole file |
-| `head file`, `tail file` | print the first or last 10 lines. `-n 3` asks for 3 |
+| `cp index.html old.html` | a second file, `old.html` |
+| `cp index.html events` | a copy inside the folder `events` |
+| `mv old.html events` | the file leaves here and goes into `events` |
+| `mv old.html winter.html` | the file is renamed |
 
-`cd` takes a folder. Give it a file and it answers `Not a directory`, because you can't stand inside a file. To read a file, use `cat`.
+If there's already a file with the new name, it's replaced and you aren't asked.
 
-@term Find the port number
-A small server program is in the `app` folder. Somewhere in it is a configuration file that says which port it uses. Print that file.
+@term Tidy the pictures
+In `pottery`, move `kiln.jpg` into `photos`. Rename `IMG-2041.jpg` to `bowls.jpg`, then move it into `photos` too. Keep a copy of `index.html` called `index-old.html`.
 == setup
-mkdir -p app/config app/logs
-write app/config/server.conf "port=8080\nmode=debug"
-write app/logs/today.log "started"
-write readme.txt "The config lives in app/config"
+mkdir -p pottery/photos
+write pottery/index.html "<h1>Clay House</h1>"
+touch pottery/kiln.jpg pottery/IMG-2041.jpg
+cd pottery
 == goals
-Go into the config folder :: cwd /home/you/app/config
-Print the config file :: printed port=8080
+The kiln is in photos :: file pottery/photos/kiln.jpg
+The bowls are in photos, renamed :: file pottery/photos/bowls.jpg
+The old name is gone :: not file pottery/IMG-2041.jpg
+The page has a copy :: file pottery/index-old.html has Clay House
+The page is still there :: file pottery/index.html
 == solution
 ls
-cd app/config
-ls
-cat server.conf
+mv kiln.jpg photos
+mv IMG-2041.jpg bowls.jpg
+mv bowls.jpg photos
+cp index.html index-old.html
 == hint
-`ls` shows what's here, and there's a note you can `cat`.
+`mv kiln.jpg photos` moves it. Renaming is `mv` too, with a new name in the second place.
 == hint
-You can go two levels at once: `cd app/config`. Press Tab to complete a name.
+The copy is `cp index.html index-old.html`.
 == why
-The loop is: look with `ls`, move with `cd`, read with `cat`. When lost, `pwd` says where you are.
+`mv` does both moving and renaming. After `cp` you have two files, and after `mv` you still have one.
 @end
 
-## Making, copying, moving, removing
+## Removing has no bin
 
-| Command | What it does |
-|---|---|
-| `mkdir name` | make a folder. `-p` also makes any missing folders above it |
-| `touch name` | make an empty file, if it isn't there yet |
-| `cp from to` | copy a file. `-r` copies a folder and all inside it |
-| `mv from to` | move or rename. Renaming is moving to a new name |
-| `rm name` | remove a file. `-r` removes a folder and all inside it |
+`rm` removes a file. It doesn't go to the Recycle Bin or the Trash, and nothing asks whether you're sure. Treat it as gone for good.
 
-With `cp` and `mv`, if `to` is a folder that exists, the file goes **into** it and keeps its name. Otherwise `to` becomes its new name, and a file that already had that name is replaced without a question.
+@pic Two ways of deleting
+<svg viewBox="0 0 460 200">
+<text x="110" y="24">Delete in a window</text>
+<text x="350" y="24">rm</text>
+<rect class="box" x="30" y="40" width="160" height="40" rx="8"/>
+<text class="code" x="110" y="65">test.html</text>
+<rect class="box" x="270" y="40" width="160" height="40" rx="8"/>
+<text class="code" x="350" y="65">test.html</text>
+<path d="M110 80v30"/>
+<path class="solid" d="M103 110l7 11 7-11z"/>
+<path d="M350 80v30"/>
+<path class="solid" d="M343 110l7 11 7-11z"/>
+<rect class="good" x="30" y="128" width="160" height="56" rx="8"/>
+<text x="110" y="152">the bin</text>
+<text class="soft" x="110" y="174">can come back</text>
+<rect class="bad" x="270" y="128" width="160" height="56" rx="8"/>
+<text x="350" y="152">gone</text>
+<text class="soft" x="350" y="174">no way back</text>
+</svg>
+== alt
+A file deleted in a window goes to the bin and can come back. A file removed with rm is gone.
+@end
 
-Most of these print nothing when they work. In a shell, silence usually means success. If something went wrong, you get a message, so read it.
+### Removing a folder
 
-@term Lay out a small website
-Starting in your home folder, make this:
+`rm` alone won't remove a folder. `rm -r` removes a folder with everything in it. The `-r` is an **option**: a short addition that changes how a command works.
 
-```
-site/
-├── index.html
-├── css/
-│   └── main.css
-└── images/
-```
+@word ~option, options :: An addition to a command, starting with `-`, that changes how it works.
 
-The two files can be empty.
+### Look first
+
+So look first. `pwd` for where you are, `ls` for what's there, then type the name.
+
+@term Clear out last year
+In `pottery`, the folder `drafts` and the file `test.html` can go. Keep everything else.
 == setup
-touch todo.txt
+mkdir -p pottery/drafts pottery/photos
+write pottery/index.html "<h1>Clay House</h1>"
+touch pottery/drafts/a.html pottery/test.html pottery/photos/kiln.jpg
+cd pottery
 == goals
-There's a css folder inside site :: dir site/css
-There's an images folder inside site :: dir site/images
-index.html is in site :: file site/index.html
-main.css is in site/css :: file site/css/main.css
-== solution
-mkdir -p site/css site/images
-touch site/index.html site/css/main.css
-ls -la site
-== hint
-Folders first, then files. `mkdir` accepts several names at once.
-== hint
-`mkdir -p site/css` makes `site` and `css` together.
-== hint
-`touch site/index.html site/css/main.css`
-== why
-`touch` and `mkdir` both take several arguments, so two lines did it. You could also `cd site` and use shorter paths. Both are fine.
-@end
-
-## Patterns with *
-
-In a word such as `*.jpg`, the `*` stands for any run of characters, including none. These patterns are called **globs**. The shell does the matching (rule 3) and hands the command an ordinary list of names. Hidden files are left out unless the pattern starts with a dot.
-
-@quiz A folder holds `a.txt`, `b.txt`, `notes.TXT`, `.draft.txt`, `txt.md` and a folder `old` with `c.txt` inside. What does `ls *.txt` list?
-+ `a.txt` and `b.txt` | Right. The names must end in exactly `.txt`, they must not be hidden, and the pattern looks only in the current folder.
-- `a.txt`, `b.txt` and `notes.TXT` | Where case matters, `.TXT` doesn't match `.txt`.
-- `a.txt`, `b.txt` and `.draft.txt` | A leading `*` skips names that start with a dot.
-- `a.txt`, `b.txt` and `old/c.txt` | `*` doesn't go into folders. To reach that file you'd write `old/*.txt`.
-@end
-
-@term Sort out the trip folder
-In `trip` there are photos (`.jpg`), videos (`.mp4`) and a file `notes`. Make folders `photos` and `videos` inside `trip`, move each kind into its folder, and rename `notes` to `packing list.txt`, with the space.
-== setup
-mkdir trip
-touch trip/beach.jpg trip/market.jpg trip/sunset.jpg trip/waves.mp4 trip/ferry.mp4
-write trip/notes "towel, charger"
-cd trip
-== goals
-The photos are in photos :: file trip/photos/sunset.jpg
-No photo is left behind :: not file trip/beach.jpg
-The videos are in videos :: file trip/videos/ferry.mp4
-The notes have their new name :: file "trip/packing list.txt"
-The old name is gone :: not file trip/notes
+You looked before removing :: ran ls
+The drafts are gone :: not dir pottery/drafts
+The test page is gone :: not file pottery/test.html
+The page is safe :: file pottery/index.html
+The photo is safe :: file pottery/photos/kiln.jpg
 == solution
 ls
-mkdir photos videos
-mv *.jpg photos
-mv *.mp4 videos
-mv notes "packing list.txt"
+rm test.html
+rm -r drafts
+ls
 == hint
-Make the two folders first. If `photos` doesn't exist, `mv` can't move things into it.
+A file and a folder need different commands.
 == hint
-`mv *.jpg photos` moves every `.jpg` at once.
-== hint
-A name with a space needs quotes: `"packing list.txt"`.
+`rm test.html`, then `rm -r drafts`.
 == why
-`mv *.jpg photos` reached `mv` as `mv beach.jpg market.jpg sunset.jpg photos`. The last word is where to, and all the others are what to move. If `photos` hadn't existed, a real `mv` would refuse to move three files onto one name.
+You checked the names and removed exactly those. That habit is the only safety net `rm` has.
 @end
 
-@sort Who does this part of the work?
-You type `cp *.txt "old notes/"`.
+## On your own computer
+
+@pic The terminal sits inside VS Code
+<svg viewBox="0 0 460 230">
+<rect class="box" x="10" y="10" width="440" height="210" rx="8"/>
+<rect class="mark" x="22" y="22" width="110" height="186" rx="8"/>
+<text x="77" y="48">my-site</text>
+<text class="soft" x="77" y="82">index.html</text>
+<rect class="box" x="144" y="22" width="294" height="100" rx="8"/>
+<text class="soft" x="291" y="78">your page</text>
+<rect class="main" x="144" y="134" width="294" height="74" rx="8"/>
+<text class="start soft" x="160" y="160">TERMINAL</text>
+<text class="start code" x="160" y="190">you@pc my-site $</text>
+</svg>
+== alt
+In VS Code the file list is on the left, the editor on the right, and the terminal is a panel below the editor.
+@end
+
+### Open it
+
+In VS Code, with `my-site` open, choose **Terminal**, then **New Terminal**. It starts inside your folder.
+
+A Mac is ready as it is. Its prompt ends in `%` where ours has `$`.
+
+### On Windows, one install first
+
+The usual terminal there is PowerShell, where some of these commands differ and `touch` is missing. Install **Git for Windows** from `git-scm.com/install/windows`. You'll need it next lesson anyway.
+
+Most PCs take the x64 Setup. Keep the suggested choices, then close VS Code and open it again. In the terminal panel, click the arrow beside `+`, choose **Select Default Profile**, pick **Git Bash**, and press `+`.
+
+### Try it
+
+Now run `pwd`, `ls`, `mkdir practice`, `cd practice`, `touch a.txt`, `rm a.txt`, `cd ..` and `rm -r practice`. Watch the list on the left as you go.
+
+@sort Which command does the job?
 == buckets
-The shell
-The cp command
+cd
+mkdir
+mv
+rm
 == items
-1 Splits the line into words at the spaces | It happens before `cp` has started.
-1 Keeps "old notes/" together as one word | Quotes are instructions to the shell. `cp` never sees them.
-1 Turns `*.txt` into a list of file names | `cp` receives the names, as if you had typed each one.
-1 Finds the program called `cp` | The first word is the command to start.
-2 Decides that the last name is where the files go | The shell passes the words on without knowing what they mean.
-2 Reads the files and writes the copies | Now the real work starts.
-2 Complains that "old notes/" doesn't exist | Only `cp` knows it needed a folder.
+3 Give photo.jpg a better name | Renaming is moving to a new name.
+2 Make a place for the new pictures | `mkdir` makes a folder.
+1 Go into the folder photos | `cd` changes where you are.
+4 Get rid of an old test page | `rm` removes it, for good.
+3 Put a picture into the folder photos | `mv` moves a file into a folder.
 == why
-This split explains most surprises in a terminal. A wrong space, quote or `*` has done its damage before the command begins, so the command can't warn you.
+Say the job in one verb first: go, make, move or remove.
 @end
 
-## rm has no bin
-
-A file removed with `rm` doesn't go to a recycle bin, and it usually doesn't ask "are you sure". Treat it as gone for good.
-
-The danger is mostly in patterns. `rm *` removes every file in the **current** folder, whichever folder that is today. So before removing with a pattern, run `pwd`, then run `ls` with the same pattern and read the list. Press the up arrow to bring the line back, and change `ls` to `rm`.
-
-@term Clean up safely
-`build` holds temporary files (ending `.tmp`) that can go. Remove them all and keep everything else. Look before you delete.
-== setup
-mkdir -p build/keep
-write build/a.tmp x
-write build/b.tmp x
-write build/app.js "ok"
-write build/keep/data.txt "precious"
-== goals
-You listed before deleting :: ran ls
-The first .tmp file is gone :: not file build/a.tmp
-So is the second :: not file build/b.tmp
-app.js is still there :: file build/app.js
-The data is safe :: file build/keep/data.txt has precious
-== solution
-ls build/*.tmp
-rm build/*.tmp
-== hint
-Try your pattern with `ls` first.
-== hint
-`build/*.tmp` matches only the `.tmp` files in `build`.
-== why
-The same words that `ls` showed are the words `rm` received. That's the check: you saw the exact list before it was destroyed.
-@end
-
-@quiz You meant to type `rm logs/*` but typed `rm logs /*`, with a space. What did you ask for?
-+ Remove the thing called `logs`, and everything matched by `/*`, the contents of the root | Right. One space made two arguments, and the second names the top of the whole disk. Without `-r` it can't remove folders, and with `-r` it would try to remove all it's allowed to.
-- Remove the files inside `logs`, as intended | The space splits the word. Rule 1 has no exceptions for what you meant.
-- Nothing, because the shell spots the mistake | The shell can't tell a typing slip from a wish.
-@end
-
-@term Rescue before you delete
-`desk` is being thrown away, but two things in it must survive: the folder `recipes` and the file `tax 2026.txt`. Put both into a folder called `keep` in your home folder, then remove `desk` with everything left in it.
-== setup
-mkdir -p desk/recipes desk/junk
-write desk/recipes/soup.txt "onion, stock"
-write "desk/tax 2026.txt" "paid"
-write desk/junk/old.txt "x"
-write desk/scrap.txt "x"
-== goals
-The recipes are in keep :: file keep/recipes/soup.txt has onion
-The tax file is in keep :: file "keep/tax 2026.txt" has paid
-desk is gone :: not dir desk
-== solution
-mkdir keep
-mv desk/recipes keep
-mv "desk/tax 2026.txt" keep
-ls keep
-rm -r desk
-== hint
-Make `keep` first, then move the two things into it, then look inside `keep` before removing anything.
-== hint
-`mv desk/recipes keep` moves a whole folder. `mv` needs no `-r`.
-== hint
-The tax file's name has a space, so quote the path: `"desk/tax 2026.txt"`.
-== why
-The order matters because `rm -r` is final: rescue, check with `ls`, then delete. If you had typed the delete first, no later command could have helped.
-@end
-
-## Getting out and getting help
-
-These work in a real terminal. The practice one has `help` for its list of commands, the up arrow and Tab.
-
-| Press or type | What it does |
-|---|---|
-| Ctrl+C | stop the running command, or throw away a half typed line |
-| Ctrl+D | tell a program there's no more input. At an empty prompt it closes the shell |
-| `q` | leave a viewer that fills the screen, such as the one `man` opens |
-
-```sh
-ls --help      # many commands print a short summary of their options
-man ls         # the full manual page. q to leave
-```
-
-You may also meet `sudo` in front of a command. It runs that one command as the **administrator**, who is allowed to change or remove anything, including the system itself. Don't add it to make a "Permission denied" go away until you know why you were denied.
-
-@why Why type commands at all
-These shells grew up on computers where typing text was the only way in. The design has lasted because text can be saved, sent to a colleague, repeated exactly and joined together. Each command does one small job, and you build bigger jobs from them.
-
-The price is that nothing is shown until you ask, and the shell does what you typed, not what you meant.
+@quiz You typed `cd my-sit` and the answer was `No such file or directory`. What happened?
+- The folder was deleted | `cd` never removes anything.
++ There's no folder with exactly that name here | Right. A letter is missing. Run `ls` to read the real names, or let Tab finish it for you.
+- The terminal is broken and needs restarting | It understood you and told you what it couldn't find.
 @end
 
 @ask
-? Is this terminal real?
-It's a simulation inside the page, so you can't break anything. The commands here behave like the real ones, with fewer options.
-? I'm on Windows. Will these work?
-PowerShell accepts several of the names, such as `ls` and `cd`, but its options differ: `ls -la` fails there. To practise what's taught here on Windows, use WSL (a Linux system inside Windows) or Git Bash.
-? Why did `cat` on a photo print rubbish and mess up my screen?
-`cat` prints bytes as if they were text. A photo's bytes aren't text. In a real terminal, type `reset` and press Enter to tidy the screen.
+? Is the practice terminal real?
+No. It's a copy inside this page, so you can't break anything. The one on your computer works on your real files.
+? Something is running and I can't get my prompt back.
+Press Ctrl+C. It stops the running command, or throws away a half typed line. That's Ctrl on a Mac too.
+? Do I have to stop using the mouse?
+No. Use whichever is quicker. Some tools, including the one in the next lesson, are run by typing.
 @end
 
-@card Who expands <code>*.txt</code>, the shell or the command? :: The shell, before the command starts. The command receives a list of names.
-@card Why quote a name with a space in it? :: Spaces split a line into words. Quotes keep the name as one argument.
-@card What should you do before <code>rm</code> with a pattern? :: Check <code>pwd</code> and run <code>ls</code> with the same pattern.
+@card What do <code>pwd</code> and <code>ls</code> show? :: The folder you're in, and what's in it.
+@card What does <code>cd ..</code> do? :: Goes out to the folder that holds the current one.
+@card A file removed with <code>rm</code>: where can you get it back from? :: Nowhere. It doesn't go to a bin.

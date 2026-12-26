@@ -1,10 +1,11 @@
 ---
 title: Changing the schema safely
 goal: Write migrations, and change a live database without breaking the code that's using it.
-min: 30
+min: 20
+v: 2
 needs: api/transactions-pools, sql/schema
 ---
-On Friday someone renames the column `name` to `full_name` on the live database, and deploys the new code two minutes later. During those two minutes, what happens to customers?
+On Friday someone renames the column `name` to `full_name` on the live database, and deploys the new code two minutes later. To **deploy** is to put a new version of your program into service.
 
 @quiz What happens between the rename and the new code arriving?
 - Nothing, because the database keeps both names | A rename replaces the old name. Nothing answers to `name` any more.
@@ -13,15 +14,58 @@ On Friday someone renames the column `name` to `full_name` on the live database,
 
 @end
 
-## Old and new code run together
+### Two versions, one database
 
-A **deploy** is putting a new version of your program into service. To avoid an outage, hosts usually do a **rolling** deploy: with several copies of the server running, they replace them one at a time. For a while some copies run the old code and some the new, all using one database.
+Hosts often do a **rolling** deploy: with several copies of the server running, they replace them one at a time. For a while some run the old code and some the new, all using one database.
 
-It can go backwards too. If the new version has a bug, you **roll back** to the old code, which then meets whatever the database has become. So a schema change has to be one that the version before it can live with.
+@pic Halfway through a rolling deploy
+<svg viewBox="0 0 460 200">
+  <rect class="box" x="40" y="14" width="160" height="50" rx="8"/>
+  <text x="120" y="45">old server</text>
+  <rect class="main" x="260" y="14" width="160" height="50" rx="8"/>
+  <text x="340" y="45">new server</text>
+  <path d="M120 64l80 68M340 64l-80 68"/>
+  <rect class="mark" x="130" y="132" width="200" height="54" rx="10"/>
+  <text x="230" y="165">one database</text>
+  <text class="code" x="90" y="112">name</text>
+  <text class="code" x="370" y="112">full_name</text>
+</svg>
+== alt
+An old server asks the database for name while a new server asks the same database for full_name.
+@end
 
-## Migrations are changes you can replay
+And if the new version has a bug, you **roll back** to the old code, which meets whatever the database has become. A schema change has to be one that the version before it can live with.
 
-A **migration** is a small, numbered change to the schema, saved as a file in Git with the code. The database keeps a table of the numbers it has already had. On start or deploy, a **migration runner** applies the missing ones in order, so your laptop, the test machine and production all reach the same shape the same way.
+@word deploy, deploys :: To put a new version of a program into service.
+
+## Changes you can replay
+
+A **migration** is a small, numbered change to the schema, saved as a file in Git with the code. The database keeps a table of the numbers it has had.
+
+A **migration runner** applies the missing ones in order. So your laptop, the test machine and the live system all reach the same shape the same way.
+
+@word ~migration, migrations :: A numbered change to a database's tables, kept with the code and applied once to each database.
+
+@pic What the runner does at a deploy
+<svg viewBox="0 0 460 190">
+  <text class="soft" x="110" y="24">files in Git</text>
+  <text class="soft" x="350" y="24">applied, says the database</text>
+  <rect class="box" x="30" y="40" width="160" height="34" rx="6"/>
+  <text x="110" y="62">migration 1</text>
+  <rect class="box" x="30" y="84" width="160" height="34" rx="6"/>
+  <text x="110" y="106">migration 2</text>
+  <rect class="mark" x="30" y="128" width="160" height="34" rx="6"/>
+  <text x="110" y="150">migration 3</text>
+  <rect class="good" x="270" y="40" width="160" height="34" rx="6"/>
+  <text x="350" y="62">1</text>
+  <rect class="good" x="270" y="84" width="160" height="34" rx="6"/>
+  <text x="350" y="106">2</text>
+  <rect class="dash" x="270" y="128" width="160" height="34" rx="6"/>
+  <text x="350" y="150">run 3 now</text>
+</svg>
+== alt
+Three migration files and a table in the database that lists 1 and 2 as applied, so the runner applies 3.
+@end
 
 @rule How migrations behave
 1. Each migration runs once on each database, in number order.
@@ -29,6 +73,8 @@ A **migration** is a small, numbered change to the schema, saved as a file in Gi
 3. Once a migration has run anywhere that matters, **don't edit it**. The runner sees its number in the table and skips it, so your edit never runs there. Write a new migration.
 4. Only one runner may work at a time. With several servers starting together, two can both see that migration 8 is missing and both run it. Migration tools take a **lock**, a marker that only one of them can hold, or you run migrations as a single step of the deploy.
 @end
+
+A **lock** is something only one of them can hold at a time, so the others wait. The runner below records each change in the same transaction as the change.
 
 @web api Write the runner
 `migrate(db, migrations)` should apply, in order, only the migrations not yet listed in `schema_migrations`, a table with an `id` column. Each one and its record go in one transaction. If one fails, throw, and leave no half of it behind.
@@ -106,7 +152,7 @@ Start with `create table if not exists schema_migrations`, then read the ids alr
 == hint
 For each new one: `begin`, run its SQL, insert its id, `commit`. In the `catch`, `rollback` and throw.
 == why
-The record and the change are saved together or not at all, so the list never claims something that didn't happen. SQLite and PostgreSQL can roll back schema changes like this. MySQL can't roll most of them back, so there you keep each migration to one change.
+The record and the change are saved together or not at all, so the list never names something that didn't happen. SQLite and PostgreSQL can roll back schema changes like this. MySQL can't roll most of them back, so there you keep each migration to one change.
 @end
 
 @quiz Migration 4 added a column `phone`, and it has run in production. You now see it should have been `mobile`. What do you do?
@@ -116,9 +162,11 @@ The record and the change are saved together or not at all, so the list never cl
 
 @end
 
-Tools such as Drizzle Kit and Prisma Migrate can write migration files for you by comparing your code's description of the tables with the database. Read every file before it runs. A tool can't always tell a rename from "drop one column, add another", and the second of those throws the data away.
+Tools such as Drizzle Kit and Prisma Migrate can write migration files for you. Read every file before it runs. A tool can't always tell a rename from "drop one column, add another", and the second throws the data away.
 
-## Which changes are safe
+## What old code can live with
+
+Judge each change by one question: does the code that's running now still work afterwards?
 
 @rule Judging a change while old code still runs
 | Change | Safe? | What goes wrong, or what to do |
@@ -134,6 +182,10 @@ Tools such as Drizzle Kit and Prisma Migrate can write migration files for you b
 For a constraint, the order is: change the code so new writes obey the rule, clean the rows already there, then add the constraint.
 @end
 
+For a constraint, the order is this. Change the code so new writes obey the rule, clean the rows already there, then add the constraint.
+
+Try each migration on a copy that has data in it. An empty database accepts changes that real rows refuse.
+
 @spot sql This migration fails on the live database, though it worked on an empty one. Which line?
 == code
 alter table members add column joined_on text;  ~~ It may be empty, so existing rows are fine.
@@ -143,9 +195,29 @@ create index members_email on members (email);  ~~ An ordinary index changes no 
 Existing rows would have no `tier`, and the column forbids that. Add it with a `default`, or add it empty, fill it, and tighten it later. Try migrations on a copy that has data in it.
 @end
 
-## Expand, move, contract
+@deep Locks on a large PostgreSQL table
+This workspace has SQLite, so these are for your own PostgreSQL. Most forms of `alter table` take a lock that blocks reads and writes of that table until the transaction ends. A change that takes milliseconds is fine. But if it has to queue behind one long query, every new query on the table queues behind **it**, so set `lock_timeout` in the migration and try again later.
 
-For a system that stays up, split one breaking change into steps that each work with the step before. First **expand**: add the new thing beside the old. Then **move**: copy the data and switch the code over. Last, **contract**: remove the old thing, once nothing uses it.
+Some changes read or rewrite the whole table while holding the lock. Adding a column with a constant default doesn't, since PostgreSQL 11. For a `check` or a foreign key you can add the constraint as `not valid`, which checks only new writes, and run `validate constraint` afterwards, which reads the old rows without blocking writes. `create index concurrently` builds an index without blocking writes, and can't run inside a transaction.
+
+SQLite's `alter table` can do less. For changes it has no command for, you make a new table with the shape you want, copy the rows, drop the old table and rename the new one.
+@end
+
+## Rename without an outage
+
+To rename on a system that stays up, split the change into steps that each work beside the step before.
+
+@flow Three stages
+== between Expand | Move | Contract
+== steps
+1 . add the new column
+2 . write both, copy old rows
+2 . read the new one
+3 . stop writing the old one
+3 . drop it
+@end
+
+A **backfill** is the job of filling a new column for the rows that were there before. Here it is deploy by deploy.
 
 @walk text Renaming name to full_name in four deploys
 At every step, check that the version running before it still works.
@@ -182,122 +254,7 @@ Deploy 3 stops using `name`. If `name` was `not null`, a migration must relax th
 Deploy 4 drops `name`. Nothing that is running, or that you'd roll back to, asks for it.
 @end
 
-@why Why so many steps for a rename
-The code on each server and the schema in the database can't be swapped in one instant. Either you stop the whole service while you change both, or you arrange for every moment in between to work. The second costs you several deploys and some temporary code that writes two columns. In exchange nobody sees an error, and every step before the drop can be undone.
-@end
-
-@sort Each of these is one action in the rename. Which stage is it?
-== buckets
-Expand
-Move
-Contract
-== items
-1 Add an empty full_name column | Old code doesn't notice an extra column.
-2 Deploy code that writes both columns | New rows are complete for old and new readers.
-2 Copy name into full_name for existing rows | This is the backfill.
-2 Deploy code that reads only full_name | Safe once every row has it.
-3 Deploy code that stops writing name | Nobody reads it now.
-3 Drop the name column | The step you can't take back, so it comes last.
-== why
-The new column starts being written in the move stage, before anything depends on it for reading.
-@end
-
-@web api Expand without breaking
-The old server is still running and still inserts only `name`. Add migration 2: a `full_name` column, backfilled from `name`. Your new `POST /customers` takes `{fullName}` and writes **both** columns. `GET /customers` must list every name, including ones the old server adds later.
-== file app.js
-import express from 'express';
-import { db } from './db.js';
-
-// migration 2 goes here
-
-const app = express();
-app.use(express.json());
-
-app.get('/customers', (req, res) => {
-  res.json(db.prepare('select name from customers order by id').all().map((r) => r.name));
-});
-
-app.post('/customers', (req, res) => {
-  db.prepare('insert into customers (name) values (?)').run(req.body.fullName);
-  res.status(201).end();
-});
-
-app.listen(3000);
-== lock server.js
-import './app.js';
-== lock db.js
-import { DatabaseSync } from 'node:sqlite';
-
-export const db = new DatabaseSync(':memory:');
-db.exec(`
-  create table customers (id integer primary key, name text);
-  insert into customers (name) values ('Meera Iyer'), ('Tom Ashby');
-`);
-== solve app.js
-import express from 'express';
-import { db } from './db.js';
-
-db.exec(`
-  alter table customers add column full_name text;
-  update customers set full_name = name;
-`);
-
-const app = express();
-app.use(express.json());
-
-app.get('/customers', (req, res) => {
-  const rows = db.prepare('select coalesce(full_name, name) as full_name from customers order by id').all();
-  res.json(rows.map((r) => r.full_name));
-});
-
-app.post('/customers', (req, res) => {
-  db.prepare('insert into customers (name, full_name) values (?, ?)').run(req.body.fullName, req.body.fullName);
-  res.status(201).end();
-});
-
-app.listen(3000);
-== wrong app.js | reading only the new column, so rows from the old server show up empty
-import express from 'express';
-import { db } from './db.js';
-
-db.exec(`
-  alter table customers add column full_name text;
-  update customers set full_name = name;
-`);
-
-const app = express();
-app.use(express.json());
-
-app.get('/customers', (req, res) => {
-  res.json(db.prepare('select full_name from customers order by id').all().map((r) => r.full_name));
-});
-
-app.post('/customers', (req, res) => {
-  db.prepare('insert into customers (name, full_name) values (?, ?)').run(req.body.fullName, req.body.fullName);
-  res.status(201).end();
-});
-
-app.listen(3000);
-== tests
-test('existing rows are backfilled', async () => {
-  await api.get('/customers');
-  expect(db('select full_name from customers order by id').map((r) => r.full_name)).toEqual(['Meera Iyer', 'Tom Ashby']);
-});
-test('new customers are written to both columns', async () => {
-  await api.post('/customers', { fullName: 'Lin Zhao' });
-  expect(db('select name, full_name from customers where id = 3')[0]).toEqual({ name: 'Lin Zhao', full_name: 'Lin Zhao' });
-});
-test('a row added by the old server is still listed', async () => {
-  db("insert into customers (name) values ('Old Way') returning id");
-  expect((await api.get('/customers')).data).toEqual(['Meera Iyer', 'Tom Ashby', 'Old Way']);
-});
-== hint
-`alter table customers add column full_name text;` then `update customers set full_name = name;`.
-== hint
-`coalesce(full_name, name)` gives the first of the two that isn't null.
-== why
-While both versions run, rows arrive in both forms. After the old server is gone, backfill once more, and only then plan to drop `name`.
-@end
+Now you do one. Storing money as whole cents is a change of the same shape.
 
 @order js A shop stores prices as decimals in `price` and wants whole cents in `price_cents`. Old code is running now. Put the steps in order.
 == lines
@@ -321,13 +278,32 @@ drop price
 Writing both comes before the backfill. A backfill done first would be out of date as soon as old code changed a price. Reading the new column waits until every row has a value. A rename would break the old code and leave the numbers as decimals.
 @end
 
-A **down migration** is a script meant to reverse a migration. It can drop a column you added. It can't bring back the data in a column you dropped, because the values are no longer anywhere. In production you mostly roll back the **code**, which expand and contract keeps possible, and fix the schema **forward** with a new migration. Keep backups, and test that you can restore one.
+### Going back
 
-## Backfill in batches
+A **down migration** is a script meant to reverse a migration. It can drop a column you added. It can't bring back the data in a column you dropped.
 
-`update orders set ...` on ten million rows is one enormous write. It holds locks until it finishes, so other writes to those rows wait, and if it fails at 99% everything is rolled back. So you change a limited number of rows at a time, pause so that other work gets a turn, and repeat until none are left.
+So on a live system you mostly roll back the **code**, and fix the schema **forward** with a new migration. Keep backups, and test that you can restore one.
 
-The statement must find only rows that still **need** work. Then you can stop it and start it again, and it never overwrites a value that the new code has written since.
+## Millions of rows, in batches
+
+`update orders set ...` on ten million rows is one enormous write. It holds locks until it finishes, and if it fails at 99% everything is rolled back.
+
+So change a limited number of rows, pause so other work gets a turn, and repeat until none are left.
+
+@flow A backfill in batches
+== between Your job | Database
+== steps
+1 > 2 fill 1,000 rows still empty
+2 > 1 1000 changed
+1 . pause
+1 > 2 fill 1,000 more
+2 > 1 0 changed
+1 . done
+@end
+
+Pick only rows that still **need** work. Then you can stop the job and start it again, and it never overwrites a value the new code has written since.
+
+This last one has less help.
 
 @web api Backfill without stopping the shop
 Write `backfill(db, batchSize, pause)`. Fill `amount_cents` with `amount` in whole cents, changing at most `batchSize` rows per statement, and `await pause()` after each batch. Some rows are already filled, and must be left as they are. Some have no `amount`, and stay empty. Return how many rows you filled.
@@ -448,21 +424,19 @@ Loop until a statement reports `changes` of 0. Ask yourself which rows the subqu
 The condition `amount_cents is null and amount is not null` is the job list and the progress record in one. Each finished row drops off it, so the loop ends and a restart carries on where it stopped.
 @end
 
-@deep Locks on a large PostgreSQL table
-This workspace has SQLite, so these are for your own PostgreSQL. Most forms of `alter table` take a lock that blocks reads and writes of that table until the transaction ends. A change that takes milliseconds is fine. But if it has to queue behind one long query, every new query on the table queues behind **it**, so set `lock_timeout` in the migration and try again later.
+@why Why so many steps for a rename
+The code on each server and the schema in the database can't be swapped in one instant. Either you stop the whole service while you change both, or you arrange for every moment in between to work. 
 
-Some changes read or rewrite the whole table while holding the lock. Adding a column with a constant default doesn't, since PostgreSQL 11. For a `check` or a foreign key you can add the constraint as `not valid`, which checks only new writes, and run `validate constraint` afterwards, which reads the old rows without blocking writes. `create index concurrently` builds an index without blocking writes, and can't run inside a transaction.
-
-SQLite's `alter table` can do less. For changes it has no command for, you make a new table with the shape you want, copy the rows, drop the old table and rename the new one.
+The second costs you several deploys and some temporary code that writes two columns. In exchange nobody sees an error, and every step before the drop can be undone.
 @end
 
-**Seeds** are scripts that fill a development database with made-up rows, so every teammate has something to look at. Keep them apart from migrations, and never copy real customers' data into them.
+**Seeds** are scripts that fill a development database with made-up rows. Keep them apart from migrations, and never copy real customers' data into them.
 
 @ask
 ? When do migrations run?
-Usually as one step of the deploy, after tests pass and before the new code starts. That is why each migration must suit the code still running.
+Usually as one step of the deploy, after tests pass and before the new code starts. That's why each migration must suit the code still running.
 ? Is all this needed for my small app?
-If you can stop it for a minute at night and nobody minds, stop it, back up, migrate and start the new code. Use the steps when an outage would cost someone something.
+If you can stop it for a minute at night and nobody minds, then stop it, back up, migrate and start the new code. Use the steps when an outage would cost someone something.
 ? Do I drop the old column straight away after the last deploy?
 Wait until you're sure you won't roll back to a version that used it. A spare column for a week costs almost nothing.
 @end

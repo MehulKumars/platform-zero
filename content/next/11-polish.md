@@ -1,24 +1,49 @@
 ---
 title: Titles, images and speed
 goal: Give pages real titles, then fix a slow or jumping page by the measure it fails.
-min: 30
+min: 20
+v: 2
 needs: next/routes, next/two-worlds
 ---
-A kayak shop's site works, and on a phone it still feels broken. The browser tab says nothing useful, the text jumps as photos load, and the first tap does nothing for a second.
+The kayak shop's site works, and on a phone it still feels broken. The photo takes ages, a button jumps away as you reach for it, and the first tap does nothing for a second.
 
-The last two are complaints you can measure. Google's **Core Web Vitals** are three numbers taken in visitors' browsers, one for each way a page tends to annoy.
-
-@rule The three measures and their good scores
-| Measure | The complaint | What it times or adds up | Good |
-|---|---|---|---|
-| **LCP**, Largest Contentful Paint | "Nothing shows up" | From the start of loading until the largest picture or block of text is drawn | 2.5 seconds or less |
-| **INP**, Interaction to Next Paint | "I tapped and nothing happened" | From a tap, click or key press until the screen next changes, taking about the worst one in the visit | 200 milliseconds or less |
-| **CLS**, Cumulative Layout Shift | "It jumped as I was about to press" | A score for how much visible things move without the visitor asking | 0.1 or less |
-
-A page passes a measure when the **75th percentile** of real visits is within the limit, with phones and desktops counted separately.
+@pic Three complaints, three measures
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="12" width="140" height="120" rx="10"/>
+  <rect class="dash" x="26" y="30" width="108" height="70" rx="4"/>
+  <text class="soft" x="80" y="70">no photo</text>
+  <rect class="box" x="160" y="12" width="140" height="120" rx="10"/>
+  <rect class="main" x="182" y="54" width="96" height="34" rx="6"/>
+  <text x="230" y="77">tap</text>
+  <text class="soft" x="230" y="116">nothing yet</text>
+  <rect class="box" x="310" y="12" width="140" height="120" rx="10"/>
+  <rect class="dash" x="332" y="36" width="96" height="30" rx="6"/>
+  <rect class="mark" x="332" y="80" width="96" height="30" rx="6"/>
+  <text x="380" y="101">Book</text>
+  <text class="big" x="80" y="158">LCP</text>
+  <text class="big" x="230" y="158">INP</text>
+  <text class="big" x="380" y="158">CLS</text>
+  <text class="soft" x="80" y="180">shows up late</text>
+  <text class="soft" x="230" y="180">answers late</text>
+  <text class="soft" x="380" y="180">jumps</text>
+</svg>
+== alt
+A missing photo is measured by LCP, a tap with no reply by INP, and a button that moves by CLS.
 @end
 
-@sort Which measure catches it? LCP is loading, INP is response to input, CLS is layout shift.
+Google's **Core Web Vitals** are these three numbers, taken in visitors' browsers.
+
+@word Core Web Vitals :: Three numbers, LCP, INP and CLS, that measure in real browsers how a page feels to load and use.
+
+@rule The three measures and their good scores
+| Measure | What it times or adds up | Good |
+|---|---|---|
+| **LCP**, Largest Contentful Paint | From the start of loading until the largest picture or block of text is drawn | 2.5 seconds or less |
+| **INP**, Interaction to Next Paint | From a tap, click or key press until the screen next changes, taking about the worst one in the visit | 200 milliseconds or less |
+| **CLS**, Cumulative Layout Shift | A score for how much visible things move without the visitor asking | 0.1 or less |
+@end
+
+@sort Which measure catches it?
 == buckets
 LCP
 INP
@@ -31,39 +56,42 @@ CLS
 1 The main heading waits for a slow query before anything is drawn | The largest content can't paint until it exists.
 2 Typing lags because every key redraws a thousand rows | Each key press is an input waiting for a response.
 == why
-Good scores are LCP within 2.5 seconds, INP within 200 milliseconds and CLS of 0.1 or less, for three visits out of four.
+Good scores are LCP within 2.5 seconds, INP within 200 milliseconds and CLS of 0.1 or less.
 @end
 
-The 75th percentile is the value that three visits in four are at or under. Line the visits up from best to worst and walk three quarters of the way along.
+### Passing means most visits pass
 
-@predict js Eight visits to one page, in seconds until the largest thing appeared. What prints?
-const lcp = [1.2, 1.4, 1.5, 1.9, 2.0, 2.2, 3.9, 6.0]; // already sorted
-const p75 = lcp[Math.ceil(lcp.length * 0.75) - 1];
-console.log(p75, p75 <= 2.5 ? 'good' : 'not good');
-== options
-2.2 good
-2.5125 not good
-6 not good
-== output
-2.2 good
-== why
-Three quarters of 8 is 6, so take the sixth value, 2.2. The average is a little over 2.5 because two very slow visits pull it up. A percentile says what most visitors get, and it can't be rescued by a few very fast ones either.
+A page passes a measure when the **75th percentile** of real visits is within the limit, phones and desktops counted separately. That's the value three visits in four are at or under.
+
+@pic Eight visits, lined up by LCP
+<svg viewBox="0 0 460 130">
+  <rect class="good" x="10" y="30" width="46" height="44" rx="6"/>
+  <rect class="good" x="66" y="30" width="46" height="44" rx="6"/>
+  <rect class="good" x="122" y="30" width="46" height="44" rx="6"/>
+  <rect class="good" x="178" y="30" width="46" height="44" rx="6"/>
+  <rect class="good" x="234" y="30" width="46" height="44" rx="6"/>
+  <rect class="mark" x="290" y="30" width="46" height="44" rx="6"/>
+  <rect class="bad" x="346" y="30" width="46" height="44" rx="6"/>
+  <rect class="bad" x="402" y="30" width="46" height="44" rx="6"/>
+  <text x="33" y="57">1.2</text>
+  <text x="89" y="57">1.4</text>
+  <text x="145" y="57">1.5</text>
+  <text x="201" y="57">1.9</text>
+  <text x="257" y="57">2.0</text>
+  <text x="313" y="57">2.2</text>
+  <text x="369" y="57">3.9</text>
+  <text x="425" y="57">6.0</text>
+  <text class="soft" x="313" y="106">75th: 2.2 s, good</text>
+</svg>
+== alt
+Eight load times in order. The sixth, 2.2 seconds, is the 75th percentile, so the page passes although two visits were slow.
 @end
 
-@why Why three numbers, taken from real visits
-One "speed score" would hide which complaint you have, and each complaint has a different fix. Making the big top picture smaller does nothing for a sluggish filter. The numbers are read at the 75th percentile so that a page can't pass on the strength of its luckiest visitors. The price is patience: field data (numbers from real visitors) takes days of traffic to tell you whether a fix worked, so while you work you use a lab tool on your own machine as a stand-in.
-@end
-
-@quiz Someone's page scores well on your laptop and badly in real use. What should you trust?
-- The laptop, since it's measured directly | Your laptop is faster than most phones, and close to your server.
-+ Field data from real visitors, with a slow device in mind for testing | Right. Scores are judged on real visits. Lab tools help you find the cause.
-- Neither, speed can't be measured | It can, and Next.js has `useReportWebVitals` to collect it.
-
-@end
+A lab test on your laptop is a stand-in. Scores are judged on **field data**, numbers from real visitors, and most phones are slower than your laptop.
 
 ## A title for every page
 
-Search results and browser tabs read the `<head>` of the page. You don't write those tags by hand. A layout or page exports an object called `metadata`, and when the values depend on data it exports a function, `generateMetadata`.
+Search results and browser tabs read the `<head>` of a page. You don't write those tags by hand. A layout or page exports an object called `metadata`. When the values depend on data, it exports a function, `generateMetadata`.
 
 Next.js goes from the root layout down to the page and combines what it finds. A key set nearer the page wins. The combining is **shallow**: an object inside is replaced whole.
 
@@ -87,7 +115,18 @@ undefined
 `description` wasn't mentioned by the page, so it survives. `openGraph` (the tags that shape link previews) was, so the page's object replaces the layout's whole one, and `siteName` is gone. To keep shared fields, put them in a constant and spread it into both objects.
 @end
 
-Titles have one extra tool. `title: { default, template }` in a layout says two things. Pages **below** it that set a `title` get it poured into the template where `%s` stands. Anything that sets none shows `default`.
+### One place for the site's name
+
+@anatomy js A title with a template
+export const metadata = {
+  title: { default: 'Harbour Kayaks', template: '%s | Harbour Kayaks' },
+};
+== part default :: When none is set | What a page shows if it sets no title of its own.
+== part template :: For pages below | A page's title is poured in here.
+== part %s :: The gap | Where the page's title goes.
+@end
+
+In the exercise, `findTour(slug)` looks a tour up.
 
 @web next Name the tabs
 Tour pages should be titled like **Sea caves | Harbour Kayaks**. The front page keeps **Harbour Kayaks**.
@@ -171,7 +210,7 @@ In the tour page, `export async function generateMetadata({ params })` returns `
 The `%s` is filled with the page's own title, so the site name lives in one place. The `description` shows in search results and link previews.
 @end
 
-A `generateMetadata` function and its page usually need the same row. Wrap the lookup in React's `cache`, and one request reads the database once:
+A `generateMetadata` function and its page often need the same row. Wrap the lookup in React's `cache`, and one request reads the database once:
 
 ```js
 import { cache } from 'react';
@@ -179,13 +218,38 @@ import { cache } from 'react';
 export const findTour = cache(async (slug) => db.prepare('select * from tours where slug = ?').get(slug));
 ```
 
-## Images and fonts that don't jump
+## Pictures that don't jump
 
-A browser lays out the page before pictures arrive. If it doesn't know a picture's shape, it gives it no height, then shoves everything down when the file lands. That shove is layout shift.
+A browser lays out the page before pictures arrive. If it doesn't know a picture's shape, it gives it no height, then pushes everything down when the file lands.
 
-`Image` from `next/image` asks for `width` and `height` so the space is kept. A real build also resizes the file and serves modern formats. It loads pictures **lazily**, meaning only as they come near the screen.
+@pic The same page, without and with a size
+<svg viewBox="0 0 460 200">
+  <text class="soft" x="110" y="20">no width or height</text>
+  <text class="soft" x="350" y="20">room kept</text>
+  <rect class="box" x="20" y="34" width="180" height="30" rx="6"/>
+  <text x="110" y="54">heading</text>
+  <rect class="bad" x="20" y="70" width="180" height="30" rx="6"/>
+  <text x="110" y="90">text, then jumps</text>
+  <rect class="box" x="260" y="34" width="180" height="30" rx="6"/>
+  <text x="350" y="54">heading</text>
+  <rect class="dash" x="260" y="70" width="180" height="80" rx="6"/>
+  <text class="soft" x="350" y="115">waiting photo</text>
+  <rect class="good" x="260" y="156" width="180" height="30" rx="6"/>
+  <text x="350" y="176">text stays put</text>
+</svg>
+== alt
+Without a size the text sits where the photo will go and is pushed down. With a size the space is kept and the text doesn't move.
+@end
 
-For the big picture at the top, lazy is the wrong choice. It's usually the LCP element, and waiting to ask for it delays the number you're trying to lower. Give it `loading="eager"` and `fetchPriority="high"`, which the Next.js documentation suggests for most cases, or `preload`, which also tells the browser about it from the `<head>`.
+### The `Image` component
+
+`Image` from `next/image` asks for `width` and `height`, so the space is kept. A real build also resizes the file and serves modern formats. It loads pictures **lazily**, meaning only as they come near the screen.
+
+For the big picture at the top, lazy is the wrong choice. It's usually the LCP element, and asking for it late delays the number you want to lower.
+
+@word ~lazy loading, lazily, lazy :: Fetching something only when it's about to be needed, such as a picture near the screen.
+
+Give it `loading="eager"` and `fetchPriority="high"`, which the Next.js documentation suggests for most cases. Or use `preload`, which also tells the browser about it from the `<head>`.
 
 @web next Stop the jumping
 Use `Image` for both pictures. The banner is 640 by 240 and should be preloaded. The map is 320 by 200. Both need useful `alt` text.
@@ -269,7 +333,9 @@ Add `preload` to the banner only.
 Older code uses `priority` for this. Next.js 16 renamed it to `preload`. Local files live in `public/` and are addressed from `/`.
 @end
 
-Sometimes you don't know the pixel size, because the picture fills a box. Use `fill`, give the parent element `position: relative` and a size, and describe how wide the picture will be with `sizes`:
+### When you don't know the size
+
+For a picture that fills a box, use `fill`, give the parent `position: relative` and a size, and say how wide the picture will be with `sizes`:
 
 ```jsx
 <div style={{ position: 'relative', aspectRatio: '3 / 2' }}>
@@ -277,9 +343,13 @@ Sometimes you don't know the pixel size, because the picture fills a box. Use `f
 </div>
 ```
 
-`sizes` here says: on screens up to 700 pixels the picture spans the whole width, otherwise a third of it. The browser chooses which file to download from that. Without it, it assumes the full width and a small card downloads a huge file.
+`sizes` here says: up to 700 pixels of screen the picture spans the whole width, otherwise a third. The browser picks which file to download from that. Without it, a small card downloads a huge file.
 
-Fonts cause the same jump. Text is first drawn in a fallback font, and when the real one arrives, words change width and lines move. `next/font` downloads the font at build time, serves it from your own site, and adjusts the fallback to take up nearly the same room. It's shown here as code to try in a real project:
+## Fonts and late arrivals
+
+Fonts cause the same jump. Text is first drawn in a fallback font. When the real one arrives, words change width and lines move.
+
+`next/font` downloads the font at build time, serves it from your own site, and adjusts the fallback to take up nearly the same room. Try this in a real project:
 
 ```jsx
 import { Inter } from 'next/font/google';
@@ -294,6 +364,8 @@ export default function RootLayout({ children }) {
   );
 }
 ```
+
+Anything else that appears late can push the page too, such as a banner added by a script.
 
 @inspect Where will this page jump?
 A phone page, with each part labelled by how it's built. Click the three parts that will move things the visitor is already looking at.
@@ -319,9 +391,25 @@ The map is safe because its size is known before it loads. The cookie notice is 
 
 ## Less JavaScript, faster taps
 
-The browser does one thing at a time on its main thread: running your code, or drawing. While it parses, hydrates or re-renders, a tap has to wait. So INP usually improves when you send less code and do less work per interaction.
+The browser does one thing at a time on its main thread: running your code, or drawing. While it loads your JavaScript and hydrates, a tap has to wait.
 
-Start by finding the largest thing you send. `npx next analyze` draws what's in each bundle. A large library that only formats text belongs in a server component.
+@pic A tap that arrives at a busy moment
+<svg viewBox="0 0 460 130">
+  <rect class="bad" x="10" y="40" width="300" height="44" rx="6"/>
+  <text x="160" y="67">running your JavaScript</text>
+  <rect class="good" x="318" y="40" width="132" height="44" rx="6"/>
+  <text x="384" y="67">answer the tap</text>
+  <path d="M110 14v26"/>
+  <text class="start" x="118" y="24">tap</text>
+  <text class="soft" x="210" y="114">the wait is what INP measures</text>
+</svg>
+== alt
+A tap arrives while the browser is running JavaScript, and is answered only after that work ends.
+@end
+
+So INP usually improves when you send less code and do less work for each tap. Start with the largest thing you send: `npx next analyze` draws what's in each bundle.
+
+In this one, `toHtml()` turns a tour's story into HTML.
 
 @spot jsx This product page sends far more JavaScript than it needs. Which line causes it?
 == code
@@ -334,7 +422,7 @@ export default function ProductPage({ product }) {
   return (
     <>
       <article dangerouslySetInnerHTML={{ __html: toHtml(product.story) }} />
-      <button onClick={() => setQty(qty + 1)}>Add ({qty})</button>
+      <button onClick={() => setQty(qty + 1)}>Add to basket: {qty}</button>
     </>
   );
 }
@@ -342,29 +430,19 @@ export default function ProductPage({ product }) {
 `'use client'` at the top sends the page and everything it imports. Move the button into its own client file and the library stays on the server. `npx next analyze` shows what's in each bundle.
 @end
 
-Some code really does belong in the browser and is rarely used, such as a route editor that opens from a button. Load it when it's asked for, with `next/dynamic`:
+### Load rare things later
+
+Code that's rarely used, such as a route editor behind a button, can load when it's asked for, with `next/dynamic`. Put the call in a client file: from a server component it doesn't currently split a client component's code.
 
 ```jsx
 'use client';
-import { useState } from 'react';
-import dynamic from 'next/dynamic';
-
 const RouteEditor = dynamic(() => import('./route-editor'));
-
-export default function EditButton() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button onClick={() => setOpen(true)}>Edit route</button>
-      {open && <RouteEditor />}
-    </>
-  );
-}
+// ...later: {open && <RouteEditor />}
 ```
 
-The `dynamic` call sits in a client file on purpose. Calling it from a server component doesn't currently split a client component's code. Third-party scripts have their own tool, `Script` from `next/script`, where `strategy="lazyOnload"` waits until the browser is idle.
+Third-party scripts have `Script` from `next/script`, where `strategy="lazyOnload"` waits until the browser is idle. If typing lags, draw fewer rows, or mark the list update as less urgent with React's `useDeferredValue`.
 
-For typing that lags, the cause is often work rather than download: every key redraws a long list. Draw fewer rows, or mark the list update as less urgent with React's `useDeferredValue`.
+### One page, three fixes
 
 @walk text One page, three measures
 The tour list page fails all three. Each needs its own diagnosis.
@@ -399,7 +477,7 @@ The page fails LCP and INP and passes CLS, so leave layout alone. The laptop sco
 @ask
 ? Do I have to use `next/image`?
 No. A plain `<img>` with `width`, `height` and the right loading settings is fine. `Image` adds resizing and format conversion, and something on your host has to do that work.
-? Where does the favicon go?
+? Where does the little icon on the tab go?
 Put `icon.png` or `favicon.ico` in the `app` folder. An `opengraph-image.jpg` there becomes the link preview picture.
 ? The image comes from another website. What changes?
 List that host under `images.remotePatterns` in `next.config.ts`, so strangers can't use your site to resize any file they like.

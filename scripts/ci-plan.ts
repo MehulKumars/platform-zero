@@ -1,5 +1,6 @@
 /** Decides what GitHub has to check, so nobody waits for work that's already done.
  *  - Exactly this code passed on its branch: nothing to check again, build and publish.
+ *  - Only documents changed (README, docs, templates): nothing to check.
  *  - Only lessons, problems or projects changed: check those, and the structure of the whole course.
  *  - Anything else changed: check everything.
  *  Prints "checks=[...]" for the matrix in .github/workflows/site.yml. */
@@ -21,6 +22,8 @@ if (EVENT === 'push') {
 const rest = [{ name: 'unit tests', run: 'npm test && python3 scripts/frames.py --check && node scripts/verify-content.ts --map' }, { name: 'journeys', run: 'npm run e2e -- flows pages' }];
 const files = BASE && !/^0+$/.test(BASE) ? quiet(() => sh('git', 'diff', '--name-only', '--no-renames', BASE, 'HEAD').split('\n').filter(Boolean), null) : null;
 const lessons = new Set<string>(), problems = new Set<string>(), projects = new Set<string>();
+const paper = (f: string) => /^(docs\/|[A-Z][A-Z_]*(\.md)?$|CITATION\.cff$|\.github\/(ISSUE_TEMPLATE\/|PULL_REQUEST_TEMPLATE\.md$|CODEOWNERS$))/.test(f);
+if (files?.length && files.every(paper)) out('Only documents changed.', []);
 let code = !files;
 for (const f of files ?? []) {
   /* These names end up in a command, so only plain ones count. Any other name means "check everything". */
@@ -29,17 +32,18 @@ for (const f of files ?? []) {
   if ((m = /^content\/projects\/([a-z0-9-]+)\.md$/.exec(f))) here && projects.add(m[1]);
   else if ((m = /^content\/(?:problems\/([a-z0-9-]+)\.md|cases\/([a-z0-9-]+)\.json)$/.exec(f))) here && problems.add(m[1] ?? m[2]);
   else if ((m = /^content\/([a-z]+)\/\d+-([a-z0-9-]+)\.md$/.exec(f))) here && lessons.add(`${m[1]}/${m[2]}`);
-  else if (!/^(content\/(viz\/|map\.json|sources\.json)|docs\/|public\/film\/|README\.md|LICENSE|\.github\/ISSUE_TEMPLATE\/)/.test(f)) code = true;
+  else if (!paper(f) && !/^(content\/(viz\/|map\.json|sources\.json)|public\/film\/)/.test(f)) code = true;
 }
-/* A learner's path through what changed. The sample covers every kind of exercise in every language once. */
-const changed = [...lessons, ...problems].slice(0, 60), robot = { name: 'robot learner', run: `node tests/e2e.ts ${code ? 'sample ' : ''}${changed.join(' ')}`.trim() };
+/* A learner's path through everything that changed, shared out in packs of 50. The sample covers every kind of exercise in every language once. */
+const changed = [...lessons, ...problems], packs = Array.from({ length: Math.ceil(changed.length / 50) }, (_, i) => changed.slice(i * 50, i * 50 + 50).join(' '));
+const robots = [...(code ? ['sample'] : []), ...packs].map((x, i) => ({ name: `robot learner ${i + 1}`, run: `node tests/e2e.ts ${x}` }));
 if (code || lessons.size > 60 || problems.size > 40)
   out(code ? 'The site itself changed, so everything is checked.' : 'Many lessons changed, so everything is checked.', [
     ...split('web exercises', 'node scripts/verify-web.ts', 8), ...split('programs', 'node scripts/verify-content.ts', 6), ...split('problem cases', 'python3 scripts/cases.py --check', 3),
-    ...rest, { name: 'workspaces', run: 'npm run workshop' }, { name: 'accessibility', run: 'npm run a11y && node tests/a11y-projects.ts' }, { name: 'everything fits', run: 'node tests/fit.ts' }, ...(code || changed.length ? [robot] : []),
+    ...rest, { name: 'workspaces', run: 'npm run workshop' }, { name: 'accessibility', run: 'npm run a11y && node tests/a11y-projects.ts' }, { name: 'everything fits', run: 'node tests/fit.ts' }, ...robots,
   ]);
 const ids = [...lessons, ...[...projects].map((x) => `projects/${x}`)];
 out(`Only content changed: ${ids.length} lessons and projects, ${problems.size} problems.`, [
   ...rest, ...(ids.length ? [{ name: 'changed programs', run: `node scripts/verify-content.ts ${ids.join(' ')}` }, { name: 'changed web exercises', run: `node scripts/verify-web.ts ${ids.join(' ')}` }] : []),
-  ...(problems.size ? [{ name: 'changed problems', run: `python3 scripts/cases.py --check ${[...problems].join(' ')}` }] : []), ...(changed.length ? [robot] : []),
+  ...(problems.size ? [{ name: 'changed problems', run: `python3 scripts/cases.py --check ${[...problems].join(' ')}` }] : []), ...robots,
 ]);

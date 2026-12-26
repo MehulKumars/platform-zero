@@ -1,9 +1,11 @@
 ---
 title: Risk before rules
 goal: Rank what could go wrong by what it would cost.
-min: 24
+min: 20
+v: 2
+needs: api/express
 ---
-Toolshed is a neighbourhood tool library. Members borrow drills and ladders, pay a deposit, and get it back when the tool returns. You'll look after it for this whole course, and on your first morning three problems are waiting.
+Toolshed is a neighbourhood tool library. Members borrow drills and ladders, pay a deposit and get it back when the tool returns. You'll look after it for this whole course, and on your first morning three problems are waiting.
 
 @quiz You have time to fix one of these today. Which one?
 - The footer shows the wrong year | It looks careless, but nobody loses money, privacy or access to anything.
@@ -11,21 +13,61 @@ Toolshed is a neighbourhood tool library. Members borrow drills and ladders, pay
 - A clever attacker who controlled a member's home router could, on a lucky day, see which tool page they opened | It's possible on paper. It needs a lot of work and luck, and the person learns very little.
 @end
 
-You probably chose without any theory. You weighed how likely each thing was against how much harm it would do. Security work is that same judgement, made carefully and written down, because there's always more that could be fixed than time to fix it.
+You probably chose without any theory. You weighed how **likely** each thing was against how much **harm** it would do.
+
+@pic Your three problems, placed by eye
+<svg viewBox="0 0 460 300">
+  <rect class="box" x="70" y="20" width="180" height="110" rx="8"/>
+  <rect class="bad" x="262" y="20" width="180" height="110" rx="8"/>
+  <rect class="box" x="70" y="142" width="180" height="110" rx="8"/>
+  <rect class="box" x="262" y="142" width="180" height="110" rx="8"/>
+  <text x="352" y="70">address list</text>
+  <text class="soft" x="352" y="94">do this first</text>
+  <text x="160" y="202">router trick</text>
+  <text x="352" y="202">footer year</text>
+  <text class="soft" x="40" y="70">more</text>
+  <text class="soft" x="40" y="90">harm</text>
+  <text class="soft" x="40" y="202">less</text>
+  <text class="soft" x="160" y="278">less likely</text>
+  <text class="soft" x="352" y="278">more likely</text>
+</svg>
+== alt
+A grid of four squares. Likely and harmful holds the address list. Likely but hardly harmful holds the footer year. Unlikely and hardly harmful holds the router trick.
+@end
+
+Security work is that same judgement, made carefully and written down. There's always more to fix than time to fix it.
 
 ## What you're protecting
 
-An **asset** is anything worth protecting. Some assets are data, such as accounts, addresses and records of deposits. Others aren't: the money itself, the service being open on Saturday morning, and members' trust that the library treats them properly.
+An **asset** is anything worth protecting. Addresses and deposit records are assets. So are the money, the site being open on Saturday morning, and members' trust.
 
-An asset can be harmed in three ways, and it helps to ask about each one separately.
+@word ~asset, assets :: Something worth protecting, such as members' addresses, the deposit money or the site staying up.
 
-@rule Three properties an asset can lose
-| Property | It means | Lost when, at Toolshed |
-|---|---|---|
-| Confidentiality | only the right people can **read** it | a member reads another member's address |
-| Integrity | only the right people can **change** it | a member marks their own unreturned drill as returned |
-| Availability | it **works** when it's needed | the site is down when the Saturday queue arrives |
+### Three ways to harm it
+
+@pic One asset, three things it can lose
+<svg viewBox="0 0 460 250">
+  <rect class="main" x="135" y="12" width="190" height="50" rx="10"/>
+  <text x="230" y="43">the loan records</text>
+  <path d="M230 62v40M230 82H80v20M230 82h150v20"/>
+  <rect class="box" x="10" y="102" width="140" height="130" rx="10"/>
+  <text x="80" y="132">confidential</text>
+  <text class="soft" x="80" y="172">only the right</text>
+  <text class="soft" x="80" y="192">people read</text>
+  <rect class="box" x="160" y="102" width="140" height="130" rx="10"/>
+  <text x="230" y="132">integrity</text>
+  <text class="soft" x="230" y="172">only the right</text>
+  <text class="soft" x="230" y="192">people change</text>
+  <rect class="box" x="310" y="102" width="140" height="130" rx="10"/>
+  <text x="380" y="132">available</text>
+  <text class="soft" x="380" y="172">it works when</text>
+  <text class="soft" x="380" y="192">it's needed</text>
+</svg>
+== alt
+The loan records can lose confidentiality, when the wrong people read them, integrity, when the wrong people change them, and availability, when they can't be used.
 @end
+
+The three have proper names: **confidentiality**, **integrity** and **availability**. Ask about each one separately, because a fix for one often does nothing for the others.
 
 @sort Which property did each of these break?
 == buckets
@@ -43,30 +85,47 @@ Availability
 Several of these had no attacker at all. Harm is harm whoever causes it, and the same defences often cover mistakes and attacks.
 @end
 
-## Weakness, threat and risk
+## How big is a risk?
 
-These three words get mixed up, and keeping them apart makes the rest of the course clearer.
+Three words get mixed up. Keeping them apart makes the rest of the course clearer.
 
-- A **weakness** is a flaw: the member list has no permission check.
-- A **threat** is who or what could use the flaw: a member who is angry with a neighbour.
-- A **risk** is how likely that is to happen, combined with how bad it would be.
-
-You can't usually count either half precisely, so rate each one **low**, **medium** or **high**. Likelihood goes up when a flaw can be found without effort, needs no special access and has someone who'd want to use it. Impact goes up with the number of people hurt, how badly, and whether it can be undone.
-
-@sort High risk or low risk for Toolshed?
-== buckets
-High
-Low
-== items
-1 The password reset page lets anyone set a new password for any email address | Anyone can find it, and it hands over whole accounts.
-1 The list of members and addresses has no permission check | Any member can stumble on it, and addresses can't be taken back.
-1 A member can type any amount into the refund form and the server pays it | Real money, and someone will try a bigger number sooner or later.
-2 A visitor can find out which version of the web server you run | It helps an attacker a little. By itself it loses nothing.
-2 The opening hours page could be changed by someone who breaks into the building and uses the desk computer while it's unlocked | It needs a break-in, and the harm is wrong opening hours.
-2 A member can see how many hammers the library owns | Nobody is harmed by that being known.
-== why
-High risks are likely **and** harmful. Where one half is tiny, as with the hammers, the other half can't make much of it.
+@pic One risk, taken apart
+<svg viewBox="0 0 460 200">
+  <rect class="box" x="10" y="20" width="130" height="90" rx="10"/>
+  <text class="big" x="75" y="52">threat</text>
+  <text class="soft" x="75" y="78">an angry</text>
+  <text class="soft" x="75" y="98">neighbour</text>
+  <path d="M146 65h16"/>
+  <path class="solid" d="M160 58l10 7-10 7z"/>
+  <rect class="mark" x="170" y="20" width="130" height="90" rx="10"/>
+  <text class="big" x="235" y="52">weakness</text>
+  <text class="soft" x="235" y="78">no check on</text>
+  <text class="soft" x="235" y="98">the member list</text>
+  <path d="M306 65h16"/>
+  <path class="solid" d="M320 58l10 7-10 7z"/>
+  <rect class="bad" x="330" y="20" width="120" height="90" rx="10"/>
+  <text class="big" x="390" y="52">harm</text>
+  <text class="soft" x="390" y="78">addresses</text>
+  <text class="soft" x="390" y="98">are copied</text>
+  <path class="dash" d="M20 130v12h420v-12"/>
+  <text x="230" y="170">risk: how likely, and how bad</text>
+</svg>
+== alt
+A threat, an angry neighbour, uses a weakness, a member list with no check, and causes harm. The risk is how likely that whole chain is and how bad it would be.
 @end
+
+@word ~weakness, weaknesses :: A flaw that could be used, such as a member list that any member can open.
+@word ~threat, threats :: Who or what could use a flaw, such as a member who is angry with a neighbour.
+@word ~risk, risks :: How likely a threat is to use a flaw, combined with how bad that would be.
+
+### Rate both halves
+
+You can't usually count either half precisely, so rate each one **low**, **medium** or **high**.
+
+| Rate it higher when | |
+|---|---|
+| Likelihood | it's found without effort, needs no special access, and someone would want to |
+| Impact | more people are hurt, more badly, and it can't be undone |
 
 @code js Put the risks in order
 Each risk has a `name`, a `likelihood` and an `impact`, and both ratings are `'low'`, `'medium'` or `'high'`. Write `rank(risks)`. It returns the names with the biggest risk first. Count low as 1, medium as 2 and high as 3, and multiply the two. When two risks get the same number, the one with the higher impact goes first. Don't change the list you were given.
@@ -122,16 +181,18 @@ The tie rule is a choice, and a sensible one: something rare and terrible usuall
 
 ## Four answers to a risk
 
-Once you've ranked the risks, each one gets an answer. There are four.
+Once the risks are ranked, each one gets an answer. There are four.
 
-| Answer | What you do | Toolshed example |
+| Answer | What you do | At Toolshed |
 |---|---|---|
 | Reduce | make it less likely or less harmful | add the missing permission check |
-| Remove | stop doing the risky thing | stop collecting the data, drop the feature |
-| Transfer | let someone better placed carry part of it | a payment company takes card numbers, so you never hold them |
-| Accept | live with it, **written down**, with a named owner | the server version stays visible until the next upgrade, Priya decides |
+| Remove | stop doing the risky thing | stop collecting the data |
+| Transfer | let someone better placed carry part | a payment company holds the card numbers |
+| Accept | live with it, **written down**, with an owner | the server version stays visible, Priya decides |
 
-Transfer doesn't make your part disappear. The payment company protects the card numbers, and you're still responsible for who can press **Refund**. Accept isn't the same as ignoring, because someone has looked, decided and signed their name.
+Transfer doesn't make your part disappear: you still decide who can press **Refund**. Accept isn't ignoring, because someone has looked and signed their name.
+
+### One entry, start to finish
 
 @walk text One entry, from asset to answer
 == step
@@ -168,17 +229,41 @@ Data you don't hold can't leak, and there's no permission check to get wrong. Wh
 - Transfer it by moving the photos to a cloud storage company | The company keeps the disks safe. Who may open the files is still your decision and your mistake to make.
 @end
 
-## Habits used all course
+## Habits that catch unknown flaws
 
-Some rules apply before you've ranked anything, because they make unknown flaws less harmful.
+Some rules apply before you've ranked anything. They make the flaws you haven't found less harmful.
 
-- **Least privilege.** Give each person and program only the access its job needs. The page that shows tools connects with a database account that can't delete members.
-- **Deny by default.** Refuse unless a rule says yes. A new kind of user gets nothing until someone decides otherwise.
-- **Fail closed.** When a check can't run, the answer is no.
-- **Several layers.** Don't let one mistake be enough. Check permission, and also keep logs and backups.
-- **Keep it small.** A feature you didn't build and a package you didn't install can't have holes.
-- **The server never trusts the client.** The client is the browser or app that sends requests, and its owner can change anything it sends.
-- **Don't rely on the design being secret.** Assume people can learn how your system works, and keep only keys and passwords secret.
+| Habit | What it means |
+|---|---|
+| Least privilege | each person and program gets only the access its job needs |
+| Deny by default | refuse unless a rule says yes |
+| Fail closed | when a check can't run, the answer is no |
+| Several layers | one mistake isn't enough to cause harm |
+| Keep it small | a feature you didn't build has no holes |
+| Don't trust the client | whoever owns the browser can change what it sends |
+| No secret designs | only keys and passwords are secret |
+
+@pic When the check itself breaks
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="62" width="150" height="66" rx="10"/>
+  <text x="85" y="100">check fails</text>
+  <path d="M164 95h50M214 95V45h60M214 95v50h60"/>
+  <path d="M262 45H276"/>
+  <path class="solid" d="M274 38l12 7-12 7z"/>
+  <path d="M262 145H276"/>
+  <path class="solid" d="M274 138l12 7-12 7z"/>
+  <rect class="bad" x="292" y="14" width="158" height="62" rx="10"/>
+  <text x="371" y="40">let through</text>
+  <text class="soft" x="371" y="62">fails open</text>
+  <rect class="good" x="292" y="114" width="158" height="62" rx="10"/>
+  <text x="371" y="140">refuse</text>
+  <text class="soft" x="371" y="162">fails closed</text>
+</svg>
+== alt
+A check that fails can let the request through, which is failing open, or refuse it, which is failing closed.
+@end
+
+### Deny by default, in code
 
 @code js Who may see an address?
 Write `canSeeAddress(viewer, member)`. A member may see their own address (same `id`). A viewer whose `role` is `'staff'` may see members of their own `branch`. Everyone else gets `false`, and so does a visitor who isn't signed in, when `viewer` is `null`. Deny by default.
@@ -215,6 +300,8 @@ Handle `null` first, then your own address, then finish with one `return` that i
 The starter lists who is refused and lets the rest through. The day someone adds a `delivery` role, it walks straight in. When you list who is allowed, a forgotten case fails safely.
 @end
 
+### Fail closed
+
 @spot js The staff list comes from another service, which is sometimes down. Which line lets anyone refund a deposit on a bad day?
 == code
 async function mayRefund(person) {
@@ -237,14 +324,38 @@ Nothing is completely safe, and every defence costs time, money or convenience. 
 The last habit in the list comes from a practical problem too. If your safety depends on nobody knowing how the system works, then one leaked document ends it, and you can't change a whole design overnight. A leaked key or password can be replaced in minutes, so that's where the secret should live.
 @end
 
-## Three comforting beliefs
+## Write your own list
 
-@quiz Members of the Toolshed committee say these things. Which are **wrong**? Choose all that are.
-+ "We're a tiny library. Nobody would bother attacking us." | Wrong. Much abuse is automatic: programs try one address after another for known flaws and reused passwords, and they don't care how small you are.
-+ "The site uses HTTPS, so it's secure." | Wrong. HTTPS protects data while it travels between browser and server. A missing permission check works perfectly well over HTTPS.
-+ "Let's build it all first and do a security pass before launch." | Wrong. By then the choices about what to store and who may do what are built into every page, and changing them is expensive.
-- "We can't fix everything, so we'll write down what we're leaving and who decided." | This is sound. It's the accept answer, done properly.
+Each line of a risk list holds the same five things.
+
+@pic One line of the list
+<svg viewBox="0 0 460 200">
+  <rect class="main" x="10" y="14" width="440" height="40" rx="10"/>
+  <text x="230" y="40">any member can read all addresses</text>
+  <rect class="box" x="10" y="66" width="215" height="56" rx="10"/>
+  <text x="117" y="90">likelihood</text>
+  <text class="soft" x="117" y="112">high</text>
+  <rect class="box" x="235" y="66" width="215" height="56" rx="10"/>
+  <text x="342" y="90">impact</text>
+  <text class="soft" x="342" y="112">high</text>
+  <rect class="good" x="10" y="134" width="215" height="56" rx="10"/>
+  <text x="117" y="158">answer</text>
+  <text class="soft" x="117" y="180">reduce</text>
+  <rect class="box" x="235" y="134" width="215" height="56" rx="10"/>
+  <text x="342" y="158">reason</text>
+  <text class="soft" x="342" y="180">can’t be undone</text>
+</svg>
+== alt
+One entry: the risk, its likelihood, its impact, the answer chosen and the reason.
 @end
+
+Three things people say get in the way of writing one.
+
+| People say | Why it's wrong |
+|---|---|
+| "We're too small to be attacked." | Much abuse is automatic. Programs try one site after another. |
+| "We use HTTPS, so we're secure." | **HTTPS** only protects data on the way. A missing permission check works fine over it. |
+| "Security comes before launch." | By then what you store and who may do what is built into every page. |
 
 @open Write Toolshed's first risk list. Name its assets, then your top three risks, each with likelihood, impact, an answer and one sentence of reasoning.
 == model

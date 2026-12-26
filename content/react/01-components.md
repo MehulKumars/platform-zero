@@ -1,19 +1,23 @@
 ---
 title: Components
 goal: Build a screen from components that take props and children.
-min: 28
+min: 20
+v: 2
+needs: js/modules, js/destructuring, dom/todo-checkpoint
 ---
-A café's screen shows twelve dishes. Each one has a name, a price and the same layout. You don't want to write that layout twelve times, and when the design changes you want to change it in one place.
+A café's screen shows its dishes: a name and a price on each row, all with the same layout. When the design changes, you want to change it in one place.
 
-In React you write that layout once, as a **component**. A component is a JavaScript function that returns a description of what should be on screen. Then you use it like a tag you invented.
+**React** is a tool for building pages like this. It's a JavaScript **library**, code other people wrote that you import. You write the row once, as a function, and use it like a tag you invented.
 
 @demo react A menu board made from one function
-Change a price. Add a fourth dish. Then rename `Dish` to `dish` in all places and watch what the preview does.
+Change a price, or add a fourth dish.
 == file src/App.jsx
+import './style.css';
+
 function Dish({ name, price }) {
   return (
     <li>
-      {name}: €{price}
+      <span>{name}</span> <strong>€{price}</strong>
     </li>
   );
 }
@@ -30,6 +34,11 @@ export default function App() {
     </main>
   );
 }
+== file src/style.css
+body { font-family: system-ui, sans-serif; margin: 0; padding: 20px; background-color: #f1f7f7; }
+h1 { margin-top: 0; }
+ul { padding: 0; margin: 0; max-width: 20rem; }
+li { display: flex; justify-content: space-between; padding: 12px 16px; margin-bottom: 8px; background-color: white; border: 1px solid #cfe1e3; border-radius: 10px; }
 == lock src/main.jsx
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
@@ -39,50 +48,89 @@ createRoot(document.getElementById('root')).render(<App />);
 test('one function draws three dishes, each with its own values', () => {
   const items = screen.getAllByRole('listitem');
   expect(items).toHaveLength(3);
-  expect(items[0]).toHaveTextContent('Leek soup: €6');
-  expect(items[2]).toHaveTextContent('Plum cake: €5');
+  expect(items[0]).toHaveTextContent('Leek soup €6');
+  expect(items[2]).toHaveTextContent('Plum cake €5');
 });
 == why
-A capital letter tells React "this is my function". A lowercase name is read as an HTML element, so `<dish />` puts an unknown, empty tag on the page and your function never runs.
+Three rows, one `Dish`. The line `import './style.css'` hands the stylesheet to the page.
 @end
 
-The values you write on the tag, such as `name` and `price`, arrive in the function as one object called **props**. `{ name, price }` in the function's brackets is destructuring: it takes those two fields out of the object. Text can go in quotes, `name="Flatbread"`. Anything else goes in braces, `price={9}`, or you'd be passing the string `"9"`.
+In your to-do app, `render()` built every element with `createElement` and `append`. With React you only write **what the screen should look like** for the data you have. React does the building.
 
-A real app keeps one component per file and connects the files with modules, which you already know:
+@pic The same idea as your render()
+<svg viewBox="0 0 460 220">
+  <text class="soft start" x="10" y="22">your to-do app</text>
+  <rect class="box" x="10" y="36" width="80" height="44" rx="8"/>
+  <text x="50" y="64">data</text>
+  <path d="M90 58h34"/>
+  <path class="solid" d="M136 58l-12-7v14z"/>
+  <rect class="main" x="136" y="36" width="180" height="44" rx="8"/>
+  <text x="226" y="64">render() builds</text>
+  <path d="M316 58h58"/>
+  <path class="solid" d="M386 58l-12-7v14z"/>
+  <rect class="box" x="386" y="36" width="64" height="44" rx="8"/>
+  <text x="418" y="64">page</text>
+  <text class="soft start" x="10" y="130">with React</text>
+  <rect class="box" x="10" y="144" width="80" height="44" rx="8"/>
+  <text x="50" y="172">data</text>
+  <path d="M90 166h24"/>
+  <path class="solid" d="M126 166l-12-7v14z"/>
+  <rect class="main" x="126" y="144" width="140" height="44" rx="8"/>
+  <text x="196" y="172">you describe</text>
+  <path d="M266 166h16"/>
+  <path class="solid" d="M294 166l-12-7v14z"/>
+  <rect class="mark" x="294" y="144" width="66" height="44" rx="8"/>
+  <text x="327" y="172">React</text>
+  <path d="M360 166h14"/>
+  <path class="solid" d="M386 166l-12-7v14z"/>
+  <rect class="box" x="386" y="144" width="64" height="44" rx="8"/>
+  <text x="418" y="172">page</text>
+  <text class="soft" x="327" y="212">builds</text>
+</svg>
+== alt
+In the to-do app, your render function builds the page from data. With React, you describe the screen and React builds it.
+@end
 
-```jsx
-// Dish.jsx
-export default function Dish({ name, price }) { ... }
+@word ~component, components :: A function that returns a description of part of the screen, used like a tag, such as `<Dish />`.
 
-// App.jsx
-import Dish from './Dish.jsx';
-```
+## Where the app starts
 
-`export default` marks the one thing the file is for. `import` brings it in under whatever name you write, so keep that name the same.
+The page itself is nearly empty. Its body holds one element, `<div id="root"></div>`, and a file called `main.jsx` fills it. A `.jsx` file is a JavaScript file that may also contain tags.
 
-## JSX is JavaScript
+### Every line of main.jsx
 
-The HTML-looking part is **JSX**. Browsers don't understand it. A build tool rewrites each tag into a function call before the code runs, and that call returns a plain object.
+@anatomy jsx main.jsx, taken apart
+import { createRoot } from 'react-dom/client';
+import App from './App.jsx';
+createRoot(document.getElementById('root')).render(<App />);
+== part 'react-dom/client' :: The library | The half of React that works with a page in a browser.
+== part App :: Your component | The `export default` of `App.jsx`, imported.
+== part getElementById('root') :: The empty box | Finds the element with `id="root"`.
+== part createRoot #2 :: Hand it over | React now looks after what's inside that element.
+== part render(<App />) :: Show this | Draw `App` in there.
+@end
 
-@predict js What does this print?
-// Roughly what <h1 className="title">Soup</h1> turns into.
-function jsx(type, props) {
-  return { type, props };
-}
-const heading = jsx('h1', { className: 'title', children: 'Soup' });
+`document.getElementById('root')` does what `querySelector('#root')` does. In the exercises `main.jsx` is locked, because it rarely changes. Your work goes into `App.jsx` and the files beside it.
 
-console.log(typeof heading, heading.props.children);
-== options
-string <h1>Soup</h1>
-object Soup
-object undefined
-== output
-object Soup
+@order text The browser has loaded the page. What happens next?
+== lines
+`main.jsx` finds the empty `div` with the id `root`.
+`createRoot` gives that element to React.
+`render` tells React to show `<App />`.
+React calls the function `App`.
+React makes real elements inside the `div`.
 == why
-JSX is a value. You can store it in a variable, pass it to a function or return it. No HTML text is built, and React reads these objects to decide what to change on the page.
+You never call `App` yourself. You put `<App />` in `render`, and React calls the function when it's ready to draw.
 @end
 
-That object is called an **element**. Making one draws nothing. It's a note saying "I want an `h1` with these props".
+## Tags that are JavaScript values
+
+The tags in a `.jsx` file are called **JSX**. Browsers don't understand it, so a build tool rewrites each tag into a function call before the code runs. The call returns a plain object.
+
+@word JSX :: Tags written inside JavaScript, such as `<li>Soup</li>`, which become objects when the code runs.
+@word ~element, elements :: In React, the object a JSX tag makes: a note saying which tag or component is wanted, and with what.
+
+Making an object draws nothing. React reads the objects later.
 
 @walk jsx One tree of JSX, turned into objects
 Real elements carry a few extra fields for React's own use. These are the two that matter now.
@@ -105,39 +153,29 @@ The inner tags are made first. `Dish` has a capital letter, so `type` is the fun
 Two things sit inside the `ul`, so `children` is an array of the two objects. The result is a tree of ordinary data. React reads it, calls `Dish` when it gets there, and only then makes real elements on the page.
 @end
 
-@why Why markup lives inside JavaScript
-A screen is worked out from data: which dishes there are, which are sold out, whether someone is signed in. React treats the screen as a function of that data, so the markup lives in the language that has the data.
+### Five habits that differ from HTML
 
-The older way was a separate template language with its own loops and conditions. With JSX you choose with JavaScript's `?:`, repeat with array methods and reuse with functions, all of which you already know. The price is a build step, and HTML habits that don't quite carry over.
-@end
+| In JSX | Because |
+|---|---|
+| A component returns **one** outer tag. Wrap siblings in `<>` and `</>`, a **fragment**, which adds nothing to the page. | A function returns one value. |
+| Every tag closes: `<img />`, `<br />`, `<input />`. | An unclosed tag can't become an object. |
+| `className`, `htmlFor`, `tabIndex`. The `aria-*` and `data-*` names keep their hyphens. | Most attributes are written as JavaScript names. |
+| `style={{ color: 'teal' }}` | `style` takes an object. |
+| `{/* a comment */}` | Comments go in braces. |
 
-## The rules of JSX
+## Braces hold JavaScript
 
-Those habits are worth listing, because each follows from "a tag is a JavaScript value".
-
-@rule Writing JSX
-1. **One outer tag.** A function returns one value. If you don't want an extra `div`, wrap the siblings in `<>` and `</>`, a **fragment**, which adds nothing to the page.
-2. **Every tag closes**, including `<img />`, `<br />` and `<input />`.
-3. **Props are camelCase JavaScript names:** `className`, `htmlFor`, `onClick`, `tabIndex`. The `aria-*` and `data-*` attributes keep their hyphens.
-4. **`style` takes an object**, not a string: `style={{ color: 'teal', fontSize: 14 }}`. The outer braces mean "JavaScript here" and the inner ones are the object.
-5. **`{...object}` spreads** every field of an object as a prop: `<img {...photo} />` is `<img src={photo.src} alt={photo.alt} />` when `photo` has those two fields.
-6. **Comments** inside tags are written `{/* like this */}`.
-@end
-
-## What braces can draw
-
-Curly braces drop a JavaScript value into the markup. What appears depends on what kind of value it is.
+Curly braces put a JavaScript value into the markup. You've seen `{name}` and `{price}`. What appears depends on the kind of value.
 
 | Value between the tags | What you see |
 |---|---|
 | a string or number, including `0` | the text |
-| an element, such as `<b>new</b>` | that element |
-| an array of the above | each item in turn |
+| an element, or an array of them | each one |
 | `true`, `false`, `null`, `undefined` | nothing |
 | a plain object, `{ name: 'Ada' }` | React stops with an error |
-| a function, `{format}` | nothing, and a warning in the console |
+| a function, `{format}` | nothing, and a warning. You probably meant `{format()}` |
 
-The last row catches people. `{format}` hands React the function itself. `{format()}` calls it and hands React what it returns.
+An **expression** is a piece of code that gives back a value, such as `price * 2`. Braces take expressions. An `if` or a `const` line does something but gives nothing back, so it can't go there.
 
 @sort What can go inside `{ }` between two tags?
 == buckets
@@ -154,107 +192,127 @@ Doesn't work
 Braces take anything that produces a value React can draw: text, numbers, JSX, or an array of those. `true`, `false`, `null` and `undefined` draw nothing.
 @end
 
-## Defaults and passing props on
+### Showing something only sometimes
 
-Destructuring can give a prop a **default value**, used when the caller leaves it out: `function Tag({ label = 'New' })`. The rule is JavaScript's own, and it's narrower than people expect.
+Choose with ordinary JavaScript: a ternary inside braces, `condition && <Thing />`, or an early `return`. The `&&` form has a trap.
 
-@predict js What does this print?
-function Tag({ label = 'New' }) {
-  return label;
-}
-
-console.log(Tag({}));
-console.log(Tag({ label: undefined }));
-console.log(Tag({ label: null }));
-console.log(Tag({ label: '' }) === '');
-== output
-New
-New
-null
-true
-== why
-A default applies only when the value is `undefined`, which includes a prop that wasn't passed at all. `null` and `''` are values somebody chose, so they're kept. (The program calls `Tag` directly to show the destructuring. In JSX you'd write `<Tag />`.)
+@anatomy jsx Two ways to choose
+{open ? <p>Open</p> : <p>Closed</p>}
+{soldOut && <p>Sold out</p>}
+== part open ? :: Either | A ternary always draws one of the two.
+== part soldOut && :: Or nothing | Draws the paragraph only when the left side counts as true. Otherwise it gives back the left side.
 @end
 
-The other half is `...rest`. In `function Field({ label, ...rest })`, `rest` is an object holding every prop except `label`, ready to spread onto an inner tag.
-
-@web react A field that accepts anything an input does
-`Field` should show its `label` next to an input. Its `type` should be `'text'` unless the caller says otherwise. Every other prop the caller gives, such as `name`, `placeholder`, `maxLength` or `required`, must reach the input. Change `Field.jsx` only.
-== file src/Field.jsx
-export default function Field({ label }) {
+@web react The stray zero
+A support inbox shows a lonely `0` when there's nothing unread. Fix it. With nothing unread, show **All caught up** instead. With some unread, keep the message as it is.
+== file src/Inbox.jsx
+export default function Inbox({ name, unread }) {
   return (
-    <label>
-      {label} <input />
-    </label>
+    <section>
+      <h2>{name}</h2>
+      {unread && <p>{unread} unread</p>}
+    </section>
   );
 }
 == lock src/App.jsx
-import Field from './Field.jsx';
+import Inbox from './Inbox.jsx';
 
 export default function App() {
   return (
-    <form>
-      <Field label="Name" name="guest" required />
-      <Field label="Email" type="email" placeholder="you@example.com" />
-      <Field label="Table code" maxLength={4} />
-    </form>
+    <main>
+      <Inbox name="Billing" unread={3} />
+      <Inbox name="Returns" unread={0} />
+    </main>
   );
 }
-== lock src/style.css
-label { display: block; margin-bottom: 8px; }
 == lock src/main.jsx
 import { createRoot } from 'react-dom/client';
-import './style.css';
 import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(<App />);
-== solve src/Field.jsx
-export default function Field({ label, type = 'text', ...rest }) {
+== solve src/Inbox.jsx
+export default function Inbox({ name, unread }) {
   return (
-    <label>
-      {label} <input type={type} {...rest} />
-    </label>
+    <section>
+      <h2>{name}</h2>
+      {unread > 0 ? <p>{unread} unread</p> : <p>All caught up</p>}
+    </section>
   );
 }
-== wrong src/Field.jsx | naming only the props the first example uses, so the others never arrive
-export default function Field({ label, type = 'text', name, required }) {
+== wrong src/Inbox.jsx | adding the message and leaving the number on the left of &&
+export default function Inbox({ name, unread }) {
   return (
-    <label>
-      {label} <input type={type} name={name} required={required} />
-    </label>
-  );
-}
-== wrong src/Field.jsx | writing the default as a fixed value, so the caller's type is ignored
-export default function Field({ label, type, ...rest }) {
-  return (
-    <label>
-      {label} <input type="text" {...rest} />
-    </label>
+    <section>
+      <h2>{name}</h2>
+      {unread && <p>{unread} unread</p>}
+      {!unread && <p>All caught up</p>}
+    </section>
   );
 }
 == tests
-test('each input has the type the caller asked for, or text', () => {
-  expect(screen.getByLabelText('Name')).toHaveAttribute('type', 'text');
-  expect(screen.getByLabelText('Email')).toHaveAttribute('type', 'email');
-  expect(screen.getByLabelText('Table code')).toHaveAttribute('type', 'text');
+test('Billing shows its 3 unread', () => {
+  const billing = screen.getByRole('heading', { name: 'Billing' }).parentElement;
+  expect(billing).toHaveTextContent('3 unread');
+  expect(billing).not.toHaveTextContent('All caught up');
 });
-test('the other props reach the input', () => {
-  expect(screen.getByLabelText('Name')).toHaveAttribute('name', 'guest');
-  expect(screen.getByLabelText('Name').required).toBe(true);
-  expect(screen.getByLabelText('Email')).toHaveAttribute('placeholder', 'you@example.com');
-  expect(screen.getByLabelText('Table code')).toHaveAttribute('maxlength', '4');
+test('Returns says All caught up, with no stray 0', () => {
+  const returns = screen.getByRole('heading', { name: 'Returns' }).parentElement;
+  expect(returns.textContent.replace(/\s+/g, '')).toMatch(/^ReturnsAllcaughtup\.?$/i);
 });
 == hint
-Take out `label` and `type` by name, and collect the rest with `...rest`.
+`0 && anything` is `0` in JavaScript, and React draws numbers.
 == hint
-Give `type` its default while destructuring, `type = 'text'`, then spread: `<input type={type} {...rest} />`.
+Ask a yes or no question first: `unread > 0`. Then a ternary can pick one of two paragraphs.
 == why
-`Field` doesn't need to know the list of things an input can do. It handles what's special to it and passes everything else through, so it won't need editing the day someone wants `autoComplete`.
+`&&` hands back its left side when that side counts as false. `false` draws nothing, but `0` is a number, so it appears. Put a real comparison on the left.
 @end
 
-## Children and composing
+## Props: what a component is told
 
-Whatever you put between a component's opening and closing tags arrives as the `children` prop. That lets one component supply the frame and another the contents.
+The values on a tag, such as `name="Flatbread"` and `price={9}`, arrive in the function as one object called **props**. `{ name, price }` in the brackets destructures it. Text can go in quotes. Anything else goes in braces.
+
+@word props, prop :: The values written on a component's tag, such as `price={9}`, handed to the function as one object.
+
+@pic One function, told different things
+<svg viewBox="0 0 460 190">
+  <rect class="main" x="155" y="10" width="150" height="40" rx="8"/>
+  <text class="code" x="230" y="36">App</text>
+  <path d="M230 50v24M80 74h300M80 74v24M230 74v24M380 74v24"/>
+  <rect class="box" x="10" y="98" width="140" height="80" rx="10"/>
+  <text class="code" x="80" y="122">Dish</text>
+  <text x="80" y="146">Leek soup</text>
+  <text x="80" y="168">6</text>
+  <rect class="box" x="160" y="98" width="140" height="80" rx="10"/>
+  <text class="code" x="230" y="122">Dish</text>
+  <text x="230" y="146">Flatbread</text>
+  <text x="230" y="168">9</text>
+  <rect class="box" x="310" y="98" width="140" height="80" rx="10"/>
+  <text class="code" x="380" y="122">Dish</text>
+  <text x="380" y="146">Plum cake</text>
+  <text x="380" y="168">5</text>
+</svg>
+== alt
+App uses Dish three times and passes each one its own name and price, downwards.
+@end
+
+Props go one way, from the component that writes the tag to the one it names. A component reads its props and never changes them.
+
+### Defaults, and passing the rest on
+
+@anatomy jsx A field that accepts anything an input does
+function Field({ label, type = 'text', ...rest }) {
+  return <label>{label} <input type={type} {...rest} /></label>;
+}
+== part type = 'text' :: Default | Used only when `type` is `undefined`, such as when it isn't passed. `null` is kept.
+== part ...rest :: The others | An object with every prop not named before it.
+== part {...rest} :: Spread | Each field of `rest` becomes a prop of the input.
+@end
+
+In a real app each component usually has its own file: `export default function Dish` in `Dish.jsx`, and `import Dish from './Dish.jsx'` where it's used.
+
+### Children
+
+Whatever you put between a component's opening and closing tags arrives as the `children` prop. One component can supply the frame and another the contents. Building bigger parts this way is called **composition**.
 
 @web react One card, many contents
 A bike rental repeats the same box by hand. Write a `Card` component that shows a `title` as a level 2 heading, with anything you give it underneath. Keep the `card` class on the box, which the stylesheet uses. Use `Card` for both boxes, and add a third titled **Deposit** that says **€40, returned with the bike**.
@@ -351,84 +409,36 @@ Keep `className="card"` on the `section`, and add `import Card from './Card.jsx'
 `Card` knows about the frame and nothing about bikes, so it works for hours, prices and whatever comes next. Building bigger things by putting components inside each other is called **composition**.
 @end
 
-## Showing something only sometimes
+## Build a screen from a picture
 
-Components are functions, so you choose with ordinary JavaScript: an early `return` before the markup, a ternary inside braces, or `condition && <Thing />`. An `if` can't go inside braces, because it's a statement and produces no value. The `&&` form has a trap of its own.
+Look at a screen and draw a box round each part that repeats or has one job. Name each box. Those are your components, and what a box needs to be told is its props.
 
-@web react The stray zero
-A support inbox shows a lonely `0` when there's nothing unread. Fix it. With nothing unread, show **All caught up** instead. With some unread, keep the message as it is.
-== file src/Inbox.jsx
-export default function Inbox({ name, unread }) {
-  return (
-    <section>
-      <h2>{name}</h2>
-      {unread && <p>{unread} unread</p>}
-    </section>
-  );
-}
-== lock src/App.jsx
-import Inbox from './Inbox.jsx';
-
-export default function App() {
-  return (
-    <main>
-      <Inbox name="Billing" unread={3} />
-      <Inbox name="Returns" unread={0} />
-    </main>
-  );
-}
-== lock src/main.jsx
-import { createRoot } from 'react-dom/client';
-import App from './App.jsx';
-
-createRoot(document.getElementById('root')).render(<App />);
-== solve src/Inbox.jsx
-export default function Inbox({ name, unread }) {
-  return (
-    <section>
-      <h2>{name}</h2>
-      {unread > 0 ? <p>{unread} unread</p> : <p>All caught up</p>}
-    </section>
-  );
-}
-== wrong src/Inbox.jsx | adding the message and leaving the number on the left of &&
-export default function Inbox({ name, unread }) {
-  return (
-    <section>
-      <h2>{name}</h2>
-      {unread && <p>{unread} unread</p>}
-      {!unread && <p>All caught up</p>}
-    </section>
-  );
-}
-== tests
-test('Billing shows its 3 unread', () => {
-  const billing = screen.getByRole('heading', { name: 'Billing' }).parentElement;
-  expect(billing).toHaveTextContent('3 unread');
-  expect(billing).not.toHaveTextContent('All caught up');
-});
-test('Returns says All caught up, with no stray 0', () => {
-  const returns = screen.getByRole('heading', { name: 'Returns' }).parentElement;
-  expect(returns.textContent.replace(/\s+/g, '')).toMatch(/^ReturnsAllcaughtup\.?$/i);
-});
-== hint
-`0 && anything` is `0` in JavaScript, and React draws numbers.
-== hint
-Ask a yes or no question first: `unread > 0`. Then a ternary can pick one of two paragraphs.
-== why
-`&&` hands back its left side when that side counts as false. `false` draws nothing, but `0` is a number, so it appears. Put a real comparison on the left.
+@pic A product page as boxes
+<svg viewBox="0 0 440 250">
+  <rect class="dash" x="10" y="10" width="420" height="230" rx="12"/>
+  <text class="code start" x="26" y="36">App</text>
+  <rect class="main" x="26" y="50" width="190" height="174" rx="10"/>
+  <text class="code start" x="40" y="74">Product</text>
+  <text x="121" y="108">Assam</text>
+  <text x="121" y="134">€7</text>
+  <rect class="box" x="40" y="148" width="162" height="34" rx="6"/>
+  <text class="code" x="121" y="170">Stock</text>
+  <text x="121" y="210">Add to basket</text>
+  <rect class="main" x="224" y="50" width="190" height="174" rx="10"/>
+  <text class="code start" x="238" y="74">Product</text>
+  <text x="319" y="108">Sencha</text>
+  <text x="319" y="134">€11</text>
+  <rect class="box" x="238" y="148" width="162" height="34" rx="6"/>
+  <text class="code" x="319" y="170">Stock</text>
+  <text x="319" y="210">Add to basket</text>
+</svg>
+== alt
+App holds two Product boxes. Each Product has a name, a price, a Stock box and a button.
 @end
 
-## Use it as a tag, define it at the top
+### Define each component at the top of its file
 
-Because a component is a function, two shortcuts look harmless. Both lose something.
-
-@quiz `Price` is a component. What's the difference between `<Price amount={6} />` and `{Price({ amount: 6 })}`?
-- None, both put the same thing on screen, so it's a matter of taste | They can look the same today. React still treats them differently.
-+ The tag tells React a component is there. The call only hands React whatever `Price` returned | Right. With the tag, React calls `Price` itself and can give it its own memory, which is the next lesson. With the call, React never learns that `Price` exists, and that memory can't work properly.
-- The call is faster, because React has one step less to do | The saving is too small to notice, and you give up what makes it a component.
-
-@end
+A component written inside another component is a new function every time the outer one runs. React takes it for a different component and throws the old one away, along with anything it remembered.
 
 @spot jsx This runs, but one line will make `Row` lose anything it remembers. Which?
 == code
@@ -445,28 +455,7 @@ export default function Orders({ first, second }) {
   );
 }
 == why
-`Row` is defined inside `Orders`, so every call of `Orders` creates a brand new function. React compares components by identity, sees a different one each time and throws the old row away. You'll see this wipe typed text in two lessons' time. Move `Row` to the top level of the file and pass it what it needs as props.
-@end
-
-## Think in components
-
-Given a picture of a screen, draw a box round each part that has one job or repeats. Name each box. Boxes inside boxes give you the tree:
-
-```
-ProductPage
-  Header
-  Product          (one for each product)
-    PriceTag
-    StockLine
-```
-
-Then ask what each box needs to be told. Those are its props.
-
-@quiz A `ProductPage` is 300 lines long. Which split helps most?
-- Cut it into three files of 100 lines each, in the order the lines appear | The files get shorter, but each still mixes unrelated jobs and needs the others' variables.
-+ Pull out `Gallery`, `PriceBox` and `Reviews`, each with the data it needs as props | Right. Each has one job and a name that says it, and you can change one without reading the rest.
-- Turn every `div` and `p` into its own component | Now you jump between dozens of files to read one screen.
-
+`Row` is defined inside `Orders`, so every call of `Orders` creates a new function. React compares components by identity, sees a different one each time and throws the old row away. You'll see this wipe typed text in two lessons' time. Move `Row` to the top level of the file and pass it what it needs as props.
 @end
 
 @web react Build it from the picture
@@ -607,17 +596,15 @@ For three stock messages, a small `Stock` component with an early `return` reads
 One `Product` covers all three because everything that differs comes in from outside. `stock` needs care: it's a number that can be 0, so `&&` would print that 0, the same trap as in the inbox.
 @end
 
-
 @ask
 ? Can a component change its own props?
-No. Props belong to whoever passed them, so treat them as read-only. When a component needs something it can change, that's state, which comes next.
+No. Props belong to whoever passed them. When a component needs something it can change, that's state, the next lesson.
 ? When should something become its own component?
-When you're repeating it, when it has a name a colleague would use ("the price box"), or when the file has become hard to read. Before that, one component is fine.
+When you're repeating it, when a colleague would give it a name ("the price box"), or when the file has become hard to read. Before that, one component is fine. In an interview, give those reasons and say that splitting early costs jumping between files.
 ? Do I need `import React from 'react'` in every file?
-Not with current build tools. They add what JSX needs on their own. You'll still see the line in older code.
+Not with current build tools. They add what JSX needs. You'll still see the line in older code.
 @end
 
-@card Why must a component's name start with a capital letter? :: Lowercase tags are read as HTML element names. A capital makes JSX put your function itself in the element, so React can call it.
+@card Why must a component's name start with a capital letter? :: A lowercase tag is read as an HTML element name. With a capital, JSX puts your function in the element so React can call it.
 @card What draws nothing in JSX? :: <code>true</code>, <code>false</code>, <code>null</code> and <code>undefined</code>. The number <code>0</code> is drawn.
-@card When is a prop's default value used? :: Only when the prop is <code>undefined</code>, which includes not passing it. <code>null</code> is kept.
 @card What is <code>children</code>? :: The prop that holds whatever you put between a component's opening and closing tags.

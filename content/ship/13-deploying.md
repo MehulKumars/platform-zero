@@ -1,10 +1,20 @@
 ---
 title: Putting it on the internet
 goal: Host an app under a name with TLS, safe settings and a backup you can restore.
-min: 25
+min: 20
+v: 2
 needs: ship/infrastructure, work/dns
 ---
 A café has an ordering page that works beautifully on Meera's laptop, at `http://localhost:3000`. She sends that address to the owner.
+
+@flow Where the owner's request goes
+== between Meera's laptop | The owner's phone
+== steps
+1 . runs the app on port 3000
+2 . is told to open `localhost:3000`
+2 > 2 asks itself
+2 . finds nothing there
+@end
 
 @quiz What does the owner see?
 - The ordering page, as long as they're on the same Wi-Fi | `localhost` doesn't mean Meera's laptop to anyone else.
@@ -12,15 +22,31 @@ A café has an ordering page that works beautifully on Meera's laptop, at `http:
 + Nothing, because `localhost` means the owner's own computer | Right. The app has to run on a machine that's always on and reachable, under a name that leads there.
 
 @end
+**Deploying** is building your code into something runnable and putting it on a machine that's always on. A **build** turns what you wrote into what runs: **TypeScript** (JavaScript with types) becomes plain JavaScript, many files become a few small ones.
 
-**Deploying** is building your code into something runnable and putting it on that machine. A **build** turns what you wrote into what runs: TypeScript becomes JavaScript, many files become a few small ones.
+@word ~build, builds :: The step that turns your source files into what actually runs, or the result of that step.
 
 ## Four places to run it
 
+@pic Down the list, more control and more chores
+<svg viewBox="0 0 460 250">
+  <rect class="main" x="10" y="10" width="300" height="46" rx="8"/><text x="160" y="39">static hosting</text>
+  <rect class="box" x="10" y="70" width="300" height="46" rx="8"/><text x="160" y="99">serverless function</text>
+  <rect class="box" x="10" y="130" width="300" height="46" rx="8"/><text x="160" y="159">container platform</text>
+  <rect class="box" x="10" y="190" width="300" height="46" rx="8"/><text x="160" y="219">virtual machine</text>
+  <path d="M340 20v190"/><path class="solid" d="M332 210l8 14 8-14z"/>
+  <text x="396" y="100">more</text><text x="396" y="124">control,</text><text x="396" y="148">more work</text>
+</svg>
+== alt
+Four ways to host, from static hosting at the top to a virtual machine at the bottom. Going down gives more control and more work.
+@end
+
 - **Static hosting** serves finished files. No code of yours runs on the server.
 - **Serverless functions** run your code when a request arrives. The provider adds and removes copies of it.
-- **A container platform** takes your [image](#/learn/ship/containers), keeps containers of it running, and replaces one that stops being healthy.
+- **A container platform** keeps containers of your [image](#/learn/ship/containers) running, and replaces one that stops being healthy.
 - **A virtual machine** is a whole rented computer. Updates, restarts and security are your job.
+
+@word ~serverless :: Hosting where the provider runs your code only when a request arrives, and decides how many copies exist.
 
 @sort Pick the least work that does the job.
 == buckets
@@ -37,12 +63,16 @@ Virtual machine
 == why
 Start at the top of the list and move down only when something forces you. Each step down gives more control and more chores.
 @end
-
 @why Why there's more than one kind
-Each step down that list gives you more control and more chores. With static hosting you can't run anything, and there's also no server of yours to patch, restart or fill up. With a virtual machine you can install whatever you like, and at night you're the person who notices it has run out of disk. Providers sell the steps in between because most apps need only a little control, and every chore you hand over is one you can't forget.
-@end
+Each step down that list gives you more control and more chores.
 
-Serverless has a catch that surprises people. A variable at the top of your file lives in **one copy** of the function. The provider may run several copies at once, and may throw any of them away when traffic drops.
+With static hosting you can't run anything, and there's also no server of yours to patch, restart or fill up. With a virtual machine you can install whatever you like, and at night you're the person who notices it has run out of disk.
+
+Providers sell the steps in between because most apps need only a little control, and every chore you hand over is one you can't forget.
+@end
+### Serverless forgets
+
+A variable at the top of your file lives in **one copy** of the function. The provider may run several copies at once, and may throw any of them away when traffic drops.
 
 @predict js A model of a visitor counter. Each call of startCopy stands for the provider starting a new copy. What does it print?
 const startCopy = () => {
@@ -63,59 +93,38 @@ console.log(startCopy()());
 == why
 Each copy counts alone, and a new copy starts from 0. The first line records three visits, and no variable anywhere says 3. Anything that must be remembered goes in a database or another shared store. That's true for containers too, as soon as you run two of them or replace one.
 @end
-
 ## A name that leads there
 
-[DNS](#/learn/work/dns) turns a name into an address. An `A` record points a name at an IP address, and a `CNAME` record says "this name is another name for that one". A host usually gives you a name of its own, such as `cafe.hosting.example`, and you point your name at it with a `CNAME`. When the host changes its IP address, you change nothing.
+[DNS](#/learn/work/dns) turns a name into an address. An `A` record points a name at an IP address. A `CNAME` record says "this name is another name for that one".
 
-@code js Follow the records
-`lookup(records, name)` finds the IP address for a name. `records` maps a name to `{ type: "A", value: ip }` or `{ type: "CNAME", value: otherName }`. Follow `CNAME`s until you reach an `A` record. Return `null` if a name is missing or the names go in a circle.
-== starter
-function lookup(records, name) {
-  return records[name].value;
-}
-== solution
-function lookup(records, name) {
-  const seen = new Set();
-  while (!seen.has(name)) {
-    seen.add(name);
-    const record = records[name];
-    if (!record) return null;
-    if (record.type === 'A') return record.value;
-    name = record.value;
-  }
-  return null;
-}
-== tests
-const records = {
-  "cafe.example": { type: "A", value: "203.0.113.7" },
-  "order.cafe.example": { type: "CNAME", value: "cafe.hosting.example" },
-  "cafe.hosting.example": { type: "CNAME", value: "edge.hosting.example" },
-  "edge.hosting.example": { type: "A", value: "198.51.100.4" },
-  "old.cafe.example": { type: "CNAME", value: "gone.hosting.example" },
-  "a.example": { type: "CNAME", value: "b.example" },
-  "b.example": { type: "CNAME", value: "a.example" },
-};
-check("an A record answers directly", lookup(records, "cafe.example"), "203.0.113.7");
-check("follows a chain of names", lookup(records, "order.cafe.example"), "198.51.100.4");
-check("a name that doesn't exist", lookup(records, "menu.cafe.example"), null);
-check("a CNAME pointing at nothing", lookup(records, "old.cafe.example"), null);
-check("a circle ends", lookup(records, "a.example"), null);
-== wrong
-function lookup(records, name) {
-  let record = records[name];
-  if (record && record.type === 'CNAME') record = records[record.value];
-  return record ? record.value : null;
-}
-== hint
-Loop: look up the record, and if it's a `CNAME`, carry on with its value as the new name.
-== hint
-Keep a `Set` of names you've already visited, so a circle can't run forever.
-== why
-A `CNAME` pointing at a service you've stopped using is worth deleting. If someone else can claim that name, your address leads to their page.
+@flow From a name to an address
+== between Phone | DNS
+== steps
+1 > 2 where is `order.cafe.example`?
+2 > 1 that's `cafe.hosting.example`
+2 > 1 and that one is 198.51.100.4
+== note
+When your host changes its address, you change nothing.
 @end
 
-Records are cached. Each answer carries a **TTL** (time to live), the number of seconds a resolver may keep using it before asking again. When you move an app to a new host, resolvers that asked yesterday can still be holding yesterday's answer.
+### Answers are remembered
+
+Each answer carries a **TTL** (**time to live**): the seconds a resolver, the machine that looks names up for you, may keep reusing it. So after a move, some visitors can still be sent to the old host.
+
+@pic A one day TTL outlives your change
+<svg viewBox="0 0 460 130">
+  <path d="M15 70h430"/>
+  <circle class="solid" cx="60" cy="70" r="7"/><text x="60" y="40">asked</text><text class="soft" x="60" y="100">Fri 15:00</text>
+  <circle class="solid" cx="210" cy="70" r="7"/><text x="210" y="40">you move</text><text class="soft" x="210" y="100">Sat 10:00</text>
+  <circle class="solid" cx="390" cy="70" r="7"/><text x="390" y="40">asks again</text><text class="soft" x="390" y="100">Sat 15:00</text>
+  <rect class="bad" x="215" y="62" width="168" height="16"/>
+  <text x="300" y="122">still the old address</text>
+</svg>
+== alt
+A resolver asks on Friday, you move the site on Saturday morning, and it only asks again on Saturday afternoon. In between it sends people to the old host.
+@end
+
+@word TTL :: Time to live: how many seconds a DNS answer may be reused before asking again.
 
 @rule Moving a name to a new host
 1. Look up the record's current TTL. Say it's 86400 seconds, which is one day.
@@ -123,18 +132,32 @@ Records are cached. Each answer carries a **TTL** (time to live), the number of 
 3. Keep the old host running, and change the record.
 4. Wait until traffic to the old host stops. Then switch it off and raise the TTL again.
 @end
-
 @quiz The TTL is 86400 seconds. You'll move the café's site on Saturday at 10:00, and want nobody sent to the old host after about 10:05. When do you lower the TTL to 300?
 - Saturday at 09:55 | A resolver that asked at 09:00 was told to keep the answer for a whole day. It won't come back to hear about your new TTL until Sunday.
 + By Friday at 10:00 | Right. Every copy with a one-day lifetime has run out by Saturday at 10:00, and every newer copy lasts five minutes.
 - Saturday at 10:00, in the same edit as the new address | The new TTL only reaches resolvers that ask again, and the ones holding the old answer aren't asking.
 @end
+## The way in: TLS and a proxy
 
-## TLS and the reverse proxy
+**HTTPS** is HTTP sent over **TLS**, which encrypts the connection. The server proves who it is with a **certificate**: a file saying "this key belongs to `order.cafe.example`", signed by a certificate authority that browsers already trust.
 
-**HTTPS** is HTTP sent over **TLS**, which encrypts the connection. The server proves who it is with a **certificate**: a file saying "this key belongs to `order.cafe.example`", signed by a company that browsers already trust, called a certificate authority.
+@pic A reverse proxy stands in front of your app
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="45" width="90" height="60" rx="10"/><text x="55" y="81">phone</text>
+  <path d="M100 75h70"/><text class="soft" x="135" y="30">encrypted</text>
+  <rect class="mark" x="170" y="45" width="130" height="60" rx="10"/><text x="235" y="70">proxy</text><text class="soft" x="235" y="92">certificate</text>
+  <path d="M300 75h50"/><text class="soft" x="325" y="30">plain</text>
+  <rect class="main" x="350" y="45" width="100" height="60" rx="10"/><text x="400" y="81">your app</text>
+  <text class="soft" x="290" y="136">inside the provider's network</text>
+</svg>
+== alt
+The phone talks to the proxy over an encrypted connection. The proxy passes the request on to your app inside the provider's network.
+@end
 
-Your app usually doesn't handle any of that itself. In front of it sits a **reverse proxy**, a server that receives every request from outside and passes it on to your app. It holds the certificate and does the decrypting, which is called **TLS termination**. On a managed platform the proxy is already there. On a virtual machine you install one, such as Caddy or nginx.
+Your app usually doesn't handle certificates itself. A **reverse proxy** receives every request from outside and passes it to your app. It does the decrypting, called **TLS termination**. A managed platform has one already. On a virtual machine you install one, such as Caddy or nginx.
+
+@word reverse proxy :: A server in front of your app that receives outside requests and passes them on.
+@word certificate, certificates :: A signed file that proves a server is the one for a given domain name.
 
 @walk http One request, from the typed name to your code
 Meera's phone asks for the ordering page.
@@ -162,12 +185,18 @@ The proxy decrypts and forwards the request to your process, often as plain HTTP
 | row Path: phone | proxy | app
 The response goes back through the proxy, which encrypts it. Your app listened on port 3000 the whole time and never saw a certificate.
 @end
+Certificates expire on purpose, so a stolen key stops being useful. Since 15 March 2026 a public certificate may last at most 200 days, and the limit drops to 100 days in March 2027 and 47 in March 2029.
 
-Certificates expire, on purpose, so a stolen key stops being useful. Since 15 March 2026 a public certificate may last at most 200 days, and the limit drops to 100 days in March 2027 and 47 in March 2029. Let's Encrypt, a free certificate authority, issues them for 90 days and is shortening that. Nobody should renew these by hand: your host or your proxy does it automatically, and you should still have something that warns you if a certificate is close to its end.
+Let's Encrypt, a free certificate authority, issues them for 90 days and is shortening that. Your host or proxy renews them by itself. Have something warn you anyway if one is close to its end.
 
-## Settings
+@deep What the proxy does besides TLS
+One proxy can serve many apps on one machine, choosing by the name in the request. With several copies of an app it shares requests between them and stops sending to a copy that fails its health check, and then it's usually called a **load balancer**. It can also compress responses and cache files.
 
-The same build runs in every [environment](#/learn/ship/infrastructure). What differs is **configuration**, passed in as environment variables, and some of it, such as the database password, is secret. On a server you type secrets into the host's settings or a secret store, never into the image or the repository.
+Because your app now sees every request coming from the proxy, the visitor's address arrives in a header. Anyone can send that header themselves, so trust it only when your own proxy set it.
+@end
+## Settings and the first deploy
+
+The same build runs in every [environment](#/learn/ship/infrastructure). What differs is **configuration**, passed in as environment variables. Secrets, such as the database password, go into the host's settings or a secret store, never into the image or the repository.
 
 @code js Fail at start, not at midnight
 `loadConfig(env)` reads the variables. `DATABASE_URL` is required. `PORT` defaults to 3000 and must be a whole number from 1 to 65535. `SEND_EMAILS` is on only when it's the text `"true"`. Return `{ databaseUrl, port, sendEmails }`, or throw an error naming the bad variable.
@@ -207,10 +236,19 @@ Every environment variable is text. What is `Boolean("false")`?
 == why
 A server that refuses to start is noticed during the deploy. One that starts without its settings fails later, in front of a customer.
 @end
+### The order matters
 
-## The order of a deploy
+@flow A first deploy
+== between You | The host | The database
+== steps
+1 > 3 create it, and get its address
+1 > 2 set the settings
+2 > 3 run the migration, once
+2 . starts the app, then checks its health
+1 . points the name at it
+@end
 
-Two steps are often left out. A **migration**, the script that changes the database's tables, runs **once, as its own step**, before the new code takes traffic. If each copy of the app ran it while starting, two copies could run it at the same moment, and a failed one would leave you with a half-started app. After the new version starts, a **health check** asks it whether it can do its work, and only then does it get visitors.
+A **migration**, the script that changes the database's tables, runs **once, as its own step**, before the new code takes traffic. If every copy ran it while starting, two could run it at once. Then a **health check** asks the new version whether it can do its work, and only then does it get visitors.
 
 @order js Put the first deploy of the café's app in order
 == lines
@@ -233,12 +271,23 @@ point order.cafe.example at the host
 == why
 Each step needs the one before it: the address of the database comes from creating it, the migration needs that address, and the app needs its tables. The name is pointed last, so nobody is sent to something that hasn't answered yet.
 @end
+## Backups and the bill
 
-## A backup is a guess until you restore it
+A database host can take a backup every night and you can still lose everything. The job may have been failing for weeks, or nobody may know the steps. So **restore one**, into a separate empty database, on a schedule, and write down how long it took.
 
-A database host can take a backup every night and you can still lose everything. The job may have been failing for weeks, the file may be missing a table, or nobody may know the steps. So **restore one**, into a separate empty database, on a schedule, and write down how long it took.
+@pic What a restore gives back, and what it loses
+<svg viewBox="0 0 460 140">
+  <path d="M15 70h430"/>
+  <circle class="solid" cx="60" cy="70" r="8"/><text x="60" y="40">backup</text>
+  <circle class="bad" cx="270" cy="70" r="9"/><text x="270" y="40">damage</text>
+  <circle class="solid" cx="420" cy="70" r="8"/><text x="420" y="40">now</text>
+  <rect class="mark" x="72" y="90" width="340" height="40" rx="8"/><text x="242" y="116">orders missing after a restore</text>
+</svg>
+== alt
+A backup, then damage, then now. Everything saved between the backup and now is missing from the restored copy.
+@end
 
-A backup also limits what you get back. Restoring last night's copy removes every order saved since. And a copy taken **after** the damage contains the damage.
+A copy taken **after** the damage contains the damage too.
 
 @code js Pick the backup to restore
 `pickBackup(backups, damagedAt, now)` gets backups as `{ id, takenAt, finished }`, in no particular order. Times are hours counted from the same start. A usable backup finished, and was taken before the damage. Choose the newest usable one and return `{ id, hoursAtRisk }`, where `hoursAtRisk` is how far back in time restoring it takes you from `now`. Return `null` if none is usable.
@@ -284,33 +333,9 @@ Filter first, then look for the largest `takenAt`. The list isn't sorted.
 == why
 Orders saved between the backup and now aren't in the restored copy, including the good ones saved after the damage. That's why teams often restore beside the live database and copy the lost rows back, instead of overwriting it.
 @end
+### What it costs
 
-## What it costs
-
-Bills grow from a few things: time a machine is on, requests, data sent out, and the database with its storage.
-
-@predict js These prices are invented. Which is cheaper at each traffic level?
-const serverless = (requests) => (requests / 1_000_000) * 2; // 2 per million requests
-const server = 20; // per month, busy or idle
-for (const requests of [100_000, 100_000_000]) {
-  console.log(serverless(requests) < server ? 'serverless' : 'server');
-}
-== options
-serverless\nserver
-server\nserverless
-serverless\nserverless
-== output
-serverless
-server
-== why
-Paying per request is cheap when you're quiet and can pass a fixed price when you're busy. Check the real price list, and set a spending alert on the first day.
-@end
-
-@deep What the proxy does besides TLS
-One proxy can serve many apps on one machine, choosing by the name in the request. With several copies of an app it shares requests between them and stops sending to a copy that fails its health check, and then it's usually called a **load balancer**. It can also compress responses and cache files.
-
-Because your app now sees every request coming from the proxy, the visitor's address arrives in a header. Anyone can send that header themselves, so trust it only when your own proxy set it.
-@end
+Bills grow from a few things: time a machine is on, requests, data sent out, and the database with its storage. Paying per request is cheap while you're quiet and can pass a fixed monthly price when you're busy. Check the real price list, and set a spending alert on the first day.
 
 @ask
 ? Do I need staging?

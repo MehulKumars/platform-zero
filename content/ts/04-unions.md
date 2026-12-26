@@ -1,52 +1,81 @@
 ---
 title: Unions and narrowing
 goal: Model "one of these" and prove which one you have.
-min: 30
+min: 20
+v: 2
 needs: ts/shapes
 ---
-Here's a type many apps start with, for data fetched from a server.
+A weather app fetches a forecast. While it waits, it shows a spinner. Then it shows either the forecast or an error. Here's the type many apps start with:
 
 ```ts
 type Fetch = { loading: boolean; data?: string; error?: string };
 ```
 
 @quiz Which of these objects does the type allow? Choose all.
-+ `{ loading: true, data: "42", error: "timeout" }` | Allowed. Still loading, finished and failed, all at once.
-+ `{ loading: false }` | Allowed. Not loading, and nothing to show and no reason why.
-+ `{ loading: false, data: "42" }` | Allowed, and this one makes sense.
-- `{ data: "42" }` | `loading` is required, so this is refused.
++ `{ loading: true, data: "Rain", error: "timeout" }` | Allowed. Still loading, finished and failed, all at once.
++ `{ loading: false }` | Allowed. Not loading, with nothing to show and no reason why.
++ `{ loading: false, data: "Rain" }` | Allowed, and this one makes sense.
+- `{ data: "Rain" }` | `loading` is required, so this is refused.
 @end
 
-Three independent properties give eight combinations, and only three of them happen. Every screen that reads this object has to guess what the other five mean. A **union** lets you list only the real cases.
+@pic Eight combinations, three real situations
+<svg viewBox="0 0 460 190">
+  <text class="soft" x="115" y="24">the type allows 8</text>
+  <rect class="box" x="10" y="38" width="44" height="44" rx="6"/>
+  <rect class="box" x="64" y="38" width="44" height="44" rx="6"/>
+  <rect class="box" x="118" y="38" width="44" height="44" rx="6"/>
+  <rect class="box" x="172" y="38" width="44" height="44" rx="6"/>
+  <rect class="box" x="10" y="92" width="44" height="44" rx="6"/>
+  <rect class="box" x="64" y="92" width="44" height="44" rx="6"/>
+  <rect class="box" x="118" y="92" width="44" height="44" rx="6"/>
+  <rect class="box" x="172" y="92" width="44" height="44" rx="6"/>
+  <text class="soft" x="360" y="24">the app has 3</text>
+  <rect class="main" x="280" y="38" width="160" height="40" rx="8"/>
+  <text x="360" y="64">loading</text>
+  <rect class="good" x="280" y="88" width="160" height="40" rx="8"/>
+  <text x="360" y="114">done, with data</text>
+  <rect class="bad" x="280" y="138" width="160" height="40" rx="8"/>
+  <text x="360" y="164">failed, with why</text>
+</svg>
+== alt
+Three independent properties give eight combinations, but the app only has three situations: loading, done with data, and failed with a reason.
+@end
+
+Every screen that reads this object has to guess what the other five mean. A union lets you list only the real ones.
 
 ## One of these
 
-`A | B` is a value that's either an `A` or a `B`. Before you know which, you may use only what **both** offer.
+`A | B` is a value that's either an `A` or a `B`. Until you know which, you may use only what **both** offer.
 
-```ts
-function show(id: string | number) {
-  id.toString();      // fine, both have it
-  id.toUpperCase();   // error: number has no toUpperCase
-}
-```
+@pic string | number
+<svg viewBox="0 0 460 220">
+  <circle class="open" cx="170" cy="115" r="100"/>
+  <circle class="open" cx="290" cy="115" r="100"/>
+  <text class="big" x="110" y="46">string</text>
+  <text class="big" x="350" y="46">number</text>
+  <text class="code" x="128" y="115">toUpperCase</text>
+  <text class="code" x="348" y="115">toFixed</text>
+  <text class="code" x="230" y="115">toString</text>
+  <text class="soft" x="230" y="138">both</text>
+</svg>
+== alt
+Two overlapping circles. toUpperCase is only in string, toFixed is only in number, and toString is in the overlap. Only the overlap may be used on a string or number.
+@end
 
 A union of literal types is a list of allowed values, such as `"placed" | "shipped"`.
 
-To use more, you test which case you have, with ordinary JavaScript. The checker follows your `if`, and inside it gives the variable a smaller type. This is **narrowing**.
-
-@rule Tests that narrow
-| Test | What's left when it's true | Watch out |
-|---|---|---|
-| `typeof x === "string"` | strings | `typeof null` and arrays give `"object"` |
-| `x` alone (truthiness) | not `null` or `undefined` | also drops `false`, `""`, `0` and `NaN` |
-| `x === "done"` | that value | |
-| `x == null` | `null` or `undefined` | `== null` is true for both |
-| `"bark" in x` | types that have `bark` | a type with optional `bark?` stays in both branches |
-| `x instanceof Date` | objects made by that class | |
-| `Array.isArray(x)` | arrays | the test to use for arrays |
-
-After an `if` that returns or throws, the rest of the function has what's left. Assigning a value narrows too: after `id = 7`, `id` is a `number` until it's assigned again.
+@quiz Inside `function show(id: string | number)`, which lines are refused? Choose all.
++ `id.toUpperCase()` | A number has no such method, and `id` might be one.
++ `id.toFixed(0)` | A string has no `toFixed`.
+- `id.toString()` | Both types have it, so it's always safe.
+- `console.log(id)` | `console.log` takes any value.
 @end
+
+## Prove which one
+
+### Test, and the type shrinks
+
+To use more, you test which case you have, with ordinary JavaScript. The checker follows your `if`, and inside it gives the variable a smaller type. This is **narrowing**.
 
 @walk ts Narrowing, line by line
 == code
@@ -62,14 +91,30 @@ function count(input: string | string[] | null): number {
 On entry it could be any of three things.
 == step 2
 | input: type = string | string[]
-If it was `null`, the function has already returned. Below this line, `null` is gone.
+If it was `null`, the function has already returned. Below this line `null` is gone.
 == step 3
-| input: type here = string
+| input: type = string
 Inside the `if`, only strings pass `typeof`.
 == step 6
-| ask: What type is left on the last line? :: string[] | string | string[] | never
+| ask: What type is left on the last line? :: string[] | string \| string[] | never
 | input: type = string[]
 Strings returned on line 4. Only the array remains, so `.length` counts items.
+@end
+
+@word ~narrowing, narrows, narrowed :: The checker shrinking a variable's type after a test, such as a `typeof` check.
+
+### Tests that narrow
+
+@rule What's left when the test is true
+| Test | What's left | Watch out |
+|---|---|---|
+| `typeof x === "string"` | strings | `typeof null` and arrays give `"object"` |
+| `x` alone | not `null` or `undefined` | also drops `false`, `""`, `0` and `NaN` |
+| `x === "done"` | that value | |
+| `x == null` | `null` or `undefined` | one test for both |
+| `"bark" in x` | types that have `bark` | a type with optional `bark?` stays either way |
+| `x instanceof Date` | objects made by that class | |
+| `Array.isArray(x)` | arrays | the test for arrays |
 @end
 
 @predict ts What does this print?
@@ -85,7 +130,7 @@ Type error: Property 'length' does not exist on type 'object'.
 == output
 1 2
 == why
-`typeof` an array is `"object"`, and in this union the only object is the array, so `x` narrows to `string[]`. `Array.isArray(x)` says what you mean, and keeps working if a plain object joins the union later.
+`typeof` an array is `"object"`, and here the only object in the union is the array, so `x` narrows to `string[]`. `Array.isArray(x)` says what you mean, and still works if a plain object joins the union later.
 @end
 
 @spot ts The stock count 0 is a real answer, and this function reports it as unknown. Which line?
@@ -101,7 +146,27 @@ console.log(stockLabel(0));  ~~ Calling it with 0 is perfectly valid.
 
 ## Tag your cases
 
-For objects, give every case a property with the same name and a different literal value, the **tag**. This is a **discriminated union**.
+For objects, give every case a property with the same name and a different literal value, called the **tag**. The result is a **discriminated union**.
+
+@pic One tag, three shapes
+<svg viewBox="0 0 460 170">
+  <rect class="main" x="10" y="14" width="140" height="140" rx="12"/>
+  <text class="code" x="80" y="46">state:</text>
+  <text class="code" x="80" y="68">"loading"</text>
+  <rect class="good" x="160" y="14" width="140" height="140" rx="12"/>
+  <text class="code" x="230" y="46">state:</text>
+  <text class="code" x="230" y="68">"done"</text>
+  <rect class="box" x="176" y="96" width="108" height="40" rx="6"/>
+  <text class="code" x="230" y="122">data</text>
+  <rect class="bad" x="310" y="14" width="140" height="140" rx="12"/>
+  <text class="code" x="380" y="46">state:</text>
+  <text class="code" x="380" y="68">"failed"</text>
+  <rect class="box" x="326" y="96" width="108" height="40" rx="6"/>
+  <text class="code" x="380" y="122">error</text>
+</svg>
+== alt
+Three shapes, each with a state property. Loading has nothing else, done also has data, and failed also has error.
+@end
 
 ```ts
 type Fetch =
@@ -110,13 +175,30 @@ type Fetch =
   | { state: "failed"; error: string };
 ```
 
-`data` exists only when `state` is `"done"`, so a loading object with data can't be written. Testing the tag narrows the whole object.
+`data` exists only when `state` is `"done"`, so a loading object with data can't be written. Test the tag, and the whole object narrows.
 
-When every case has been handled, the value left over has type `never`, the type with no values. Nothing can be assigned **to** `never` except `never`, while `never` can be assigned to anything.
+@word discriminated union, discriminated unions :: A union of object types that share a property with a different literal value in each, such as `state`.
 
-That gives a useful trap. In the `default` of a `switch`, write `const unreachable: never = r;`. It compiles only while every case is handled. Add a fourth state to the type, and this line turns red in every function that forgot it. This is called an **exhaustiveness check**.
+@fill ts Test the tag so each line can read its own property.
+== code
+type Fetch =
+  | { state: "done"; data: string }
+  | { state: "failed"; error: string };
 
-The same trap fits in a small function that accepts only `never`, so you can reuse it. It also throws, in case data that breaks the type turns up while the program runs.
+function line(f: Fetch): string {
+  if (f.state === "[[done]]") return f.data;
+  return f.[[error]];
+}
+console.log(line({ state: "failed", error: "timeout" }));
+== output
+timeout
+== why
+After the `if` returns, only the failed case is left, and that one has `error`.
+@end
+
+## Catch a forgotten case
+
+After every case has been ruled out, what's left has the type `never`, the type with no values. Nothing but `never` can be assigned to it, and that gives you a trap.
 
 ```ts
 function assertNever(value: never): never {
@@ -124,8 +206,36 @@ function assertNever(value: never): never {
 }
 ```
 
+Call it where you believe nothing is left. It compiles only while that's true.
+
+@walk ts Someone adds a fourth state
+== code
+type State = "loading" | "done" | "failed" | "offline";
+declare function assertNever(value: never): never;
+function view(s: State) {
+  if (s === "loading") return "Spinner";
+  if (s === "done") return "Forecast";
+  if (s === "failed") return "Sorry";
+  return assertNever(s);
+}
+== step 3
+| s: type = "loading" | "done" | "failed" | "offline"
+`"offline"` was added to the type last week. (`declare` describes a function that's written elsewhere.)
+== step 6
+| s: type = "offline"
+Three cases have returned. One is left over.
+== step 7
+| ask: Is "offline" accepted where never is expected? :: no, no value fits never | yes, it's a string
+| error = Argument of type '"offline"' is not assignable to parameter of type 'never'.
+The checker points at the function that forgot the new state.
+@end
+
+This is an **exhaustiveness check**. It also throws if data that breaks the type arrives while the program runs.
+
+@word exhaustiveness check, exhaustiveness checks :: A line that only compiles when every case of a union has been handled.
+
 @code ts Draw the screen
-Return `"Loading"`, `"Got: <data>"` or `"Failed: <error>"`. Use `assertNever` so the checker complains if someone adds a fourth state and forgets this function. If an unknown state arrives anyway at run time, the function should throw.
+Return `"Loading"`, `"Got: <data>"` or `"Failed: <error>"`. Use `assertNever` so the checker complains if someone adds a fourth state and forgets this function. An unknown state at run time should throw.
 == starter
 type Req =
   | { state: "loading" }
@@ -150,16 +260,10 @@ function assertNever(value: never): never {
 }
 
 function view(r: Req): string {
-  switch (r.state) {
-    case "loading":
-      return "Loading";
-    case "done":
-      return `Got: ${r.data}`;
-    case "failed":
-      return `Failed: ${r.error}`;
-    default:
-      return assertNever(r);
-  }
+  if (r.state === "loading") return "Loading";
+  if (r.state === "done") return `Got: ${r.data}`;
+  if (r.state === "failed") return `Failed: ${r.error}`;
+  return assertNever(r);
 }
 == tests
 check("loading", view({ state: "loading" }), "Loading");
@@ -176,50 +280,30 @@ function view(r: Req): string {
   return `Failed: ${r.error}`;
 }
 == hint
-`switch (r.state)`. Inside each case, `r` has exactly the properties of that case.
+One `if` for each state, testing `r.state`. Inside it, `r` has exactly the properties of that case.
 == hint
-In `default`, write `return assertNever(r);`. It only compiles when nothing is left.
+After the last `if`, write `return assertNever(r);`. It only compiles when nothing is left.
 == why
 The checker now points at each place that needs updating when a state is added.
 @end
 
-## Narrowing and callbacks
+## A door with three states
 
-A callback runs later, and by then a `let` or a parameter may hold something else.
+A smart lock app keeps track of a front door. Some combinations must be impossible, such as a locked door with no code. The type should rule them out.
 
-```ts
-function shout(x: string | number) {
-  if (typeof x === "string") {
-    [1].forEach(() => x.toUpperCase());   // error
-    x = 0;
-  }
-}
-```
-
-Since TypeScript 5.4, narrowing survives into a callback created after the **last** assignment to the variable. Delete `x = 0` and the line compiles. A `const` never has this problem.
-
-## Writing your own test
-
-When the same test appears in several places, put it in a function whose return type is `x is T`. It returns a boolean, and `true` tells the checker that `x` is a `T`. This is a **type guard**, and lesson 6 looks at it closely.
-
-@fill ts Finish the guard so the call to meow is allowed.
-== code
-type Cat = { meow: () => string };
-type Dog = { bark: () => string };
-
-function isCat(a: Cat | Dog): a [[is]] Cat {
-  return "meow" [[in]] a;
-}
-const pet: Cat | Dog = { bark: () => "woof" };
-console.log(isCat(pet) ? pet.meow() : pet.bark());
-== output
-woof
-== why
-`a is Cat` promises that `true` means a Cat. In the other branch of the `?:`, what's left is a Dog.
+@flow How the door changes
+== between Open | Closed | Locked
+== steps
+1 > 2 pull
+2 > 1 push
+2 > 3 lock, with a code
+3 > 2 unlock, same code
+== note
+Any other event leaves the door as it was.
 @end
 
 @code ts A door that can't be in two states
-A door is `open`, `closed`, or `locked` with a numeric `code`. Events are `push` (opens a closed door), `pull` (closes an open door), `lock` with a `code` (locks a closed door) and `unlock` with a `code` (a locked door becomes closed if the code matches). Anything else leaves the door as it was. Write the `Door` and `Ev` unions, then `next(door, event)`, with a `never` check on the event.
+A door is `open`, `closed`, or `locked` with a numeric `code`. Events are `push`, `pull`, `lock` with a `code`, and `unlock` with a `code`. Use `state` as the door's tag and `type` as the event's tag. Write the `Door` and `Ev` unions, then `next(door, event)`, with a `never` check on the event.
 == starter
 type Door = any;
 type Ev = any;
@@ -239,20 +323,21 @@ type Ev =
   | { type: "unlock"; code: number };
 
 function next(door: Door, event: Ev): Door {
-  switch (event.type) {
-    case "push":
-      return door.state === "closed" ? { state: "open" } : door;
-    case "pull":
-      return door.state === "open" ? { state: "closed" } : door;
-    case "lock":
-      return door.state === "closed" ? { state: "locked", code: event.code } : door;
-    case "unlock":
-      return door.state === "locked" && door.code === event.code ? { state: "closed" } : door;
-    default: {
-      const unreachable: never = event;
-      return unreachable;
-    }
+  if (event.type === "push") {
+    return door.state === "closed" ? { state: "open" } : door;
   }
+  if (event.type === "pull") {
+    return door.state === "open" ? { state: "closed" } : door;
+  }
+  if (event.type === "lock") {
+    return door.state === "closed" ? { state: "locked", code: event.code } : door;
+  }
+  if (event.type === "unlock") {
+    const matches = door.state === "locked" && door.code === event.code;
+    return matches ? { state: "closed" } : door;
+  }
+  const unreachable: never = event;
+  return unreachable;
 }
 == tests
 check("push opens", next({ state: "closed" }, { type: "push" }), { state: "open" });
@@ -283,25 +368,38 @@ function next(door: Door, event: Ev): Door {
 == hint
 Each union member is an object type with a literal tag. Only the members that need a `code` have one.
 == hint
-Switch on `event.type`, and inside each case test `door.state`.
+Write one `if` for each `event.type`, and inside it test `door.state`.
 == hint
-In the `unlock` case, `door.state === "locked" && door.code === event.code` narrows `door` before you read its code.
+For `unlock`, `door.state === "locked" && door.code === event.code` narrows `door` before you read its code.
 == why
-The type rules out a locked door without a code and an unlock without one, so no code has to handle them. The switch is checked for missing events.
+The type rules out a locked door without a code and an unlock without one, so no code has to handle them. The last two lines are checked for missing events.
 @end
 
-@deep Why a type with no values is useful
-`never` is what's left of a union after every member has been ruled out. Adding it to a union changes nothing: `string | never` is `string`. It's also the return type of a function that always throws, because no value ever comes back.
+@deep Narrowing inside callbacks
+A callback runs later, and by then a `let` or a parameter may hold something else. So narrowing can be lost inside it:
+
+```ts
+function shout(x: string | number) {
+  if (typeof x === "string") {
+    [1].forEach(() => x.toUpperCase());   // error
+    x = 0;
+  }
+}
+```
+
+Since TypeScript 5.4, narrowing survives into a callback created after the **last** assignment to the variable. Delete `x = 0` and the line compiles. A `const` never has this problem.
 @end
 
 @ask
+? What is a discriminated union, and why use one?
+"A union of object types with a shared literal tag. Testing the tag tells the checker which one I have, so states that can't happen can't be written." Then give loading, done and failed as the example.
 ? Isn't a class hierarchy better for this?
-Classes make it easy to add new kinds. Unions make it easy to add new operations, with the checker listing missed cases. For data that travels as JSON, unions fit better, since JSON carries no classes.
+Classes make it easy to add new kinds. Unions make it easy to add new operations, with missed cases listed. For data that travels as JSON, unions fit better, since JSON carries no classes.
 ? Does the tag have to be called `state`?
-No. `type` and `kind` are common. It has to be present in every member with a different literal value.
+No. `type` and `kind` are common. Every member needs it, with a different literal value.
 @end
 
 @card Before narrowing, what may you use on a value of type <code>A | B</code>? :: Only what both A and B offer.
 @card What makes a union discriminated? :: Every member has the same tag property with a different literal value.
-@card How does a <code>never</code> variable catch a forgotten case? :: After all cases, the value has type never. If one is missed, it doesn't, and the assignment is an error.
+@card How does a <code>never</code> parameter catch a forgotten case? :: After all cases the value has type never. If one is missed it doesn't, and the call is an error.
 @card Which values does a truthiness test drop besides null and undefined? :: <code>""</code>, <code>0</code>, <code>NaN</code> and <code>false</code>.

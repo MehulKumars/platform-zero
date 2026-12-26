@@ -1,188 +1,310 @@
 ---
 title: "Design: news feed"
 goal: Choose when a feed is built, for ordinary accounts and very large ones.
-min: 30
+min: 22
+v: 2
+needs: sys/method, sys/caching, sys/queues, sys/sharding
 ---
-@quiz "Show each person the posts of the people they follow, newest first." You may ask one question before designing. Which answer would change your design the most?
+"Show each person the posts of the people they follow, newest first." One sentence, and you have to design it.
+
+@pic What a feed is
+<svg viewBox="0 0 460 200">
+  <rect class="box" x="10" y="10" width="130" height="50" rx="8"/>
+  <text x="75" y="41">Bo posts</text>
+  <rect class="box" x="10" y="75" width="130" height="50" rx="8"/>
+  <text x="75" y="106">Cy posts</text>
+  <rect class="box" x="10" y="140" width="130" height="50" rx="8"/>
+  <text x="75" y="171">Dee posts</text>
+  <path d="M140 35L268 90M140 100h116M140 165L268 110"/>
+  <path class="solid" d="M256 92l12 8-12 8z"/>
+  <rect class="main" x="280" y="30" width="170" height="140" rx="12"/>
+  <text x="365" y="62">Ina's feed</text>
+  <text class="soft" x="365" y="100">newest</text>
+  <text class="soft" x="365" y="126">next</text>
+  <text class="soft" x="365" y="152">older</text>
+</svg>
+== alt
+Posts from the three people Ina follows end up in one list, her feed, newest first.
+@end
+
+@quiz You may ask one question before designing. Which answer would change the design most?
 + How many followers can one account have? | Yes. A post seen by 200 people and a post seen by 50 million are different jobs.
 - How long can a post be? | It changes storage a little. The shape of the system stays.
 - Can people edit their posts? | Worth knowing. If feeds point at posts and don't copy them, it costs little.
-- Which colour is the like button? | It's a product question with no effect on the system.
+- Which colour is the like button? | A product question with no effect on the system.
 @end
 
-You agree on this scope. People follow others, post, and open a feed of recent posts. Feed opening should take under 300 ms for 99 in 100, a new post may take a few seconds to appear for followers, and a post must never be lost. Likes, comments and ranking are left out for now.
+### The scope you agree on
 
-There are two places to do the work. You can do it when someone **posts**, by putting the post into a ready-made list for every follower. That's called **fan-out on write**, or push. Or you can do it when someone **reads**, by collecting recent posts from everyone they follow and merging them, which is **fan-out on read**, or pull.
+People follow others, post, and open a feed of recent posts. Opening takes under 300 ms for 99 in 100, a new post may take a few seconds to reach followers, and a post is never lost. Likes, comments and ranking are left out for now.
 
-The interface is small. `POST /posts` saves a post, `PUT` and `DELETE` on `/follows/{id}` follow and unfollow, and `GET /feed?cursor=...` returns one page. The stored data is posts, found by id and by author, and follows, found from both ends: whom I follow, and who follows me.
+## Work out the size
 
-## Count the work
+Assume 100 million daily users. Each posts once every two days, opens the feed 10 times a day, and follows 200 accounts, so the average account has 200 followers too.
 
-Assume 100 million daily users. Each posts once every two days, opens the feed 10 times a day, and follows 200 accounts. That also means an average of 200 followers each.
+There are two places to do the work. **Fan-out on write**, or push: when someone posts, copy the post into a ready-made list for every follower. **Fan-out on read**, or pull: when someone opens the feed, collect recent posts from everyone they follow and merge them.
 
-@fill py Price both ways
+@word fan-out :: One event turning into many pieces of work, such as one post being copied to 200 feeds.
+
+@fill js Price both ways
 == code
-users = 100_000_000
-posts_per_s = users * [[0.5]] / 86_400
-reads_per_s = users * [[10]] / 86_400
+const users = 100_000_000;
+const postsPerSecond = (users * [[0.5]]) / 86_400;
+const readsPerSecond = (users * [[10]]) / 86_400;
 
-push_inserts = posts_per_s * [[200]]   # per second, on write
-pull_lookups = reads_per_s * [[200]]   # per second, on read
+const pushInserts = postsPerSecond * [[200]]; // on write
+const pullLookups = readsPerSecond * [[200]]; // on read
 
-print(round(posts_per_s), "posts a second")
-print(round(reads_per_s), "feed reads a second")
-print(round(push_inserts), "inserts a second if you push")
-print(round(pull_lookups), "lookups a second if you pull")
+console.log(Math.round(postsPerSecond), "posts a second");
+console.log(Math.round(readsPerSecond), "feed reads a second");
+console.log(Math.round(pushInserts), "inserts a second if you push");
+console.log(Math.round(pullLookups), "lookups a second if you pull");
 == output
 579 posts a second
 11574 feed reads a second
 115741 inserts a second if you push
 2314815 lookups a second if you pull
 == why
-Each follow is one link between a poster and a reader. Push pays for that link once per post, and pull pays for it once per feed opening. There are 20 openings for every post, so pull does 20 times the work, and it does it while the person waits.
+Each follow links a poster and a reader. Push pays for that link once per post, pull once per feed opening. There are 20 openings for every post, so pull does 20 times the work, and it does it while the person waits.
 @end
 
-For ordinary accounts, push wins. A feed read becomes one lookup of one ready list, and the inserts happen in the background: the post is saved, a job goes on a queue, and workers copy it into feeds.
+@viz Work each second, both ways
+The bars are in thousands of operations a second.
+== draw
+show(plot(bars=[("push", 116, "hi")], box=(0, 2, 0, 2400), y="thousands a second"), note="**Push** costs about 116 thousand inserts a second, all of them in the background.")
+show(plot(bars=[("push", 116, "hi"), ("pull", 2315, "bad")], box=(0, 2, 0, 2400), y="thousands a second"), note="**Pull** costs about 2.3 million lookups a second, **20 times** as much, because people open the feed far more often than they post.")
+@end
 
-## What goes in a feed
+## The calls and the data
+
+| Call | What it does |
+|---|---|
+| `POST /posts` | saves a post |
+| `PUT`, `DELETE` `/follows/{id}` | follow, unfollow |
+| `GET /feed?cursor=...` | one page of the feed |
+
+@pic Two things stored, found in two ways each
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="10" width="215" height="130" rx="10"/>
+  <text x="117" y="42">posts</text>
+  <text class="soft" x="117" y="80">found by id</text>
+  <text class="soft" x="117" y="110">and by author</text>
+  <rect class="box" x="235" y="10" width="215" height="130" rx="10"/>
+  <text x="342" y="42">follows</text>
+  <text class="soft" x="342" y="80">whom I follow</text>
+  <text class="soft" x="342" y="110">who follows me</text>
+</svg>
+== alt
+Posts are found by id and by author. Follows are found from both ends: whom I follow and who follows me.
+@end
+
+@quiz A push design needs, at the moment of a post, which lookup?
++ Who follows this author | Right. That list is who gets the post. It's why follows must be found from both ends.
+- Whom this author follows | That's needed to build the author's own feed, not to deliver their post.
+- Every post by this author | The new post is the one being delivered. Older ones are already where they need to be.
+@end
+
+## Push into ready-made lists
+
+For ordinary accounts, push wins. A feed read becomes one lookup of one ready list, and the copying happens in the background.
+
+@flow One post, pushed
+== between Author | Server | Queue | Worker
+== steps
+1 > 2 `POST /posts`
+2 . saves the post
+2 > 3 "copy post 912"
+2 > 1 done
+3 > 4 the job
+4 . adds 912 to each follower's list
+@end
+
+### What goes in a list
 
 @quiz Each person's ready-made feed is kept in a cache. What should an entry hold?
-+ The post's id | Right. The text is stored once. At read time you fetch the 20 posts you're showing, from a cache, which is called hydrating them.
-- A full copy of the post | 200 followers means 200 copies, and an edit or a deletion means finding all of them.
++ The post's id | Right. The text is stored once. At read time you fetch the 20 posts you're showing, which is called **hydrating** them.
+- A full copy of the post | 200 followers means 200 copies, and an edit or deletion means finding all of them.
 - The author's id | Then you'd still have to search that author's posts for the right one, which is most of the work of pulling.
 @end
 
-The list is also **capped**, say at 800 ids. Few people scroll further, and 100 million lists of 800 ids of 8 bytes come to 640 GB before overhead, which a cache cluster can hold. Someone who does scroll past the end gets a slower read built by pulling. People who haven't opened the app for a month get no list at all, and it's built when they come back.
+The list is also **capped**, say at 800 ids. Few people scroll further, and 100 million lists of 800 ids of 8 bytes come to 640 GB, which a cache cluster can hold. Past the end, a slower read pulls. People away for a month get no list until they return.
 
-@code py Push, with a cap
+@code js Push, with a cap
 Finish `post`. It puts the post id at the **front** of the feed of every follower who is active, and keeps each feed at no more than `cap` ids. It returns how many feeds it wrote.
+
+`unshift` adds to the front of an array, and setting `length` cuts one short.
 == starter
-class Feeds:
-    def __init__(self, cap):
-        self.cap = cap
-        self.followers = {}    # author -> set of users
-        self.feeds = {}        # user -> ids, newest first
-        self.active = set()
-
-    def follow(self, user, author):
-        self.followers.setdefault(author, set()).add(user)
-
-    def post(self, author, post_id):
-        return 0
+class Feeds {
+  followers = new Map(); // author -> Set of users
+  feeds = new Map(); // user -> ids, newest first
+  active = new Set();
+  constructor(cap) {
+    this.cap = cap;
+  }
+  follow(user, author) {
+    if (!this.followers.has(author)) this.followers.set(author, new Set());
+    this.followers.get(author).add(user);
+  }
+  post(author, postId) {
+    return 0;
+  }
+}
 == solution
-class Feeds:
-    def __init__(self, cap):
-        self.cap = cap
-        self.followers = {}    # author -> set of users
-        self.feeds = {}        # user -> ids, newest first
-        self.active = set()
-
-    def follow(self, user, author):
-        self.followers.setdefault(author, set()).add(user)
-
-    def post(self, author, post_id):
-        written = 0
-        for user in self.followers.get(author, set()):
-            if user in self.active:
-                feed = self.feeds.setdefault(user, [])
-                feed.insert(0, post_id)
-                del feed[self.cap:]
-                written += 1
-        return written
+class Feeds {
+  followers = new Map(); // author -> Set of users
+  feeds = new Map(); // user -> ids, newest first
+  active = new Set();
+  constructor(cap) {
+    this.cap = cap;
+  }
+  follow(user, author) {
+    if (!this.followers.has(author)) this.followers.set(author, new Set());
+    this.followers.get(author).add(user);
+  }
+  post(author, postId) {
+    let written = 0;
+    for (const user of this.followers.get(author) ?? []) {
+      if (!this.active.has(user)) continue;
+      const feed = this.feeds.get(user) ?? [];
+      feed.unshift(postId);
+      if (feed.length > this.cap) feed.length = this.cap;
+      this.feeds.set(user, feed);
+      written += 1;
+    }
+    return written;
+  }
+}
 == tests
-f = Feeds(cap=3)
-for who in ["ana", "bo", "cy"]: f.follow(who, "zed")
-f.follow("ana", "yan")
-f.active = {"ana", "bo"}
-check("only active followers are written", f.post("zed", 1), 2)
-check("the inactive one has no list", f.feeds.get("cy"), None)
-f.post("yan", 2); f.post("zed", 3)
-check("newest first", f.feeds["ana"], [3, 2, 1])
-f.post("zed", 4)
-check("never longer than the cap", f.feeds["ana"], [4, 3, 2])
-check("each person has their own list", f.feeds["bo"], [4, 3, 1])
-check("no followers, nothing written", f.post("nobody", 5), 0)
+const f = new Feeds(3);
+for (const who of ["ana", "bo", "cy"]) f.follow(who, "zed");
+f.follow("ana", "yan");
+f.active = new Set(["ana", "bo"]);
+check("only active followers are written", f.post("zed", 1), 2);
+check("the inactive one has no list", f.feeds.has("cy"), false);
+f.post("yan", 2);
+f.post("zed", 3);
+check("newest first", f.feeds.get("ana"), [3, 2, 1]);
+f.post("zed", 4);
+check("never longer than the cap", f.feeds.get("ana"), [4, 3, 2]);
+check("each person has their own list", f.feeds.get("bo"), [4, 3, 1]);
+check("no followers, nothing written", f.post("nobody", 5), 0);
 == hint
-Loop over `self.followers.get(author, set())` and skip anyone not in `self.active`.
+Loop over `this.followers.get(author) ?? []` and skip anyone not in `this.active`.
 == hint
-`feed.insert(0, post_id)` puts it at the front, and `del feed[self.cap:]` cuts off what's past the cap.
+A follower may have no list yet. Start with `[]`, and store it back with `this.feeds.set`.
 == why
-This loop is the whole cost of push: it runs once per follower. A real feed cache does the same two steps with a list command that adds and one that trims. The job may run twice after a crash, so it should also skip an id that's already there.
+This loop is the whole cost of push: it runs once per follower. The job may run twice after a crash, so a real one also skips an id that's already there.
 @end
 
 ## The account that breaks it
 
-Averages hide the shape of a follow graph. Most accounts have few followers and a handful have tens of millions. At 100,000 inserts a second, one post by an account with 50 million followers needs 500 seconds, and every other post waits behind it.
+Averages hide the shape of a follow graph. Most accounts have few followers and a handful have tens of millions. At 100,000 inserts a second, one post for 50 million followers takes 500 seconds, and every other post waits behind it.
 
-So big designs mix the two. Accounts below a threshold, say 100,000 followers, are pushed. Posts from larger ones are **not copied**. Each reader pulls them at read time and merges them into the ready list. A reader follows only a few such accounts, so the pull is small.
+@pic One post, 50 million followers
+<svg viewBox="0 0 460 160">
+  <rect class="box" x="10" y="55" width="110" height="50" rx="8"/>
+  <text x="65" y="86">star posts</text>
+  <path d="M120 80L250 25M120 80h130M120 80L250 135"/>
+  <rect class="box" x="255" y="10" width="90" height="32" rx="6"/>
+  <text x="300" y="31">feed</text>
+  <rect class="box" x="255" y="64" width="90" height="32" rx="6"/>
+  <text x="300" y="85">feed</text>
+  <rect class="box" x="255" y="118" width="90" height="32" rx="6"/>
+  <text x="300" y="139">feed</text>
+  <text class="start" x="358" y="78">× 50 million</text>
+  <text class="start soft" x="358" y="104">500 seconds</text>
+</svg>
+== alt
+One post by a very large account has to be copied into 50 million feeds, which takes 500 seconds at 100,000 inserts a second.
+@end
+
+So big designs mix the two. Accounts under a threshold, say 100,000 followers, are pushed. Posts from larger ones are **not copied**. Each reader pulls them at read time and merges them in. A reader follows only a few of those, so the pull is small.
 
 @rule Building one page of a feed
 1. Take the ids in the reader's pushed list.
-2. For each very large account the reader follows, take its newest ids. These are cached once and shared by all its followers.
-3. Merge the lists, newest first. Every list is already sorted.
-4. Drop what this reader may not see: deleted posts, blocked or unfollowed authors, posts that are now private.
+2. For each very large account they follow, take its newest ids, cached once for all followers.
+3. Merge the lists, newest first. Each is already sorted.
+4. Drop what this reader may not see: deleted posts, blocked or unfollowed authors.
 5. Stop at one page, then fetch those posts by id.
-
-Step 4 happens at read time because a deletion or a block must work at once, and hunting through millions of feeds would take minutes.
 @end
 
-@code py Merge and filter
-`read_page` gets the reader's pushed ids and a list of id lists from large accounts, all sorted newest first (a bigger id is newer). Return the `n` newest ids that are not in `hidden`, without repeats. It must not read whole lists to do it.
+Step 4 happens at read time because a deletion or block must work at once, and hunting through millions of feeds would take minutes.
+
+@viz Merging two sorted lists
+Each step takes the newer of the two front items. A bigger id is newer.
+== draw
+pushed, big = [912, 905, 871], [920, 880, 640]
+i, j, page = 0, 0, []
+def look(note):
+    show(array(pushed, name="pushed", i=i if i < len(pushed) else None, dim=range(i)), array(big, name="from the star", j=j if j < len(big) else None, dim=range(j)), array(page + ["·"] * (4 - len(page)), name="page", ok=range(len(page)), index=False), note=note)
+look("Both lists are sorted, newest first. Only the two front items can be the newest of all.")
+while len(page) < 4:
+    if j >= len(big) or (i < len(pushed) and pushed[i] > big[j]):
+        page.append(pushed[i]); i += 1; who = "pushed list"
+    else:
+        page.append(big[j]); j += 1; who = "star's list"
+    look(f"Take **{page[-1]}** from the {who}." + (" The page is full, and the rest was never read." if len(page) == 4 else ""))
+@end
+
+@code js Merge and filter
+`readPage` gets the reader's pushed ids and a list of id lists from large accounts, all sorted newest first. Return the `n` newest ids that aren't in the set `hidden`, without repeats. Don't read whole lists to do it.
+
+Keep one position per list, and each time take the biggest front item.
 == starter
-import heapq
-
-def read_page(pushed, big_accounts, hidden, n):
-    everything = pushed + [i for ids in big_accounts for i in ids]
-    return sorted(everything, reverse=True)[:n]
+function readPage(pushed, bigAccounts, hidden, n) {
+  return [...pushed, ...bigAccounts.flat()].sort((a, b) => b - a).slice(0, n);
+}
 == solution
-import heapq
-
-def read_page(pushed, big_accounts, hidden, n):
-    page = []
-    last = None
-    for post_id in heapq.merge(pushed, *big_accounts, reverse=True):
-        if post_id != last and post_id not in hidden:
-            page.append(post_id)
-            if len(page) == n:
-                break
-        last = post_id
-    return page
+function readPage(pushed, bigAccounts, hidden, n) {
+  const lists = [pushed, ...bigAccounts];
+  const at = lists.map(() => 0);
+  const page = [];
+  let last;
+  while (page.length < n) {
+    let best = -1;
+    for (let k = 0; k < lists.length; k++) {
+      if (at[k] >= lists[k].length) continue;
+      if (best === -1 || lists[k][at[k]] > lists[best][at[best]]) best = k;
+    }
+    if (best === -1) break;
+    const id = lists[best][at[best]];
+    at[best] += 1;
+    if (id !== last && !hidden.has(id)) page.push(id);
+    last = id;
+  }
+  return page;
+}
 == tests
-check("merged, newest first", read_page([9, 4], [[7, 6, 1]], set(), 3), [9, 7, 6])
-check("hidden posts are skipped and the page is still full", read_page([9, 4], [[7, 6, 1]], {9, 6}, 3), [7, 4, 1])
-check("no repeats", read_page([9, 7], [[7, 5]], set(), 5), [9, 7, 5])
-check("fewer than a page", read_page([], [[2]], set(), 20), [2])
-class Lazy:
-    def __init__(self, k): self.k, self.read = k, 0
-    def __iter__(self):
-        for i in range(10000, 0, -1):
-            self.read += 1
-            yield i * 10 + self.k
-many = [Lazy(k) for k in range(5)]
-read_page(many[0], many[1:], set(), 10)
-check("reads only what it needs", sum(x.read for x in many) < 100, True)
+const none = new Set();
+check("merged, newest first", readPage([9, 4], [[7, 6, 1]], none, 3), [9, 7, 6]);
+check("hidden posts are skipped and the page is still full", readPage([9, 4], [[7, 6, 1]], new Set([9, 6]), 3), [7, 4, 1]);
+check("no repeats", readPage([9, 7], [[7, 5]], none, 5), [9, 7, 5]);
+check("fewer than a page", readPage([], [[2]], none, 20), [2]);
+let reads = 0;
+const long = (k) => new Proxy(Array.from({ length: 10000 }, (_, i) => (10000 - i) * 10 + k), {
+  get(list, key) {
+    if (typeof key === "string" && /^[0-9]+$/.test(key)) reads += 1;
+    return list[key];
+  },
+});
+readPage(long(0), [long(1), long(2), long(3), long(4)], none, 10);
+check("reads only what it needs", reads < 1000, true);
 == hint
-`heapq.merge(*lists, reverse=True)` hands you one id at a time, the newest first, and reads each list only as far as needed.
+`at[k]` is how far you've got in list `k`. A list is used up when that reaches its length.
 == hint
-Filter before you count. If you cut to n first and then remove hidden posts, the page comes out short.
+Filter before you count. If you cut to `n` first and then remove hidden posts, the page comes out short.
 == hint
-An account that grew past the threshold can have a post both pushed and pulled. The two copies arrive next to each other, so compare with the previous id.
+A post can be both pushed and pulled. The two copies come out one after the other, so compare with the previous id.
 == wrong
-import heapq
-from itertools import islice
-
-def read_page(pushed, big_accounts, hidden, n):
-    newest = islice(heapq.merge(pushed, *big_accounts, reverse=True), n)
-    page = []
-    for i in newest:
-        if i not in hidden and i not in page:
-            page.append(i)
-    return page
+function readPage(pushed, bigAccounts, hidden, n) {
+  const newest = [pushed, ...bigAccounts].flatMap((l) => l.slice(0, n)).sort((a, b) => b - a).slice(0, n);
+  return [...new Set(newest)].filter((id) => !hidden.has(id));
+}
 == why
-A merge of already sorted lists gives the newest items first without sorting anything else. Filtering inside the loop keeps the page full. Cutting first and filtering later would leave it short.
+A merge of sorted lists gives the newest first without sorting anything else. Filtering inside the loop keeps the page full. With hundreds of lists you'd keep the front items in a heap.
 @end
 
-## One feed opening
+## One feed opening, page by page
 
 @walk text Ina follows 300 accounts, one of which has 50 million followers
 Her app asks for `GET /feed`.
@@ -211,20 +333,21 @@ The 20 posts and their authors' names are fetched in one batch from a cache, wit
 The answer includes where to continue from, which is the last id shown.
 @end
 
-## Asking for the next page
+### Why an id and not a page number
 
-The reply carries a **cursor**. To see why it's an id and not a page number, watch what numbers do while people keep posting.
+The reply carries a **cursor**. Watch what page numbers do while people keep posting.
 
-@predict py Someone scrolls while a new post arrives. What do the two pages show?
-feed = ["p5", "p4", "p3", "p2", "p1"]   # newest first
+@predict js Someone scrolls while a new post arrives. What do the two pages show?
+const feed = ["p5", "p4", "p3", "p2", "p1"]; // newest first
 
-def page(number, size=2):
-    start = (number - 1) * size
-    return feed[start:start + size]
+function page(number, size = 2) {
+  const start = (number - 1) * size;
+  return feed.slice(start, start + size).join(" ");
+}
 
-print(*page(1))
-feed.insert(0, "p6")
-print(*page(2))
+console.log(page(1));
+feed.unshift("p6");
+console.log(page(2));
 == options
 p5 p4\np3 p2
 p5 p4\np4 p3
@@ -233,42 +356,52 @@ p6 p5\np3 p2
 p5 p4
 p4 p3
 == why
-The new post pushed every other one down a place, so `p4` shows twice. A deletion does the opposite and hides a post. "The 2 posts older than `p4`" means the same thing however many have arrived since.
+The new post pushed every other one down a place, so `p4` shows twice. A deletion does the opposite and hides a post. "The 2 posts older than `p4`" means the same thing however many have arrived.
 @end
 
-@code py Cursor pages
-`ids` is a feed, newest first. `page(ids, cursor, n)` returns the next `n` ids older than the cursor, together with the cursor for the page after. A `cursor` of `None` means start at the top. Return `None` as the next cursor when nothing older is left. The post the cursor names may have been deleted.
+@code js Cursor pages
+`ids` is a feed, newest first. `page(ids, cursor, n)` returns `[items, next]`: the next `n` ids older than the cursor, and the cursor for the page after. A `cursor` of `null` means start at the top. `next` is `null` when nothing older is left. The post the cursor names may have been deleted.
 == starter
-def page(ids, cursor, n):
-    start = 0 if cursor is None else ids.index(cursor) + 1
-    items = ids[start:start + n]
-    return items, items[-1]
+function page(ids, cursor, n) {
+  const start = cursor === null ? 0 : ids.indexOf(cursor) + 1;
+  const items = ids.slice(start, start + n);
+  return [items, items.at(-1)];
+}
 == solution
-def page(ids, cursor, n):
-    older = [i for i in ids if cursor is None or i < cursor]
-    items = older[:n]
-    more = len(older) > n
-    return items, items[-1] if more else None
+function page(ids, cursor, n) {
+  const older = ids.filter((id) => cursor === null || id < cursor);
+  const items = older.slice(0, n);
+  return [items, older.length > n ? items.at(-1) : null];
+}
 == tests
-feed = [90, 80, 70, 60, 50]
-check("first page", page(feed, None, 2), ([90, 80], 80))
-check("second page", page(feed, 80, 2), ([70, 60], 60))
-check("last page", page(feed, 60, 2), ([50], None))
-check("new posts don't shift it", page([99, 95] + feed, 80, 2), ([70, 60], 60))
-check("the cursor's post was deleted", page([90, 70, 60, 50], 80, 2), ([70, 60], 60))
-check("ends exactly on a full page", page(feed, 70, 2), ([60, 50], None))
-check("an empty feed", page([], None, 2), ([], None))
+const feed = [90, 80, 70, 60, 50];
+check("first page", page(feed, null, 2), [[90, 80], 80]);
+check("second page", page(feed, 80, 2), [[70, 60], 60]);
+check("last page", page(feed, 60, 2), [[50], null]);
+check("new posts don't shift it", page([99, 95, ...feed], 80, 2), [[70, 60], 60]);
+check("the cursor's post was deleted", page([90, 70, 60, 50], 80, 2), [[70, 60], 60]);
+check("ends exactly on a full page", page(feed, 70, 2), [[60, 50], null]);
+check("an empty feed", page([], null, 2), [[], null]);
 == hint
 Don't look up where the cursor is. Keep the ids that are smaller than it.
 == hint
 There's another page only if more than `n` ids were older than the cursor.
 == why
-The starter stops with an error when the cursor's post is gone, and on an empty page. Comparing ids needs no such post to exist. A database does this with `where id < ? order by id desc limit ?`, which an index answers without walking past the earlier pages. It works because ids grow with time.
+`indexOf` gives -1 for a deleted post, so the starter jumps back to the top. Comparing ids needs no such post. A database does this with `where id < ? order by id desc limit ?`. It works because ids grow with time.
 @end
 
-@why Why a mix and not one rule
-Reads far outnumber posts, which favours doing the work once, at write time. Follower counts are very uneven, and for the few huge accounts the same choice turns one post into tens of millions of writes. Each method is bad exactly where the other is good. The mix costs you two code paths and a threshold to tune, and an account that crosses the threshold needs care.
+## Say what it costs
+
+@rule What the mixed design costs
+| Choice | What you gain | What you pay |
+|---|---|---|
+| Push for most | one read per opening | work on every post |
+| Pull for huge accounts | no write storms | merging on every read |
+| Ids, not copies | edits happen once | a second fetch |
+| Filter at read | blocks work at once | work on every read |
 @end
+
+Reads far outnumber posts, which favours doing the work at write time. Follower counts are very uneven, and for huge accounts that turns one post into millions of writes. The mix costs two code paths and a threshold to tune.
 
 @open The product team now wants a ranked feed: the "best" posts first, not the newest. What changes in your design, and what stays?
 == model

@@ -1,7 +1,8 @@
 ---
 title: Speed and caching
 goal: Find where a slow request spends its time, fix it, and cache without serving wrong data.
-min: 30
+min: 20
+v: 2
 needs: api/sql-from-code, api/testing
 ---
 A librarian says the loans page is slow. It was fine in January, when there were a handful of loans.
@@ -13,19 +14,74 @@ A librarian says the loans page is slow. It was fine in January, when there were
 
 @end
 
-## Find where the time goes
+### A wait is a sum
 
-The time a caller waits is a sum: the trip over the network, waiting for your server to get to the request, running your code, waiting for the database and other services, and sending the reply back. Only the parts you measure can be compared. A few lines of middleware time the part inside your server:
+The time a caller waits is made of parts, and you can only compare the parts you measure.
+
+@pic One slow request, taken apart
+<svg viewBox="0 0 460 190">
+  <text class="soft start" x="10" y="24">network there</text>
+  <rect class="box" x="150" y="10" width="34" height="22" rx="3"/>
+  <text class="soft start" x="10" y="56">waiting its turn</text>
+  <rect class="box" x="184" y="42" width="40" height="22" rx="3"/>
+  <text class="soft start" x="10" y="88">your code</text>
+  <rect class="box" x="224" y="74" width="20" height="22" rx="3"/>
+  <text class="soft start" x="10" y="120">database</text>
+  <rect class="mark" x="244" y="106" width="160" height="22" rx="3"/>
+  <text class="soft start" x="10" y="152">network back</text>
+  <rect class="box" x="404" y="138" width="46" height="22" rx="3"/>
+  <text class="soft" x="230" y="184">time, left to right</text>
+</svg>
+== alt
+Five bars one after another: network there, waiting, your code, database and network back. The database bar is by far the longest.
+@end
+
+A few lines of middleware time the part inside your server:
 
 ```js
 app.use((req, res, next) => {
   const start = performance.now();
-  res.on('finish', () => console.log(req.method, req.path, Math.round(performance.now() - start), 'ms'));
+  res.on('finish', () => console.log(req.path, Math.round(performance.now() - start), 'ms'));
   next();
 });
 ```
 
-Don't judge by the average. If 99 requests take 20 ms and one takes 5 seconds, the average is about 70 ms and describes nobody. The **p95**, the time that 95 of 100 requests beat, and the p99 show what your unluckier callers get. Then log each database query for one slow request, and count them.
+Then log each database query for one slow request, and count them. Time spent waiting for a free connection in a pool looks like a slow query and isn't one, so time the two apart.
+
+### Why the slow tail matters
+
+Watch p95, the time that 95 of 100 requests stay within, and p99. The rare slow case gets common when one page waits for many calls.
+
+@see js One call in 100 is slow. A page makes several.
+for (const calls of [1, 10, 50]) {
+  const unlucky = 1 - 0.99 ** calls;
+  console.log(calls, "calls:", Math.round(unlucky * 100) + "% of pages");
+}
+== output
+1 calls: 1% of pages
+10 calls: 10% of pages
+50 calls: 39% of pages
+== note
+This assumes that the calls are slow independently of each other.
+@end
+
+## One query, not forty-one
+
+A list page often asks the database once for the list, then again for every row. This is the **N+1 problem**, and it hides well, because each query on its own is fast.
+
+@flow Three loans, seven queries
+== between Server | Database
+== steps
+1 > 2 all loans
+1 > 2 book of loan 1
+1 > 2 member of loan 1
+1 > 2 book of loan 2
+1 . and so on, twice per row
+== note
+Each arrow is a round trip. A join brings it all back in one.
+@end
+
+@word N+1 problem :: One query for a list, then more queries for every row of it.
 
 @web api One page, forty-one queries
 `GET /loans` looks up each book and member separately. This is the **N+1 problem**: one query for the list, then more for every row. Return the same data with at most 3 queries, however many loans there are.
@@ -138,42 +194,40 @@ One `select` can bring the book and the member along with each loan.
 Each query is a round trip: the question travels to the database and the answer travels back. At 2 ms a trip, 41 queries spend 82 ms mostly on travel, and 500 loans would spend two seconds. Tools that build queries for you can create this without showing it, so watch the query log.
 @end
 
-Fewer queries help only if each one is quick. An **index** is a sorted copy of a column that lets the database jump to matching rows instead of reading all of them.
+### Then make each query quick
 
-@demo api Ask the database how it searches
-Send `GET /plan`. It asks SQLite for its plan before and after adding an index.
-== file server.js
-import express from 'express';
-import { DatabaseSync } from 'node:sqlite';
+You know indexes from SQL. Ask the database which way it searches with `explain query plan` in SQLite, or `explain analyze` in PostgreSQL, which also runs the query and times it.
 
-const db = new DatabaseSync(':memory:');
-db.exec('create table loans (id integer primary key, member_id integer, due text)');
-
-const plan = () =>
-  db.prepare('explain query plan select * from loans where member_id = 7').get().detail;
-
-const app = express();
-const before = plan();
-db.exec('create index loans_member on loans (member_id)');
-const after = plan();
-
-app.get('/plan', (req, res) => res.json({ before, after }));
-app.listen(3000);
-== tests
-test('the plan changes from a scan to an index search', async () => {
-  const { data } = await api.get('/plan');
-  expect(data.before).toContain('SCAN');
-  expect(data.after).toContain('USING INDEX loans_member');
-});
-== why
-`SCAN` reads every row. `SEARCH ... USING INDEX` goes to the ones that match. Index the columns you filter, join and sort by. Every insert and update then has to change the index too, so don't index everything. The SQL course's indexes lesson shows how to choose.
+@anatomy text Two answers from SQLite
+SCAN loans
+SEARCH loans USING INDEX loans_member (member_id=?)
+== part SCAN :: Every row | Cost grows with the table.
+== part SEARCH :: Jumps to matches | What you want for a filter.
+== part loans_member :: The index used | Check that it's the one you meant.
 @end
 
-## Long lists
+An index costs something on every insert and update. Add one for a query you have measured.
 
-Nobody needs 40,000 rows at once. **Offset** paging says "skip 2,000, give me 20". The database still walks past the 2,000, so deep pages get slower. And when a new row arrives at the top between two pages, every row moves down one, and the reader sees one twice.
+## Long lists, page by page
 
-A **cursor** says "continue after this row", naming the row by the values the list is sorted on. Sorting by time alone isn't enough, because two rows can share a time. Add the id, which is unique, as a tie breaker.
+Nobody needs 40,000 rows at once. **Offset** paging says "skip 2,000, give me 20". The database still walks past the 2,000, so deep pages get slower.
+
+It also slips. Watch what happens when a row arrives between two pages.
+
+@viz A new row arrives between two pages
+Newest first, three to a page. The letters are rows.
+== draw
+rows = ["F", "E", "D", "C", "B", "A"]
+show(array(rows), note="The list, newest first.")
+show(array(rows, ok=[0, 1, 2]), note="Page 1 is **F E D**.")
+rows = ["G"] + rows
+show(array(rows, hi=[0]), note="A new row, **G**, arrives at the top. Every other row moves down one place.")
+show(array(rows, dim=[0, 1, 2], ok=[4, 5], bad=[3]), note="With offset 3, page 2 starts at the fourth row. That's **D** again.", ask=("What does a cursor, 'after D', give instead?", ["C B A", "D C B", "G F E"]))
+show(array(rows, dim=[0, 1, 2, 3], ok=[4, 5, 6]), note="A cursor names the last row seen, so it gives **C B A** wherever those rows have moved to.")
+show(array(rows, dim=[0, 1, 2, 3], ok=[4, 5, 6]), note="No repeats and nothing skipped. **G** shows when the reader goes back to the first page.")
+@end
+
+@word ~cursor, cursors :: A marker for the last row sent, so that the next page can start right after it.
 
 @rule A cursor for a list sorted newest first
 1. Sort by `added desc, id desc`. The last column must be unique.
@@ -182,7 +236,9 @@ A **cursor** says "continue after this row", naming the row by the values the li
 4. Ask for one row more than the page size. If it comes back, there's another page.
 @end
 
-SQL compares the pair in step 3 like words in a dictionary: the first values decide, and the second ones count only on a tie.
+SQL compares the pair like words in a dictionary: the first values decide, and the second count only on a tie.
+
+Offset is still fine for a short list, or where someone must jump to page 7. A cursor can't jump.
 
 @web api Pages that stay put
 `GET /books?limit=3` returns `{ "items": [...], "next": "..." }`, newest first. Passing `?after=` with that `next` continues from there. `next` is `null` on the last page. Make the cursor text such as `2026-03-02_57`. The limit is 20 unless asked, and never more than 50. A limit that isn't a whole number above 0 counts as not asked.
@@ -312,9 +368,11 @@ Ask for `limit + 1` rows. `next` is built from the last row you send, not the ex
 With an index on `(added, id)`, the database jumps straight to the cursor, so page 500 costs about the same as page 1. The price is that a caller can't jump to page 500 without walking there.
 @end
 
-## Don't send it again
+## Let HTTP keep a copy
 
-The fastest query is the one you don't run. A **cache** keeps a copy of an answer so it can be reused. HTTP has caches built in: the browser has one, and proxies and CDNs (servers that keep copies near users) are **shared** caches that serve many people. Your reply's `Cache-Control` header tells them what they may do.
+The fastest query is the one you don't run. A **cache** keeps a copy of an answer so it can be reused.
+
+The browser has one. Proxies and CDNs (servers that keep copies near users) are **shared** caches that serve many people. Your reply's `Cache-Control` header tells them what they may do.
 
 @rule What the Cache-Control words mean
 | Directive | Meaning |
@@ -330,9 +388,17 @@ A cache looks replies up by method and URL. `Vary: Accept-Language` adds that re
 A reply with no `Cache-Control` isn't automatically left alone: a cache may guess how long it stays fresh. Say what you mean.
 @end
 
-`no-cache` is useful because asking can be cheap. The server labels each version of a reply with an **ETag**, a short string. The cache stores it, and next time sends `If-None-Match` with that string. If it still matches, the server answers `304 Not Modified` with no body, and the cache uses its copy.
+@flow Asking is cheaper than sending
+== between Browser | Server
+== steps
+1 > 2 GET /menu
+2 > 1 200, ETag "v1", the body
+1 > 2 GET /menu, If-None-Match "v1"
+2 > 1 304, no body
+1 . uses its copy
+@end
 
-Express adds an ETag made from the finished body. That saves the download, but your code has already run the queries and built the reply. To save the work too, you need a tag you can know **before** building, such as a version number.
+An **ETag** is a short label for one version of a reply. Express makes one from the finished body, which saves the download, but your code has already run the queries. To save that work too, use a label you know **before** building, such as a version number.
 
 @web api Answer 304 before doing the work
 `GET /menu` must send `Cache-Control: public, no-cache` and an `ETag` made from `menu.version`, such as `"v1"`, quotes included. When `If-None-Match` equals it, answer `304` **without** calling `buildMenu`.
@@ -453,6 +519,10 @@ Set both headers, then compare `req.get('if-none-match')` with the tag, and `ret
 The check costs one comparison, and the expensive part runs only when something changed. The `304` carries the same caching headers, so the stored copy stays usable.
 @end
 
+### Pick the header
+
+Ask two questions of every reply. May other people see this copy? Can the content at this address change?
+
 @sort Which header fits each reply?
 == buckets
 public, max-age=31536000
@@ -468,13 +538,23 @@ no-store
 Ask two questions. May other people see this copy? Can the content at this address change?
 @end
 
-## Caching inside your server
+## A cache of your own
 
-You can also keep results in memory, or in a shared store such as Redis, a database that lives in memory. The usual pattern is called **cache-aside**:
+You can also keep results in memory, or in a shared store such as Redis, a database that lives in memory. The usual pattern is **cache-aside**.
 
-1. Look in the cache. On a **hit**, return it.
-2. On a **miss**, read the database, store the result with a **TTL** (time to live, after which it expires), and return it.
-3. On a write, update the database, then delete the cached entry.
+@flow Cache-aside
+== between Server | Cache | Database
+== steps
+1 > 2 have you got it?
+2 > 1 miss
+1 > 3 read it
+1 > 2 keep it for 60 seconds
+1 . on a write: update, then delete the entry
+@end
+
+The time an entry may live is its **TTL**, or **time to live**. Cache what's read often, changes rarely and may be a little old.
+
+In the server below, `ordersFor` looks up one user's orders.
 
 @spot js This cache in the server's memory made the page fast. Then a customer saw a stranger's orders. Which line?
 == code
@@ -488,6 +568,8 @@ app.get('/orders', requireUser, (req, res) => {
 == why
 Everyone requests `/orders`, so everyone shares one entry. The key must include everything the answer depends on, here the user id. A cache also needs a way to expire and a size limit, or it serves old data and grows until the process dies.
 @end
+
+### The old value that comes back
 
 Deleting on write seems to keep the cache right. With two requests running at once, it can fail.
 
@@ -519,7 +601,13 @@ The writer deletes the entry. There's nothing to delete yet.
 The reader now stores what it read earlier. The database says 12, the cache says 10, and nothing is due to remove it. It stays wrong until the TTL runs out or the price changes again.
 @end
 
-So always set a TTL, even when you delete on writes: it limits how long a mistake lasts. A busy key has one more problem. When it expires, hundreds of requests can miss at the same moment and all run the same slow query. This is a **stampede**, and the cure is to let one of them load while the others wait for its result.
+So always set a TTL: it limits how long a mistake lasts.
+
+### When a busy key expires
+
+Hundreds of requests can miss at the same moment and all run the same slow query. This is a **stampede**. Let one of them load while the others wait for its result, which is called **single flight**.
+
+Also add a few random seconds to each TTL, so entries made together don't expire together.
 
 @code js A cache that survives both problems
 `createCache({ load, ttl, now })` returns `get(key)` and `invalidate(key)`. `get` resolves to `load(key)`'s value and reuses it for `ttl` ms. Calls that arrive while a load is running share it. A failed load isn't kept. After `invalidate`, a load that started earlier must not fill the cache, and new calls must load again.
@@ -612,13 +700,23 @@ Sharing one load is called **single flight**. The identity check closes the race
 A cache answers from the past. You get less work and faster replies, and you pay with data that may be out of date and code that has to know when. So HTTP makes each reply say how old it may get, and `no-cache` offers a middle way: keep the copy, but check it. Fix the query first, because a fast query needs no invalidation.
 @end
 
+@deep Serving stale while one refreshes
+Sometimes a slightly old answer now beats a fresh one late. HTTP has a directive for it: `max-age=60, stale-while-revalidate=30` lets a cache that supports it answer with a copy up to 30 seconds past fresh, while it fetches a new one in the background.
+
+The same idea works in your own cache: keep two times, one for "refresh now" and a later one for "too old to use".
+
+It's wrong wherever an old answer does harm, such as a balance or a permission. With several servers, single flight holds only inside each one. One load across all of them needs a lock in the shared store, with its own expiry in case the holder dies.
+@end
+
 @ask
 ? When should I add a cache?
-After measuring, and after fixing queries and indexes. Cache things that are read often, change rarely and are fine to be a little old.
+After measuring, and after fixing queries and indexes. A fast query needs no invalidation, which means removing copies that are now wrong.
 ? My server has several copies. Does a `Map` still work?
 Each copy has its own, so they disagree, and deleting an entry on one leaves it on the others. Use a shared store, or a short TTL if a little disagreement is fine.
 ? How do I clear a browser's cache when I've sent the wrong `max-age`?
 You can't reach it. It asks again when the copy goes stale or the address changes. That's why long lifetimes belong only on addresses that change with their content.
+? An interviewer says a page is slow. How do I answer?
+Say you'd measure first, and name where time can go. Then queries (N+1, indexes), then less data (pages), and caching last, with how it gets invalidated.
 @end
 
 @card What is the N+1 problem? :: One query for a list, then more queries for every row. Fetch it together.

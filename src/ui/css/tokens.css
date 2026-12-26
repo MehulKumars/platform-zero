@@ -57,6 +57,8 @@
   --ml: #7a50a5;
   --sec: #a4405e;
   --pair: #317a2b;
+  --lead: #76663e;
+  --hire: #934689;
   --line-a: 20 26 46;
   --s1: 4px;
   --s2: 8px;
@@ -169,6 +171,8 @@
     --ml: #d2b1f9;
     --sec: #fca6bb;
     --pair: #9bd495;
+    --lead: #cfc1a0;
+    --hire: #eba9e1;
     --line-a: 255 255 255;
     --lift: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -16px rgb(0 0 0 / 0.6);
     --float: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 30px 70px -12px rgb(0 0 0 / 0.75);
@@ -234,6 +238,8 @@
   --ml: #d2b1f9;
   --sec: #fca6bb;
   --pair: #9bd495;
+  --lead: #cfc1a0;
+  --hire: #eba9e1;
   --line-a: 255 255 255;
   --lift: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -16px rgb(0 0 0 / 0.6);
   --float: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 30px 70px -12px rgb(0 0 0 / 0.75);
@@ -308,4 +314,10 @@
 }
 .l-pair {
   --line: var(--pair);
+}
+.l-lead {
+  --line: var(--lead);
+}
+.l-hire {
+  --line: var(--hire);
 }

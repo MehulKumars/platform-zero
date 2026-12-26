@@ -19,7 +19,7 @@ const text = (h: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 const search: SearchDoc[] = [];
-const words = mark(lessons);
+const words = mark(lessons, lines);
 for (const l of lessons) {
   mkdirSync(`${OUT}/${l.line}`, { recursive: true });
   writeFileSync(`${OUT}/${l.id}.json`, JSON.stringify(l));

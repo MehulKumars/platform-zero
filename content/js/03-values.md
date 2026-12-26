@@ -1,264 +1,325 @@
 ---
-title: Kinds of value
-goal: Name the type of any value.
-min: 22
+title: Text and numbers
+goal: Build sentences from values, and tell text from numbers.
+min: 15
+v: 2
 ---
-@predict js Each line asks JavaScript what kind of value it's looking at. Guess the three answers
-console.log(typeof 7);
-console.log(typeof "7");
-console.log(typeof null);
+A hotel's front desk prints a greeting for each guest. The words stay the same and the name changes. A `+` can stick the two together.
+
+@see js Joining text
+const guest = "Noor";
+console.log("Welcome, " + guest);
+== output
+Welcome, Noor
+@end
+
+Between two numbers, `+` adds. Between two strings, it joins them end to end. It adds nothing of its own, so the space after the comma is typed inside the quotes.
+
+@code js A second line
+Under the greeting, show `Enjoy your stay, Noor`. Build it from the `guest` variable.
+== starter
+const guest = "Noor";
+console.log("Welcome, " + guest);
+== solution
+const guest = "Noor";
+console.log("Welcome, " + guest);
+console.log("Enjoy your stay, " + guest);
+== tests
+const run = (name) => { const got = []; new Function('console', src.replace(/(const|let) guest = [^;\n]+;?/, 'const guest = ' + name + ';'))({ log: (...a) => got.push(a.join(' ')) }); return got.join('\n'); };
+check("both lines for Noor", out(), "Welcome, Noor\nEnjoy your stay, Noor");
+check("another guest gets their own name on both lines", run('"Mateo"'), "Welcome, Mateo\nEnjoy your stay, Mateo");
+== wrong
+const guest = "Noor";
+console.log("Welcome, " + guest);
+console.log("Enjoy your stay, Noor");
+== wrong
+const guest = "Noor";
+console.log("Welcome, " + guest);
+console.log("Enjoy your stay," + guest);
+== hint
+Copy the last line, then change the words between the quotes.
+== hint
+`console.log("Enjoy your stay, " + guest);` with a space before the closing quote.
+== why
+`guest` has no quotes, so its value is used. Give it another name and both lines follow.
+@end
+
+## Gaps in a sentence
+
+### A second kind of quote
+
+With several values, all the `+` signs and quotes get hard to read. There's a second way to write a string: between **backticks**, the `` ` `` character. On many keyboards its key is just under Esc. Inside it, `${ }` leaves a gap that gets filled with a value.
+
+@anatomy js A string with a gap
+const sign = `Room ${room} is ready`;
+== part ` :: Backtick | Starts the string.
+== part ` #2 :: Backtick | Ends it.
+== part ${ :: Gap opens | What follows is code, not text.
+== part room :: Value | Its value is put here. A sum such as `room + 1` works too.
+== part } :: Gap closes | Back to ordinary text.
+@end
+
+@word template literal, template literals :: A string written between backticks, in which `${ }` is filled with a value.
+
+The proper name is a template literal.
+
+@see js The gap is filled
+const room = 14;
+console.log(`Room ${room + 1} is next`);
+== output
+Room 15 is next
+@end
+
+@fill js Complete the card for the room door
+== code
+const guest = "Priya";
+const room = 14;
+console.log([[`]]Room ${room}: ${ [[guest]] }[[`]]);
+== output
+Room 14: Priya
+== why
+The backticks make `${ }` work. Between ordinary quotes you'd see the characters `${room}` on the screen, just as you typed them.
+@end
+
+## One plus sign, two jobs
+
+### Text on one side
+
+A booking form says a guest is staying `"2"` nights. They ask for 3 more.
+
+@predict js What does the desk's program show?
+const nights = "2";
+console.log(nights + 3);
 == options
-number\nstring\nnull
-number\nnumber\nnull
-number\nstring\nobject
-number\nstring\nundefined
+23
+5
+2 + 3
+== output
+23
+== why
+`"2"` is in quotes, so it's a string. When one side of `+` is a string, `+` joins. The 3 is turned into text and put on the end.
+@end
+
+### One pair at a time
+
+@pic What + does depends on the two sides
+<svg viewBox="0 0 440 170">
+  <rect class="box" x="20" y="15" width="190" height="40" rx="8"/>
+  <text class="code" x="115" y="40">2 + 3</text>
+  <rect class="box" x="230" y="15" width="190" height="40" rx="8"/>
+  <text class="code" x="325" y="40">"2" + 3</text>
+  <line x1="115" y1="60" x2="115" y2="100"/>
+  <polygon class="solid" points="115,100 110,91 120,91"/>
+  <line x1="325" y1="60" x2="325" y2="100"/>
+  <polygon class="solid" points="325,100 320,91 330,91"/>
+  <rect class="good" x="20" y="105" width="190" height="50" rx="8"/>
+  <text x="115" y="135">adds: 5</text>
+  <rect class="mark" x="230" y="105" width="190" height="50" rx="8"/>
+  <text x="325" y="135">joins: "23"</text>
+</svg>
+== alt
+Two numbers are added to give 5. With a string on one side they are joined to give 23.
+@end
+
+`+` looks at the two values next to it and works from left to right. That decides what you get when there are several.
+
+@walk js Left to right
+== given
+const nights = "2";
+== code
+console.log(2 + 3 + " nights");
+console.log("Nights: " + 2 + 3);
+console.log(`Nights: ${2 + 3}`);
+== step 1
+| expr: 2 + 3 + " nights"
+Start at the left, with `2 + 3`.
+== step 1
+| expr: «5» + " nights"
+Two numbers, so they're added.
+== step 1
+| expr: «"5 nights"»
+| out: 5 nights
+Now one side is text, so the two are joined.
+== step 2
+| expr: "Nights: " + 2 + 3
+This one has the text first.
+== step 2
+| expr: «"Nights: 2"» + 3
+Text and a number are joined.
+== step 2
+| ask: What comes next? :: "Nights: 23" | "Nights: 5" | 5
+| expr: «"Nights: 23"»
+| out: Nights: 23
+The left side is already text, so the 3 is joined on too. The program never adds 2 and 3.
+== step 3
+| out: Nights: 5
+Inside a gap, `2 + 3` is worked out on its own, then put into the text.
+@end
+
+## Two kinds of value
+
+`2` and `"2"` look alike on the screen and behave differently. To JavaScript they're two **types** of value: number and string.
+
+If you're unsure what you have, `typeof` in front of a value tells you.
+
+@see js Asking for the type
+console.log(typeof 2);
+console.log(typeof "2");
 == output
 number
 string
-object
-== why
-`7` is a number. `"7"` is a string, because it's in quotes, even though the character looks like a number. The third answer may surprise you: `null` means "nothing", yet `typeof` says `object`. That's a known mistake in the language, explained below.
 @end
 
-Every value has a **type**: the kind of thing it is. The type decides what you can do with the value. You can multiply two numbers. Multiplying two people's names means nothing.
+@word ~type, types :: The kind of a value, such as number or string. It decides what the value can do.
 
-The word `typeof` is an operator, a built-in word or sign that makes a new value out of others, as `+` does. `typeof` takes the value to its right and gives back a **string** naming its type.
-
-## The eight types
-
-@rule The types of JavaScript
-| Type | Example | What it's for | `typeof` gives |
-|---|---|---|---|
-| number | `42`, `3.5` | counting and measuring | `"number"` |
-| string | `"hello"` | text | `"string"` |
-| boolean | `true`, `false` | a yes or no answer | `"boolean"` |
-| undefined | `undefined` | nothing was put here | `"undefined"` |
-| null | `null` | someone wrote "nothing" here | `"object"` (a mistake) |
-| bigint | `10n` | whole numbers of any size | `"bigint"` |
-| symbol | `Symbol("id")` | a label that's unlike every other | `"symbol"` |
-| object | `{ age: 30 }` | a collection of values | `"object"`, or `"function"` |
-
-The first seven are called **primitives**. Everything that isn't a primitive is an object.
-@end
-
-`true` and `false` are written without quotes. A comparison produces one of them: `5 > 3` is `true`. So is `===`, which asks whether two values are the same: `2 + 2 === 4` is `true`.
-
-A `bigint` is a whole number with an `n` on the end, used for numbers too large for an ordinary number to hold exactly. A `symbol` is for rare jobs that a late lesson covers. You won't need either for a while.
-
-@sort Which type is each value?
+@sort Number or string?
 == buckets
 number
 string
-boolean
 == items
-1 `0` | A number. Zero is still a number.
-2 `"0"` | Quotes make it text, whatever is inside.
-2 `"false"` | This is a string of five letters. It isn't the boolean `false`.
-3 `false` | No quotes: one of the two boolean values.
-1 `-2.5` | Negative and decimal numbers are the same type as whole ones.
-3 `10 > 20` | A comparison produces a boolean, here `false`.
-2 `""` | Text with no characters in it is still text.
+1 `42` | Digits without quotes.
+2 `"42"` | Quotes make it text, whatever is inside.
+1 `3.5` | A number with a decimal point is still a number.
+2 `"three"` | A word in quotes.
+1 `6 * 2` | Worked out to 12, a number.
+2 `"6 * 2"` | Inside quotes nothing is worked out.
+2 `` `Room ${14}` `` | Backticks make a string, even with a number in the gap.
 == why
-Look at how a value is written. Quotes mean string, whatever is between them. Digits without quotes mean number. `true`, `false` and the answers to comparisons are booleans.
+Look at the outermost marks. Quotes or backticks mean string.
 @end
 
-## Two kinds of nothing
+## Text that holds a number
 
-`undefined` is what JavaScript gives you when nothing was ever put somewhere. A variable declared with `let name;` holds it.
+### What forms give you
 
-`null` is never filled in for you by a variable declaration. A programmer writes it to say "I looked, and there's nothing". A form might use `let chosenSeat = null;` to mean that no seat is picked yet.
+What a person types into a form reaches your program as a string. Before you add to it, turn it into a number with `Number( )`.
 
-@quiz A phone book program has `let middleName = null;` for someone who has no middle name, and `let nickname;` on the next line. What does each variable tell a reader?
-+ `middleName` was deliberately set to "none", and `nickname` hasn't been given anything | Right. Both mean "no value", but only `null` says a person decided it.
-- Both mean the variable doesn't exist | Both variables exist, and you can read them without an error. Reading a name that was never declared is what causes an error.
-- `middleName` holds empty text, and `nickname` holds zero | `null` is neither `""` nor `0`. It's its own type, and so is `undefined`.
-- `middleName` is an error waiting to happen, and `nickname` is safe | Neither is an error. `null` is an ordinary value to store.
+@pic Turning typed text into a number
+<svg viewBox="0 0 440 110">
+  <rect class="box" x="20" y="30" width="110" height="50" rx="8"/>
+  <text class="code" x="75" y="61">"2"</text>
+  <rect class="main" x="165" y="30" width="110" height="50" rx="8"/>
+  <text class="code" x="220" y="61">Number( )</text>
+  <rect class="good" x="310" y="30" width="110" height="50" rx="8"/>
+  <text class="code" x="365" y="61">2</text>
+  <line x1="135" y1="55" x2="160" y2="55"/>
+  <polygon class="solid" points="160,55 151,50 151,60"/>
+  <line x1="280" y1="55" x2="305" y2="55"/>
+  <polygon class="solid" points="305,55 296,50 296,60"/>
+  <text class="soft" x="75" y="100">string</text>
+  <text class="soft" x="365" y="100">number</text>
+</svg>
+== alt
+The string 2 goes into Number and the number 2 comes out.
 @end
-
-## Objects
-
-An **object** holds several values together. Curly brackets make one with named parts, and square brackets make an **array**, which is a numbered list.
 
 ```js
-const user = { name: "Ada", age: 36 };
-const scores = [90, 72, 85];
+const typed = "2";
+console.log(Number(typed) + 3); // 5
 ```
 
-`console.log` itself is a **function**, a piece of code you can run by writing `(...)` after it. Functions are objects too, and so are dates and most other things you'll meet. `typeof` gives `"function"` for functions, and `"object"` for the rest, **arrays included**.
+`Number(typed)` gives you the number 2. The variable `typed` still holds the string. The text has to look like a number: `"2"` or `"7.5"` work, and `"two"` doesn't.
 
-@predict js
-console.log(typeof [1, 2, 3]);
-console.log(typeof { done: true });
-console.log(typeof console.log);
-console.log(Array.isArray([1, 2, 3]), Array.isArray({ done: true }));
-== output
-object
-object
-function
-true false
-== why
-An array is an object, so `typeof` can't tell it apart from other objects. `Array.isArray(...)` is the question to ask when you want to know if something is a list. It answers with a boolean.
-@end
-
-@rule Finding out what you have
-1. Is `value === null` true? It's `null`. Check this first, because `typeof` gives `"object"` for it.
-2. Is `Array.isArray(value)` true? It's an array.
-3. Otherwise `typeof value` is the answer.
-@end
-
-Here is that rule written as a function. You haven't learned to write these yet, so read it like this: `if (question) return answer;` means "if the question gives `true`, hand back the answer and stop". `kindOf(null)` runs the lines with `value` standing for `null`.
-
-@fill js Complete the three gaps so that each kind of value gets the right name
-== code
-function kindOf(value) {
-  if (value === [[null]]) return "null";
-  if ([[Array.isArray]](value)) return "array";
-  return [[typeof]] value;
-}
-console.log(kindOf(null), kindOf([4]), kindOf("4"), kindOf({}));
-== output
-null array string object
-== why
-The order matters. `null` and arrays both give `"object"` from `typeof`, so they're caught first. Whatever gets past those two lines can be trusted to `typeof`.
-@end
-
-## Variables have no type
-
-A type belongs to a value, never to a variable. The same variable can hold a number now and a string later.
-
-@walk js The type follows the value
-== code
-let answer = 42;
-console.log(typeof answer);
-answer = "forty-two";
-console.log(typeof answer);
-console.log(typeof typeof answer);
-== step 1
-| answer = 42
-The variable holds a number.
-== step 2
-| out: number
-`typeof` looks at the value inside `answer`.
-== step 3
-| answer = "forty-two"
-Allowed. `answer` now holds a string. Nothing about the variable had to change.
-== step 4
-| out: string
-The same question, a different value, a different answer.
-== step 5
-| ask: typeof typeof answer. What appears? :: string | typeof | number
-| expr: typeof typeof answer
-There are two `typeof`s. The one nearest the value goes first.
-== step 5
-| expr: typeof «"string"»
-The inner one gives the string `"string"`.
-== step 5
-| expr: «"string"»
-| out: string
-The outer one asks about that. It was handed a piece of text, so the answer is `"string"`. It would be `"string"` whatever `answer` held, because `typeof` always gives text.
-== given
-const answer = "forty-two";
-@end
-
-Being free to change type is convenient and risky. In your own code, keep one variable for one kind of thing, so that a reader can rely on it.
-
-## Primitives are never changed
-
-You can put a **different** primitive in a variable. You can't alter a primitive itself. Text has a method (a function that belongs to a value) called `toUpperCase`, which gives a capital-letter version.
-
-@predict js
-let word = "cat";
-word.toUpperCase();
-console.log(word);
-word = word.toUpperCase();
-console.log(word);
-== output
-cat
-CAT
-== why
-Line 2 builds a new string, `"CAT"`, and nobody stores it, so it's thrown away. The string `"cat"` can't be altered. Line 4 also builds a new string, and this time the variable is given it.
-@end
-
-@code js Describe a mystery record
-A record arrived from somewhere and you need to report what's in it. Set each variable by **asking** about the value, using `typeof`, `Array.isArray` and `===`. The tests will swap in a different record, so typing the answers by hand won't pass.
-
-- `idType`: the type name of `id`
-- `tagsIsList`: whether `tags` is an array
-- `endIsNull`: whether `end` is `null`
-- `noteMissing`: whether `note` is `undefined`
+@code js Add the extra nights
+The guest booked `booked` nights and asked for `extra` more. Both came from a form, so both are strings. Make `total` the number of nights, and show it.
 == starter
-const id = "88213";
-const tags = ["new", "paid"];
-const end = null;
-let note;
-
-const idType = "";
-const tagsIsList = false;
-const endIsNull = false;
-const noteMissing = false;
+const booked = "2";
+const extra = "3";
+const total = booked + extra;
+console.log(total);
 == solution
-const id = "88213";
-const tags = ["new", "paid"];
-const end = null;
-let note;
-
-const idType = typeof id;
-const tagsIsList = Array.isArray(tags);
-const endIsNull = end === null;
-const noteMissing = note === undefined;
+const booked = "2";
+const extra = "3";
+const total = Number(booked) + Number(extra);
+console.log(total);
 == tests
-const ask = (a, b, c, d) => new Function('console', src.replace(/const id = [^;\n]+;?/, 'const id = ' + a + ';').replace(/const tags = [^;\n]+;?/, 'const tags = ' + b + ';').replace(/const end = [^;\n]+;?/, 'const end = ' + c + ';').replace(/let note[^;\n]*;?/, 'let note = ' + d + ';') + '\n;return [idType, tagsIsList, endIsNull, noteMissing];')({ log() {} });
-check("the four answers for this record", [idType, tagsIsList, endIsNull, noteMissing], ["string", true, true, true]);
-check("a record with a number, an object, an end date and a note", ask('7', '{}', '"May"', '"hi"'), ["number", false, false, false]);
-check("undefined is not counted as null", ask('10n', '[]', 'undefined', 'null'), ["bigint", true, false, false]);
+const run = (a, b) => new Function('console', src.replace(/(const|let) booked = [^;\n]+;?/, 'const booked = ' + a + ';').replace(/(const|let) extra = [^;\n]+;?/, 'const extra = ' + b + ';') + '\n;return total;')({ log() {} });
+check("2 nights and 3 more make 5", out(), "5");
+check("total is a number", typeof total, "number");
+check("works for another booking", run('"10"', '"4"'), 14);
 == wrong
-const id = "88213";
-const tags = ["new", "paid"];
-const end = null;
-let note;
-const idType = "string";
-const tagsIsList = true;
-const endIsNull = true;
-const noteMissing = true;
+const booked = "2";
+const extra = "3";
+const total = Number(booked + extra);
+console.log(total);
 == wrong
-const id = "88213";
-const tags = ["new", "paid"];
-const end = null;
-let note;
-const idType = typeof id;
-const tagsIsList = typeof tags === "object";
-const endIsNull = typeof end === "object";
-const noteMissing = note === undefined;
+const booked = "2";
+const extra = "3";
+const total = 5;
+console.log(total);
 == hint
-Each line is one question. `typeof id` gives text, and `end === null` gives `true` or `false`.
+Each string has to become a number **before** the `+` sees it.
 == hint
-`typeof` can't answer the two middle questions, because arrays, plain objects and `null` all give `"object"`. Use `Array.isArray(tags)` and `end === null`.
+`const total = Number(booked) + Number(extra);`
 == why
-`typeof` is the right tool for primitives, with `null` as the exception. For `null` and `undefined` compare with `===`, since each of those types has exactly one value. For lists use `Array.isArray`.
+`Number(booked + extra)` would join first, giving `"23"`, and then turn that into 23. Convert each value, then add.
 @end
 
-@why Why typeof null says "object"
-The first JavaScript engine (the program that runs the language) marked each value internally with a tag saying what it was. `null` carried the same tag as objects, and `typeof` reported what the tag said. Brendan Eich has described it as a leak of that internal detail.
+## On your own
 
-Fixing it was proposed later and turned down. Code already on the web expects `"object"`, and a browser that changed the answer would break pages. So the mistake stays, and you check for `null` with `===`.
+@pic The slip at the desk
+<svg viewBox="0 0 440 130">
+  <rect class="box" x="100" y="10" width="240" height="110" rx="8"/>
+  <text class="big" x="220" y="45">Sam, room 7</text>
+  <text class="soft" x="220" y="75">booked: 3 nights</text>
+  <text x="220" y="102">to pay: 4 nights</text>
+</svg>
+== alt
+A check-out slip for Sam in room 7: three nights booked, four to pay.
 @end
 
-@deep Asking about a name that doesn't exist
-Reading an undeclared name is a `ReferenceError`. `typeof` is the exception: `typeof somethingNeverDeclared` gives `"undefined"` with no error. Older code uses this to check whether the browser provides a feature.
+@code js The check-out slip
+From the three variables, show these two lines. The guest is charged for one extra night, because they're leaving late.
 
-`null` was modelled on Java's `null` and meant "no object", while `undefined` covered things that were never set. The designers' own history of the language says that having two has confused programmers ever since.
+```
+Sam, room 7
+Nights to pay: 4
+```
+== starter
+const guest = "Sam";
+const room = 7;
+const nightsText = "3";
+
+== solution
+const guest = "Sam";
+const room = 7;
+const nightsText = "3";
+
+console.log(`${guest}, room ${room}`);
+console.log(`Nights to pay: ${Number(nightsText) + 1}`);
+== tests
+const run = (g, r, n) => { const got = []; new Function('console', src.replace(/(const|let) guest = [^;\n]+;?/, 'const guest = ' + g + ';').replace(/(const|let) room = [^;\n]+;?/, 'const room = ' + r + ';').replace(/(const|let) nightsText = [^;\n]+;?/, 'const nightsText = ' + n + ';'))({ log: (...a) => got.push(a.join(' ')) }); return got.join('\n'); };
+check("the two lines for Sam", out(), "Sam, room 7\nNights to pay: 4");
+check("works for another guest", run('"Ines"', '21', '"9"'), "Ines, room 21\nNights to pay: 10");
+== wrong
+const guest = "Sam";
+const room = 7;
+const nightsText = "3";
+console.log(`${guest}, room ${room}`);
+console.log(`Nights to pay: ${nightsText + 1}`);
+== wrong
+const guest = "Sam";
+const room = 7;
+const nightsText = "3";
+console.log("Sam, room 7");
+console.log("Nights to pay: 4");
+== hint
+The first line is a template literal with two gaps.
+== hint
+In the second gap you can write a sum: `Number(nightsText) + 1`.
+== why
+Template literals build the sentence, and `Number` makes sure the sum is a sum.
 @end
 
 @ask
-? Should I use null or undefined?
-Let JavaScript produce `undefined`, and write `null` when you mean "deliberately empty". Some teams use only one of them, so follow the code you're working in.
-? Is NaN a type?
-No. `NaN` is a value of type number, which you'll meet in the next lesson. `typeof NaN` is `"number"`.
-? Why does it matter that functions are objects?
-It means a function is a value. You can store it in a variable or hand it to other code, which much of JavaScript is built on.
+? Should I use `+` or backticks?
+Either works. Most people reach for backticks as soon as there's a value in the middle of a sentence, because the spaces are where you see them.
+? What do I get if the text isn't a number, like `Number("two")`?
+A special value called `NaN`, short for "not a number". The lesson on numbers shows how to check for it.
+? Why doesn't JavaScript turn `"2"` into a number by itself?
+`+` has two jobs, and a string might be a room code or a phone number. So it joins, and you say when you mean a number.
 @end
 
-@card What does <code>typeof null</code> give? :: <code>"object"</code>. It's an old mistake. Test with <code>value === null</code>.
-@card How do you check whether a value is an array? :: <code>Array.isArray(value)</code>, because <code>typeof</code> says <code>"object"</code>.
-@card Does a variable have a type? :: No. Values have types, and a variable can be given a value of any type.
-@card <code>null</code> and <code>undefined</code>: who puts them there? :: <code>undefined</code> is what you get when nothing was set. <code>null</code> is written on purpose to mean nothing.
+@card What does <code>"2" + 3</code> give? :: The string <code>"23"</code>. When one side of <code>+</code> is a string, it joins.
+@card How do you put a value inside a sentence? :: Write the string between backticks and put the value in <code>${ }</code>.
+@card A form gives you <code>"4"</code>. How do you add 1 to it? :: <code>Number(text) + 1</code>. Convert first, then add.

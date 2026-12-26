@@ -1,10 +1,24 @@
 ---
 title: Jobs and queues
 goal: Move slow work to a queue that survives crashes, and make running a job twice harmless.
-min: 30
+min: 20
+v: 2
 needs: api/transactions-pools, js/async
 ---
 A ticket shop saves your order, makes a PDF and emails it. The email service takes four seconds. You shouldn't have to.
+
+@flow Waiting for somebody else's service
+== between You | Ticket shop | Email service
+== steps
+1 > 2 buy a ticket
+2 . saves the order
+2 > 3 send this PDF
+2 . waits four seconds
+3 > 2 sent
+2 > 1 done
+@end
+
+The obvious fix is to send the reply without waiting. Try to predict what that does.
 
 @predict js The handler doesn't await the email. What prints, in order?
 async function sendTicket() {
@@ -44,7 +58,24 @@ So the handler carries straight on.
 20 ms later the rest of `sendTicket` runs, long after the reply has gone.
 @end
 
-A **job** is a piece of work written down to be done later. A **queue** is where jobs wait, and it can be an ordinary database table. A **worker** is a separate loop or process that takes a job, does it, and records what happened. The request handler only writes the job down, which takes milliseconds, and replies.
+## A job waits in a queue
+
+A **job** is a piece of work written down to be done later. A **queue** is where jobs wait, and it can be an ordinary database table. A **worker** is a separate loop or process that takes a job, does it, and records what happened.
+
+@flow Write it down, reply, do it later
+== between You | Ticket shop | Jobs table | Worker
+== steps
+1 > 2 buy a ticket
+2 > 3 insert: email this ticket
+2 > 1 done
+4 > 3 anything waiting?
+3 > 4 email this ticket
+4 . sends it, records `done`
+@end
+
+@word ~job, jobs :: A piece of work written down to be done later, such as "email this ticket".
+@word ~queue, queues :: The place where jobs wait their turn, which can be a database table.
+@word ~worker, workers :: A separate loop or process that takes jobs from a queue and does them.
 
 @sort Should the caller wait for this, or can it be a job?
 == buckets
@@ -59,20 +90,40 @@ In a job
 Keep what the reply depends on. Move the rest, but only to somewhere that survives a restart.
 @end
 
-## What a job goes through
+## The life of a job
 
-A job is a row, and one column says where it is in its life.
+A job is a row, and one column, `state`, says where it is in its life.
 
-@rule The states of a job
-| State | Meaning | What can happen next |
-|---|---|---|
-| `queued` | waiting, not before its `run_at` time | a worker claims it: `running` |
-| `running` | a worker has it, until a time limit | success: `done`. Failure: `queued` again, later. Worker vanished: claimable again after the limit |
-| `done` | finished | nothing |
-| `dead` | failed too many times | a person looks at it |
+@pic Four states
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="20" width="120" height="50" rx="10"/>
+  <text x="70" y="50">queued</text>
+  <rect class="main" x="190" y="20" width="120" height="50" rx="10"/>
+  <text x="250" y="50">running</text>
+  <rect class="good" x="340" y="20" width="110" height="50" rx="10"/>
+  <text x="395" y="50">done</text>
+  <path d="M130 37h48"/>
+  <path class="solid" d="M178 29l12 8-12 8z"/>
+  <path d="M310 45h18"/>
+  <path class="solid" d="M328 37l12 8-12 8z"/>
+  <path d="M250 70v34H70V84"/>
+  <path class="solid" d="M62 84l8-14 8 14z"/>
+  <text class="soft" x="160" y="126">failed: try later</text>
+  <rect class="bad" x="190" y="134" width="120" height="46" rx="10"/>
+  <text x="250" y="162">dead</text>
+  <path d="M290 70v50"/>
+  <path class="solid" d="M282 120l8 14 8-14z"/>
+  <text class="soft start" x="318" y="120">failed too often</text>
+</svg>
+== alt
+A job goes from queued to running, then to done. A failure sends it back to queued, and too many failures make it dead.
 @end
 
-Failed jobs go back to `queued` with a later `run_at`, because outside services often fail for a moment and then recover. Retrying at once, again and again, piles load onto a service that's struggling. **Exponential backoff** waits twice as long each time.
+### Waiting longer each time
+
+Outside services often fail for a moment and then recover. Retrying at once, again and again, piles load on a service that's struggling. **Exponential backoff** waits twice as long each time.
+
+@word ~backoff, exponential backoff :: Waiting longer after each failure, such as 1, 2, 4 then 8 seconds, before trying again.
 
 @code js Retry with backoff
 `retry(fn, { tries, delay, wait })` calls the async `fn` up to `tries` times. After a failure it awaits `wait(delay)`, then `wait(delay * 2)`, then `wait(delay * 4)`, and so on. It returns the first success, or throws the last error without a final wait.
@@ -122,6 +173,17 @@ A thousand jobs that failed together would also return together, so real queues 
 @end
 
 A job that can never work, such as an email to a malformed address, mustn't retry forever. After a fixed number of attempts it's moved to `dead`, often called the **dead letter** list, and someone is told.
+
+## Build the worker
+
+Your worker runs one job at a time. The column `run_at` says not before when, and `attempts` counts the failures. `send` is given to you and returns a promise.
+
+@anatomy js The query that picks the next job
+db.prepare("select * from jobs where state = 'queued' and run_at <= ? order by id").get(now);
+== part state = 'queued' :: Waiting | Not running, done or dead.
+== part run_at <= ? :: Due | Its waiting time has passed.
+== part order by id :: Oldest first | `.get` returns only the first row.
+@end
 
 @web api Work through the queue
 `runOnce(now, send)` handles the oldest job that is `queued` with `run_at <= now`, and resolves to `false` if there's none, otherwise `true`. It awaits `send(payload)`. Success makes the job `done`. Failure adds 1 to `attempts` and saves the message in `last_error`. Below 3 attempts, the job stays `queued` with `run_at` set to `now` plus 1000 ms, then 2000 ms. At 3 it becomes `dead`.
@@ -240,9 +302,9 @@ In `catch`, work out `attempts = job.attempts + 1` first. The state and the next
 Everything the worker knows is in the table. If the process restarts, the queued jobs are still there with their attempt counts.
 @end
 
-## A crash at the worst moment
+## When a worker goes quiet
 
-The worker above has a gap between sending and marking. Watch a process die inside it.
+The worker you wrote has a gap between sending and marking. Watch a process die inside it.
 
 @walk text One ticket, sent twice
 == step
@@ -268,19 +330,30 @@ Marking it done would lose emails from workers that died **before** sending. Lea
 Worker B claims it, sends and records `done`. The customer got the ticket twice.
 @end
 
-Sending and recording are two actions in two places, and a crash can always fall between them. So you choose which mistake you can live with. Record first, and a crash loses the work: **at most once**. Record after, and a crash repeats it: **at least once**, which is what queues normally give you.
+Record first, and a crash loses the work: **at most once**. Record after, and a crash repeats it: **at least once**, which is what queues normally give you.
 
-That makes it your job to write handlers that are **idempotent**: running one twice leaves things as if it ran once. Set `status = 'paid'` rather than adding to a counter. Give the other service a key such as `ticket-for-order-812`, if it accepts one, so it can ignore the repeat. A queue that promises "exactly once delivery" still can't cover the email you send from your handler.
+So write handlers that are idempotent. Set `status = 'paid'` rather than adding to a counter. Give the other service a key such as `ticket-for-order-812`, if it accepts one, so it can ignore the repeat.
 
-@why Why queues repeat instead of forgetting
-A queue can't see inside your handler. When a worker goes quiet, the queue can't know how far it got. Repeating is the choice you can repair, because a handler can be written to notice "already done". Lost work leaves nothing to notice. The price is that every handler has to be written with a second run in mind.
+@word ~lease, leases :: A claim on a job that runs out by itself, such as "worker A has it for 60 seconds".
+
+### Two workers, one job
+
+You'll run more than one worker. If each reads the job and then updates it, both can read `queued` before either writes: a lost update again.
+
+@flow Read, then write, goes wrong
+== between Worker A | Jobs table | Worker B
+== steps
+1 > 2 is there a queued job?
+3 > 2 is there a queued job?
+2 > 1 job 1
+2 > 3 job 1
+1 > 2 mark job 1 running
+3 > 2 mark job 1 running
 @end
 
-## Two workers, one job
+The fix is one statement that finds and takes the job together: `update ... returning` changes a row and hands it back.
 
-You'll run more than one worker, for speed and so that one crash doesn't stop everything. Reading a job and then updating it is the lost update from the transactions lesson: both read `queued` before either writes. The fix is one statement that finds and takes the job together. `update ... returning` changes a row and hands it back.
-
-A worker can also be slow rather than dead. Its lease runs out, another takes the job, and then the first one wakes up and writes its result over the second's. The `attempts` number catches that: each claim adds 1, so an old claim carries an old number.
+A slow worker is the other trap: its lease ends, another takes the job, and then the first wakes up. Each claim adds 1 to `attempts`, so an old claim carries an old number.
 
 @web api Claim with a lease
 `claim(now)` takes one job that is `queued` and due, or `running` with `lease_until <= now`. It sets it to `running`, adds 1 to `attempts`, leases it until `now + 60000`, and resolves to the row, or `undefined`. `finish(job)` marks it `done` only if nobody has claimed it since, and resolves to whether it did. This database is `async`, like one across a network, so other work runs between your queries.
@@ -425,6 +498,24 @@ SQLite runs one write at a time, so the second `update` sees the first one's cha
 
 ## Getting the job into the queue
 
+The order and the job are two writes, and a crash can fall between those too.
+
+@pic One transaction holds both rows
+<svg viewBox="0 0 460 170">
+  <rect class="dash" x="10" y="10" width="440" height="100" rx="12"/>
+  <text class="soft" x="230" y="34">one transaction</text>
+  <rect class="box" x="30" y="48" width="190" height="46" rx="8"/>
+  <text x="125" y="76">orders: order 812</text>
+  <rect class="main" x="240" y="48" width="190" height="46" rx="8"/>
+  <text x="335" y="76">outbox: email it</text>
+  <path d="M335 94v34"/>
+  <path class="solid" d="M327 128l8 12 8-12z"/>
+  <text x="335" y="160">a worker reads it later</text>
+</svg>
+== alt
+The order row and the email row are written in one transaction, and a worker reads the email row later.
+@end
+
 @quiz Your server saves an order, then crashes before it can queue the email. What prevents this?
 - Queue the email first, then save the order | A crash in between now sends a ticket for an order that doesn't exist.
 + Save the order and an "email to send" row in one transaction, and let a worker read the rows | Right. Both are stored or neither is, and the worker finds the row after any restart.
@@ -432,17 +523,27 @@ SQLite runs one write at a time, so the second `update` sees the first one's cha
 
 @end
 
-This is the **outbox pattern**: the order and the job are written in one transaction, so they can't disagree. It works because both are rows in the same database. With a separate queue service, a small relay reads the outbox table and passes each row on, and it too may pass one twice.
+This is the **outbox pattern**. It works because both are rows in the same database. With a separate queue service, a small relay reads the outbox table and passes each row on, and it too may pass one twice.
 
-Two more things queues don't promise. Jobs don't necessarily finish in the order they were added: two workers run side by side, and a failed job comes back later. If "account closed" must follow "account opened", check the current state inside the job. Scheduled jobs can also start twice, when two servers both run the 9:00 timer. Give the run a name such as `daily-report:2026-03-02` in a column with a unique constraint, and only the first insert succeeds.
+@word ~outbox :: A table of things still to be sent, written in the same transaction as the change that caused them.
+
+@deep Order, schedules and jitter
+Jobs don't necessarily finish in the order they were added. If "account closed" must follow "account opened", check the current state inside the job.
+
+Scheduled jobs can start twice, when two servers both run the 9:00 timer. Give the run a name such as `daily-report:2026-03-02` in a column with a unique constraint, and only the first insert succeeds.
+
+A thousand jobs that failed together would also return together, so real queues add **jitter**: some randomness in each wait.
+
+SQLite runs one write at a time. PostgreSQL lets many run at once, and there you add `for update skip locked` to the inner `select`.
+@end
 
 @ask
 ? Which queue should I use?
 Start with what you run already. With PostgreSQL, a library such as pg-boss keeps jobs in the database. BullMQ uses Redis. Cloud providers offer hosted queues.
 ? Why not `setTimeout` or an array in memory?
 Both live in one process. A deploy or a crash empties them, and another server can't see them.
-? How long should the lease be?
-Longer than the job normally takes. A long job can extend its lease while it works, which is often called a heartbeat.
+? An interviewer asks for "exactly once". What do you say?
+A queue can't promise it for work outside the queue, such as an email. I take at least once and make the handler idempotent.
 @end
 
 @card What does "at least once" delivery ask of a handler? :: To be idempotent: a second run leaves things as one run would.

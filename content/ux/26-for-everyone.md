@@ -1,103 +1,119 @@
 ---
 title: Design for everyone
-goal: Check a screen by keyboard, screen reader and zoom, fix what fails, and refuse designs that trick people.
-min: 30
+goal: Check a screen by keyboard, by ear and at zoom, fix what fails, and refuse designs that trick people.
+min: 20
+v: 2
 needs: ux/forms, ux/words
 ---
-The World Health Organization estimates that 1.3 billion people, 16% of the world, live with a significant disability. The same design choices also decide what happens to someone with a broken wrist or a phone in bright sun.
+Ravi has a broken wrist and can't hold a mouse. Meera's eyes are weak. Tomás is blind and listens to web pages. You're designing the page all three will use tonight.
 
-| Sense or ability | Permanent | Temporary | Situational |
-|---|---|---|---|
-| Seeing | blind, low vision | eye surgery | glare on the screen |
-| Hearing | deaf | ear infection | a loud train |
-| Using hands | one arm, tremor | broken wrist | holding a child |
-| Thinking and memory | dyslexia, memory loss | concussion | tired and interrupted |
-
-One page serves all of them because browsers can present it in different ways. The same HTML is drawn for eyes, spoken or sent to a braille display by a **screen reader**, and operated by fingers on a keyboard, a switch or voice control. That works only if the HTML says what each thing is.
-
-## The standard people test against
-
-**WCAG**, the Web Content Accessibility Guidelines, is the W3C's list of testable requirements. Each one is called a **success criterion** and has a number, so a team can say exactly what fails.
-
-@rule How WCAG 2.2 is organised
-| Principle | The question | Examples (number and level) |
-|---|---|---|
-| **Perceivable** | Can people get the information? | text alternative for images (1.1.1, A), text contrast of at least 4.5 to 1, or 3 to 1 for large text (1.4.3, AA), reflow at 320 px (1.4.10, AA) |
-| **Operable** | Can people work it? | everything by keyboard (2.1.1, A), focus never trapped (2.1.2, A), focus visible (2.4.7, AA), targets at least 24 by 24 px or well spaced (2.5.8, AA) |
-| **Understandable** | Can people follow it? | labels or instructions on fields (3.3.2, A), errors named in text (3.3.1, A) |
-| **`Robust`** | Can other software read it? | every control has a name, a role and its state (4.1.2, A) |
-
-**Level A** is the minimum, **AA** is what contracts and laws usually ask for, and **AAA** is stricter still. W3C advises against requiring AAA for whole sites, because some content can't meet all of it. Meeting AA means meeting every A and AA criterion.
+@pic The same need, three ways it happens
+<svg viewBox="0 0 460 230">
+  <text x="190" y="22">for good</text>
+  <text x="295" y="22">for a while</text>
+  <text x="400" y="22">right now</text>
+  <text class="start" x="10" y="66">Seeing</text>
+  <rect class="box" x="140" y="40" width="100" height="42" rx="8"/>
+  <text x="190" y="67">blind</text>
+  <rect class="box" x="245" y="40" width="100" height="42" rx="8"/>
+  <text x="295" y="67">eye drops</text>
+  <rect class="box" x="350" y="40" width="100" height="42" rx="8"/>
+  <text x="400" y="67">sun glare</text>
+  <text class="start" x="10" y="126">Hearing</text>
+  <rect class="box" x="140" y="100" width="100" height="42" rx="8"/>
+  <text x="190" y="127">deaf</text>
+  <rect class="box" x="245" y="100" width="100" height="42" rx="8"/>
+  <text x="295" y="127">earache</text>
+  <rect class="box" x="350" y="100" width="100" height="42" rx="8"/>
+  <text x="400" y="127">loud train</text>
+  <text class="start" x="10" y="186">Hands</text>
+  <rect class="box" x="140" y="160" width="100" height="42" rx="8"/>
+  <text x="190" y="187">one arm</text>
+  <rect class="box" x="245" y="160" width="100" height="42" rx="8"/>
+  <text x="295" y="187">cast</text>
+  <rect class="box" x="350" y="160" width="100" height="42" rx="8"/>
+  <text x="400" y="187">a baby</text>
+</svg>
+== alt
+A grid: seeing, hearing and using hands, each with a lasting case, a passing case and a momentary one.
 @end
 
-## Keyboard, name, role, state
+The World Health Organization estimates that 1.3 billion people, 16% of the world, live with a significant disability. The same choices decide what happens to everyone in the other two columns. Designing for all of them is called **accessibility**.
 
-Some people never use a mouse. They press **Tab** to move to the next control, **Shift and Tab** to go back, **Enter** or **Space** to press, and arrow keys inside groups such as radio buttons.
+@word accessibility :: Making a page work for everybody, including people who use only a keyboard, listen to it, or see poorly.
 
-A screen reader needs three facts about each control. Its **name** is what it's called ("Menu"). Its **role** is what kind of thing it is (button, link, checkbox). Its **state** is its current condition (expanded, checked, disabled). A native HTML element gives the role and keyboard behaviour for free.
+### The standard people test against
+
+**WCAG**, the Web Content Accessibility Guidelines, lists things you can test, each with a number. Its four headings are questions.
+
+@rule How WCAG 2.2 is organised
+| Principle | The question | Example |
+|---|---|---|
+| Perceivable | Can people get the information? | text contrast of 4.5 to 1 (1.4.3) |
+| Operable | Can people work it? | everything by keyboard (2.1.1) |
+| Understandable | Can people follow it? | errors said in text (3.3.1) |
+| `Robust` | Can other software read it? | each control has a name and role (4.1.2) |
+
+**Level A** is the minimum, **AA** is what contracts and laws usually ask for, **AAA** is stricter still.
+@end
+
+@quiz A contract says "WCAG 2.2 AA". What does that include?
++ Every A requirement and every AA requirement | Right. Each level builds on the one below.
+- Only the requirements marked AA | Then the most basic ones, at A, would be skipped.
+- All three levels | AAA is asked for rarely, and W3C advises against requiring it for whole sites.
+
+@end
+
+## Keyboard, name and role
+
+Some people never use a mouse. **Tab** moves to the next control, **Shift and Tab** goes back, **Enter** or **Space** presses. The one the keyboard is on has the **focus**, and it must be visible.
+
+A **screen reader** reads the page aloud. For each control it needs three things.
+
+@pic What gets read out
+<svg viewBox="0 0 460 170">
+  <rect class="main" x="170" y="10" width="120" height="44" rx="8"/>
+  <text x="230" y="38">Menu ▾</text>
+  <rect class="box" x="10" y="90" width="140" height="66" rx="8"/>
+  <text x="80" y="118">name</text>
+  <text class="soft" x="80" y="142">"Menu"</text>
+  <rect class="box" x="160" y="90" width="140" height="66" rx="8"/>
+  <text x="230" y="118">role</text>
+  <text class="soft" x="230" y="142">"button"</text>
+  <rect class="box" x="310" y="90" width="140" height="66" rx="8"/>
+  <text x="380" y="118">state</text>
+  <text class="soft" x="380" y="142">"closed"</text>
+  <path d="M230 54v36M230 72H80v18M230 72h150v18"/>
+</svg>
+== alt
+A Menu button, and the three facts read out about it: its name is Menu, its role is button, its state is closed.
+@end
+
+@word screen reader, screen readers :: Software that reads a page aloud, or sends it to a braille display.
+
+The browser gets the role and the keyboard behaviour free from a real `<button>` or `<a>`. **ARIA** is a set of extra labels, such as `aria-expanded`, that only changes what's read out. It adds no behaviour, so `<div role="button">` sounds like a button and Tab still skips it.
 
 @web html Fix a menu only a mouse can open
-The pharmacy's menu "button" is a `div` with a symbol in it. Make it a real `<button>` with the name **Menu**, give it `aria-expanded="false"` and keep that up to date (`toggle.setAttribute('aria-expanded', 'true')` when open), and let **Escape** close the menu and put focus back with `toggle.focus()`.
+The pharmacy's menu "button" is a `<div>` with a symbol in it. In `index.html`, turn that one line into a real `<button>`. Give it the words **Menu**, keep `id="toggle"`, and add `aria-expanded="false"`. The list of links starts out `hidden`, and the script already opens, closes and reports the state once the button exists.
 == file index.html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <header>
-    <b>Tidewater Pharmacy</b>
-    <div id="toggle">&#8801;</div>
-  </header>
-  <nav id="menu" hidden>
-    <a href="/prescriptions">Prescriptions</a>
-    <a href="/hours">Opening hours</a>
-  </nav>
-  <main><h1>Order a repeat prescription</h1></main>
-  <script src="app.js"></script>
-</body>
-</html>
-== file app.js
-const toggle = document.getElementById('toggle');
-const menu = document.getElementById('menu');
-
-toggle.addEventListener('click', () => {
-  menu.hidden = !menu.hidden;
-});
-== lock style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
-header { display: flex; justify-content: space-between; align-items: center; }
-#toggle { font: inherit; min-width: 44px; min-height: 44px; display: grid; place-items: center; border: 1px solid #7b8794; border-radius: 8px; background: white; cursor: pointer; }
-nav:not([hidden]) { display: grid; gap: 12px; padding: 12px 0; }
-a { color: #1f5fbf; }
-== solve index.html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <header>
-    <b>Tidewater Pharmacy</b>
-    <button id="toggle" aria-expanded="false" aria-controls="menu">Menu</button>
-  </header>
-  <nav id="menu" hidden>
-    <a href="/prescriptions">Prescriptions</a>
-    <a href="/hours">Opening hours</a>
-  </nav>
-  <main><h1>Order a repeat prescription</h1></main>
-  <script src="app.js"></script>
-</body>
-</html>
-== solve app.js
+<link rel="stylesheet" href="style.css">
+<header>
+  <h2>Tidewater Pharmacy</h2>
+  <div id="toggle">&#8801;</div>
+</header>
+<nav id="menu" hidden>
+  <a href="/prescriptions">Prescriptions</a>
+  <a href="/hours">Opening hours</a>
+</nav>
+<main><h1>Order a repeat prescription</h1></main>
+<script src="app.js"></script>
+== lock app.js
 const toggle = document.getElementById('toggle');
 const menu = document.getElementById('menu');
 
 function setOpen(open) {
   menu.hidden = !open;
-  toggle.setAttribute('aria-expanded', String(open));
+  if (toggle.hasAttribute('aria-expanded')) toggle.setAttribute('aria-expanded', String(open));
 }
 
 toggle.addEventListener('click', () => setOpen(menu.hidden));
@@ -108,20 +124,49 @@ document.addEventListener('keydown', (event) => {
     toggle.focus();
   }
 });
-== wrong app.js | opening works, but nothing tells a screen reader whether it is open
-const toggle = document.getElementById('toggle');
-const menu = document.getElementById('menu');
-
-toggle.addEventListener('click', () => {
-  menu.hidden = !menu.hidden;
-});
-
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') {
-    menu.hidden = true;
-    toggle.focus();
-  }
-});
+== lock style.css
+body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
+header { display: flex; justify-content: space-between; align-items: center; }
+h2 { margin: 0; font-size: 16px; }
+#toggle { font: inherit; min-width: 44px; min-height: 44px; display: grid; place-items: center; border: 1px solid #7b8794; border-radius: 8px; background: white; cursor: pointer; }
+nav:not([hidden]) { display: grid; gap: 12px; padding: 12px 0; }
+a { color: #1f5fbf; }
+== solve index.html
+<link rel="stylesheet" href="style.css">
+<header>
+  <h2>Tidewater Pharmacy</h2>
+  <button id="toggle" aria-expanded="false">Menu</button>
+</header>
+<nav id="menu" hidden>
+  <a href="/prescriptions">Prescriptions</a>
+  <a href="/hours">Opening hours</a>
+</nav>
+<main><h1>Order a repeat prescription</h1></main>
+<script src="app.js"></script>
+== wrong index.html | a button, but nothing says whether the menu is open
+<link rel="stylesheet" href="style.css">
+<header>
+  <h2>Tidewater Pharmacy</h2>
+  <button id="toggle">Menu</button>
+</header>
+<nav id="menu" hidden>
+  <a href="/prescriptions">Prescriptions</a>
+  <a href="/hours">Opening hours</a>
+</nav>
+<main><h1>Order a repeat prescription</h1></main>
+<script src="app.js"></script>
+== wrong index.html | telling screen readers it is a button without making it one
+<link rel="stylesheet" href="style.css">
+<header>
+  <h2>Tidewater Pharmacy</h2>
+  <div id="toggle" role="button" aria-expanded="false">Menu</div>
+</header>
+<nav id="menu" hidden>
+  <a href="/prescriptions">Prescriptions</a>
+  <a href="/hours">Opening hours</a>
+</nav>
+<main><h1>Order a repeat prescription</h1></main>
+<script src="app.js"></script>
 == tests
 const button = () => screen.getByRole('button', { name: /menu/i });
 test('there is a button called Menu that starts closed', () => {
@@ -144,25 +189,16 @@ test('Escape closes it and puts focus back on the button', async () => {
   expect(button()).toHaveAttribute('aria-expanded', 'false');
 });
 == hint
-A `<button>` can already be focused and pressed with Enter and Space. Give it `aria-expanded="false"`.
+A real button can be reached with Tab and pressed with Enter and Space, with no extra work.
 == hint
-Write one function that sets both `menu.hidden` and the attribute, then call it from the click and from a `keydown` listener for `Escape`.
+`<button id="toggle" aria-expanded="false">Menu</button>`
 == why
 Using the right element gave you the keyboard for free. Then try it for real: VoiceOver comes with Apple devices, and NVDA is a free screen reader for Windows.
 @end
 
-**ARIA** is a set of attributes, such as `aria-expanded`, that adds facts HTML can't express on its own. It changes what a screen reader is told and nothing else. `<div role="button">` is announced as a button, yet Tab skips it and Enter does nothing until you write that code yourself. So use the native element first, and ARIA to fill gaps.
+## Check one card three ways
 
-@quiz A developer writes `<div role="button">Pay</div>` with a click handler. What still doesn't work?
-- Nothing, the role makes it a button | The role changes what's announced. It adds no behaviour.
-+ Tab doesn't reach it, and Enter and Space don't press it | Right. You'd have to add `tabindex="0"` and key handlers, to rebuild what `<button>` already does.
-- Screen readers don't announce it | They do announce it as a button. That's the trouble: they promise something the keyboard can't deliver.
-- Mouse clicks | The click handler works for a mouse, which is why nobody on the team noticed.
-== why
-"No ARIA is better than bad ARIA" is the usual warning among accessibility specialists: a wrong attribute tells people something false.
-@end
-
-## Audit one card three ways
+One card can fail a keyboard user, a listener and someone who zooms, all at once. Check it three times, once for each.
 
 @walk text A recipe card, checked by keyboard, screen reader and zoom
 The card has a photo, a title, a heart icon to save it, and "Read more".
@@ -184,26 +220,70 @@ Give the photo **alt text** (words that stand in for it), give the button a name
 **Zoom.** At 200% the title runs out of a card with a fixed height and is cut off. Remove the fixed height. At 320 px wide the card must fit with no sideways scrolling.
 @end
 
-Sound and video need words too. **Captions** are timed text on a video, including who speaks and sounds that matter. A **transcript** is the whole thing as text on the page. And if something has a time limit, people need a way to turn it off, adjust it or extend it (2.2.1), apart from a few cases such as a live auction.
+Video needs words too: **captions**, timed text on screen, and a **transcript**, the whole thing as text. A time limit needs a way to turn it off or extend it (2.2.1), with few exceptions. Signing in mustn't depend on memory, so allow paste.
 
-## Zoom, small phones and other directions
+A tool can scan a page for some of these faults. It can't judge meaning.
 
-People with low vision zoom in, which makes the page behave as if the screen were narrow. Arabic and Hebrew read **right to left**, so the layout mirrors. CSS **logical properties** such as `padding-inline-start` mean "the side where reading begins".
+@sort Can a scanner settle this, or does it take a person?
+== buckets
+A tool can detect it
+A person has to judge it
+== items
+1 An input has no label | The code shows there's none.
+2 The label says "Field 2" | It exists. Whether it means anything takes reading.
+1 Text is #999999 on white | The ratio is arithmetic.
+2 The photo's alt text is "photo" | There is some alt text, so many tools pass it.
+2 Tab jumps from the header to the footer and back | Each element is valid. The order is what's wrong.
+2 A dialog opens and focus stays behind it | You find this by pressing Tab.
+1 The page has no language set on `html` | One missing setting.
+== why
+Run a tool first to clear the mechanical faults. Then use the page with the keyboard only, with a screen reader (VoiceOver comes with Apple devices, NVDA is free for Windows), and at 200% zoom.
+@end
+
+## Zoom and other directions
+
+People with low vision zoom in, which makes the page act like a narrow screen. Arabic and Hebrew read **right to left**, so the layout mirrors.
+
+@see html One card, read both ways
+<section><h2>Sam</h2><h1>Bring your inhaler.</h1></section>
+<section class="rtl"><h2>سام</h2><h1>أحضر جهاز الاستنشاق.</h1></section>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; }
+section { position: relative; border: 1px solid #ccd4dd; border-radius: 10px; padding: 10px; padding-inline-start: 64px; margin-bottom: 10px; max-width: 18rem; }
+section::before { content: ""; position: absolute; inset-inline-start: 10px; top: 12px; width: 40px; height: 40px; border-radius: 50%; background: #9db1c7; }
+h1, h2 { margin: 0; font-size: 15px; }
+h1 { font-weight: 400; }
+.rtl { direction: rtl; }
+@end
+
+The trick is to stop saying "left". **Logical properties** say "the side where reading starts", and the browser works out which side that is.
 
 @web html Make a note card travel
-This card assumes a wide screen and left to right text. Fix `style.css` so it fits a 320px phone and mirrors when the page has `dir="rtl"`.
+This card assumes a wide screen and left to right text. In `style.css`, make it fit a 320px phone and mirror for right to left pages. Change the four lines:
+
+- `width` to `max-width`
+- `padding` to `padding-block: 12px;` and `padding-inline: 68px 12px;` (68px where a line starts)
+- `text-align: left` to `text-align: start`
+- the picture's `left` to `inset-inline-start`
 == file style.css
+.note {
+  width: 420px;
+  padding: 12px 12px 12px 68px;
+  text-align: left;
+}
+.avatar { left: 12px; }
+== lock base.css
 body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
 * { box-sizing: border-box; }
-.note { position: relative; width: 420px; padding: 12px 12px 12px 68px; border: 1px solid #ccd4dd; border-radius: 10px; text-align: left; }
-.avatar { position: absolute; left: 12px; top: 12px; width: 44px; height: 44px; border-radius: 50%; background: #9db1c7; }
+.note { position: relative; border: 1px solid #ccd4dd; border-radius: 10px; }
+.avatar { position: absolute; top: 12px; width: 44px; height: 44px; border-radius: 50%; background: #9db1c7; }
 p { margin: 0; }
 == lock index.html
 <!doctype html>
 <html lang="en">
 <head>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="base.css"><link rel="stylesheet" href="style.css">
 </head>
 <body>
   <article class="note">
@@ -214,17 +294,20 @@ p { margin: 0; }
 </body>
 </html>
 == solve style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
-* { box-sizing: border-box; }
-.note { position: relative; max-width: 420px; padding-block: 12px; padding-inline: 68px 12px; border: 1px solid #ccd4dd; border-radius: 10px; text-align: start; }
-.avatar { position: absolute; inset-inline-start: 12px; top: 12px; width: 44px; height: 44px; border-radius: 50%; background: #9db1c7; }
-p { margin: 0; }
+.note {
+  max-width: 420px;
+  padding-block: 12px;
+  padding-inline: 68px 12px;
+  text-align: start;
+}
+.avatar { inset-inline-start: 12px; }
 == wrong style.css | narrowing the card and leaving every side as left
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
-* { box-sizing: border-box; }
-.note { position: relative; max-width: 420px; padding: 12px 12px 12px 68px; border: 1px solid #ccd4dd; border-radius: 10px; text-align: left; }
-.avatar { position: absolute; left: 12px; top: 12px; width: 44px; height: 44px; border-radius: 50%; background: #9db1c7; }
-p { margin: 0; }
+.note {
+  max-width: 420px;
+  padding: 12px 12px 12px 68px;
+  text-align: left;
+}
+.avatar { left: 12px; }
 == tests
 const beside = () => {
   const a = rect('.avatar');
@@ -248,49 +331,18 @@ test('right to left, the picture and the text mirror', () => {
   beside();
 });
 == hint
-Use `max-width` in place of `width`. For the sides, look at `padding-inline`, `inset-inline-start` and `text-align: start`.
+Every "left" in the file becomes "where the line starts".
 == hint
 `padding-inline: 68px 12px` means 68px where the line starts and 12px where it ends.
 == why
-Written this way, one stylesheet serves both directions. Some things don't mirror, such as phone numbers and the play button on a video, so look at the result with someone who reads the language.
+Written this way, one style file serves both directions. Some things don't mirror, such as phone numbers and the play button on a video, so look at the result with someone who reads the language.
 @end
 
-@why Why tools can't finish the job
-An automated checker reads the code and can prove some things: a missing `alt`, a low contrast pair, a field with no label. It can't know whether `alt="image"` describes the picture, whether the focus order makes sense, or whether an error message helps. W3C's own guidance says tools can't determine accessibility, only assist. A clean report means the tool found nothing it knows how to find.
-@end
+## Refuse the tricks
 
-@sort Can a scanner settle this, or does it take a person?
-== buckets
-A tool can detect it
-A person has to judge it
-== items
-1 An input has no label | The code shows there's none.
-2 The label says "Field 2" | It exists. Whether it means anything takes reading.
-1 Text is #999999 on white | The ratio is arithmetic.
-2 The photo's alt text is "photo" | The attribute is there, so many tools pass it.
-2 Tab jumps from the header to the footer and back | Each element is valid. The order is what's wrong.
-2 A dialog opens and focus stays behind it | You find this by pressing Tab.
-1 The page has no language set on `html` | One missing attribute.
-== why
-Run a tool first to clear the mechanical faults. Then use the page with the keyboard only, with a screen reader (VoiceOver comes with Apple devices, NVDA is free for Windows), and at 200% zoom.
-@end
+A **dark pattern**, or deceptive pattern, pushes people into something they didn't mean to do. Many are against the law.
 
-## Tired, distracted, slow
-
-@quiz A bank logs people out after 2 minutes without warning, and signing in means copying a six digit code from a text by hand, with paste blocked. Who does this hurt, and what's the best fix?
-+ Many people, including anyone with memory or motor difficulties. Warn before the timeout, let them extend it, and allow paste and autofill | Right. WCAG 2.2 asks that signing in doesn't depend on memory or transcription alone, and pasting is one accepted way out.
-- Only people with a diagnosed cognitive disability. Add a separate simple version | It affects anyone interrupted, and separate versions fall behind.
-- Nobody much. Security matters more | Blocking paste adds no real security, and people may give up or choose weaker habits.
-- Only screen reader users. Read the code aloud | The trouble is time and copying, whatever you use to read.
-== why
-Give people time, don't make them remember things between screens, and keep what they've typed.
-@end
-
-On a slow connection, send less: small images, no video that starts by itself, and text that appears before decoration.
-
-## Refusing tricks
-
-A **dark pattern**, also called a deceptive pattern, is a design that pushes people into something they didn't mean to do. Many are against the law. The EU's Digital Services Act bars online platforms from interfaces that deceive or manipulate, alongside consumer and privacy law. Its privacy law, the GDPR, says withdrawing consent must be as easy as giving it, and France's regulator requires refusing cookies to be as easy as accepting them. India's consumer authority listed 13 patterns in 2023.
+The EU's Digital Services Act bars online platforms from interfaces that deceive or manipulate. The GDPR, its privacy law, says withdrawing consent must be as easy as giving it. France's regulator requires that refusing a **cookie**, a small note a site keeps in your browser, is as easy as accepting it.
 
 @inspect Tricks on one checkout
 Click each thing designed to work against the customer.
@@ -324,162 +376,135 @@ h3, p { margin: 0; }
 A useful question: would this still work if the customer fully understood it? If not, it's probably a trick.
 @end
 
-@chat Your manager wants a countdown
-Sales are down. Maya asks you to add a timer to the checkout that restarts whenever it reaches zero.
-== goal
-5
-== script
-[a] Maya: A ten minute countdown. It restarts, nobody will know. Can you have it in by Friday?
-> I won't build that. It's unethical. -> wall (0) You're right, but she hears a verdict and no help with her problem.
-> What are you hoping the timer will change? -> aim (2) You look for the goal behind the request.
-> Sure, I'll add it. -> done (-3) You've put your name to a lie.
-[wall] Maya: Everyone does it. Do you want us to miss the quarter?
-> No. I want sales too. The timer tells customers something false, which risks refunds, complaints and legal trouble. Where are people dropping off? -> aim (2) The same goal, a concrete risk and a next step.
-> Fine, if everyone does it. -> done (-3) Common isn't the same as harmless.
-[aim] Maya: More people buying. They reach the price page and drift away.
-> Then let's find out why. Could I watch five people at that page this week, and try a real offer with a real end date? -> yes (3) An honest version of urgency, and evidence.
-> Make the price page prettier? -> vague (0) It might help, but you don't yet know why they leave.
-[vague] Maya: We did that in spring. I'll ask someone else about the timer.
-END The timer ships without you, and the question of why people leave stays open.
-[yes] Maya: A real deadline, for the term's intake? We have one. Go and watch your five people.
-END The page now shows the true closing date, and the test finds that nobody could tell what the monthly price covered.
-[done] Maya: Great.
-END Customers notice the restarting timer and post it online.
-== debrief
-Ask what the trick is meant to achieve, name the risk plainly and offer an honest way to the same goal. If she insists, say no, and put your concern in writing to someone who owns the risk.
+A useful question: would this still work if the customer fully understood it? If your manager asks for one, ask what it's meant to achieve, name the risk, and offer an honest way to the same goal.
+
+@deep The thirteen patterns in India's list
+False urgency, basket sneaking (adding items or charges you didn't choose), confirm shaming, forced action (making you sign up for something unrelated), subscription trap, interface interference (design that hides what matters and highlights what suits the seller), bait and switch, drip pricing (revealing costs late), disguised advertisement, nagging, trick question, SaaS billing (recurring charges without proper notice) and rogue malware (false virus warnings).
+@end
+
+## All six at once
+
+This page pulls the lesson together. Everything you need is in the list.
+
+@see html Six faults, and where to look
+<ul><li>Boxes: is there a label?</li><li>Mistakes: said in words?</li><li>Keyboard: can you see the ring?</li><li>Pale text: does it reach 4.5?</li><li>Small buttons: at least 24 by 24?</li><li>Phone: any sideways scrolling?</li></ul>
+== style
+body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { border-left: 4px solid #1f5fbf; padding: 6px 10px; margin-bottom: 6px; background: #f1f4f8; }
 @end
 
 @web html Fix a sign-up page that fails six ways
-This page pulls the unit together. It has six faults: fields with no label, no visible focus, pale text, a tiny "Show" button (make it at least 24 by 24 px), sideways scrolling at 320 px, and errors shown only as a red border. Fix all six. For errors, write a sentence in the `-error` paragraph, link it with `aria-describedby`, and set `aria-invalid`. An email needs an `@`, a password at least 8 characters.
+Fix all six faults. Grey `placeholder` words aren't a label, and `novalidate` on the form turns off the browser's own messages, so keep it. In `index.html`:
+
+1. Each box needs a label: `<label for="email">Email</label>`.
+2. A mistake shows only a red border. Give each `<input>` `aria-describedby="email-error"` (or `password-error`) and `data-error="..."` with a sentence that says what to do. The script puts it under the box. An email needs an `@`, a password 8 characters.
+
+In `style.css`:
+
+3. The keyboard ring is off. Replace `outline: none` with `outline: 3px solid #1f5fbf`.
+4. Darken the pale `color` of the note and the `background` of Join, such as `#556070` and `#1f5fbf`.
+5. "Show" is tiny. Make it at least 24 by 24 px with `font-size` and `padding`.
+6. The page scrolls sideways on a phone. Make `width` into `max-width`.
 == file index.html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <main>
-    <h1>Join Fernhill Library</h1>
-    <form novalidate>
-      <input id="email" type="email" placeholder="Email">
-      <p class="error" id="email-error"></p>
-      <input id="password" type="password" placeholder="Password">
-      <button type="button" id="show">Show</button>
-      <p class="error" id="password-error"></p>
-      <button id="join">Join</button>
-    </form>
-    <p class="note">We email you one card number. No newsletters.</p>
-  </main>
-  <script src="app.js"></script>
-</body>
-</html>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="style.css">
+<main>
+  <h1>Join Fernhill Library</h1>
+  <form novalidate>
+    <input id="email" type="email" placeholder="Email">
+    <p class="error" id="email-error"></p>
+    <input id="password" type="password" placeholder="Password">
+    <button type="button" id="show">Show</button>
+    <p class="error" id="password-error"></p>
+    <button id="join">Join</button>
+  </form>
+  <p class="note">We email you one card number. No newsletters.</p>
+</main>
+<script src="app.js"></script>
 == file style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
 main { width: 480px; }
-form { display: grid; gap: 8px; }
-input { font: inherit; padding: 10px; border: 1px solid #7b8794; border-radius: 6px; }
 input:focus, button:focus { outline: none; }
-input.bad { border: 2px solid #ac312c; }
-.error { margin: 0; color: #ac312c; }
 .note { color: #a9b2bd; }
-#show { font-size: 10px; padding: 0 2px; border: 0; background: none; color: #1f5fbf; justify-self: start; }
-#join { font: inherit; padding: 12px; border: 0; border-radius: 8px; background: #7fb0ee; color: white; }
-== file app.js
-const form = document.querySelector('form');
-const email = document.getElementById('email');
-const password = document.getElementById('password');
-
-document.getElementById('show').addEventListener('click', () => {
-  password.type = password.type === 'password' ? 'text' : 'password';
-});
-
-form.addEventListener('submit', (event) => {
-  event.preventDefault();
-  email.classList.toggle('bad', !email.value.includes('@'));
-  password.classList.toggle('bad', password.value.length < 8);
-});
-== solve index.html
-<!doctype html>
-<html lang="en">
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <main>
-    <h1>Join Fernhill Library</h1>
-    <form novalidate>
-      <label for="email">Email</label>
-      <input id="email" type="email" autocomplete="email" aria-describedby="email-error">
-      <p class="error" id="email-error"></p>
-      <label for="password">Password, at least 8 characters</label>
-      <input id="password" type="password" autocomplete="new-password" aria-describedby="password-error">
-      <button type="button" id="show">Show</button>
-      <p class="error" id="password-error"></p>
-      <button id="join">Join</button>
-    </form>
-    <p class="note">We email you one card number. No newsletters.</p>
-  </main>
-  <script src="app.js"></script>
-</body>
-</html>
-== solve style.css
+#show { font-size: 10px; padding: 0 2px; }
+#join { background: #7fb0ee; }
+== lock base.css
 body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
-main { max-width: 480px; }
 form { display: grid; gap: 8px; }
 input { font: inherit; padding: 10px; border: 1px solid #7b8794; border-radius: 6px; min-width: 0; }
-input:focus-visible, button:focus-visible { outline: 3px solid #1f5fbf; outline-offset: 2px; }
 input.bad { border: 2px solid #ac312c; }
 .error { margin: 0; color: #ac312c; }
-.note { color: #556070; }
-#show { font: inherit; min-height: 32px; padding: 4px 8px; border: 0; background: none; color: #1f5fbf; justify-self: start; }
-#join { font: inherit; padding: 12px; border: 0; border-radius: 8px; background: #1f5fbf; color: white; }
-== solve app.js
+#show { border: 0; background: none; color: #1f5fbf; justify-self: start; }
+#join { font: inherit; padding: 12px; border: 0; border-radius: 8px; color: white; }
+== lock app.js
 const form = document.querySelector('form');
-const email = document.getElementById('email');
 const password = document.getElementById('password');
 
 document.getElementById('show').addEventListener('click', () => {
   password.type = password.type === 'password' ? 'text' : 'password';
 });
 
-function check(input, message) {
-  input.classList.toggle('bad', message !== '');
-  input.setAttribute('aria-invalid', String(message !== ''));
-  document.getElementById(input.id + '-error').textContent = message;
+function check(input, good) {
+  input.classList.toggle('bad', !good);
+  const box = document.getElementById((input.getAttribute('aria-describedby') || '').split(' ')[0]);
+  if (!box) return;
+  input.setAttribute('aria-invalid', String(!good));
+  box.textContent = good ? '' : input.dataset.error || '';
 }
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
-  check(email, email.value.includes('@') ? '' : 'Enter an email address with an @ in it');
-  check(password, password.value.length >= 8 ? '' : 'Use 8 or more characters for your password');
+  check(document.getElementById('email'), document.getElementById('email').value.includes('@'));
+  check(password, password.value.length >= 8);
 });
-== wrong app.js | keeping the red border as the only sign of an error
-const form = document.querySelector('form');
-const email = document.getElementById('email');
-const password = document.getElementById('password');
-
-document.getElementById('show').addEventListener('click', () => {
-  password.type = password.type === 'password' ? 'text' : 'password';
-});
-
-form.addEventListener('submit', (event) => {
-  event.preventDefault();
-  email.classList.toggle('bad', !email.value.includes('@'));
-  password.classList.toggle('bad', password.value.length < 8);
-});
-== wrong style.css | narrowing the page and leaving the focus outline switched off
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 16px; }
+== solve index.html
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="style.css">
+<main>
+  <h1>Join Fernhill Library</h1>
+  <form novalidate>
+    <label for="email">Email</label>
+    <input id="email" type="email" aria-describedby="email-error" data-error="Enter an email address with an @ in it">
+    <p class="error" id="email-error"></p>
+    <label for="password">Password, at least 8 characters</label>
+    <input id="password" type="password" aria-describedby="password-error" data-error="Use 8 or more characters for your password">
+    <button type="button" id="show">Show</button>
+    <p class="error" id="password-error"></p>
+    <button id="join">Join</button>
+  </form>
+  <p class="note">We email you one card number. No newsletters.</p>
+</main>
+<script src="app.js"></script>
+== solve style.css
 main { max-width: 480px; }
-form { display: grid; gap: 8px; }
-input { font: inherit; padding: 10px; border: 1px solid #7b8794; border-radius: 6px; min-width: 0; }
-input:focus, button:focus { outline: none; }
-input.bad { border: 2px solid #ac312c; }
-.error { margin: 0; color: #ac312c; }
+input:focus-visible, button:focus-visible { outline: 3px solid #1f5fbf; outline-offset: 2px; }
 .note { color: #556070; }
-#show { font: inherit; min-height: 32px; padding: 4px 8px; border: 0; background: none; color: #1f5fbf; justify-self: start; }
-#join { font: inherit; padding: 12px; border: 0; border-radius: 8px; background: #1f5fbf; color: white; }
+#show { font-size: 16px; padding: 4px 8px; }
+#join { background: #1f5fbf; }
+== wrong index.html | labels added, but the red border is still the only sign of a mistake
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="style.css">
+<main>
+  <h1>Join Fernhill Library</h1>
+  <form novalidate>
+    <label for="email">Email</label>
+    <input id="email" type="email" placeholder="Email">
+    <p class="error" id="email-error"></p>
+    <label for="password">Password</label>
+    <input id="password" type="password" placeholder="Password">
+    <button type="button" id="show">Show</button>
+    <p class="error" id="password-error"></p>
+    <button id="join">Join</button>
+  </form>
+  <p class="note">We email you one card number. No newsletters.</p>
+</main>
+<script src="app.js"></script>
+== wrong style.css | narrowing the page and leaving the focus ring switched off
+main { max-width: 480px; }
+input:focus, button:focus { outline: none; }
+.note { color: #556070; }
+#show { font-size: 16px; padding: 4px 8px; }
+#join { background: #1f5fbf; }
 == tests
 const lum = (rgb) => {
   const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((n) => {
@@ -537,27 +562,23 @@ test('a mistake is explained in words that belong to its field', async () => {
   }
 });
 == hint
-CSS first: change `width` to `max-width`, delete the `outline: none` rule and add a `:focus-visible` outline, darken `.note` and `#join`, and give `#show` `font: inherit` with some padding.
+Start with `style.css`: each of its five lines is one fault or half of one.
 == hint
-In the HTML add `<label for="email">` and `aria-describedby="email-error"`. In the script, set the paragraph's `textContent` and the input's `aria-invalid`.
+`<label for="email">Email</label>` goes right before the email box. The `for` matches the box's `id`.
 == why
-None of the six needs special technology to fix. They're ordinary CSS and HTML, which is why checking early is cheap. Now press Tab through your version and zoom it: the checks can't tell whether your sentences are any good.
-@end
-
-@deep The thirteen patterns in India's list
-False urgency, basket sneaking (adding items or charges you didn't choose), confirm shaming, forced action (making you sign up for something unrelated), subscription trap, interface interference (design that hides what matters and highlights what suits the seller), bait and switch, drip pricing (revealing costs late), disguised advertisement, nagging, trick question, SaaS billing (recurring charges without proper notice) and rogue malware (false virus warnings).
+None of the six needs special technology. They're ordinary page and style files, which is why checking early is cheap. Now press Tab through your version and zoom it. The checks can't tell whether your sentences are any good.
 @end
 
 @ask
 ? Is meeting WCAG enough?
 It's a floor you can check. People can still struggle with a page that passes, so test with disabled users too.
-? Can an accessibility overlay or widget fix my site?
-No. A script added on top can't know what your controls mean, and it can get in the way of people's own tools. Fix the page.
-? What about animation?
-Some people feel ill from large movement. Respect the `prefers-reduced-motion` setting, and never make anything flash more than three times a second.
+? Can an accessibility widget added to a site fix it?
+No. A script on top can't know what your controls mean, and it can get in the way of people's own tools. Fix the page.
+? An interviewer asks how you check accessibility. What do I say?
+Run a scanner for the mechanical faults, then use the page with the keyboard only, with a screen reader and at 200% zoom. Name one thing each step finds.
 @end
 
 @card What three things must a screen reader get about every control? :: Its name, its role and its state.
-@card What does ARIA change, and what doesn't it add? :: It changes what assistive technology is told. It adds no keyboard behaviour.
+@card What does ARIA change, and what doesn't it add? :: It changes what is read out. It adds no keyboard behaviour.
 @card Why isn't a clean automated scan proof of accessibility? :: A tool can't judge meaning, order or whether a message helps. A person has to try the page.
 @card What is confirm shaming? :: Wording the refusal so that saying no makes people feel bad.

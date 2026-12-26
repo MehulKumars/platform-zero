@@ -1,22 +1,86 @@
 ---
 title: "DNS: names to addresses"
-goal: Trace how a name becomes an address, and diagnose a name problem.
-min: 35
+goal: Trace how a name becomes an address, and find what's wrong when it doesn't.
+min: 20
+v: 2
 needs: work/http
 ---
-You move your shop's website to a new server. On your phone the new site appears. A customer phones to say she still sees the old one. Both of you typed the same name.
+You move your shop's website to a new server. On your phone the new site appears. A customer calls to say she still sees the old one. You both typed the same name.
 
-To understand that, you need to know who gets asked when a name is typed, and who remembers the answer.
+@pic Same name, two answers
+<svg viewBox="0 0 460 190">
+<rect class="box" x="10" y="20" width="180" height="52" rx="10"/>
+<text x="100" y="52">Your phone</text>
+<rect class="box" x="10" y="116" width="180" height="52" rx="10"/>
+<text x="100" y="148">A customer's phone</text>
+<rect class="good" x="290" y="20" width="160" height="52" rx="10"/>
+<text x="370" y="52">New server</text>
+<rect class="bad" x="290" y="116" width="160" height="52" rx="10"/>
+<text x="370" y="148">Old server</text>
+<path d="M190 46h89"/><path class="solid" d="M279 39l11 7-11 7z"/>
+<path d="M190 142h89"/><path class="solid" d="M279 135l11 7-11 7z"/>
+<text class="soft" x="240" y="100">same name typed</text>
+</svg>
+== alt
+Your phone reaches the new server. The customer's phone still reaches the old one.
+@end
+
+@quiz What's the most likely reason for the difference?
+- Her phone is broken | Both phones work. They were given different answers to the same question.
++ Something still remembers the old address for the name | Right. The rest of this lesson shows who remembers, and for how long.
+- The new server only accepts your phone | A server doesn't usually pick visitors by phone.
+@end
 
 ## Computers connect to numbers
 
-Every computer reachable on a network has an **IP address**. The older kind, **IPv4**, looks like `203.0.113.20`: four numbers from 0 to 255. There are only about 4.3 billion of them, too few for the world, so the newer **IPv6** is much longer, such as `2001:db8::5`. The name `localhost` is special: it means "this computer", usually `127.0.0.1` in IPv4 and `::1` in IPv6.
+@pic Address and port
+<svg viewBox="0 0 460 150">
+<rect class="main" x="10" y="30" width="250" height="56" rx="10"/>
+<text class="code big" x="135" y="66">203.0.113.20</text>
+<rect class="mark" x="300" y="30" width="150" height="56" rx="10"/>
+<text class="code big" x="375" y="66">443</text>
+<text x="135" y="116">IP address</text>
+<text class="soft" x="135" y="138">which computer</text>
+<text x="375" y="116">port</text>
+<text class="soft" x="375" y="138">which program</text>
+<text class="big" x="280" y="66">:</text>
+</svg>
+== alt
+An IP address picks the computer and the port picks the server program on it.
+@end
 
-The address picks the computer and the **port** picks the server program on it, so `localhost:3000` is port 3000 on your own machine. **DNS**, the Domain Name System, is the service that turns a name such as `www.lantern.example` into an address. (Names ending `.example` are reserved for explanations like this one.)
+Every computer on a network has an **IP address**. The older kind, **IPv4**, is four numbers from 0 to 255. There are only about 4.3 billion of them, too few for the world, so **IPv6** is much longer, such as `2001:db8::5`.
 
-## Four kinds of server
+The name `localhost` means "this computer". It's usually `127.0.0.1`, or `::1` in IPv6.
 
-No single machine holds every name. Names are read from right to left, and each step has its own keepers.
+The **Domain Name System**, or **DNS**, turns a name such as `www.lantern.example` into an address. Names ending `.example` are set aside for explanations like this.
+
+@word IP address, IP addresses :: The number that picks one computer on a network, such as `203.0.113.20`.
+@word DNS :: The system that turns a name, such as `www.lantern.example`, into an address.
+
+@quiz Your program says it's running at `localhost:3000`. A friend types that into her own browser. What does she reach?
+- Your program | `localhost` always means the computer you're sitting at.
++ Port 3000 on her own computer | Right. To reach yours, she'd need your computer's address on a network you share.
+- A server for the whole internet called localhost | There's no such server.
+@end
+
+## No one machine knows every name
+
+A **domain name**, or **domain**, is a name you can own, such as `lantern.example`. The names form a tree, and each step of the tree has its own keepers.
+
+@pic The tree of names
+<svg viewBox="0 0 460 250">
+<rect class="box" x="160" y="10" width="140" height="40" rx="8"/><text x="230" y="36">root</text>
+<rect class="box" x="70" y="100" width="120" height="40" rx="8"/><text class="code" x="130" y="126">.com</text>
+<rect class="main" x="270" y="100" width="120" height="40" rx="8"/><text class="code" x="330" y="126">.example</text>
+<rect class="main" x="240" y="190" width="180" height="40" rx="8"/><text class="code" x="330" y="216">lantern.example</text>
+<path d="M200 50L130 100"/><path d="M260 50L330 100"/><path d="M330 140v50"/>
+<text class="soft" x="100" y="216">read a name</text>
+<text class="soft" x="100" y="238">from the right</text>
+</svg>
+== alt
+The root sits at the top. Under it are .com and .example, and under .example is lantern.example.
+@end
 
 @viz Looking up www.lantern.example
 Nobody has asked for this name lately, so nothing is remembered.
@@ -37,45 +101,53 @@ show(4, pic(("resolver", "lantern"), ["lantern"]), out("lantern: 203.0.113.20"),
 show(5, pic(("you", "resolver"), ["you"]), out("you: 203.0.113.20"), note="The resolver hands the address back and remembers it. Only now can your browser connect.")
 @end
 
-The resolver does the legwork. Root and TLD servers only point downwards, and the one that has the answer is the authoritative server.
+Your computer asks one server, the **resolver**, to find out. The resolver does the legwork. Root and ending servers only point downwards, and the **authoritative** server has the answer.
 
-@order js A resolver that knows nothing yet looks up `www.kite.example`. Put the events in order.
+@word resolver, resolvers :: The server that goes and finds an address for you, usually run by your internet provider or a public service.
+@word authoritative server, authoritative servers :: The server that holds a domain's own records, so its answer counts.
+
+@order text A resolver that knows nothing yet looks up `www.kite.example`. Put the events in order.
 == lines
-console.log("browser asks the resolver");
-console.log("root names the .example servers");
-console.log(".example server names kite's name servers");
-console.log("kite's name server gives the address");
-console.log("resolver answers the browser");
-console.log("browser connects to the address");
-== extra
-console.log("root gives the address of www.kite.example");
-== output
-browser asks the resolver
-root names the .example servers
-.example server names kite's name servers
-kite's name server gives the address
-resolver answers the browser
-browser connects to the address
+The browser asks the resolver.
+A root server names the servers for .example.
+An .example server names kite's name servers.
+Kite's name server gives the address.
+The resolver answers the browser.
+The browser connects to the address.
 == why
-The resolver walks down the name from the right: root, then `.example`, then `kite`. The root never gives the address of a site, because it doesn't have it.
+The resolver reads the name from the right: root, then `.example`, then `kite`. The root never has a site's address.
 @end
 
-@why Why it's a tree of servers
-Before DNS, every computer on the early internet downloaded one file, `HOSTS.TXT`, listing all the names. As the number of machines grew, the copying grew much faster, and every change had to wait for one central office to update the file. DNS splits the job: whoever owns a part of the tree answers for it and changes it when they like. The price is that a lookup may take several questions, which is why answers are remembered.
-@end
+## What a domain tells
 
-## Records
-
-What an authoritative server holds is a list of **records**, each a name, a type and a value.
+The authoritative server holds **records**, each with a name, a type and a value.
 
 | Type | Says |
 |---|---|
 | `A` | this name has this IPv4 address |
 | `AAAA` | this name has this IPv6 address |
-| `CNAME` | this name is another name for that one: look that up instead |
+| `CNAME` | this name is another name for that one |
 | `MX` | mail for this domain goes to this server |
-| `TXT` | some text, often used to prove you own the domain or to fight forged mail |
+| `TXT` | some text, often to prove you own the domain |
 | `NS` | these are the name servers for this domain |
+
+@word ~record, records :: One line in a domain's settings, such as "this name has this address".
+
+@pic A CNAME leads to another name
+<svg viewBox="0 0 460 170">
+<rect class="box" x="10" y="20" width="230" height="40" rx="8"/><text class="code" x="125" y="46">www.lantern.example</text>
+<rect class="box" x="10" y="110" width="230" height="40" rx="8"/><text class="code" x="125" y="136">lantern.hosting.example</text>
+<rect class="good" x="300" y="110" width="150" height="40" rx="8"/><text class="code" x="375" y="136">203.0.113.20</text>
+<path d="M125 60v39"/><path class="solid" d="M118 99l7 11 7-11z"/>
+<text class="start code" x="140" y="90">CNAME</text>
+<path d="M240 130h49"/><path class="solid" d="M289 123l11 7-11 7z"/>
+<text class="code" x="270" y="112">A</text>
+</svg>
+== alt
+www.lantern.example is a CNAME for lantern.hosting.example, which has an A record with the address.
+== note
+If the provider changes its address, you change nothing.
+@end
 
 @sort Which record do you need?
 == buckets
@@ -93,15 +165,9 @@ TXT
 A and AAAA end the search with a number. CNAME sends it to another name. MX and TXT answer different questions about the domain and don't affect where the website is.
 @end
 
-Two companies may be involved. A **registrar** is who you pay to hold the name. A **DNS host** runs the authoritative servers with your records. They're often the same firm, and needn't be: at the registrar you set the `NS` records that say which DNS host to ask.
+### What a CNAME can't do
 
-@rule What a CNAME allows
-1. A name with a `CNAME` can't have other records of yours.
-2. A domain's bare name, such as `lantern.example`, already has `NS` records and often `MX`. So it can't be a `CNAME`.
-3. A `CNAME` points to a **name**. It can't point to an address, a path or a port.
-@end
-
-The reason for the first line: an alias says "everything about me is over there". A second record on the same name could contradict it. Some DNS hosts offer a record called `ALIAS`, or "CNAME flattening", which looks up the target themselves and answers with its address, so a bare domain can follow another name.
+A name with a `CNAME` can't have other records of yours, because an alias says "everything about me is over there". Your bare domain, `lantern.example`, already has `NS` records, so it can't be a `CNAME`. Some DNS companies offer an `ALIAS` record to get around that.
 
 @quiz You want `lantern.example/menu` to show the page at `menus.example/lantern`. What can DNS do?
 - A CNAME from `lantern.example/menu` to `menus.example/lantern` | Records are about names only. There's no way to write a path in one.
@@ -110,59 +176,34 @@ The reason for the first line: an alias says "everything about me is over there"
 
 @end
 
-@code js Follow the aliases
-`records` maps each name to `{type: "A", value: address}` or `{type: "CNAME", value: otherName}`. Write `resolve(records, name)`: return the address, or `null` if a name is missing or the aliases go round in a circle.
-== starter
-function resolve(records, name) {
-  const record = records[name];
-  return record ? record.value : null;
-}
-== solution
-function resolve(records, name) {
-  const seen = new Set();
-  while (!seen.has(name)) {
-    seen.add(name);
-    const record = records[name];
-    if (!record) return null;
-    if (record.type === "A") return record.value;
-    name = record.value;
-  }
-  return null;
-}
-== tests
-const records = {
-  "kite.example": { type: "A", value: "192.0.2.10" },
-  "www.kite.example": { type: "CNAME", value: "kite.example" },
-  "shop.kite.example": { type: "CNAME", value: "www.kite.example" },
-  "old.kite.example": { type: "CNAME", value: "gone.kite.example" },
-  "a.kite.example": { type: "CNAME", value: "b.kite.example" },
-  "b.kite.example": { type: "CNAME", value: "a.kite.example" },
-};
-check("an address directly", resolve(records, "kite.example"), "192.0.2.10");
-check("one alias", resolve(records, "www.kite.example"), "192.0.2.10");
-check("two aliases in a row", resolve(records, "shop.kite.example"), "192.0.2.10");
-check("an alias to a name that is gone", resolve(records, "old.kite.example"), null);
-check("an unknown name", resolve(records, "nope.example"), null);
-check("a circle of aliases", resolve(records, "a.kite.example"), null);
-== wrong
-function resolve(records, name) {
-  let record = records[name];
-  if (record && record.type === "CNAME") record = records[record.value];
-  return record && record.type === "A" ? record.value : null;
-}
-== hint
-Keep replacing `name` with the alias's target until you reach an `A` record.
-== hint
-Remember the names you've visited in a `Set`. Meeting one again means a circle.
-== why
-Real resolvers also follow a chain one link at a time, and give up after a limit so that a circle can't keep them busy forever. An alias left pointing at a name that no longer exists is a common real fault.
+## Answers are remembered
+
+Your browser, your computer and the resolver each keep answers for a while. That store is a **cache**. Each record carries a **TTL**, its **time to live**: the number of seconds a copy may be used before asking again.
+
+@word ~cache, caches :: A store of answers kept for a while so they needn't be asked for again.
+@word TTL :: The number of seconds a cached answer may be used.
+
+@walk text One record, one customer
+The record for the shop has a TTL of 3600, which is one hour.
+== step
+| resolver = empty
+| server = old address
+Nobody has asked yet. At 09:00 a customer's resolver asks.
+== step
+| resolver = old address, until 10:00
+The resolver stores the answer with its expiry time.
+== step
+| server = new address
+At 09:20 you change the record. Nothing is sent to the resolver.
+== step
+| ask: At 09:30 the customer asks again. What does she get? :: the old address | the new address | an error
+| out: 09:30 old address
+The copy is still good, so the resolver doesn't ask anyone.
+== step
+| resolver = new address, until 11:05
+| out: 10:05 new address
+At 10:05 the copy has expired. The resolver asks again and gets the new address.
 @end
-
-## Remembering answers
-
-Your browser, your operating system and the resolver each keep answers for a while. This store is a **cache**. Every record carries a **TTL**, time to live, a number of seconds: how long a copy may be used before asking again.
-
-Nothing tells a cache that you've changed a record. It goes on using its copy until the time runs out. That's the customer from the start: her resolver still holds the old address.
 
 @quiz A record has a TTL of 86400 seconds (24 hours). A resolver fetched it at 09:00 on Monday. You change the address at 10:00. Until when can that resolver still hand out the old one?
 - Until 10:00 on Monday, since the change is published then | Publishing changes your authoritative server. Nothing is sent to the resolvers.
@@ -171,81 +212,34 @@ Nothing tells a cache that you've changed a record. It goes on using its copy un
 
 @end
 
-So before a planned move, lower the TTL to a few minutes, **wait for the old TTL to pass**, then change the address. Keep the old server running until the old copies have expired. "This name doesn't exist" is cached too, so visiting a new name before creating its record can leave you waiting.
-
-@code js A cache with an expiry time
-`lookup(name)` asks the real servers and returns `{address, ttl}`. It's slow. Write `makeCache(lookup)`, returning a function `get(name, now)` that gives the address. Reuse an answer while `now` is less than the fetch time plus its `ttl`, and ask again from that moment on. Times are in seconds.
-== starter
-function makeCache(lookup) {
-  return function get(name, now) {
-    return lookup(name).address;
-  };
-}
-== solution
-function makeCache(lookup) {
-  const saved = new Map();
-  return function get(name, now) {
-    const entry = saved.get(name);
-    if (entry && now < entry.until) return entry.address;
-    const answer = lookup(name);
-    saved.set(name, { address: answer.address, until: now + answer.ttl });
-    return answer.address;
-  };
-}
-== tests
-let calls = 0;
-let address = "192.0.2.1";
-const get = makeCache(() => { calls += 1; return { address, ttl: 60 }; });
-check("the first question is looked up", get("kite.example", 0), "192.0.2.1");
-address = "192.0.2.2";
-check("the old answer is reused in time", get("kite.example", 30), "192.0.2.1");
-check("still reused just before expiry", get("kite.example", 59), "192.0.2.1");
-check("only one lookup so far", calls, 1);
-check("asked again when the time is up", get("kite.example", 60), "192.0.2.2");
-check("another name has its own entry", [get("shop.example", 61), calls], ["192.0.2.2", 3]);
-== wrong
-function makeCache(lookup) {
-  const saved = new Map();
-  return function get(name, now) {
-    const entry = saved.get(name);
-    if (entry && now < entry.until) {
-      entry.until = now + entry.ttl;
-      return entry.address;
-    }
-    const answer = lookup(name);
-    saved.set(name, { address: answer.address, ttl: answer.ttl, until: now + answer.ttl });
-    return answer.address;
-  };
-}
-== hint
-Keep a `Map` from each name to its address and the time it stops being valid.
-== hint
-Work out that time once, when you fetch: `now + answer.ttl`. Using the answer again mustn't move it.
-== why
-The expiry is fixed when the answer is fetched. If every use pushed it back, a busy name would never be asked for again, and a change would never arrive.
-@end
+So before a planned move, lower the TTL to a few minutes, **wait for the old TTL to pass**, then change the address. Keep the old server running until the old copies have expired. "No such name" is cached too, so visiting a name before you create it can leave you waiting.
 
 ## When a site is down
 
-On your own machine, `dig` shows what DNS says (`nslookup` is an older tool that's also on Windows):
+@pic Check in this order
+<svg viewBox="0 0 460 260">
+<rect class="main" x="20" y="10" width="420" height="48" rx="8"/><text class="start" x="36" y="40">1. Name</text><text class="end soft" x="424" y="40">right address?</text>
+<rect class="box" x="20" y="74" width="420" height="48" rx="8"/><text class="start" x="36" y="104">2. Connection</text><text class="end soft" x="424" y="104">port 443 reachable?</text>
+<rect class="box" x="20" y="138" width="420" height="48" rx="8"/><text class="start" x="36" y="168">3. Certificate</text><text class="end soft" x="424" y="168">valid and in date?</text>
+<rect class="box" x="20" y="202" width="420" height="48" rx="8"/><text class="start" x="36" y="232">4. HTTP</text><text class="end soft" x="424" y="232">what status comes back?</text>
+</svg>
+== alt
+Four checks from top to bottom: name, connection, certificate, HTTP.
+== note
+Each step needs the one above, so the first failure is where to work.
+@end
+
+A **certificate** is the proof a site shows so your browser can trust it's talking to that name. It has an end date.
+
+`dig` shows what DNS says on your own computer. On Windows, `nslookup` does a similar job.
 
 ```
 $ dig www.lantern.example
-;; ANSWER SECTION:
-www.lantern.example.     300  IN  CNAME  lantern.hosting.example.
-lantern.hosting.example.  60  IN  A      203.0.113.20
+www.lantern.example.      300  IN  CNAME  lantern.hosting.example.
+lantern.hosting.example.   60  IN  A      203.0.113.20
 ```
 
-Each line is a name, the seconds left on the TTL, `IN` (for internet), the type and the value. `dig @1.1.1.1 www.lantern.example` asks one particular resolver, here a public one, so you can compare its answer with yours.
-
-@rule Check a dead site in this order
-1. **Name:** does it resolve, and to the address you expect?
-2. **Connection:** can you reach that address on port 443?
-3. **Certificate:** is it valid for this name and not expired?
-4. **HTTP:** what status and body come back?
-
-Each step needs the one before, so the first failure is where to work.
-@end
+Each line is a name, the seconds left on the TTL, `IN` for internet, the type and the value. `dig @1.1.1.1` followed by a name asks a public resolver, so you can compare its answer with yours.
 
 @open A café moved `cafe.example` to a new host this morning. The owner sees the new site. A customer sees the old one, and the owner's new `shop.cafe.example` shows "server not found" on her laptop. What do you check, and what would explain both?
 == model
@@ -257,19 +251,23 @@ For the old site: run `dig cafe.example` on both machines, or ask the customer's
 - Considers both a missing record and a cached "doesn't exist"
 @end
 
-@deep The root servers, and private answers
-There are 13 root server names, `a` to `m`, but many more than 13 machines: each address is served from many places, well over a thousand in all, and the network takes you to a near one. Your computer also has a `hosts` file that's checked for names such as `localhost`, the small descendant of `HOSTS.TXT`. Ordinary DNS questions travel unencrypted, so the network can see which names you ask for. DNS over HTTPS and DNS over TLS encrypt the trip to the resolver, which still sees them.
+@why Why it's a tree of servers
+Before DNS, every computer on the early internet downloaded one file, `HOSTS.TXT`, listing all the names. As machines multiplied, the copying grew far faster, and every change waited for one central office. DNS splits the job: whoever owns a part of the tree answers for it. The price is that a lookup may take several questions, which is why answers are remembered.
+@end
+
+@deep Buying a name, root servers and privacy
+A **registrar** is who you pay to hold a name. A **DNS host** runs the servers with your records. At the registrar, `NS` records say which host to ask.
+
+There are 13 root server names, `a` to `m`, but well over a thousand machines answer for them. Your computer also has a `hosts` file, checked for names such as `localhost`. Ordinary DNS questions travel unencrypted. DNS over HTTPS and DNS over TLS encrypt the trip to the resolver, which still sees the names.
 @end
 
 @ask
 ? Why do people say changes take up to 48 hours?
-It's a cautious rule of thumb covering long TTLs and changes of name servers, whose TTLs you don't control. A single record with a short TTL usually updates in minutes.
+It's a cautious rule of thumb that covers long TTLs and changes of name servers, whose TTLs you don't control. A single record with a short TTL usually updates in minutes.
 ? Can one name have several addresses?
-Yes, several `A` records. Clients get the list and pick one, which spreads load or gives a spare.
-? The name resolves but the site still fails. Is DNS fine?
-For that lookup, yes, if the address is the right one. Go to step 2: the connection, then the certificate, then HTTP.
+Yes, several `A` records. A client picks one, which spreads load or gives a spare.
 @end
 
-@card Which server actually holds a domain's address record? :: The domain's authoritative server. Root and TLD servers only point towards it.
-@card You changed a record and someone still gets the old value. Why? :: A cache is still using its copy until the TTL it was given runs out.
+@card Which server holds a domain's address record? :: The domain's authoritative server. Root and ending servers only point towards it.
+@card You changed a record and someone still gets the old value. Why? :: A cache is using its copy until the TTL it was given runs out.
 @card In what order do you check a dead site? :: Name, connection, certificate, HTTP.

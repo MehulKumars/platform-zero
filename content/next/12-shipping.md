@@ -1,24 +1,43 @@
 ---
 title: Build, check and deploy
 goal: Release an app, and know which features your host has to support.
-min: 30
+min: 20
+v: 2
 needs: next/static-shell, next/sign-in
 ---
-A booking app works on your laptop. You started it with `next dev`, which is made for writing code: it compiles each page when you first open it, shows errors on screen and updates as you save.
+The booking app works on your laptop. You started it with `next dev`, which is made for writing code. It compiles each page when you first open it and updates as you save. Visitors get something else.
 
-Visitors get something else. `next build` prepares the whole app for production, and `next start` serves what the build made. A **production** app is the one real people use. To **deploy** is to put a new build there.
+@flow From your code to a visitor
+== between You | Build | Live server
+== steps
+1 > 2 `next build`
+2 . compiles and prerenders
+2 > 3 the finished output
+3 . `next start` serves it
+@end
+
+A **production** app is the one real people use. To **deploy** is to put a new build there.
+
+@quiz Your app is going on a public server. Which should serve it?
++ `next build`, then `next start` | Right. The work of compiling is done once, before anyone visits.
+- `next dev`, since it already works | It's made for writing code: it compiles on demand and shows your errors in detail.
+- `next build` on its own | The build only prepares the output. Something still has to serve it.
+@end
+
+@word ~production :: The running copy of your app that real people use.
+@word deploy, deploys, deployed, deploying :: Put a new build where real people use it.
 
 | Command | What it does | When |
 |---|---|---|
-| `next dev` | Compiles on demand, detailed errors, no prerendering for real visitors | While writing |
-| `next build` | Compiles everything, checks TypeScript, prerenders what it can, prints a route table | Before every release |
+| `next dev` | Compiles on demand, shows detailed errors | While writing |
+| `next build` | Compiles everything, checks **TypeScript** (JavaScript with types), prerenders what it can, prints a route table | Before every release |
 | `next start` | Serves the output of the last build | In production |
 
-The build also checks every route at once. It tries to prerender each page, and with caching turned on (`cacheComponents`), one that reads a cookie outside `<Suspense>` stops the build. `next dev` shows that error too, but only for pages you happen to open.
+The build also tries every route at once. With caching on (`cacheComponents`), a page that reads a cookie outside `<Suspense>` stops the build. `next dev` shows that only for pages you happen to open.
 
 ## Read the route table
 
-At the end, the build lists your routes with a symbol beside each. Here is a sample, written by us in the format the Next.js documentation shows, for an app with caching turned on (`cacheComponents`):
+At the end, the build lists your routes with a symbol beside each. This sample is ours, written in the format the Next.js documentation shows:
 
 ```
 Route (app)              Revalidate  Expire
@@ -27,40 +46,64 @@ Route (app)              Revalidate  Expire
 ├ ◐ /classes/[id]
 ├ ◐ /my
 └ ƒ /api/payments
-
-○  (Static)             prerendered as static content
-◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
-ƒ  (Dynamic)            server-rendered on demand
 ```
 
-`○` means the whole page was made at build time. `◐` means a static shell was made, and the rest streams in for each request. `ƒ` means nothing was prepared and the work happens when a request arrives. `Revalidate` is how often the cached data on a route is refreshed, and `Expire` is how old it may get before a visitor has to wait for a fresh copy.
+@pic What the three symbols mean
+<svg viewBox="0 0 460 190">
+  <text class="big" x="30" y="44">○</text>
+  <rect class="good" x="60" y="18" width="390" height="40" rx="8"/>
+  <text x="255" y="44">the whole page, made at build time</text>
+  <text class="big" x="30" y="102">◐</text>
+  <rect class="good" x="60" y="76" width="160" height="40" rx="8"/>
+  <text x="140" y="102">static shell</text>
+  <rect class="mark" x="220" y="76" width="230" height="40" rx="8"/>
+  <text x="335" y="102">streamed per request</text>
+  <text class="big" x="30" y="160">ƒ</text>
+  <rect class="mark" x="60" y="134" width="390" height="40" rx="8"/>
+  <text x="255" y="160">all of it on each request</text>
+</svg>
+== alt
+A circle is a page built ahead, a half circle is a built shell with streamed parts, and an f is rendered for each request.
+@end
 
-@quiz In the sample, suppose `/` is meant to greet each signed-in member by name, yet it shows `○`. What has happened?
+`Revalidate` is how often a route's cached data is refreshed. `Expire` is how old it may get before a visitor waits for a fresh copy.
+
+@quiz In the sample, suppose `/` should greet each signed-in member by name, yet it shows `○`. What has happened?
 - The symbol is wrong until `next start` runs | The table reports what the build really produced.
-+ The page was built once, without the greeting that depends on the visitor | Right. A `○` page is the same HTML for everyone, so the per-person part isn't being read per request. Look at where the greeting gets its name.
++ The page was built once, without the greeting that depends on the visitor | Right. A `○` page is the same HTML for everyone. Look at where the greeting gets its name.
 - `○` means the greeting streams in later | That's `◐`, a static shell with parts that stream.
 - Static pages still run your server code for each visitor | A fully static page was rendered ahead of time.
 @end
 
-Read this table after each build. It's the quickest way to notice that a page you meant to be fast became `ƒ`, or that a personal page became `○`.
+Read this table after each build. It's the quickest way to notice that a fast page became `ƒ`, or a personal page became `○`.
 
 ## Settings that change between places
 
-The same code runs on your laptop, on a test copy (often called **staging**) and in production, with a different database and different keys in each. Those values are **environment variables**: named settings given to a program from outside, read as `process.env.NAME`.
+The same code runs on your laptop, on a test copy (often called **staging**) and in production, each with its own database and keys. Those values are **environment variables**: named settings given to a program from outside, read as `process.env.NAME`.
 
-Locally you put them in `.env.local`, which stays out of version control. On a host you set them in its dashboard or configuration, and a value set there beats one in a file.
+@word environment variable, environment variables :: A named setting given to a program from outside its code, such as a database address.
 
-@rule When an environment variable is read
-| Variable | Read | To change it |
-|---|---|---|
-| `NEXT_PUBLIC_...` | At **build** time. The text of the value is written into the JavaScript | Build again |
-| Any other, in code that runs per request | At **run** time, on the server | Restart with the new value |
-| Any other, in code that was prerendered | At build time, because that's when the code ran | Build again |
+Locally you put them in `.env.local`, which stays out of version control. On a host you set them in its dashboard, and a value set there beats one in a file.
 
-Only `NEXT_PUBLIC_` values are written into the browser's JavaScript, so never put a secret behind that prefix.
+@pic When each value is read
+<svg viewBox="0 0 460 190">
+  <text class="soft" x="110" y="20">next build</text>
+  <text class="soft" x="350" y="20">each request</text>
+  <path class="dash" d="M230 10v170"/>
+  <rect class="mark" x="10" y="36" width="200" height="56" rx="8"/>
+  <text class="code" x="110" y="60">NEXT_PUBLIC_…</text>
+  <text x="110" y="82">written into the JS</text>
+  <rect class="main" x="250" y="108" width="200" height="56" rx="8"/>
+  <text x="350" y="132">other variables,</text>
+  <text x="350" y="154">read on the server</text>
+</svg>
+== alt
+Public variables are copied into the browser's JavaScript during the build. Other variables are read on the server when a request needs them.
 @end
 
-@predict js A model of one build that is tested, then started unchanged on the live server. What prints?
+So changing a `NEXT_PUBLIC_` value needs a new build, and it's visible to anyone, so never put a secret behind that prefix. A page that was prerendered also reads its variables at build time, because that's when its code ran.
+
+@predict js One build is tested, then started unchanged on the live server. What prints?
 const env = { NEXT_PUBLIC_PAY_URL: 'https://test.pay.example', DB_PASSWORD: 'test-pw' };
 
 // next build
@@ -81,21 +124,21 @@ https://test.pay.example\ntest-pw
 https://test.pay.example
 live-pw
 == why
-The public value was copied into the browser's code during the build, so live customers would be sent to the test payment service. The password is looked up each time the server code runs. If you promote one build from staging to production, every `NEXT_PUBLIC_` value has to be right for both, or you build once for each.
+The public value was copied into the browser's code during the build, so live customers would be sent to the test payment service. The password is looked up each time the server code runs.
 @end
 
-## Choose a host by what the app needs
+## Choose a host, and count its copies
 
-Some of what you've used needs a server that runs while visitors browse.
+Some of what you've built needs a server that runs while visitors browse.
 
 | Option | What it is | Next.js features |
 |---|---|---|
-| Node.js server | A machine or service running `next start` | All |
-| Docker container | The app and everything it needs, packed to run the same anywhere | All |
+| **Node.js** server | A machine or service running `next start` | All |
+| **Docker** container | The app and everything it needs, packed to run the same anywhere | All |
 | Static export | `output: 'export'` writes plain files that any web host can serve | Limited |
-| Adapters | A platform's own way of running Next.js | Varies, so check its list |
+| Adapters | A platform's own way of running Next.js | Varies, check its list |
 
-A static export has no server at request time. That rules out server functions, cookies, `proxy.js`, anything that reads the request, and refreshing pages after the build. It also can't currently be combined with `cacheComponents`.
+A static export has no server at request time. That rules out server functions, cookies, `proxy.js` and refreshing pages after the build. It also can't currently be combined with `cacheComponents`.
 
 @sort Can a static export do this job?
 == buckets
@@ -105,16 +148,41 @@ It needs a running server
 1 A portfolio whose pages change when you release a new version | Every page can be made at build time.
 2 A booking form that saves through a server function | Someone has to run the function.
 2 A dashboard that shows the signed-in member's bookings | It reads a cookie and private data for each request.
-1 Product documentation with a search box that filters a list already in the page | The filtering happens in the visitor's browser.
+1 Documentation with a search box that filters a list already in the page | The filtering happens in the visitor's browser.
 2 A webhook that a payment company calls | It has to receive and check a request.
 2 A redirect to sign-in done in `proxy.js` | The proxy runs on each request.
 == why
 Ask whether anything must happen **because a particular request arrived**. If nothing must, files are enough, and they're cheap and hard to break.
 @end
 
-## Two copies don't share a memory
+### Two copies don't share a memory
 
-Busy or important apps run as several **instances**: copies of the server, with a load balancer handing each request to one of them. A variable in one copy doesn't exist in the others.
+A busy or important app runs as several **instances**: copies of the server, with a **load balancer** handing each request to one of them. A variable in one copy doesn't exist in the others.
+
+@word ~instance, instances :: One running copy of a server. A busy app runs several.
+
+@pic Two copies, two memories
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="70" width="110" height="50" rx="8"/>
+  <text x="65" y="92">load</text>
+  <text x="65" y="112">balancer</text>
+  <rect class="box" x="170" y="14" width="130" height="60" rx="8"/>
+  <text x="235" y="40">copy A</text>
+  <text class="code" x="235" y="62">tries: 5</text>
+  <rect class="box" x="170" y="116" width="130" height="60" rx="8"/>
+  <text x="235" y="142">copy B</text>
+  <text class="code" x="235" y="164">tries: 0</text>
+  <rect class="main" x="350" y="65" width="100" height="60" rx="8"/>
+  <text x="400" y="92">shared</text>
+  <text x="400" y="112">store</text>
+  <path d="M120 85L170 44M120 105L170 146"/>
+  <path class="dash" d="M300 44l50 40M300 146l50-40"/>
+</svg>
+== alt
+A load balancer sends requests to two copies with separate memories. Anything both must agree on goes in a shared store.
+@end
+
+In the exercise, `signIn(formData)` does the actual signing in.
 
 @spot js This limits each address to 5 sign-in attempts. It passes on one server and lets people try 10 times on two. Which line?
 == code
@@ -132,28 +200,26 @@ export async function login(formData) {
 Each instance has its own `Map`, and it empties on every restart too. Counts, sessions and anything else that must be agreed on belong in a store that all copies read, such as the database or Redis (a database that keeps data in memory, often used for this).
 @end
 
-Next.js keeps some things per instance as well, so tell it to share them.
+Next.js keeps some things per instance too.
 
-- **The cache.** By default it lives in each server's memory, so one copy can show the new price while another shows the old. Use `'use cache: remote'` with a cache handler that stores entries, and the record of which tags were cleared, somewhere shared.
-- **The server function key.** Next.js encrypts values that a server function captures, with a key made at build time. Run the **same build** everywhere, or set `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` when building, so that separate builds agree on it.
+- **The cache** lives in each server's memory by default. Use `'use cache: remote'` with a cache handler that stores entries, and the record of cleared tags, somewhere shared.
+- **The server function key.** Next.js encrypts values a server function carries with it, using a key made at build time. Run the **same build** everywhere, or set `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` when building.
 
-## The database changes first
+## Release without breaking things
 
 A **migration** is a script that changes the database's tables, for example adding a column. During a release, old and new code run side by side for a while, and you may need to go back.
 
-So run migrations that only add things **before** the new code. The old code can ignore a new column, as long as the column is optional or has a default, while new code that asks for a missing column fails. Remove or rename things in a later release, once nothing running uses them.
+@word migration, migrations :: A script that changes the database's tables, such as adding a column.
 
-## Check before you release
+So run migrations that only **add** things before the new code. Old code can ignore a new column that is optional or has a default. New code that asks for a missing column fails. Remove or rename things in a later release.
 
-- **Unit tests** call one function and check the answer. Your price rules and your data layer are good targets. Vitest is a common runner.
-- **End-to-end tests** drive a real browser through a journey, such as signing in and booking. Playwright is a common tool. Run them against a build, not the dev server.
+### Check before you release
 
-The Next.js documentation recommends end-to-end tests for `async` server components, because some unit test tools don't handle them fully. So move the thinking out of the component into a plain function, which is easy to test from any tool:
+**Unit tests** call one function and check the answer. Vitest is a common runner. **End-to-end tests** drive a real browser through a journey such as signing in and booking. Playwright is a common tool, run against a build.
+
+The Next.js documentation recommends end-to-end tests for `async` server components, because some unit test tools don't handle them fully. So move the thinking out of the component into a plain function, which any tool can test:
 
 ```js
-import { test, expect } from 'vitest';
-import { priceFor } from '../lib/price';
-
 test('a week gets the discount', () => {
   expect(priceFor({ nights: 7, people: 1, member: false })).toBe(63);
 });
@@ -257,7 +323,7 @@ Test the edges of each rule in your head: exactly 7 nights, and a member with a 
 The function takes plain values and returns a number, so a test can try the edge cases in milliseconds without a browser. The page is left with reading the address and drawing, which one end-to-end test can cover.
 @end
 
-## A release, step by step
+### From commit to live
 
 @walk text From commit to live
 One release, in which a step fails and does its job.
@@ -268,7 +334,7 @@ You push a commit. Version 41 keeps serving visitors while everything else happe
 == step
 | row Passed: unit tests
 | row Live: version 41
-An automatic service runs the checks on every push. This is called continuous integration.
+An automatic service runs the checks on every push. This is called **continuous integration**.
 == step
 | row Failed: next build
 | ask: What do visitors see now? :: version 41, unchanged | an error page | half of version 42
@@ -288,7 +354,7 @@ The same build that passed the tests is started. Keep the previous one, so that 
 Look at real traffic for a while. If something is wrong, **roll back** (run version 41 again) first and investigate after. The added column can stay.
 @end
 
-Releases also happen when you haven't changed anything. The Next.js blog announced security fixes again and again from July to December 2026. Keep the version current, and have this whole path working before the day you need it in a hurry.
+Releases happen even when you've changed nothing. The Next.js blog announced security fixes again and again from July to December 2026. Keep the version current, and have this path working before you need it in a hurry.
 
 @chat A Friday deploy goes wrong
 Ravi has just released the booking app, on two servers for the first time. Help him.
@@ -312,17 +378,6 @@ Ravi has just released the booking app, on two servers for the first time. Help 
 > It's a build-time value, so it needs a new build. -> done (2) Yes.
 [done] Ravi: Built, checked on staging, released. I'm writing down what we learned.
 END The second release is uneventful, which is what you want from a release. Each fault came from something that's fixed at build time.
-@end
-
-@open Write a release checklist for this app: it has sign-in, a cached class list with a tag, a payment webhook, runs as two instances behind a load balancer, and this release adds a `phone` column to members.
-== model
-Before: tests pass, `next build` succeeds and the route table shows no surprises. Build **once** with the production `NEXT_PUBLIC_` values and the server function key, and run that one build on both instances. Server-only secrets (database, webhook secret) are set on the host, never committed. Both instances use a shared cache handler, so clearing the tag reaches both, and sessions live in the database. Run the migration that adds `phone` before the new code, and make the old code able to live with it. Run an end-to-end test on staging: sign in, book, pay with the test service. Release, then watch errors, webhook failures and bookings. If it goes wrong, put the previous build back and leave the column in place. Keep Next.js patched.
-== rubric
-- Builds once and runs the same build on both instances
-- Separates build-time public values from run-time secrets
-- Shares the cache and sessions between instances
-- Adds the column before the code that uses it
-- Has a way back and something to watch
 @end
 
 @ask

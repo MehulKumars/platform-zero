@@ -100,44 +100,52 @@
    "units": [
     {
      "name": "Your first programs",
-     "about": "Run code, name things, know what kind of value you have.",
+     "about": "Show things, name things, choose, repeat.",
      "lessons": [
       "first-program",
       "variables",
       "values",
-      "numbers",
-      "strings"
-     ]
-    },
-    {
-     "name": "How JavaScript decides",
-     "about": "The full rules for conversion, operators, comparison and choice.",
-     "lessons": [
-      "conversion",
-      "operators",
-      "equality",
+      "comparisons",
       "decisions",
+      "logic",
       "loops",
       "basics-checkpoint"
      ]
     },
     {
-     "name": "Functions and data",
-     "about": "Write functions, hold data, know what gets copied.",
+     "name": "Functions and lists",
+     "about": "Write your own instructions and handle real data.",
      "lessons": [
       "functions",
-      "scope",
+      "returning",
       "arrays",
-      "objects",
-      "references",
+      "arrows",
       "collections",
+      "objects",
+      "records",
+      "strings",
+      "numbers",
+      "scope",
+      "references",
       "destructuring",
       "data-checkpoint"
      ]
     },
     {
+     "name": "The exact rules",
+     "about": "What JavaScript really does with mixed values, text, dates and collections.",
+     "lessons": [
+      "conversion",
+      "operators",
+      "equality",
+      "array-methods",
+      "text-numbers-dates",
+      "maps-sets"
+     ]
+    },
+    {
      "name": "What functions and objects really do",
-     "about": "Memory, this, prototypes, classes.",
+     "about": "Closures, this, prototypes, classes.",
      "lessons": [
       "closures",
       "this",
@@ -147,12 +155,14 @@
     },
     {
      "name": "Programs that hold up",
-     "about": "Text, failure, files, the other collections.",
+     "about": "Errors, many files, and handing out values one by one.",
      "lessons": [
-      "text-numbers-dates",
       "errors",
+      "stack-traces",
+      "debugging",
+      "debugger",
       "modules",
-      "maps-sets",
+      "testing",
       "iterators"
      ]
     },
@@ -167,7 +177,7 @@
     },
     {
      "name": "Mastery",
-     "about": "Under the surface, then build the classics.",
+     "about": "Memory, then build the classics that interviews ask for.",
      "lessons": [
       "memory",
       "metaprogramming",
@@ -408,53 +418,80 @@
    "level": 1,
    "units": [
     {
-     "name": "How pages work",
-     "about": "Write a page, give it colour, and see how it reaches a screen.",
+     "name": "Your first pages",
+     "about": "Text, lists, links and pictures, up to a whole page of your own.",
      "lessons": [
       "first-page",
+      "lists",
+      "links",
+      "pictures",
+      "whole-page",
+      "recipe-checkpoint"
+     ]
+    },
+    {
+     "name": "Make it look good",
+     "about": "Colour, type and space, and how to find out why something looks wrong.",
+     "lessons": [
       "first-css",
-      "links-pictures",
+      "text-styles",
+      "classes",
+      "box-model",
+      "debug-css",
+      "menu-checkpoint"
+     ]
+    },
+    {
+     "name": "How it all works",
+     "about": "What the browser does with your files, and which rule wins.",
+     "lessons": [
       "how-the-web",
       "meaning",
-      "forms"
-     ]
-    },
-    {
-     "name": "How CSS decides",
-     "about": "Which rule wins, how big a box is, and how to find out why.",
-     "lessons": [
       "selectors",
       "cascade",
-      "units",
-      "box-model",
-      "flow",
-      "debug-css"
+      "units"
      ]
     },
     {
-     "name": "Layout",
-     "about": "Positioning, rows, grids and every screen.",
+     "name": "Layouts",
+     "about": "Rows, grids and pages that fit every screen.",
      "lessons": [
-      "positioning",
+      "flow",
       "flexbox",
+      "flex-sizes",
       "grid",
-      "responsive"
+      "grid-place",
+      "positioning",
+      "responsive",
+      "landing-checkpoint"
      ]
     },
     {
-     "name": "Polish",
-     "about": "Named values, motion and newer CSS.",
+     "name": "On the real web",
+     "about": "Your own computer, your own folder, and an address anyone can open.",
+     "lessons": [
+      "own-computer",
+      "publish"
+     ]
+    },
+    {
+     "name": "Forms and tables",
+     "about": "Ask people for something, and show them facts.",
+     "lessons": [
+      "forms",
+      "form-fields",
+      "tables"
+     ]
+    },
+    {
+     "name": "Ready for the world",
+     "about": "Themes, movement and pages that work for everybody.",
      "lessons": [
       "tokens",
       "motion",
-      "modern-css"
-     ]
-    },
-    {
-     "name": "Ready for people",
-     "about": "Everyone can use it, then a real site.",
-     "lessons": [
       "access",
+      "share-card",
+      "modern-css",
       "tailwind",
       "terminus"
      ]
@@ -475,7 +512,19 @@
    "units": [
     {
      "name": "A page that responds",
-     "about": "Tree, events, forms.",
+     "about": "Read a page, change it, and react to what people do.",
+     "lessons": [
+      "change-the-page",
+      "clicks",
+      "inputs",
+      "render-list",
+      "remember",
+      "todo-checkpoint"
+     ]
+    },
+    {
+     "name": "How the page really works",
+     "about": "The tree, how events travel, forms that answer back.",
      "lessons": [
       "page-as-tree",
       "events",
@@ -1115,6 +1164,48 @@
    "deep": true
   },
   {
+   "id": "lead",
+   "name": "Senior work",
+   "short": "LEAD",
+   "color": "#76663e",
+   "dark": "#cfc1a0",
+   "about": "Decide what to build, choose between designs, lead a piece of work and make others better.",
+   "terminus": "A project led from a vague request to the release",
+   "area": "craft",
+   "level": 3,
+   "units": [
+    {
+     "name": "Deciding",
+     "about": "What changes when you're senior, and how to choose well.",
+     "lessons": [
+      "what-changes",
+      "trade-offs",
+      "choosing-tech",
+      "design-docs"
+     ]
+    },
+    {
+     "name": "Getting it done",
+     "about": "Plan the unknown, change old code, pay the right debts.",
+     "lessons": [
+      "planning",
+      "changing-old-code",
+      "tech-debt"
+     ]
+    },
+    {
+     "name": "With other people",
+     "about": "Lead when it breaks, help others grow, disagree well.",
+     "lessons": [
+      "when-it-breaks",
+      "growing-others",
+      "disagreeing",
+      "terminus"
+     ]
+    }
+   ]
+  },
+  {
    "id": "dsa",
    "name": "Algorithms",
    "short": "DSA",
@@ -1293,6 +1384,63 @@
     }
    ],
    "deep": true
+  },
+  {
+   "id": "hire",
+   "name": "Interviews",
+   "short": "HIRE",
+   "color": "#934689",
+   "dark": "#eba9e1",
+   "about": "Every round of a web developer's interviews, with the coding in JavaScript.",
+   "terminus": "A whole day of interviews",
+   "area": "interview",
+   "level": 2,
+   "units": [
+    {
+     "name": "Before the first call",
+     "about": "What they look for, and how to show it.",
+     "lessons": [
+      "how-hiring-works",
+      "cv-and-projects",
+      "stories"
+     ]
+    },
+    {
+     "name": "Coding rounds",
+     "about": "A method that works under pressure, then the patterns that come back.",
+     "lessons": [
+      "coding-round",
+      "counting-cost",
+      "lookup-tables",
+      "two-ends",
+      "stacks-queues",
+      "trees-graphs",
+      "halving-sorting",
+      "remembering"
+     ]
+    },
+    {
+     "name": "Web rounds",
+     "about": "The rounds that are about your job.",
+     "lessons": [
+      "quick-questions",
+      "build-a-widget",
+      "server-round",
+      "front-end-design",
+      "system-round"
+     ]
+    },
+    {
+     "name": "The last rounds",
+     "about": "Work at home, somebody else's bug, and the offer.",
+     "lessons": [
+      "take-home",
+      "debugging-round",
+      "offer",
+      "terminus"
+     ]
+    }
+   ]
   },
   {
    "id": "ai",
@@ -1620,37 +1768,195 @@
   {
    "id": "fullstack",
    "name": "Full-stack web developer",
-   "about": "Build a whole product: the page, the server, the database and the release.",
-   "stops": [
-    "web/*",
-    "js/*",
-    "dom/*",
-    "ts/*",
-    "ux/*",
-    "work/terminal",
-    "work/git-basics",
-    "work/git-branches",
-    "react/*",
-    "sql/tables",
-    "sql/select",
-    "sql/where",
-    "sql/nulls",
-    "sql/expressions",
-    "sql/aggregate",
-    "sql/joins",
-    "sql/schema",
-    "sql/transactions",
-    "sql/indexes",
-    "api/*",
-    "pair/*",
-    "next/*",
-    "sec/*",
-    "ship/*",
-    "frame/*",
-    "sys/caching",
-    "sys/queues"
+   "about": "From your first line of HTML to senior work and the interviews for it.",
+   "stops": [],
+   "basis": "",
+   "stages": [
+    {
+     "name": "Your first pages",
+     "can": "Write a web page and give it colours, type and space.",
+     "stops": [
+      "web/{first-page,lists,links,pictures,whole-page,recipe-checkpoint}",
+      "web/{first-css,text-styles,classes,box-model,debug-css,menu-checkpoint}"
+     ]
+    },
+    {
+     "name": "Layouts for every screen",
+     "can": "Turn a picture of a page into a page that fits a phone and a laptop.",
+     "stops": [
+      "web/{how-the-web,meaning,selectors,cascade,units}",
+      "web/{flow,flexbox,flex-sizes,grid,grid-place,positioning,responsive,landing-checkpoint}"
+     ],
+     "build": [
+      "holy-grail",
+      "pricing-cards"
+     ]
+    },
+    {
+     "name": "Put it online",
+     "can": "Work on your own computer, keep save points, and publish your site.",
+     "stops": [
+      "web/own-computer",
+      "work/{terminal,git-basics}",
+      "web/publish"
+     ]
+    },
+    {
+     "name": "Learn to program",
+     "can": "Write programs with choices, loops, functions and lists.",
+     "stops": [
+      "js/{first-program,variables,values,comparisons,decisions,logic,loops,basics-checkpoint}",
+      "js/{functions,returning,arrays,arrows,collections,objects,records,strings,numbers,scope,references,destructuring,data-checkpoint}"
+     ]
+    },
+    {
+     "name": "Pages that react",
+     "can": "Make a page answer to clicks and typing, and remember things.",
+     "stops": [
+      "dom/{change-the-page,clicks,inputs,render-list,remember,todo-checkpoint}"
+     ],
+     "build": [
+      "countdown",
+      "tabs",
+      "accordion"
+     ]
+    },
+    {
+     "name": "Design that works for people",
+     "can": "Build forms, pages and themes that look right and that everyone can use.",
+     "stops": [
+      "web/{forms,form-fields,tables}",
+      "ux/{parts-of-a-page,how-people-see,hierarchy,grouping,space,type,colour}",
+      "web/{tokens,motion,access}",
+      "ux/{states,forms,finding-the-way,feedback-motion,words,for-everyone}",
+      "web/{share-card,modern-css,tailwind,terminus}"
+     ],
+     "build": [
+      "museum-site",
+      "pf-landing"
+     ]
+    },
+    {
+     "name": "JavaScript in depth",
+     "can": "Explain what any piece of JavaScript does and why, and work with data from a server.",
+     "stops": [
+      "js/{conversion,operators,equality,array-methods}",
+      "js/{closures,this,prototypes,objects-classes}",
+      "js/{errors,modules,maps-sets,text-numbers-dates,iterators}",
+      "js/{stack-traces,debugging,debugger}",
+      "js/{event-loop,promises,async}",
+      "dom/{page-as-tree,events,live-forms,network,cors,storage,addresses}"
+     ],
+     "build": [
+      "dropdown-menu",
+      "image-carousel",
+      "spreadsheet-engine"
+     ]
+    },
+    {
+     "name": "TypeScript and React",
+     "can": "Build an app from components, with types, data and tests.",
+     "stops": [
+      "ts/{types,function-types,shapes,unions,strictness,edges,generics}",
+      "react/{components,state,rendering,forms,lists,effects,no-effect,refs,sharing-state,reducers-context,own-hooks,patterns}",
+      "ts/typing-real-code",
+      "react/{server-data,actions,boundaries,routing,accessibility}",
+      "js/testing",
+      "react/{tests,terminus}"
+     ],
+     "build": [
+      "tic-tac-toe",
+      "search-as-you-type",
+      "modal-dialog",
+      "expense-splitter"
+     ]
+    },
+    {
+     "name": "Servers and databases",
+     "can": "Design an API, store data safely and let people sign in.",
+     "stops": [
+      "work/{http,packages,environment}",
+      "api/{first-server,http,express,api-design,validation}",
+      "sql/{tables,select,where,nulls,expressions,aggregate,joins,more-joins,writes,schema,transactions,indexes}",
+      "api/{sql-from-code,transactions-pools,schema-changes,structure,errors-logs,sessions,passwords-tokens,permissions,testing}"
+     ],
+     "build": [
+      "help-desk"
+     ]
+    },
+    {
+     "name": "A whole product",
+     "can": "Build one product with Next.js, from the first screen to sign-in and release.",
+     "stops": [
+      "react/{server-components,speed}",
+      "next/*",
+      "api/{files,jobs-webhooks,webhooks,live}"
+     ],
+     "build": [
+      "like-button",
+      "room-booking"
+     ]
+    },
+    {
+     "name": "Work in a team, safely",
+     "can": "Ship changes with others, keep attackers out and know when something breaks.",
+     "stops": [
+      "work/{git-branches,git-undo,git-rebase,git-teams,code-review}",
+      "sec/{risk,threat-model,origins,cookies,other-sites,injection,xss,output-contexts,csp,sessions-tokens,access-control,secrets,supply-chain}",
+      "api/{oauth,security,rate-limits}",
+      "ship/{quality,team-flow,pipelines,containers,deploying,releasing,running}",
+      "api/deploying"
+     ],
+     "build": [
+      "feature-flags",
+      "legacy-rescue"
+     ]
+    },
+    {
+     "name": "Speed and scale",
+     "can": "Find out why something is slow, and design a system that keeps working when a million people use it.",
+     "stops": [
+      "js/memory",
+      "react/inside-react",
+      "dom/{loading,speed}",
+      "sql/{subqueries,ctes,windows,query-plans}",
+      "api/speed",
+      "sys/{method,estimation,one-server,scaling,caching,cache-failures,storage-cdn,databases,replication,queues,delivery,reliability,observability}"
+     ],
+     "build": [
+      "team-chat"
+     ]
+    },
+    {
+     "name": "Think like a senior",
+     "can": "Decide what to build, choose between designs, lead a piece of work and use AI with judgement.",
+     "stops": [
+      "ship/{life-of-software,discovery,stories,scope,architecture}",
+      "lead/*",
+      "ts/{building-types,types-that-compute}",
+      "work/{reading-code,writing}",
+      "pair/{how-it-answers,context,tasks-and-plans,give-it-a-check,confident-mistakes,reviewing,agents,agent-safety}"
+     ]
+    },
+    {
+     "name": "Interviews",
+     "can": "Get through the coding, front-end, back-end, system design and people rounds.",
+     "stops": [
+      "hire/{how-hiring-works,cv-and-projects,stories}",
+      "hire/{coding-round,counting-cost,lookup-tables,two-ends,stacks-queues,trees-graphs,halving-sorting,remembering}",
+      "js/{interview,reactive-store}",
+      "hire/{quick-questions,build-a-widget,server-round,front-end-design,system-round}",
+      "sys/{consistency,sharding,rate-limiting,design-links,design-chat,design-feed}",
+      "hire/{take-home,debugging-round,offer,terminus}"
+     ]
+    }
    ],
-   "basis": ""
+   "knows": [
+    "work/files",
+    "work/errors",
+    "work/debugging",
+    "work/testing"
+   ]
   },
   {
    "id": "frontend",
@@ -1667,7 +1973,7 @@
     "react/*",
     "next/*",
     "frame/*",
-    "work/testing",
+    "js/testing",
     "pair/*",
     "sec/origins",
     "sec/cookies",
@@ -1794,7 +2100,7 @@
     "sql/aggregate",
     "sql/joins",
     "work/git-basics",
-    "work/testing",
+    "js/testing",
     "work/http",
     "pair/*",
     "ai/*",
@@ -1827,7 +2133,7 @@
     "ai/embeddings",
     "ai/evals",
     "work/git-basics",
-    "work/testing"
+    "js/testing"
    ]
   },
   {
@@ -2194,6 +2500,49 @@
    "from": "fde",
    "to": "sys",
    "why": "You often have to say whether their system can take it."
+  },
+  {
+   "from": "ship",
+   "to": "lead",
+   "first": true,
+   "why": "You learn to deliver your own work before you lead other people's."
+  },
+  {
+   "from": "work",
+   "to": "lead",
+   "why": "Leading work is mostly reviews, plain writing and calm debugging."
+  },
+  {
+   "from": "js",
+   "to": "hire",
+   "first": true,
+   "why": "The coding rounds here are in JavaScript."
+  },
+  {
+   "from": "react",
+   "to": "hire",
+   "why": "Front-end rounds usually ask you to build something small in React.",
+   "first": true
+  },
+  {
+   "from": "hire",
+   "to": "dsa",
+   "why": "The coding rounds start with the patterns. The algorithms course goes all the way."
+  },
+  {
+   "from": "hire",
+   "to": "sys",
+   "why": "One of the rounds is a system design interview."
+  },
+  {
+   "from": "react",
+   "to": "sec",
+   "why": "React stops one kind of attack by itself, and leaves the others to you."
+  },
+  {
+   "from": "api",
+   "to": "hire",
+   "why": "The back-end round asks you to design and defend a small API."
   }
  ]
 }

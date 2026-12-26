@@ -1,29 +1,39 @@
 ---
 title: Render, commit and purity
 goal: Predict when components run, what reaches the page and whether state survives.
-min: 30
+min: 20
+v: 2
 needs: react/state
 ---
+Your to-do app's `render()` emptied the list and built every row again. React also runs your code again after a change, but it treats the page far more gently. It's worth knowing exactly how.
+
 @quiz A page has a heading, a list of 200 songs and a volume number, all inside `App`. The volume is state in `App`. You press **Louder** once. What happens?
 - React changes the volume number and runs no other code | It does change only that on the page, but it has to run your code first to find out that nothing else differs.
 - React runs `App` again and rebuilds the whole page from scratch | It runs `App` again, but it doesn't throw the page away.
 + React runs `App` and the components inside it again, then changes only the number on the page | Right. Running your functions and changing the page are two separate steps.
 @end
 
-The word **render** causes much of the trouble people have with React. It doesn't mean "draw on the screen". It means **React calls your component** and gets back elements, the plain objects you saw in the first lesson.
+Running your functions and changing the page are two separate steps. The word **render** means the first one.
 
-## Four steps from a click to the screen
+@word ~render, renders, rendering :: React calling your component to get its elements. It isn't yet a change on the screen.
+@word ~commit :: The step where React writes the differences into the page.
 
-@rule How React updates the screen
-1. **Trigger.** Something asks for a render: the first `render()` call that starts the app, or a state setter in a component.
-2. **Render.** React calls that component. Then it calls every component in the elements it returned, then theirs, all the way down. It does this **whether or not their props changed**. Components above the one with the state aren't called.
-3. **Commit.** React compares the new elements with the last ones and applies only the differences to the DOM.
-4. **Paint.** The browser draws the changed DOM.
+## Four steps from click to screen
 
-Effects, three lessons from now, run after the commit.
+@flow What one press sets off
+== between Your code | React | The page
+== steps
+1 > 2 `setCups(2)`: trigger
+2 > 1 calls your components: render
+2 . compares with the last elements
+2 > 3 writes the differences: commit
+3 . the browser paints
 @end
 
-The **DOM** is the browser's tree of real elements, the thing `document.querySelector` searches. Creating your element objects is cheap. Changing the DOM costs more and can disturb what the person is doing, so React changes as little as it can.
+1. **Trigger.** The first `render()` call that starts the app, or a state setter, asks for a render.
+2. **Render.** React calls that component, then every component in what it returned, all the way down, **changed props or not**. Components above it aren't called.
+3. **Commit.** React changes only what differs from last time. It writes to the **DOM**, the browser's tree of real elements, the thing `querySelector` searches.
+4. **Paint.** The browser draws.
 
 @walk jsx Between the press and the new screen
 A tea bar. The button holds the number of cups, and a line shows the price at €3 a cup.
@@ -62,77 +72,49 @@ function App() {
 **Paint.** The browser draws the screen with €6 and 2 cups. There are no Effects here, so React is done.
 @end
 
-You don't have to take this on trust. The demo below logs every call, and a watcher in `main.jsx` logs every change to the DOM.
-
-@demo react Calls against changes
-Press **Add a cup** and compare the `render` lines with the `DOM` lines in the console.
-== file src/App.jsx
-import { useState } from 'react';
-
-function Heading() {
-  console.log('render Heading');
-  return <h1>Tea bar</h1>;
-}
-
-function Price({ cups }) {
-  console.log('render Price');
-  return <p>€{cups * 3}</p>;
-}
-
-export default function App() {
-  const [cups, setCups] = useState(1);
-  console.log('render App');
-  return (
-    <main>
-      <Heading />
-      <Price cups={cups} />
-      <button onClick={() => setCups(cups + 1)}>Add a cup</button>
-    </main>
-  );
-}
-== lock src/main.jsx
-import { createRoot } from 'react-dom/client';
-import App from './App.jsx';
-
-const root = document.getElementById('root');
-createRoot(root).render(<App />);
-
-// Report every change React makes to the page from now on.
-setTimeout(() => {
-  new MutationObserver((changes) => {
-    for (const change of changes) console.log(`DOM ${change.type}: ${change.target.textContent}`);
-  }).observe(root, { subtree: true, childList: true, characterData: true, attributes: true });
-}, 0);
-== tests
-test('every component is called, and one piece of text changes', async () => {
-  await wait(50);
-  const before = logs().length;
-  await user.click(screen.getByRole('button'));
-  await wait(50);
-  const after = logs().slice(before);
-  expect(after).toContain('render App');
-  expect(after).toContain('render Heading');
-  expect(after).toContain('render Price');
-  expect(after.filter((l) => l.startsWith('DOM'))).toEqual(['DOM characterData: 6']);
-});
-== why
-Three functions ran and one text changed. So "this component re-rendered" tells you your function was called, and nothing about whether the page changed.
-@end
+So "this component rendered again" tells you your function was called. It says nothing about whether the page changed. Making elements is cheap. Changing the DOM costs more and can disturb what someone is typing or reading.
 
 ## Rendering must be pure
 
-React decides when to call your components, and how often. That only works if calling one has no effect on the world.
+React decides when to call your components, and how often. That only works if calling one changes nothing.
 
-@rule A pure component
-While rendering, a component:
-1. returns the same elements for the same props and state;
-2. changes nothing that existed before the call: no outer variables, no props, no DOM;
-3. starts nothing: no requests, no timers, no saving.
-
-Changing a variable or array that you **created during this same call** is fine. Changing the world belongs in event handlers, and sometimes in Effects.
+@pic Pure and impure
+<svg viewBox="0 0 460 170">
+  <text class="soft start" x="10" y="22">pure</text>
+  <rect class="box" x="10" y="34" width="120" height="44" rx="8"/>
+  <text x="70" y="62">props</text>
+  <rect class="good" x="170" y="34" width="120" height="44" rx="8"/>
+  <text x="230" y="62">component</text>
+  <rect class="box" x="330" y="34" width="120" height="44" rx="8"/>
+  <text x="390" y="62">elements</text>
+  <path d="M130 56h28M290 56h28"/>
+  <path class="solid" d="M170 56l-12-7v14zM330 56l-12-7v14z"/>
+  <text class="soft start" x="10" y="112">impure</text>
+  <rect class="bad" x="170" y="120" width="120" height="44" rx="8"/>
+  <text x="230" y="148">component</text>
+  <rect class="box" x="330" y="120" width="120" height="44" rx="8"/>
+  <text x="390" y="148">outside</text>
+  <path d="M290 142h28"/>
+  <path class="solid" d="M330 142l-12-7v14z"/>
+  <text class="soft" x="310" y="112">changes it</text>
+</svg>
+== alt
+A pure component takes props and returns elements. An impure one also reaches out and changes something outside itself.
 @end
 
-To help you catch breaks of this rule, wrapping your app in `<StrictMode>` makes React call each component **twice** per render while you're developing. A pure function gives the same answer both times, so you notice nothing. An impure one shows odd results early. The published app calls once.
+A **pure** component returns the same elements for the same props and state. While rendering it changes nothing that existed before the call, and starts no requests, timers or saving. Those belong in event handlers.
+
+### StrictMode calls twice to catch you
+
+@anatomy jsx Added to main.jsx
+import { StrictMode } from 'react';
+createRoot(document.getElementById('root')).render(<StrictMode><App /></StrictMode>);
+== part StrictMode :: Import | A component that comes with React and draws nothing of its own.
+== part <StrictMode> :: Wrapper | Everything inside it is checked while you develop.
+== part <App /> :: Your app | Unchanged.
+@end
+
+While you're developing, `StrictMode` makes React call each component **twice** per render. A pure one gives the same answer both times. An impure one shows odd results early. The published app calls once.
 
 @spot jsx The guest list should number people 1, 2, 3. In development it shows 2, 4, 6. Which line is to blame?
 == code
@@ -157,25 +139,14 @@ Each call changes a variable that lives outside it, so the result depends on how
 @end
 
 @why Why React insists on purity
-If calling a component changes nothing, React is free to call it when it likes. It can skip a component whose result it already has, stop halfway through a big update to answer a key press, or throw a half-finished render away and start again. None of that would be safe if a render saved an order or bumped a counter.
-
-The price is that you must put changes somewhere else, in handlers and Effects.
+If calling a component changes nothing, React is free to call it when it likes. It can stop halfway through a big update to answer a key press, or throw a half-finished render away and start again. Neither is safe if a render saves an order or bumps a counter.
 @end
 
-## Several setters, one render
+## Many setters, one render
 
-React doesn't render in the middle of your handler. It collects the updates, waits until the handler has finished and then renders once. This is **batching**. It works the same for setters called in a `setTimeout` or after an `await`: those called together are applied together.
+React doesn't render in the middle of your handler. It collects the updates and renders once the handler has finished. This is **batching**. Setters called together in a timer or after an `await` are batched too.
 
-@rule The update queue
-Each setter call adds one item to a queue for that piece of state. During the next render React starts with the old value and goes through the queue **in order**:
-
-| Item in the queue | What it does to the value |
-|---|---|
-| a plain value, `set(5)` | replaces it with 5 |
-| an updater, `set((n) => n + 1)` | calls the function with the value so far and takes the result |
-
-What's left at the end is the new state.
-@end
+Each setter call adds an item to a **queue**, a line of waiting items. During the next render React starts from the old value and goes through the queue in order. A plain value replaces what's there. An updater is called with it.
 
 @walk jsx set(5), then add one, then set(42)
 `n` is 0 when the button is pressed.
@@ -209,26 +180,7 @@ The updater is called with 5 and returns 6.
 A plain value replaces whatever was there, so the 6 is gone. The screen changes once, from 0 to 42.
 @end
 
-@predict js What is the new state after each handler? The old state is 10 both times.
-// Handler A
-//   setN(n + 5);  setN((v) => v * 2);
-// Handler B
-//   setN((v) => v * 2);  setN(n + 5);
-const n = 10;
-const run = (queue) => queue.reduce((value, item) => (typeof item === 'function' ? item(value) : item), n);
-
-console.log(run([n + 5, (v) => v * 2]));
-console.log(run([(v) => v * 2, n + 5]));
-== options
-30\n15
-25\n25
-30\n25
-== output
-30
-15
-== why
-`n + 5` is worked out in the handler, from the snapshot, so it's the plain value 15 either way. In A the updater then doubles 15. In B the updater makes 20, and then 15 replaces it.
-@end
+Now write that rule yourself. For each `item` of the queue, you either store it or, when it's a function, call `item(value)`.
 
 @code js Run the queue yourself
 Write `applyQueue(base, queue)`: the value React would end up with. Each item is either a replacement value or an updater function. Don't change the array you're given.
@@ -280,28 +232,45 @@ An updater receives the value so far, not `base`.
 This loop is the whole rule. It's also why a setter treats a function specially: the queue has no other way to tell "store this" from "call this".
 @end
 
-On the rare occasion that you need the DOM updated **right now**, such as to scroll to a row you've added, `flushSync` from `react-dom` renders and commits before the next line runs:
+## State belongs to a place in the tree
 
-```js
-flushSync(() => setMessages([...messages, text]));
-list.lastElementChild.scrollIntoView(); // the new row is already there
-```
+`useState` is called inside your function, yet the value survives between calls. So React keeps it outside, and has to decide which value belongs to which component on screen. It goes by **position in the tree**.
 
-## Where state lives
-
-`useState` is called inside your function, yet the value survives between calls. So it's kept outside the function, by React, and React has to decide which value belongs to which component on screen. It goes by **position in the tree**.
-
-@rule Keeping and losing state
-After a render, React looks at each place in the tree:
-1. **Same component type in the same place:** the state is kept. New props don't matter.
-2. **A different type there**, a component or a tag such as `div`: the old one and everything inside it is destroyed, state and all.
-3. **Nothing there any more:** destroyed.
-4. **A different `key`:** treated as a different thing, so destroyed and started fresh.
-
-A place is counted among siblings. In `{show && <Tip />}<Counter />`, the `false` left by `&&` still holds the first place, so `Counter` stays second.
+@pic Same place, or a different one
+<svg viewBox="0 0 460 210">
+  <text class="soft" x="75" y="20">before</text>
+  <rect class="box" x="30" y="34" width="90" height="40" rx="8"/>
+  <text class="code" x="75" y="60">div</text>
+  <path d="M75 74v30"/>
+  <rect class="main" x="20" y="104" width="110" height="40" rx="8"/>
+  <text x="75" y="130">Counter 3</text>
+  <text class="soft" x="230" y="20">new prop</text>
+  <rect class="box" x="185" y="34" width="90" height="40" rx="8"/>
+  <text class="code" x="230" y="60">div</text>
+  <path d="M230 74v30"/>
+  <rect class="good" x="175" y="104" width="110" height="40" rx="8"/>
+  <text x="230" y="130">Counter 3</text>
+  <text class="soft" x="385" y="20">new tag above</text>
+  <rect class="mark" x="330" y="34" width="110" height="40" rx="8"/>
+  <text class="code" x="385" y="60">section</text>
+  <path d="M385 74v30"/>
+  <rect class="bad" x="330" y="104" width="110" height="40" rx="8"/>
+  <text x="385" y="130">Counter 0</text>
+  <text class="soft" x="230" y="180">kept</text>
+  <text class="soft" x="385" y="180">thrown away</text>
+</svg>
+== alt
+A Counter keeps its count of 3 when only its props change. When the div around it becomes a section, the Counter is replaced and starts at 0.
 @end
 
-The rule is about the **returned tree**, so how you wrote the code doesn't matter. A `key` is a name you can put on any element. You'll use it for lists soon.
+@rule Keeping and losing state
+1. **Same component type in the same place:** kept. New props don't matter.
+2. **A different type there,** a component or a tag: the old one and everything inside is destroyed.
+3. **Nothing there any more:** destroyed. A `false` left by `&&` still holds its place among the siblings.
+4. **A different `key`:** destroyed and started fresh.
+@end
+
+A `key` is a name you can put on any element, such as `<Counter key={playerId} />`. The rule looks at the returned tree, so how you wrote the code doesn't matter.
 
 @quiz `Counter` holds a count in state. In which cases does the count survive the change? Choose all.
 + `if (dark) return <div className="dark"><Counter /></div>;` followed by `return <div><Counter /></div>;`, and `dark` flips | Two `return` lines, but the same tree: a `div` with a `Counter` first inside it.
@@ -311,7 +280,7 @@ The rule is about the **returned tree**, so how you wrote the code doesn't matte
 - `<Counter key={playerId} />`, and `playerId` changes | A new key means a new `Counter`. This is the usual way to reset on purpose.
 @end
 
-The "type" in rule 2 is the function itself, compared by identity. That explains a warning from the first lesson.
+The "type" in rule 2 is the function itself. A function defined inside a component is new on every render, so its type never matches.
 
 @web react The note that empties itself
 A waiter opens a note for table 4 and types. Pressing **Add bread** wipes the note. Fix it, keeping the note in a component of its own, so that typing and adding bread both behave.
@@ -446,6 +415,29 @@ Move `NoteBox` above `App`. It can no longer see `table`, so pass it as a prop.
 == why
 Defined inside `App`, `NoteBox` was a new function on each render, so rule 2 applied every time: different type, old state destroyed. At the top of the file it's one function for the life of the program.
 @end
+
+## Use keys to move or reset
+
+A key works two ways. Give siblings keys and React follows each one when their order changes, state and all. Change a key and React starts that part again.
+
+@pic State follows the key
+<svg viewBox="0 0 460 170">
+  <text class="soft start" x="10" y="22">before</text>
+  <rect class="box" x="10" y="34" width="210" height="44" rx="8"/>
+  <text x="115" y="62">en: "Hello"</text>
+  <rect class="main" x="240" y="34" width="210" height="44" rx="8"/>
+  <text x="345" y="62">fr: "Salut"</text>
+  <text class="soft start" x="10" y="112">swapped</text>
+  <rect class="main" x="10" y="124" width="210" height="44" rx="8"/>
+  <text x="115" y="152">fr: "Salut"</text>
+  <rect class="box" x="240" y="124" width="210" height="44" rx="8"/>
+  <text x="345" y="152">en: "Hello"</text>
+</svg>
+== alt
+Two boxes with keys en and fr swap places. Each takes its typed text with it.
+@end
+
+In the next exercise you draw two boxes from an array with `map` and give each a `key`. The text someone typed should travel with its language.
 
 @web react Swap the panels, keep the drafts
 A support agent writes replies in two languages. The first panel on screen is wide. **Swap** should put French first and wide, and **each half-written reply must stay with its language**. Choosing another ticket must empty both. `Draft` is locked, so the fix is in how `App` arranges the tree.
@@ -607,22 +599,27 @@ Draw the boxes from an array of two languages with `.map`, and give each box `ke
 Two keys do opposite jobs. `key={language}` lets React follow a box to its new place, so its state travels with it. `key={ticket}` on the desk makes React treat the whole desk as new, so everything in it starts again. A key only helps among siblings: a `Draft` that moves from one parent to another is destroyed whatever it's called.
 @end
 
-@deep Children that are passed in can be skipped
-"React calls every component inside" means every element the component **creates** in that render. If `Panel` receives `children` and renders `{children}`, it didn't create those elements. When only `Panel`'s own state changes, it gets the very same element objects as before, and React can skip them. The lesson on speed uses this.
+@deep What can be skipped, and flushSync
+"React calls every component inside" means every element the component **creates** in that render. If `Panel` renders `{children}`, it didn't create them. When only `Panel`'s state changes it gets the same element objects back, and React can skip them.
 
-The commit itself runs in one go, so you never see half of an update.
+On the rare occasion you need the DOM updated right now, `flushSync` from `react-dom` renders and commits before the next line runs:
+
+```js
+flushSync(() => setMessages([...messages, text]));
+list.lastElementChild.scrollIntoView(); // the new row is there
+```
 @end
 
 @ask
 ? If React calls everything below, isn't that slow?
-Calling a few hundred small functions takes a fraction of the time between two frames. It becomes a problem when a component does heavy work or the tree is very large, and there's a lesson on measuring and fixing that.
-? Why do I see each log twice?
-Your app is wrapped in `StrictMode`, which calls components twice in development to expose impure ones. The published build calls once.
+Calling a few hundred small functions takes a fraction of the time between two frames. It becomes a problem when a component does heavy work or the tree is very large, and a later lesson covers measuring that.
 ? Does a parent's render reset a child's state?
-No. Rendering calls the child again, and `useState` hands it what it had. Only three things lose state: a new type in that place, removal or a new key.
+No. The child is called again and `useState` hands it what it had. In an interview, name what does lose state: a new type in that place, removal, or a new key.
+? Why do I see each log twice?
+The app is wrapped in `StrictMode`. It calls components twice in development to expose impure ones.
 @end
 
-@card What does it mean that a component "renders"? :: React calls the function and gets elements back. The DOM changes later, and only where the result differs.
+@card What does it mean that a component renders? :: React calls the function and gets elements back. The page changes later, and only where the result differs.
 @card Which components does React call after a state change? :: The one with the state and every component in what it returns, all the way down, changed props or not.
 @card When does a component keep its state? :: While the same component type is in the same place in the tree with the same key.
 @card What does <code>set(5); set(n =&gt; n + 1)</code> leave behind? :: 6. A value replaces, then the updater works on what's there.

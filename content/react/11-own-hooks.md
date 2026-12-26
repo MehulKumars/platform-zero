@@ -1,10 +1,11 @@
 ---
 title: Your own hooks
 goal: Move repeated logic into custom hooks, and know why hooks have rules.
-min: 30
+min: 20
+v: 2
 needs: react/effects, react/reducers-context
 ---
-A bike rental app has two panels that can each be opened and closed. Both need the same three lines, so someone moved them into a function:
+A bike rental app has two panels that open and close. Both need the same three lines, so someone moved them into a function.
 
 ```jsx
 function useToggle() {
@@ -20,16 +21,36 @@ function useToggle() {
 - React throws an error for calling one hook twice | You call `useState` many times already. That's fine.
 @end
 
-A **custom hook** is a function whose name starts with `use` and that calls other hooks. It reuses logic. Calling it is like having its lines written inside your component: each caller gets its own state and its own Effects. To share the value itself, lift the state up or use context.
+A **custom hook** is a function whose name starts with `use` and that calls other hooks. It reuses logic. Calling it is like writing its lines inside your component.
 
-## The two rules
+@pic The code is shared, the state isn't
+<svg viewBox="0 0 460 180">
+  <rect class="main" x="130" y="12" width="200" height="40" rx="10"/>
+  <text class="code" x="230" y="37">useToggle()</text>
+  <path d="M180 52L110 96M280 52l70 44"/>
+  <rect class="box" x="10" y="96" width="200" height="72" rx="10"/>
+  <text x="110" y="124">Prices</text>
+  <text class="code" x="110" y="152">open: true</text>
+  <rect class="box" x="250" y="96" width="200" height="72" rx="10"/>
+  <text x="350" y="124">Opening hours</text>
+  <text class="code" x="350" y="152">open: false</text>
+</svg>
+== alt
+Prices and Opening hours both call useToggle. Each has its own open value.
+@end
+
+To share the value itself, lift the state up or use context.
+
+## The rules of hooks
 
 @rule Where hooks may be called
 1. Only in a component or in another hook. Not in ordinary functions or event handlers.
 2. Only at the top level of it: not inside an `if`, a loop or a nested function, and not after an early `return`.
 @end
 
-The second rule comes from how React stores state. It never sees your variable names. For each component on screen it keeps a list of slots, and on every render it hands them out **in the order the hooks are called**.
+### Why the order matters
+
+React never sees your variable names. For each component on screen it keeps a list of slots, and on every render it hands them out **in the order the hooks are called**.
 
 @walk jsx The slot list over two renders
 == code
@@ -74,17 +95,23 @@ function BikeCard({ bike }) {
 The first render calls one hook and the next calls two. React stops with "Rendered more hooks than during the previous render". Move the line above the `return`.
 @end
 
-One function breaks the pattern: `use`, which reads a context (or a promise, as you'll see with loading screens). It may be called inside an `if` or a loop. Despite its name it isn't a Hook, because it needs no slot: the thing it reads already exists elsewhere.
+### One exception: use
 
-```jsx
-if (showPrices) {
-  const currency = use(CurrencyContext); // allowed
-}
-```
+The function `use` reads a context (or a promise, as you'll see with loading screens). It may be called inside an `if` or a loop. Despite its name it isn't a Hook: it needs no slot, because what it reads already exists elsewhere.
 
-## Hooks you'll write again and again
+## Your first custom hook
 
-A search box shouldn't ask the server on every key. `useDebounced(value, delay)` hands back the value only after it has stopped changing for `delay` milliseconds.
+A search box shouldn't ask the server on every key. A hook can hold that waiting logic: `useDebounced(value, delay)` hands back the value only after it has stopped changing for `delay` milliseconds.
+
+@flow What the hook does while you type
+== between You | useDebounced | Search
+== steps
+1 > 2 `t`, and a timer starts
+1 > 2 `ta`: old timer cancelled, new one starts
+1 > 2 `tan`: the same again
+2 . 400 ms pass with no new letter
+2 > 3 `tan`
+@end
 
 @web react Wait for a pause
 Finish `useDebounced`. Right now every letter starts a search, as the console shows.
@@ -164,105 +191,7 @@ An Effect can return a cleanup. It runs before the Effect runs again, which is t
 Each new letter cleans up the previous timer, so only the last one survives long enough to fire.
 @end
 
-@web react Remember the shift note
-Staff keep a note for the next shift, and it vanishes when the panel closes. Write `useLocalStorage(key, initial)`. It works like `useState`, and it keeps the value in the browser's `localStorage`. Stored text can be damaged, so a bad value must not crash the page.
-== file src/useLocalStorage.js
-import { useEffect, useState } from 'react';
-
-export function useLocalStorage(key, initial) {
-  const [value, setValue] = useState(initial);
-  return [value, setValue];
-}
-== file src/App.jsx
-import { useState } from 'react';
-import Note from './Note.jsx';
-
-export default function App() {
-  const [open, setOpen] = useState(true);
-  return (
-    <main>
-      <button onClick={() => setOpen(!open)}>{open ? 'Close note' : 'Open note'}</button>
-      {open && <Note />}
-    </main>
-  );
-}
-== file src/Note.jsx
-import { useLocalStorage } from './useLocalStorage.js';
-
-export default function Note() {
-  const [note, setNote] = useLocalStorage('shift-note', '');
-  return (
-    <label>
-      Note for the next shift
-      <textarea value={note} onChange={(e) => setNote(e.target.value)} />
-    </label>
-  );
-}
-== lock src/main.jsx
-import { createRoot } from 'react-dom/client';
-import App from './App.jsx';
-
-createRoot(document.getElementById('root')).render(<App />);
-== solve src/useLocalStorage.js
-import { useEffect, useState } from 'react';
-
-export function useLocalStorage(key, initial) {
-  const [value, setValue] = useState(() => {
-    try {
-      const saved = localStorage.getItem(key);
-      return saved === null ? initial : JSON.parse(saved);
-    } catch {
-      return initial;
-    }
-  });
-
-  useEffect(() => {
-    localStorage.setItem(key, JSON.stringify(value));
-  }, [key, value]);
-
-  return [value, setValue];
-}
-== wrong src/useLocalStorage.js | trusting that whatever is stored can be parsed
-import { useEffect, useState } from 'react';
-
-export function useLocalStorage(key, initial) {
-  const [value, setValue] = useState(() => {
-    const saved = localStorage.getItem(key);
-    return saved === null ? initial : JSON.parse(saved);
-  });
-
-  useEffect(() => {
-    localStorage.setItem(key, JSON.stringify(value));
-  }, [key, value]);
-
-  return [value, setValue];
-}
-== tests
-test('the note survives closing the panel', async () => {
-  await user.type(screen.getByRole('textbox'), 'Bike 7 has a flat');
-  await user.click(screen.getByRole('button', { name: 'Close note' }));
-  await user.click(screen.getByRole('button', { name: 'Open note' }));
-  expect(screen.getByRole('textbox')).toHaveValue('Bike 7 has a flat');
-});
-test('the note is in localStorage', async () => {
-  await user.type(screen.getByRole('textbox'), 'Call Sam');
-  expect(localStorage.getItem('shift-note')).toContain('Call Sam');
-});
-test('a damaged stored value does not crash the page', async () => {
-  await user.click(screen.getByRole('button', { name: 'Close note' }));
-  localStorage.setItem('shift-note', '{oops');
-  await user.click(screen.getByRole('button', { name: 'Open note' }));
-  expect(screen.getByRole('textbox')).toBeVisible();
-});
-== hint
-Pass `useState` a function. React calls it only on the first render, so storage is read once.
-== hint
-Read with `localStorage.getItem`, parse inside `try`, and fall back to `initial`. Save in an Effect with `JSON.stringify`.
-== why
-`useState(readIt())` would read storage on every render and throw the result away. Passing a function reads once. Writing can fail too, when storage is full or blocked, so production code wraps that in `try` as well.
-@end
-
-## Functions that a hook returns
+## Returned functions go stale
 
 A hook often returns a function for the caller to use later. That function closes over the values of the render that made it, and the caller may keep it for a long time.
 
@@ -311,14 +240,21 @@ It reads the current 1 and stores 2.
 Then 2 and stores 3.
 @end
 
-`useEffectEvent` also reads latest values, but its functions may only be called from Effects inside the same hook. Don't return one to the caller.
+### What to do about it
 
-## Values that live outside React
+Inside a returned function, use the updater form, `setCount((c) => c + 1)`. It asks for the latest value when it runs.
 
-Some facts change without React knowing: whether you're online, the window's size, a store from another library. `useSyncExternalStore` reads them. You give it two functions.
+`useEffectEvent` also reads latest values, but its functions may only be called from Effects. Don't return one to the caller.
 
-- `subscribe(onChange)` starts listening, calls `onChange` when something changes, and returns a function that stops listening.
-- `getSnapshot()` returns the current value.
+## Values from outside React
+
+Some facts change without React knowing: whether you're online, the window's size, a store from another library. `useSyncExternalStore` reads them, with two functions from you.
+
+@anatomy js Reading whether you're online
+useSyncExternalStore(subscribe, () => navigator.onLine);
+== part subscribe :: subscribe | Starts listening, calls onChange on changes, returns a function that stops.
+== part () => navigator.onLine :: getSnapshot | Returns the current value.
+@end
 
 @web react Say when the line drops
 A courier's app must warn when there's no connection. Write `useOnline` with `useSyncExternalStore`, reading `navigator.onLine` and listening for the window's `online` and `offline` events. The button below the app stands in for pulling the cable.
@@ -414,6 +350,8 @@ test('recovers when it comes back', async () => {
 React subscribes, reads, and renders again when the value changes. Two details matter. `subscribe` should be the same function every time, or React unsubscribes and subscribes again on each render. And `getSnapshot` has a rule of its own, which the next exercise breaks.
 @end
 
+React compares snapshots with `Object.is`. So `getSnapshot` must give back the same value while nothing has changed. This is where people trip.
+
 @spot jsx This component dies with "The result of getSnapshot should be cached", then an endless loop. Which line is to blame?
 == code
 const subscribe = (onChange) => {  ~~ Defined once, outside the component. That's what you want.
@@ -429,23 +367,20 @@ function Size() {
 React calls `getSnapshot` to ask whether anything changed, and compares answers with `Object.is`. A new object every time means "changed" every time, so React renders, asks again, and never settles. Return the number, `window.innerWidth`, or keep the last object and build a new one only when the data changed.
 @end
 
-@sort Should this be a hook?
-== buckets
-A hook, named use...
-A plain function
-== items
-1 Keeps the window width up to date | It needs a subscription, so it calls hooks.
-2 Turns 1250 into the text "12.50" | No state, no Effect. A `use` prefix would only limit where you can call it.
-1 Reads the current user from context | It calls `useContext`.
-2 Sorts bikes by price | A calculation. Call it anywhere, even in a loop.
-1 Starts a timer when a component appears and stops it when it leaves | It needs an Effect.
-== why
-Name a hook after the job it does, such as `useChatRoom(id)`, and not after the moment it runs, such as `useMount`. A job name tells the caller what they get.
-@end
-
 ## A whole hook
 
-The last one combines state, an Effect, cancelling and a returned function. An `AbortController` cancels a `fetch`: pass its `signal` to the request and call `abort()` when the answer is no longer wanted.
+### Should it be a hook?
+
+| What it does | Make it |
+|---|---|
+| Needs state, an Effect or context | a hook, named `use...` |
+| Only calculates from its arguments | a plain function |
+
+Name a hook after its job, such as `useChatRoom(id)`, not after the moment it runs, such as `useMount`.
+
+### Put it together
+
+The last one combines state, an Effect, cancelling and a returned function. An `AbortController` cancels a `fetch`: pass its `signal` to the request, and call `abort()` when the answer is no longer wanted.
 
 @web react useFetch with cancel and reload
 Write `useFetch(url)`. It returns `{ data, error, loading, reload }`. When the URL changes, the old request is aborted and its answer never shown. `reload()` asks again. A response with `ok: false` is an error. `fakeFetch` works like `fetch`, and the harbour shop is slow.
@@ -627,7 +562,7 @@ The solution stores a `key` with each result, so "loading" is calculated: the re
 @end
 
 @deep Returning a stable function
-Sometimes a caller puts your returned function in an Effect's dependencies. A new function on every render would restart that Effect every time. `useCallback(fn, [])` hands back the same function across renders, and a setter or `dispatch` is already stable. The speed lesson covers `useCallback`, and the React Compiler can add it for you.
+Sometimes a caller puts your returned function in an Effect's dependencies. A new function on every render would restart that Effect every time. `useCallback(fn, [])` hands back the same function across renders, and a setter or `dispatch` is already stable. The speed lesson covers `useCallback`, and the **React Compiler** can add it for you.
 @end
 
 @ask
@@ -636,7 +571,7 @@ No. Extract one when two components need it, or when a name such as `useOnline` 
 ? Can a custom hook return JSX?
 It can, but then callers can't tell whether it's a hook or a component. Return data and functions, and let components draw.
 ? Where can I find hooks that others have written?
-Libraries cover most common ones. Before adding a dependency for ten lines, try writing them. You'll have to debug them either way.
+Libraries cover most common ones. Before installing a library for ten lines, try writing the hook. You'll have to debug them either way.
 @end
 
 @card Two components call the same custom hook. Do they share state? :: No. Each call gets its own. Only the logic is shared.

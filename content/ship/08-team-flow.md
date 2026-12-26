@@ -1,7 +1,8 @@
 ---
 title: Working as a team
 goal: Keep work visible, merge in small steps, and disagree without damage.
-min: 26
+min: 20
+v: 2
 needs: work/git-teams, work/code-review
 ---
 A bike rental company has three developers and a board that's supposed to show what they're doing. The owner looks at it and asks, "So when can customers book a helmet?" Nobody can say.
@@ -26,27 +27,56 @@ p { background: white; border: 1px solid #ccd4dd; border-radius: 6px; padding: 8
 == why
 A board is useful only when it's true. The other problem here: six cards in progress for three people. Many teams set a **limit** on work in progress, so that finishing one thing comes before starting the next.
 @end
+## Merge small, merge often
 
-## Small changes move faster
+You know the pull request from git. How big it is decides how well it gets checked. A change of 40 lines is read line by line. A change of 2,000 lines gets a tired "looks good", because nobody can hold that much in their head.
 
-A **pull request** asks the team to check a change and merge it. A change of 40 lines gets read line by line. A change of 2,000 lines gets a tired "looks good", because nobody can hold that much in their head.
+### Short branches, one trunk
 
-Small pull requests lead to **trunk-based development**: everyone works towards one main branch, the **trunk**, and merges into it often from branches that live hours or a day or two. DORA, a research programme that studies how teams deliver software, suggests three or fewer active branches and merging to the trunk at least once a day. In its data, teams that did both delivered better.
+Working in small changes leads to **trunk-based development**. Everyone works towards one main branch, the **trunk**, and merges into it often.
+
+@pic Two ways to spend two weeks
+<svg viewBox="0 0 460 270">
+  <text class="start" x="10" y="22">One long branch</text>
+  <path d="M20 100h420"/>
+  <path class="open" d="M60 100C90 45 120 45 150 45h180c40 0 50 20 70 55"/>
+  <circle class="solid" cx="400" cy="100" r="7"/>
+  <text class="soft" x="230" y="34">2 weeks apart</text>
+  <text class="soft" x="400" y="128">one huge merge</text>
+  <text class="start" x="10" y="172">Trunk-based</text>
+  <path d="M20 240h420"/>
+  <path class="open" d="M50 240q20-40 50-40t50 40M170 240q20-40 50-40t50 40M290 240q20-40 50-40t50 40"/>
+  <circle class="solid" cx="150" cy="240" r="7"/><circle class="solid" cx="270" cy="240" r="7"/><circle class="solid" cx="390" cy="240" r="7"/>
+  <text class="soft" x="230" y="264">three small merges</text>
+</svg>
+== alt
+Above, a branch leaves the trunk for two weeks and comes back in one huge merge. Below, three short branches each leave and return quickly.
+@end
+
+DORA, a research programme that studies how teams deliver software, suggests three or fewer active branches, and merging to the trunk at least once a day. In its data, teams that did both delivered better.
+
+@word ~trunk :: The one main branch that everyone merges into often, usually called `main`.
 
 @quiz Your feature needs two weeks. How do you work trunk-based?
 - Keep one branch for two weeks and pull from main now and then | That's a long branch. You see their changes, but nobody sees yours until the end.
-+ Merge small, working pieces every day or so, and hide the unfinished feature until it's ready | Right. The code is merged, and users don't see it yet. The walkthrough below shows how.
++ Merge small, working pieces every day or so, and hide the unfinished feature until it's ready | Right. The code is merged, and users don't see it yet. The next part shows how.
 - Push half-written code straight to main and fix it tomorrow | Main has to keep working, because everyone builds on it.
 @end
+## Ship it switched off
 
-## Merging something unfinished
+A daily merge means merging things that aren't finished. That's fine, as long as customers don't see them. Merged and visible are different things.
 
-Merged and visible are different things. A **feature flag** is a setting the code reads to decide whether to show something. While it's off, the new code is on main, built and tested with everything else, and users get the old behaviour. [Releasing without fear](#/learn/ship/releasing), later on this line, builds flags properly.
+### A switch in the code
 
-```js
-if (flags.newCalendar) return <NewCalendar />;
-return <OldCalendar />;
-```
+@anatomy js A feature flag
+if (flags.halfDays) return <HalfDayPicker />;
+return <WholeDayPicker />;
+== part flags.halfDays :: Flag | A setting the code reads. It's off until you turn it on.
+== part <HalfDayPicker /> :: New | Built and tested on main with everything else.
+== part <WholeDayPicker /> :: Old | What customers still get.
+@end
+
+@word ~flag, feature flag, feature flags :: A setting the code reads to decide whether to show something, so unfinished work can be merged while users don't see it.
 
 The bike company's two-week job is letting customers book half days. Here it is as six merges.
 
@@ -58,7 +88,7 @@ Each one leaves main working, and each is small enough to review in minutes.
 The switch goes in first, so everything after it has somewhere to hide.
 == step
 | merge 2 = price rule for half days, with its tests
-A pure function that nothing calls yet. It can be reviewed on its own, and the reviewer only has to think about money.
+It only calculates, and nothing calls it yet. It can be reviewed on its own, and the reviewer only has to think about money.
 == step
 | merge 3 = a database column for the half, allowed to be empty
 Old code doesn't know the column exists and carries on. Had the column been required, saving an old-style booking would now fail.
@@ -75,8 +105,28 @@ Staff book half days on the real system while customers still see whole days.
 | main = half-day booking, live
 After the flag has been on for everyone and nothing has gone wrong, the switch and the dead code go. A flag left in forever is a second path someone has to keep testing.
 @end
+### When there's no screen to hide
 
-Sometimes the unfinished thing is a replacement deep inside, such as a new payment provider, and there's no screen to hide. **Branch by abstraction** handles it without a long branch. You put one interface (say `charge(amount)`) in front of the old code, move every caller to it, write the new version behind the same interface, switch over, and delete the old one. Each step is its own small merge.
+Sometimes the unfinished thing is a replacement deep inside, such as a new payment provider. **Branch by abstraction** handles that without a long branch.
+
+@pic One front door, two things behind it
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="65" width="120" height="60" rx="10"/>
+  <text x="70" y="100">callers</text>
+  <path d="M130 95h40"/>
+  <rect class="main" x="170" y="65" width="120" height="60" rx="10"/>
+  <text class="code" x="230" y="100">charge()</text>
+  <path d="M290 95l40-50M290 95l40 50"/>
+  <rect class="box" x="330" y="15" width="120" height="60" rx="10"/>
+  <text x="390" y="50">old provider</text>
+  <rect class="dash" x="330" y="115" width="120" height="60" rx="10"/>
+  <text x="390" y="150">new one</text>
+</svg>
+== alt
+Every caller goes to one function, charge. Behind it is the old provider, and beside it the new one being written.
+@end
+
+You put one function in front of the old code, move every caller to it, write the new version behind it, switch, and delete the old one. Each step is its own small merge.
 
 @order js Put the steps of branch by abstraction in order. The old provider must keep charging customers the whole way.
 == lines
@@ -97,10 +147,22 @@ delete the old provider code
 == why
 Callers move first, while `charge()` still does what it always did, so that step can't change behaviour. The switch is then one line, and switching back is one line too. Deleting comes last, once nothing depends on the old code.
 @end
-
 ## Protect main
 
-A rule that says "review everything" is forgotten at 6 pm on a Friday. GitHub can enforce it. A **protected branch** can require an approving review and passing **required checks**, which are automatic tests the change must pass, before anything merges.
+Everyone builds on main, so a broken main stops everyone. "We review everything" is a rule that gets forgotten at 6 pm on a Friday. GitHub can enforce it.
+
+@flow How a change gets into main
+== between Your branch | Pull request | main
+== steps
+1 > 2 here's my change
+2 . automatic tests run
+2 . a teammate reviews it
+2 > 3 merge, only if both passed
+== note
+A protected branch refuses anything that skips this road.
+@end
+
+A **protected branch** can require an approving review and passing **required checks**, which are automatic tests a change must pass before it merges.
 
 @rule What protecting main should give you
 1. Every change arrives through a pull request.
@@ -110,7 +172,11 @@ A rule that says "review everything" is forgotten at 6 pm on a Friday. GitHub ca
 5. The rules apply to administrators too. On GitHub they don't by default, so you have to tick that box.
 @end
 
-Reviews have to be quick for this to work. If a pull request waits two days, people make bigger ones to wait less often. Many teams agree that reviewing a waiting change comes before starting something new.
+### Don't let reviews wait
+
+If a pull request waits two days, people make bigger ones so they can wait less often. Many teams agree that reviewing a waiting change comes before starting something new.
+
+The exercise has no teammate to approve you, so you'll do the git steps of a short branch by hand.
 
 @term A branch that lives for an afternoon
 Customers should see the deposit before they pay. On a branch called `show-deposit`, create `deposit.txt` and commit it with a message starting "Show the deposit". Then bring `main` up to date, put your commit on top, merge, push, and delete the branch.
@@ -147,10 +213,26 @@ On the branch, `git rebase main` replays your commit on top of hers. Then switch
 == why
 The branch lived minutes, so the worst possible conflict was tiny. On a real team a pull request and its checks sit between the rebase and the merge.
 @end
+## Say what done means
 
-## Agree what "done" means
+"I finished it" can mean "it works on my laptop". Each story has its own **acceptance criteria**. A **definition of done** is the other list: what every change must pass before anyone calls it finished.
 
-Each piece of work has its own **acceptance criteria**, which you wrote as part of its story. A **definition of done** is the other list: what every change must pass before anyone calls it finished.
+@pic Two lists, and a change has to pass both
+<svg viewBox="0 0 460 180">
+  <rect class="main" x="10" y="10" width="215" height="160" rx="12"/>
+  <text x="117" y="40">Definition of done</text>
+  <text class="soft" x="117" y="76">every change</text>
+  <text x="117" y="112">reviewed</text>
+  <text x="117" y="140">running for users</text>
+  <rect class="box" x="235" y="10" width="215" height="160" rx="12"/>
+  <text x="342" y="40">Acceptance criteria</text>
+  <text class="soft" x="342" y="76">this story only</text>
+  <text x="342" y="112">deposit is shown</text>
+  <text x="342" y="140">students pay half</text>
+</svg>
+== alt
+On the left the definition of done, for every change. On the right the acceptance criteria of one story.
+@end
 
 @sort A promise for every change, or only for this story?
 == buckets
@@ -166,8 +248,9 @@ This story's acceptance criteria
 == why
 Writing the shared list once stops the same argument every Friday.
 @end
+## Help each other, and decide
 
-## Help each other while it's cheap
+### While it's cheap
 
 **Pairing** is two people on one problem: one types, the other thinks ahead, and they swap often. It costs two people's time, so spend it where a mistake is expensive or someone needs to learn the code.
 
@@ -182,18 +265,31 @@ A **standup** is a short daily check. It isn't a status report to a manager. Wal
 - Asks for specific help
 - Says what you'll do in the meantime
 @end
+### When you disagree
 
-## When you disagree
+Agree **who decides** before you need to. Once it's decided, the people who argued against it help make it work.
 
-Two people can't both be right about which calendar to use, and somebody has to decide before Friday. Agree **who decides** before you need it. A common arrangement: the person doing the work decides what only affects their part, one named person decides what's shared, and anything hard to undo is written down as a decision record, which you met in [Architecture and decision records](#/learn/ship/architecture).
-
-Once it's decided, the people who argued against it help make it work. If they turn out to be right, the record says what was known at the time, and changing course isn't anybody's defeat.
-
-@quiz Meera thinks the team should use one date format everywhere, and Sam disagrees. It touches every feature. Who should settle it?
-- Whoever writes the next file that has a date | Then it's settled by accident, and again differently next week.
-- Nobody, each developer uses what they like | It's shared, so the differences meet in the database and the screens.
-+ The person the team named for shared decisions, after hearing both, and it gets written down | Right. It's shared and costly to change later, so it has one owner and a record.
+@pic Who settles it depends on what it touches
+<svg viewBox="0 0 460 190">
+  <rect class="box" x="10" y="10" width="200" height="46" rx="8"/>
+  <text x="110" y="39">only your part</text>
+  <rect class="box" x="10" y="72" width="200" height="46" rx="8"/>
+  <text x="110" y="101">shared by everyone</text>
+  <rect class="box" x="10" y="134" width="200" height="46" rx="8"/>
+  <text x="110" y="163">hard to undo</text>
+  <path d="M210 33h40M210 95h40M210 157h40"/>
+  <rect class="main" x="250" y="10" width="200" height="46" rx="8"/>
+  <text x="350" y="39">you decide</text>
+  <rect class="main" x="250" y="72" width="200" height="46" rx="8"/>
+  <text x="350" y="101">one named person</text>
+  <rect class="main" x="250" y="134" width="200" height="46" rx="8"/>
+  <text x="350" y="163">write a record</text>
+</svg>
+== alt
+A choice about your own part is yours. A shared one belongs to one named person. One that's hard to undo gets a written decision record.
 @end
+
+A written record says what was known at the time, so changing course later isn't anybody's defeat.
 
 @chat Ira wants to rewrite it
 You disagree about how to build the booking calendar. Ira wants to write one from scratch. You'd use an existing component.
@@ -224,30 +320,15 @@ END Whichever way the test goes, the team gets a decision with a reason, and nob
 == debrief
 Disagree about the problem, out loud and early. Then look for the cheapest way to find out. Once the team decides, help it work, even if it wasn't your choice.
 @end
+### Look back, change one thing
 
-## Look back, and change one thing
-
-A **retrospective** is a meeting every week or two about how the team works, not about the product. The useful ones end with **one** change that has **one owner** and a date to check it. "We should communicate better" changes nothing. "Sam adds a blocked column by Tuesday, and we check next retro whether blocked cards sit less than a day" can be done, and you can tell whether it was.
-
-@sort Which of these can a team act on?
-== buckets
-An action
-A wish
-== items
-1 Ira sets reviews as the first thing after standup, and we count waiting pull requests in two weeks | An owner, a change and a way to tell.
-2 Be more careful with merges | Nobody can tell on Friday whether it happened.
-1 Meera splits any card older than three days at Monday's standup | Specific, owned and checkable.
-2 Improve code quality | A goal with no first step and no owner.
-2 Everyone should write better cards | "Everyone" means nobody is responsible.
-== why
-If an action can't be marked done or not done, the same complaint comes back next retrospective.
-@end
+A **retrospective** is a meeting every week or two about how the team works. A useful one ends with one change, one owner and a date to check it. "Communicate better" changes nothing. "Sam adds a blocked column by Tuesday" can be checked.
 
 @ask
 ? Scrum or Kanban?
 Scrum plans work in fixed stretches, often two weeks, with set meetings. Kanban pulls the next card when there's room. Both fail when the board isn't true, so fix that first.
-? What if reviews take two days?
-Small pull requests can't flow through a slow queue. Agree that reviewing comes before starting something new, and ask for review by name.
+? An interviewer asks how you handle a disagreement in a team. What do I say?
+Tell one real case: what you each wanted, the requirement behind it, the cheap test you agreed on, and what you did once it was decided, even if it went against you.
 ? Do I have to pair all day?
 No. Many people find it tiring. Pair on the risky part, then split up.
 @end

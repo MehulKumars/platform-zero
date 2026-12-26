@@ -1,7 +1,8 @@
 ---
 title: Discovery
 goal: Turn "we need an app" into a one-page brief about a real problem, with a way to measure success.
-min: 25
+min: 18
+v: 2
 needs: ship/life-of-software
 ---
 Dr. Meera runs a vet clinic. Her message reads: *"We need an app. Can you build one by summer?"*
@@ -12,7 +13,26 @@ Dr. Meera runs a vet clinic. Her message reads: *"We need an app. Can you build 
 + "Happy to help. What's going wrong at the moment that made you think of an app?" | Right. It's friendly, and it asks for the event behind the request.
 @end
 
-An app is a **solution**. A **problem** is something that hurts somebody today, whether or not software exists. Keeping them apart matters because one problem has many solutions, and some cost nothing to build. **Discovery** is the work of finding the problem before choosing the fix.
+An app is a **solution**. A **problem** is something that hurts somebody today, whether or not software exists. **Discovery** is the work of finding the problem before choosing the fix.
+
+@pic One problem, many answers
+<svg viewBox="0 0 460 210">
+  <rect class="mark" x="10" y="75" width="170" height="60" rx="10"/>
+  <text x="95" y="102">owners miss</text>
+  <text x="95" y="122">vaccine visits</text>
+  <path d="M180 105l90-75M180 105l90-25M180 105l90 25M180 105l90 75"/>
+  <rect class="box" x="270" y="12" width="180" height="38" rx="8"/>
+  <text x="360" y="36">a phone call</text>
+  <rect class="box" x="270" y="62" width="180" height="38" rx="8"/>
+  <text x="360" y="86">a text message</text>
+  <rect class="box" x="270" y="112" width="180" height="38" rx="8"/>
+  <text x="360" y="136">a card to take home</text>
+  <rect class="box" x="270" y="162" width="180" height="38" rx="8"/>
+  <text x="360" y="186">an app</text>
+</svg>
+== alt
+One problem on the left, owners miss vaccine visits, with four possible solutions on the right: a phone call, a text message, a card to take home and an app.
+@end
 
 @sort Read each note from the first week. What kind of thing is it?
 == buckets
@@ -30,9 +50,9 @@ Constraint
 A **constraint** is a fact your solution has to live with: money, dates, laws, skills, the systems already there. Collect them early, because one can rule out your favourite idea.
 @end
 
-## Get from the request to the problem
+## Ask about what happened
 
-A request usually arrives as a solution. Ask what happens today, and keep asking until you hear something that goes wrong for a person.
+A request usually arrives as a solution. Ask what happens today, and keep asking until you hear something go wrong for a person.
 
 @walk text Three times "what happens today?"
 == step
@@ -56,23 +76,15 @@ The third answer points at the cause. Reminding works, and it stops when the des
 The request has become a sentence about people, with a number in it. An app is now one option among several.
 @end
 
-## Ask about what happened
+### A question worth asking
 
-When you interview someone, ask about the past. "Tell me about the last time an owner didn't turn up" gets a day, a name and what was done. "Would you use an app for this?" gets a polite guess.
+"Tell me about the last time an owner didn't turn up" gets a day, a name and what was done. "Would you use an app for this?" gets a polite guess. A **leading question** pushes the answer you're hoping for: "The calls take too long, don't they?"
 
-A **leading question** pushes the answer you're hoping for. "The phone calls take too long, don't they?" already says what you want to hear, and many people will agree to be agreeable.
-
-@rule A question worth asking
-1. It asks about something that **happened**: "the last time", "yesterday", "walk me through Tuesday".
-2. It doesn't contain the answer. No "don't you", and no suggested reason such as "because it's slow?".
+@rule A good interview question
+1. It asks about something that **happened**: "the last time", "walk me through Tuesday".
+2. It doesn't contain the answer. No "don't you", no suggested reason.
 3. It can't be answered with a polite yes.
 4. It's about their work, not about your idea.
-@end
-
-@why Why the past
-People describe what they imagine they'd do far less reliably than what they did. Asked whether they'd use a reminder app, clients picture a tidy week in which they remember to install it. Asked about the last appointment they missed, they tell you the phone was in another room.
-
-So questions about the past give you fewer compliments and more facts.
 @end
 
 @sort Would you ask it, or is something wrong with it?
@@ -91,15 +103,34 @@ Asks them to predict
 To repair a bad one, turn it towards a real day and take your own theory out of it.
 @end
 
-## Watch the work
+@why Why the past
+People describe what they imagine they'd do far less reliably than what they did. Asked whether they'd use a reminder app, clients picture a tidy week in which they remember to install it. Asked about the last appointment they missed, they tell you the phone was in another room.
+@end
 
-People leave out what they do without thinking. Sit at the front desk for a morning and you may see a paper diary with ticks beside the names already phoned, which nobody mentioned because it's only the diary. That's **observation**: watching the work where it happens.
+## The payer and the user
 
-Ask users about their day and their trouble. Don't ask them to design the fix. Sunil knows when reminders fail. He isn't the right person to decide whether the answer is a text, an email or a screen.
+The person who pays and the person who uses it are often different, and they know different things.
 
-## The person who pays and the person who uses it
+@pic Two people, two kinds of answer
+<svg viewBox="0 0 460 160">
+  <rect class="box" x="10" y="20" width="210" height="120" rx="10"/>
+  <text class="big" x="115" y="55">Meera pays</text>
+  <text class="soft" x="115" y="90">why it matters</text>
+  <text class="soft" x="115" y="116">what it's worth</text>
+  <rect class="main" x="240" y="20" width="210" height="120" rx="10"/>
+  <text class="big" x="345" y="55">Sunil uses it</text>
+  <text class="soft" x="345" y="90">how the work</text>
+  <text class="soft" x="345" y="116">really happens</text>
+</svg>
+== alt
+Meera, who pays, can tell you why the project matters and what it is worth. Sunil, who uses it, can tell you how the work really happens.
+@end
 
-They're often different people who want different things. The payer can tell you why the project exists and what it's worth. Only the user can tell you how the work really happens. If you skip the payer, you solve the wrong thing. If you skip the user, you build something nobody opens. [Finding the real problem](#/learn/fde/discovery) has more on leading these conversations.
+Skip the payer and you solve the wrong thing. Skip the user and you build something nobody opens.
+
+Also **watch the work**. People leave out what they do without thinking. Sit at the desk for a morning and you may see a paper diary with ticks beside the names already phoned, which nobody mentions because it's only the diary.
+
+Ask users about their day and their trouble. Don't ask them to design the fix. Sunil knows when reminders fail. He isn't the one to decide between a text, an email and a screen.
 
 @chat Two conversations at the clinic
 First Dr. Meera, who pays. Then Sunil, who sits at the front desk. Find the problem, a number, and a way to tell if it's fixed.
@@ -132,37 +163,54 @@ END Problem, starting number and a likely fix: automatic text reminders that acc
 The payer gave you the aim and the cost. The user gave you the cause. You needed both, and the answer turned out much smaller than "an app".
 @end
 
-## Test the riskiest guess first
+## Test your riskiest guess
 
-Your likely fix rests on **assumptions**, things you're treating as true without having checked. Write them down. Then pick the one that would sink the project if wrong and that you know least about, and test it in the cheapest way you can.
+Your likely fix rests on **assumptions**, things you're treating as true without having checked. Write them down. Then pick the one that would sink the project if wrong and that you know least about.
 
-Two cheap tests: a **mock screen**, a drawing or fake page people try to use, and a **manual version**, where a person does by hand what the software would do.
+@pic Which guess to test first
+<svg viewBox="0 0 460 220">
+  <rect class="box" x="60" y="10" width="190" height="85" rx="8"/>
+  <rect class="mark" x="260" y="10" width="190" height="85" rx="8"/>
+  <rect class="box" x="60" y="105" width="190" height="85" rx="8"/>
+  <rect class="box" x="260" y="105" width="190" height="85" rx="8"/>
+  <text x="355" y="59">test this now</text>
+  <text class="soft" x="155" y="59">keep an eye on it</text>
+  <text class="soft" x="155" y="153">leave it</text>
+  <text class="soft" x="355" y="153">check when handy</text>
+  <text class="soft" x="30" y="59">bad</text>
+  <text class="soft" x="30" y="153">mild</text>
+  <text class="soft" x="155" y="212">you know it</text>
+  <text class="soft" x="355" y="212">you don't know</text>
+</svg>
+== alt
+A square split in four. Guesses that would be bad if wrong and that you know little about are the ones to test now.
+@end
+
+Test it in the cheapest way you can. A **mock screen** is a drawing or fake page that people try to use. A **manual version** is a person doing by hand what the software would do.
 
 @quiz Your plan is automatic texts that owners can answer to move a date. Which assumption should you test first, and how?
-- That a server can send texts. Build the sending code. | Sending texts is a well-known job with paid services for it. It's hardly likely to sink you.
-+ That owners will reply to a text. Sunil sends tomorrow's reminders by hand from a phone for a week and counts the replies. | Right. The whole design depends on it, nobody knows yet, and a week of a phone costs almost nothing.
+- That a computer can send texts. Build the sending code. | Sending texts is a well-known job with paid services for it. It's hardly likely to sink you.
++ That owners will reply to a text. Sunil sends tomorrow's reminders by hand from a phone for a week and counts the replies. | Right. The whole design depends on it, nobody knows yet, and a week with a phone costs almost nothing.
 - That the screen looks good. Show Meera a polished design. | She isn't the one replying, and looks aren't the risk.
 @end
 
-Sometimes the test says don't build. The booking system the clinic already pays for may send reminders if someone switches them on. A changed routine may do it too. **Not building** is a real option, and saying so is part of the job.
+Sometimes the test says don't build. The booking system the clinic already pays for may send reminders if someone switches them on. **Not building** is a real option, and saying so is part of the job.
 
-## Say how you'll know
+## One page, with a number
 
-A **success measure** is a number you can read before and after, with a target and a date. The number you start from is the **baseline**. Get it before anything changes. Without it, "we cut missed appointments" can't be checked, because nobody knows what they were.
+A **success measure** is a number you can read before and after, with a target and a date. The number you start from is the **baseline**. Get it before anything changes.
 
-@quiz Which success measure would you write down?
-- "Clients are happier with our communication" | Nobody can tell whether it's true.
-- "The reminder system is live by June" | That measures whether you delivered, not whether it helped.
-- "Missed appointments are 2 a week or fewer" | A target with no starting point and no date. Was it 2 already?
-+ "Missed appointments fall from 6 a week, counted over March, to 2 or fewer within three months of launch" | Right. It has a baseline, a target and a date, and it could fail.
+@anatomy text A success measure, taken apart
+Missed appointments fall from 6 a week to 2 or fewer by October
+== part 6 a week :: Baseline | Where you are before anything changes.
+== part 2 or fewer :: Target | Where you want to be.
+== part by October :: Date | When you'll look.
 @end
 
-## One page
-
-A **brief** records what you learned, short enough that Meera will actually read it. Send it back and ask what's wrong with it. A correction now costs a sentence, and after the build it costs weeks. This draft was written in a hurry.
+A **brief** records what you learned, short enough that Meera will read it. Send it back and ask what's wrong with it. A correction now costs a sentence, and after the build it costs weeks.
 
 @inspect What's wrong with this brief?
-Click each line that would send the team the wrong way.
+It was written in a hurry. Click each line that would send the team the wrong way.
 == html
 <article>
   <h3>Clinic project brief</h3>

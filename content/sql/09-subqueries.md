@@ -1,10 +1,25 @@
 ---
 title: Subqueries, EXISTS and set operations
 goal: Put a query inside a query, and combine the results of two.
-min: 27
+min: 20
+v: 2
 needs: sql/more-joins, sql/nulls
 ---
-"Which parcels are heavier than average?" needs two answers in a row: first the average, then the parcels above it. Your first idea might be to write `where kg > avg(kg)`.
+A courier wants the parcels that are heavier than average. That's two questions in a row, and the second can't start until the first has an answer.
+
+@pic Two questions, one after the other
+<svg viewBox="0 0 460 170">
+  <rect class="box" x="20" y="20" width="200" height="50" rx="8"/><text x="120" y="50">What's the average?</text>
+  <path d="M222 45H266"/><path class="solid" d="M274 45l-10-6v12z"/>
+  <rect class="mark" x="276" y="20" width="164" height="50" rx="8"/><text class="big" x="358" y="51">6.25</text>
+  <path d="M358 72V98"/><path class="solid" d="M358 106l-6-10h12z"/>
+  <rect class="main" x="100" y="108" width="340" height="50" rx="8"/><text x="270" y="138">Which parcels weigh more than it?</text>
+</svg>
+== alt
+The first question gives one number, 6.25, and the second question uses that number.
+@end
+
+The `parcels` table holds four weights: 2, 9, 4 and 10. Your first idea might be `where kg > avg(kg)`, which fails. `where` looks at one row at a time, before anything is averaged.
 
 @predict sql What does this print?
 create table parcels(id integer primary key, kg integer);
@@ -30,7 +45,22 @@ The inner query is complete on its own. It averages all four weights: 25 divided
 Now each row is tested against that number. 9 and 10 pass, 2 and 4 don't.
 @end
 
-A query inside another is a **subquery**. It always sits in brackets. What it's allowed to give back depends on where you put it, because a result is a table, and a table can be one cell, one column or a whole grid.
+## A query where a value goes
+
+A query inside another is a **subquery**. It always sits in brackets.
+
+@word subquery, subqueries :: A query written in brackets inside another query, such as `(select avg(kg) from parcels)`.
+
+@anatomy sql The parcel query, taken apart
+select id from parcels
+where kg > (select avg(kg) from parcels);
+== part select id from parcels :: Outer query | It tests each parcel.
+== part (select avg(kg) from parcels) :: Subquery | It gives back one number.
+@end
+
+### What it may give back
+
+A result is a table, so it can be one cell, one column or several columns and rows. Where you put the subquery decides which of these is allowed.
 
 @rule Where a subquery can stand
 | Place | Example | It may give |
@@ -41,9 +71,11 @@ A query inside another is a **subquery**. It always sits in brackets. What it's 
 | after `exists` | `exists (select ...)` | anything: only "is there a row?" counts |
 @end
 
-The first kind is a **scalar** subquery. If it finds no row, its value is NULL. If it finds **two or more** rows, PostgreSQL stops with an error, while SQLite silently takes the first. Make sure it can't happen, with an aggregate or by filtering on a unique column.
+### One value, or trouble
 
-The third kind is what you used to fix fan-out: the inner result gets a name and behaves like any table.
+The first kind is a **scalar** subquery. If it finds no row, its value is NULL.
+
+If it finds two or more rows, PostgreSQL stops with an error, while SQLite silently takes the first. Use an aggregate, or filter on a unique column, so it can't happen.
 
 @code sql Above the average price
 Show each product that costs more than the average: its `name`, and how much more as `above`. Sort by name.
@@ -76,7 +108,13 @@ A scalar subquery can stand wherever a number can, in `select` as well as `where
 
 So far the inner query could run by itself. A **correlated** subquery mentions a column of the outer row, so its answer can differ from row to row.
 
-"Who earns more than the average **in their own city**?"
+"Which riders earn more than the average **in their own city**?"
+
+| name | city | pay |
+|---|---|---|
+| Ravi | Pune | 10 |
+| Sia | Pune | 30 |
+| Tom | Agra | 8 |
 
 @walk sql One inner run per outer row
 == code
@@ -104,11 +142,28 @@ Next row. The inner query gives 20 again, and 30 passes.
 Now the inner query averages Agra only. Tom's pay equals that average, and `>` needs more.
 @end
 
-"Once per outer row" is the meaning. The engine is free to get the same answers in a cheaper way, such as working out each city's average once.
+"Once per outer row" is what it means. The engine is free to get the same answers in a cheaper way, such as working out each city's average once.
 
-## EXISTS asks one thing
+## Is there a row at all?
 
-`exists (subquery)` is true if the subquery returns at least one row, and false if it returns none. The values don't matter, so people write `select 1`. `not exists` is the opposite. Both are only ever true or false, never NULL.
+`exists (subquery)` is true if the subquery returns at least one row, and false if it returns none. The values don't matter, so people write `select 1`.
+
+`not exists` is the opposite. Both are only ever true or false, never NULL.
+
+@pic Why NOT IN can go silent
+<svg viewBox="0 0 460 210">
+  <text class="soft" x="230" y="20">products 1 and 2, sales of product 1 and of NULL</text>
+  <text class="code" x="120" y="54">2 not in (1, NULL)</text>
+  <rect class="box" x="30" y="66" width="180" height="34" rx="7"/><text class="code" x="120" y="88">2 &lt;&gt; 1: true</text>
+  <rect class="bad" x="30" y="108" width="180" height="34" rx="7"/><text class="code" x="120" y="130">2 &lt;&gt; NULL: NULL</text>
+  <text x="120" y="172">together: NULL</text><text class="soft" x="120" y="196">product 2 is dropped</text>
+  <text class="code" x="345" y="54">not exists</text>
+  <rect class="box" x="255" y="66" width="180" height="76" rx="7"/><text x="345" y="98">any sale with</text><text x="345" y="120">product_id = 2?</text>
+  <text x="345" y="172">no row: true</text><text class="soft" x="345" y="196">product 2 is kept</text>
+</svg>
+== alt
+NOT IN compares 2 with every value, including NULL, and ends up unknown. NOT EXISTS looks for a matching row, finds none and is true.
+@end
 
 @predict sql One sale was recorded without a product. What do the two counts give?
 create table products(id integer);
@@ -138,9 +193,9 @@ Every query takes tables in and gives a table out. Because the output is the sam
 The cost is in reading. You have to start at the innermost bracket and work out, which gets tiring at three levels. The next lesson gives the steps names.
 @end
 
-## For all
+## Every one of them
 
-SQL has `exists` ("at least one") but no "for all". You turn the sentence around. "Every item of this order is in stock" becomes "there is **no** item of this order that is **not** in stock".
+SQL has `exists` ("at least one") but no "for all". You turn the sentence around. "Every item is in stock" becomes "there is **no** item that is **not** in stock".
 
 @quiz Which condition on an order `o` means "every item is in stock"?
 - `exists (select 1 from items i where i.order_id = o.id and i.in_stock = 1)` | That's "at least one item is in stock".
@@ -148,70 +203,19 @@ SQL has `exists` ("at least one") but no "for all". You turn the sentence around
 - `not exists (select 1 from items i where i.order_id = o.id and i.in_stock = 1)` | That's "no item is in stock".
 @end
 
-## Combining whole results
+### Two turns, two subqueries
 
-The other way to use two queries is to put one result under, or against, the other.
+"Who bought every tea?" turns into: keep a customer if there is **no** tea that they have **not** bought.
 
-@rule Set operations
-| Operator | Keeps |
-|---|---|
-| `union all` | every row of both, duplicates included |
-| `union` | rows of either, each once |
-| `intersect` | rows that are in both, each once |
-| `except` | rows of the first that aren't in the second, each once |
-
-Both sides need the same **number** of columns, matched by position. Column names come from the first query. One `order by` goes at the very end and sorts the whole result. For these operators, two NULLs count as the same value.
-@end
-
-SQLite applies a chain of them **left to right**. PostgreSQL does `intersect` before the others, so the same text can mean two things. When you mix them, put each pair in its own subquery and the question disappears.
-
-@spot sql This should give total takings from both tills, and it comes out too low. Which line is wrong?
-== code
-select sum(amount) from (
-  select amount from front_till  ~~ reads every sale at the front
-  union  --!!
-  select amount from back_till  ~~ reads every sale at the back
-) t;  ~~ a subquery in from needs brackets and may have an alias
-== why
-`union` removes duplicate rows, and here a row is only an amount. Two separate sales of 50 are two equal rows, so one disappears. `union all` keeps them. Use `union` only when you really mean "each value once".
-@end
-
-@code sql In one list but not the other
-`old_list(email)` and `new_list(email)` should match. Show every address that's in **exactly one** of them, with a second column `side` that holds `only old` or `only new`. Sort by email.
-== seed
-create table old_list(email text);
-create table new_list(email text);
-insert into old_list values ('a@x'),('b@x'),('c@x'),('c@x');
-insert into new_list values ('b@x'),('d@x');
-== seed2
-create table old_list(email text);
-create table new_list(email text);
-insert into old_list values ('m@y'),('n@y');
-insert into new_list values ('n@y'),('o@y'),('p@y'),('p@y');
-== starter
-select email, 'only old' as side from old_list
-except
-select email, 'only new' from new_list;
-== solution
-select email, 'only old' as side
-from (select email from old_list except select email from new_list) a
-union all
-select email, 'only new'
-from (select email from new_list except select email from old_list) b
-order by email;
-== ordered
-== wrong
-select email, 'only old' as side from old_list except select email, 'only new' from new_list order by email;
-== wrong
-select email, 'only old' as side from old_list where email not in (select email from new_list) union all select email, 'only new' from new_list where email not in (select email from old_list) order by email;
-== hint
-Find one direction first: in old, except those in new. Then the other direction.
-== hint
-`a except b union all b except a` is read left to right and goes wrong. Wrap each `except` in its own subquery in `from`.
-== hint
-Add the label outside the subquery, so it doesn't take part in the comparison.
-== why
-If the label is inside the `except`, `('b@x','only old')` and `('b@x','only new')` are different rows, so nothing is removed. Writing it with `not in` instead lists `c@x` twice, because `not in` keeps duplicates and `except` doesn't.
+@pic Look for the gap
+<svg viewBox="0 0 460 150">
+  <text class="soft" x="220" y="24">Assam</text><text class="soft" x="330" y="24">Oolong</text>
+  <text x="80" y="62">Asha</text><rect class="good" x="170" y="40" width="100" height="34" rx="7"/><text x="220" y="62">bought</text><rect class="good" x="280" y="40" width="100" height="34" rx="7"/><text x="330" y="62">bought</text>
+  <text x="80" y="102">Ben</text><rect class="good" x="170" y="80" width="100" height="34" rx="7"/><text x="220" y="102">bought</text><rect class="bad" x="280" y="80" width="100" height="34" rx="7"/><text x="330" y="102">gap</text>
+  <text class="soft" x="230" y="140">one gap is enough to drop a customer</text>
+</svg>
+== alt
+Asha has bought both teas, so there's no gap and she is kept. Ben never bought the second one, so he is dropped.
 @end
 
 @code sql Customers who bought every tea
@@ -257,6 +261,87 @@ That's a `not exists` over teas, and inside it a `not exists` over this customer
 The innermost query mentions both `c.id` and `p.id`. It asks: did this customer ever buy this tea?
 == why
 Read it outward: keep a customer if you can't find a tea for which you can't find a sale. Counting also works if you count **different** teas, with `count(distinct p.id)`. With `count(*)`, buying one tea twice looks like buying two teas. If there were no teas at all, every customer would pass, since there'd be no counterexample.
+@end
+
+## Stacking two results
+
+The other way to use two queries is to put one result under, or against, the other.
+
+@pic Two lists, three regions
+<svg viewBox="0 0 460 170">
+  <rect class="box" x="20" y="44" width="140" height="60" rx="8"/><text x="90" y="80">only old</text>
+  <rect class="mark" x="160" y="44" width="140" height="60" rx="8"/><text x="230" y="80">both</text>
+  <rect class="box" x="300" y="44" width="140" height="60" rx="8"/><text x="370" y="80">only new</text>
+  <path class="open" d="M20 34V26H300V34"/><text class="code" x="160" y="18">old_list</text>
+  <path class="open" d="M160 114V122H440V114"/><text class="code" x="300" y="142">new_list</text>
+  <text class="soft" x="230" y="164">intersect is the middle, except is one end</text>
+</svg>
+== alt
+Old and new overlap. The overlap is what intersect returns, and each except returns one of the two ends.
+@end
+
+@rule Set operations
+| Written | Keeps |
+|---|---|
+| `union all` | every row of both, duplicates included |
+| `union` | rows of either, each once |
+| `intersect` | rows that are in both, each once |
+| `except` | rows of the first that aren't in the second, each once |
+
+Both sides need the same **number** of columns, matched by position. Column names come from the first query. One `order by` goes at the very end and sorts the whole result. In all of these, two NULLs count as the same value.
+@end
+
+SQLite applies a chain of them **left to right**. PostgreSQL does `intersect` before the others, so the same text can mean two things. When you mix them, put each pair in its own subquery and the question disappears.
+
+@spot sql This should give total takings from both tills, and it comes out too low. Which line is wrong?
+== code
+select sum(amount) from (
+  select amount from front_till  ~~ reads every sale at the front
+  union  --!!
+  select amount from back_till  ~~ reads every sale at the back
+) t;  ~~ a subquery in from needs brackets and may have an alias
+== why
+`union` removes duplicate rows, and here a row is only an amount. Two separate sales of 50 are two equal rows, so one disappears. `union all` keeps them. Use `union` only when you really mean "each value once".
+@end
+
+### Mixing two of them
+
+@code sql In one list but not the other
+`old_list(email)` and `new_list(email)` should match. Show every address that's in **exactly one** of them, with a second column `side` that holds `only old` or `only new`. Sort by email.
+== seed
+create table old_list(email text);
+create table new_list(email text);
+insert into old_list values ('a@x'),('b@x'),('c@x'),('c@x');
+insert into new_list values ('b@x'),('d@x');
+== seed2
+create table old_list(email text);
+create table new_list(email text);
+insert into old_list values ('m@y'),('n@y');
+insert into new_list values ('n@y'),('o@y'),('p@y'),('p@y');
+== starter
+select email, 'only old' as side from old_list
+except
+select email, 'only new' from new_list;
+== solution
+select email, 'only old' as side
+from (select email from old_list except select email from new_list) a
+union all
+select email, 'only new'
+from (select email from new_list except select email from old_list) b
+order by email;
+== ordered
+== wrong
+select email, 'only old' as side from old_list except select email, 'only new' from new_list order by email;
+== wrong
+select email, 'only old' as side from old_list where email not in (select email from new_list) union all select email, 'only new' from new_list where email not in (select email from old_list) order by email;
+== hint
+Find one direction first: in old, except those in new. Then the other direction.
+== hint
+`a except b union all b except a` is read left to right and goes wrong. Wrap each `except` in its own subquery in `from`.
+== hint
+Add the label outside the subquery, so it doesn't take part in the comparison.
+== why
+If the label is inside the `except`, `('b@x','only old')` and `('b@x','only new')` are different rows, so nothing is removed. Writing it with `not in` instead lists `c@x` twice, because `not in` keeps duplicates and `except` doesn't.
 @end
 
 @deep ANY and ALL

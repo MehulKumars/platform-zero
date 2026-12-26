@@ -198,6 +198,22 @@ const G: Record<string, ReactNode> = {
       ))}
     </>
   ),
+  /* A flag on the higher of two hills. */
+  lead: (
+    <>
+      <path className="m s" d="M5 41l13-19a3 3 0 0 1 5 0l5 7 3-4a3 3 0 0 1 5 0l8 16z" />
+      <path className="ls" d="M20.500 20V7" />
+      <path className="m f" d="M20.500 7l11 4.500-11 4.500z" />
+    </>
+  ),
+  /* A door that stands open. */
+  hire: (
+    <>
+      <rect className="m s" x="11" y="7" width="26" height="34" rx="3" />
+      <path className="m f" d="M15 7l13 5a2 2 0 0 1 1 2v27l-13-4a2 2 0 0 1-1-2z" />
+      <circle className="s" cx="25" cy="26" r="1.800" />
+    </>
+  ),
   /* Two speech bubbles, one answering the other. */
   pair: (
     <>
