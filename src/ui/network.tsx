@@ -227,9 +227,11 @@ export function Network({ idx, path: chosen, peek }: { idx: ContentIndex; path?:
           <p key="none">
             <span>
               {path
-                ? 'Take the courses in this order. What you learn in one is used in the next.'
-                : peek?.way.length
-                  ? `${peek.name}: ${peek.way.map((g) => idx.lines.find((x) => x.id === g.line)!.name).join(', ')}.`
+                ? 'Take the courses in this order. What you learn in one is used in the next. Press Start when it looks right to you.'
+                : peek
+                  ? peek.name
+                    ? `Click to choose ${peek.name}. It takes you through ${names(peek.way.map((g) => g.line))}.`
+                    : 'Click to look around without a goal. Every course stays open.'
                   : 'Point at a course. A full line means one comes before the other. A dotted line means they go well together.'}
             </span>
           </p>
