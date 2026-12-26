@@ -776,15 +776,16 @@
    "short": "UX",
    "color": "#9e4172",
    "dark": "#f7a6cc",
-   "about": "Layout, type, colour and flow, learned by building pages and finding what's wrong with others.",
+   "about": "From nothing to a portfolio: how people see, layout, type and colour, Figma, whole flows, research, testing, and getting hired.",
    "terminus": "A clinic, redesigned",
    "area": "craft",
    "level": 1,
    "units": [
     {
      "name": "Seeing",
-     "about": "How eyes and attention work, and what a screen is made of.",
+     "about": "What a designer does, how eyes and attention work, and what a screen is made of.",
      "lessons": [
+      "what-design-is",
       "parts-of-a-page",
       "how-people-see",
       "hierarchy",
@@ -793,44 +794,59 @@
     },
     {
      "name": "The visual system",
-     "about": "Space, grids, type and colour.",
+     "about": "Space, grids, type, colour and pictures, first drawn and then built in Figma.",
      "lessons": [
       "space",
       "layout-grids",
       "type",
       "colour",
-      "colour-themes"
+      "colour-themes",
+      "pictures-icons",
+      "figma-layout",
+      "rebuild"
      ]
     },
     {
      "name": "Using it",
-     "about": "Components, states, forms, finding the way, feedback, touch and data.",
+     "about": "Components, states, forms, whole flows, feedback, touch and data.",
      "lessons": [
       "states",
       "forms",
       "finding-the-way",
+      "flows",
       "feedback-motion",
       "mobile",
-      "data-display"
+      "data-display",
+      "figma-components"
      ]
     },
     {
      "name": "People",
-     "about": "Research, prototypes, words, testing, access.",
+     "about": "Research, prototypes, words, testing, access, and whether it worked.",
      "lessons": [
       "people",
       "from-idea-to-prototype",
       "words",
       "testing",
-      "for-everyone"
+      "for-everyone",
+      "measuring"
      ]
     },
     {
-     "name": "Shipping",
-     "about": "Systems, handoff, critique, the clinic.",
+     "name": "Working with others",
+     "about": "Design systems, AI, handoff and critique.",
      "lessons": [
       "design-systems",
-      "handoff-critique",
+      "design-with-ai",
+      "handoff-critique"
+     ]
+    },
+    {
+     "name": "Getting hired",
+     "about": "Case studies, interviews, and one last clinic.",
+     "lessons": [
+      "case-studies",
+      "design-interviews",
       "terminus"
      ]
     }

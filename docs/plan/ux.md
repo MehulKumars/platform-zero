@@ -24,13 +24,27 @@
 - Laws of UX: the named laws interviewers ask about (Fitts, Hick, Jakob, proximity, common region, Miller, Tesler, Von Restorff, peak-end). https://lawsofux.com/
 
 ## Units
-1. Seeing | how eyes and attention work, and what a screen is made of | parts-of-a-page, how-people-see, hierarchy, grouping
-2. The visual system | space, grids, type and colour | space, layout-grids, type, colour, colour-themes
-3. Using it | components, states, forms, finding the way, feedback, touch and data | states, forms, finding-the-way, feedback-motion, mobile, data-display
-4. People | research, prototypes, words, testing, access | people, from-idea-to-prototype, words, testing, for-everyone
-5. Shipping | systems, handoff, critique, the clinic | design-systems, handoff-critique, terminus
+1. Seeing | what a designer does, how eyes and attention work, and what a screen is made of | what-design-is, parts-of-a-page, how-people-see, hierarchy, grouping
+2. The visual system | space, grids, type, colour and pictures, first drawn and then built in Figma | space, layout-grids, type, colour, colour-themes, pictures-icons, figma-layout, rebuild
+3. Using it | components, states, forms, whole flows, feedback, touch and data | states, forms, finding-the-way, flows, feedback-motion, mobile, data-display, figma-components
+4. People | research, prototypes, words, testing, access, and whether it worked | people, from-idea-to-prototype, words, testing, for-everyone, measuring
+5. Working with others | design systems, AI, handoff and critique | design-systems, design-with-ai, handoff-critique
+6. Getting hired | case studies, interviews, and one last clinic | case-studies, design-interviews, terminus
 
-Each unit needs a closing pull-together. Units 1 to 4 have no checkpoint lesson of their own, so end `grouping`, `colour-themes`, `data-display` and `for-everyone` with one larger mixed task (named below).
+Each unit needs a closing pull-together. Beside the lessons there are six portfolio pieces in `content/projects/pf-*.md`. Each one can be started after the unit it belongs to:
+
+| Piece | After unit | What it proves |
+|---|---|---|
+| `pf-landing` A landing page for someone real | 2 | visual craft, words, one job done well |
+| `pf-app` An app, from the first tap to the last | 3 | flows, every state, components, a prototype |
+| `pf-redesign` Fix something people struggle with | 4 | interviews, evidence, before and after |
+| `pf-dashboard` A dashboard and its design system | 5 | data, density, tokens, light and dark |
+| `pf-ai-site` From an idea to a live site, with AI | 5 | briefing, judging, shipping, measuring |
+| `pf-portfolio` Your portfolio | 6 | choosing, writing, finishing |
+
+## What employers ask for
+
+NextLeap counted 88 design adverts posted from August to November 2026, 85% of them for beginners. Share that mentions it, and where we teach it: Figma 92% (`figma-layout`, `figma-components`, all pieces); prototyping 82% (`from-idea-to-prototype`, `figma-components`); finished interface design 82% (unit 2, `rebuild`); design systems 78% (`design-systems`, `pf-dashboard`); responsive design 78% (`layout-grids`, `mobile`); portfolio and case studies 68% (`case-studies`, all pieces); usability testing 67% (`testing`); interaction and motion 67% (`feedback-motion`, `states`); research 61% (`people`, `pf-redesign`); handoff 59% (`handoff-critique`); product thinking 38% (`what-design-is`, `measuring`); accessibility 32% (`for-everyone`); AI tools 26% (`design-with-ai`, `pf-ai-site`); HTML and CSS 23% (exercises throughout); data 14% (`measuring`). https://nextleap.app/blog/hiring-trends/ui-ux-designer-skills-2027-what-job-descriptions-ask-for/
 
 ## Lessons
 
@@ -263,6 +277,45 @@ Each unit needs a closing pull-together. Units 1 to 4 have no checkpoint lesson 
 - **People get wrong:** polishing before fixing blockers; cutting fields without asking.
 - **Practise:** keep `sort`, `studio`, `web`, `chat`; add `web` the keyboard time picker (radio group), checked at 320 px; `open` test plan and success measures.
 - **Sources:** https://www.w3.org/TR/WCAG22/
+
+### what-design-is (new) What a designer does
+- **Goal:** Follow one problem from complaint to proof; tell UX, UI and product design apart.
+- **Sources:** https://nextleap.app/blog/hiring-trends/ui-ux-designer-skills-2027-what-job-descriptions-ask-for/ ; https://www.nngroup.com/articles/state-of-ux-2026/
+
+### pictures-icons (new) Pictures, icons and depth
+- **Goal:** Choose pictures and icons that do a job, keep words on them readable, show height with shadow.
+- **Sources:** https://www.nngroup.com/articles/icon-usability/ ; https://developer.mozilla.org/en-US/docs/Web/CSS/object-fit
+
+### figma-layout (new) Figma: frames and auto layout
+- **Goal:** Build a card in Figma that survives other text and widths, and read it as CSS.
+- **Sources:** https://help.figma.com/hc/en-us/articles/360040451373-Guide-to-auto-layout-in-Figma ; https://help.figma.com/hc/en-us/articles/13838684089751-Starter-plan-overview
+
+### rebuild (new) Rebuild a great screen
+- **Goal:** Copy a screen exactly to learn why each part is the way it is, then use it on another subject.
+
+### flows (new) Flows: every screen, in order
+- **Goal:** Map a task with its wrong turns and list every screen and state.
+- **Sources:** https://www.nngroup.com/articles/user-journeys-vs-user-flows/
+
+### figma-components (new) Figma: components and prototypes
+- **Goal:** Components, properties, variables, and a prototype people can try.
+- **Sources:** https://help.figma.com/hc/en-us/articles/5579474826519-Explore-component-properties ; https://help.figma.com/hc/en-us/articles/360056440594-Create-and-use-variants ; https://help.figma.com/hc/en-us/articles/15343816063383-Modes-for-variables
+
+### measuring (new) Did it work?
+- **Goal:** Choose a number that shows whether a design helped and read it honestly.
+- **Sources:** https://research.google/pubs/measuring-the-user-experience-on-a-large-scale-user-centered-metrics-for-web-applications/ ; https://www.nngroup.com/articles/success-rate-the-simplest-usability-metric/
+
+### design-with-ai (new) Designing with AI
+- **Goal:** Brief an AI for real users, work in approved steps, judge the result.
+- **Sources:** https://www.nngroup.com/articles/ai-prototyping/ ; https://www.atlassian.com/blog/ai-at-work/atlassians-design-md-is-here-what-we-learned-testing-portable-design-context-in-practice ; https://arxiv.org/abs/2603.13036
+
+### case-studies (new) A portfolio that gets read
+- **Goal:** Turn a project into a case study that is understood in a minute and believed in ten.
+- **Sources:** https://www.nngroup.com/articles/ux-design-portfolios/ ; https://help.dribbble.com/en/articles/11062601-creating-dribbble-shots
+
+### design-interviews (new) The design interview
+- **Goal:** Present a project, critique an app, solve a whiteboard problem aloud.
+- **Sources:** https://www.uxdesigninstitute.com/blog/what-to-expect-ux-job-interview/ ; https://www.nngroup.com/articles/state-of-ux-2026/
 
 ## Pictures needed (`src/ui/sims.tsx` has none for design)
 Lessons can be written with `@demo html` without them; in order of value:

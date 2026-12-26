@@ -7,7 +7,7 @@ import { chrome, serve } from '../tests/browser.ts';
 import type { Files } from '../src/web/types.ts';
 /* content/shots/<id>.js: what somebody would have typed before the picture. Written with the same tools as a project's checks. */
 const use = (id: string) => { const f = `content/shots/${id}.js`; return existsSync(f) ? readFileSync(f, 'utf8') : ''; };
-const only = process.argv.slice(2), all = loadContent().projects.filter((p) => !['py', 'js', 'ts', 'go', 'cpp', 'sql', 'api'].includes(p.kit) && (only.length ? only.includes(p.id) : true));
+const only = process.argv.slice(2), all = loadContent().projects.filter((p) => !['py', 'js', 'ts', 'go', 'cpp', 'sql', 'api', 'design'].includes(p.kit) && (only.length ? only.includes(p.id) : true));
 const s = serve(), b = await chrome(); mkdirSync('public/shots', { recursive: true });
 for (const P of all) {
   /* One small screen fills the picture; a whole product is shown at laptop size. */

@@ -403,7 +403,7 @@ function Arrival({ idx, l, at, next }: X & { l: LessonMeta; at: string; next?: L
                       <b>{p.title}</b>
                       <span>{p.pitch}</span>
                     </span>
-                    <em>{p.kind === 'challenge' ? 'one screen' : 'project'}</em>
+                    <em>{p.kind === 'challenge' ? 'one screen' : p.kind === 'portfolio' ? 'portfolio piece' : 'project'}</em>
                   </a>
                 </li>
               ))}

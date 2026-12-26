@@ -18,6 +18,7 @@ import { SIM } from './sims.tsx';
 import { gain, get, go, loadProject, set, setCode, useDraft, useLoad, useStore } from './store.tsx';
 import { Studio } from './studio.tsx';
 import { toast } from './toast.tsx';
+import { PortfolioPiece } from './portfolio.tsx';
 import { FileView, save, useHelp } from './webblocks.tsx';
 import { useFiles, Workshop } from './workshop.tsx';
 
@@ -37,8 +38,11 @@ export const KIT_NAME: Record<string, string> = {
   next: 'Next.js',
   api: 'Node server',
   fullstack: 'React and a server',
+  design: 'Figma or any design tool',
 };
 
+/** In the order the design course prepares you for them. */
+const PIECES = ['pf-landing', 'pf-app', 'pf-redesign', 'pf-dashboard', 'pf-ai-site', 'pf-portfolio'];
 export function Build({ idx }: X) {
   useTitle('Build');
   const st = useStore((s) => s.projects),
@@ -55,7 +59,9 @@ export function Build({ idx }: X) {
     }, [idx, on, st]),
     of = (p: { line: string }) => LINE(idx, p.line).area,
     list = caps.filter((p) => !area || of(p) === area),
-    areas = idx.areas.filter((a) => caps.some((p) => of(p) === a.id));
+    areas = idx.areas.filter((a) => caps.some((p) => of(p) === a.id)),
+    pieces = PIECES.flatMap((id) => idx.projects.find((p) => p.id === id) ?? []),
+    shown = pieces.filter((p) => st[p.id]?.done).length;
   return (
     <div className="page">
       <Head title="Build">Projects you can show people, and benches to try things on.</Head>
@@ -128,6 +134,38 @@ export function Build({ idx }: X) {
           })}
         </ul>
       </section>
+      <section id="portfolio">
+        <h2>A design portfolio</h2>
+        <p>
+          Six pieces, from the first conversation to finished screens and a written case study. You choose the subject.
+          {shown > 0 && ` ${shown} of ${pieces.length} finished.`}
+        </p>
+        <ol className="pflist">
+          {pieces.map((p) => {
+            const s = st[p.id];
+            return (
+              <li key={p.id} className={`l-${p.line}`}>
+                <a href={`#/project/${p.id}`}>
+                  <b>{p.title}</b>
+                  <span>{p.pitch}</span>
+                  <em>
+                    {s?.done ? (
+                      <>
+                        <Icon n="check" s={16} />
+                        Finished
+                      </>
+                    ) : s ? (
+                      `Stage ${s.step + 1} of ${p.milestones}`
+                    ) : (
+                      `${p.milestones} stages, about ${p.hours} hours`
+                    )}
+                  </em>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
       <section>
         <h2>System design missions</h2>
         <p>A day of traffic runs through your design. See what breaks.</p>
@@ -167,7 +205,7 @@ export function ProjectPage({ idx, id }: X & { id: string }) {
   useTitle(meta?.title);
   if (error) return error === 'missing' || !meta ? <Missing what="project" /> : <Failed retry={retry} />;
   if (!p) return meta ? <Loading /> : <Missing what="project" />;
-  return <ProjectBody key={id} idx={idx} p={p} />;
+  return p.kind === 'portfolio' ? <PortfolioPiece key={id} idx={idx} p={p} /> : <ProjectBody key={id} idx={idx} p={p} />;
 }
 function ProjectBody({ idx, p }: X & { p: Project }) {
   const st = useStore((s) => s.projects[p.id]),
