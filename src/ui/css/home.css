@@ -42,20 +42,6 @@
     var(--float);
   isolation: isolate;
 }
-/* The one light source on the page: it takes the colour of the example. */
-.bench::before {
-  content: '';
-  position: absolute;
-  inset: -14% -10% -18%;
-  z-index: -1;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, var(--line), transparent);
-  /* Light doesn't catch taps. */
-  pointer-events: none;
-  opacity: 0.2;
-  filter: blur(30px);
-  transition: background var(--travel) var(--ease);
-}
 .bench::after {
   content: '';
   position: absolute;
@@ -842,27 +828,53 @@
   padding: 0;
   margin: var(--s5) 0 0;
 }
+/* Four stops on a line, as in every course here. Where you've been is filled in, where you are is lit. */
 .loopsteps li {
+  position: relative;
   margin: 0;
-  padding: 0.85rem 1.1rem;
+  padding: 0 0 1.75rem 2.25rem;
   display: grid;
   color: var(--soft);
-  transition: color var(--med) var(--ease);
+}
+.loopsteps li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.3em;
+  width: 17px;
+  height: 17px;
+  border: 3px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.loopsteps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: calc(0.3em + 17px);
+  bottom: -0.3em;
+  width: 3px;
+  background: var(--rule);
+}
+.loopsteps .past::before {
+  background: var(--line);
+  border-color: var(--line);
+}
+.loopsteps li.past:not(:last-child)::after {
+  background: var(--line);
+}
+.loopsteps [aria-current]::before {
+  background: var(--sign);
+  border-color: var(--ink);
 }
 .loopsteps li b {
   font-weight: 650;
+}
+.loopsteps [aria-current] b {
   color: var(--ink);
 }
 .loopsteps li span {
   font-size: var(--t2);
-}
-.loopsteps .glide {
-  background: var(--card);
-  border-radius: 14px;
-  box-shadow:
-    0 0 0 1px rgb(var(--line-a) / 0.09),
-    inset 4px 0 0 var(--sign),
-    var(--lift);
 }
 .loopcard {
   background: var(--card);
@@ -1009,6 +1021,29 @@ a:hover > .shot {
 }
 
 @media (max-width: 1080px) {
+  /* On a phone the exercise matters more than the list, so the four stops lie down in one row. */
+  .loopsteps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: var(--s4);
+  }
+  .loopsteps li {
+    padding: 26px 0 0;
+  }
+  .loopsteps li::before {
+    top: 0;
+  }
+  .loopsteps li:not(:last-child)::after {
+    left: 17px;
+    right: 0;
+    top: 7px;
+    bottom: auto;
+    width: auto;
+    height: 3px;
+  }
+  .loopsteps li span {
+    display: none;
+  }
   .hero,
   .loop {
     grid-template-columns: minmax(0, 1fr);

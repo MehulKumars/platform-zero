@@ -219,8 +219,7 @@ const list = (x: unknown[]) => `[${x.join(', ')}]`;
 function Loop() {
   const [step, setStep] = useState(0),
     [guess, setGuess] = useState<string>(),
-    [fix, setFix] = useState<'cmp' | 'flip'>(),
-    glide = useGlide<HTMLOListElement>(step);
+    [fix, setFix] = useState<'cmp' | 'flip'>();
   /* Run for real, here. */
   const plain = useMemo(() => list([...DATA].sort()), []),
     fixed = useMemo(() => list([...DATA].sort((a, b) => a - b)), []),
@@ -230,8 +229,7 @@ function Loop() {
     <section className="loop" aria-labelledby="looph">
       <div>
         <h2 id="looph">Try a lesson in twenty seconds</h2>
-        <ol className="loopsteps gliding" ref={glide}>
-          <i className="glide" aria-hidden="true" />
+        <ol className="loopsteps l-js">
           {STEPS.map(([n, t], i) => (
             <li key={n} aria-current={i === step ? 'step' : undefined} className={i < step ? 'past' : ''}>
               <b>{n}</b>

@@ -664,8 +664,7 @@ const Note = ({ s }: { s: NoteStep }) =>
       <Html html={s.html} className="text" />
     </details>
   ) : (
-    <aside className={`fact ${s.kind === 'why' ? 'why-so' : ''}`}>
-      <small>{s.kind === 'why' ? "Why it's like this" : 'The exact rule'}</small>
+    <aside className={`fact ${s.kind === 'why' ? 'why-so' : ''}`} aria-label={s.kind === 'why' ? 'The reason' : 'The rule'}>
       <h3>{s.title}</h3>
       <Html html={s.html} className="text" />
     </aside>

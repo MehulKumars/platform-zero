@@ -447,7 +447,6 @@
 }
 .codelines .ok {
   background: var(--ok-bg) !important;
-  box-shadow: inset 3px 0 var(--ok);
 }
 .codelines .no {
   opacity: 0.62;
@@ -677,14 +676,12 @@
 .note {
   font-size: var(--t2);
   color: var(--soft);
-  padding-left: var(--s3);
-  border-left: 2px solid var(--rule);
 }
 .note.ok {
-  border-color: var(--ok);
+  color: var(--ok);
 }
 .note.bad {
-  border-color: var(--bad);
+  color: var(--bad);
 }
 .ending {
   border-top: 1px solid var(--rule);

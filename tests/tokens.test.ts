@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { contrast } from '../src/studio/model.ts';
 /** Every pairing of text and background the interface uses, in both themes, against WCAG 2.2 AA. */
@@ -11,3 +11,12 @@ describe.each([['light', light], ['dark', dark]] as const)('%s theme', (_n, t) =
   it.each(map.lines.map((l) => l.id))('line colour %s reads as text and as a badge', (id) => { for (const b of ['card', 'bg']) expect(contrast(t[id], t[b])).toBeGreaterThanOrEqual(4.5); expect(contrast(t['on-line'], t[id])).toBeGreaterThanOrEqual(4.5); });
 });
 it('both dark blocks say the same', () => { const media = read(css.slice(css.indexOf('@media'), css.lastIndexOf("[data-theme='dark']"))); expect(media).toEqual(dark); });
+
+/** Habits that make a page look generated. They crept in once, so they're not allowed back. */
+describe('nothing that nobody decided on', () => {
+  const all = readdirSync('src/ui/css').filter((f) => f.endsWith('.css')).map((f) => [f, readFileSync(`src/ui/css/${f}`, 'utf8')] as const);
+  const find = (re: RegExp) => all.flatMap(([f, s]) => [...s.matchAll(re)].map((m) => `${f}:${s.slice(0, m.index).split('\n').length} ${m[0].trim()}`));
+  it('has no coloured strip down the left edge', () => expect(find(/border-(left|inline-start)(-width)?: ([3-9]|\d\d)px[^;]*;|inset [2-9]px 0(px)?( 0(px)?)*[^;,]*[;,]/g)).toEqual([]));
+  it('has no blurred glow behind things', () => expect(find(/[^-]filter: [^;]*blur\([^;]*;/g)).toEqual([]));
+  it('has no small capitals above headings', () => expect(find(/text-transform: uppercase;/g)).toEqual([]));
+});

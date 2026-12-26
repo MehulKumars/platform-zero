@@ -73,8 +73,7 @@
   background: color-mix(in srgb, var(--sign) 45%, transparent) !important;
 }
 .cm-mark {
-  background: color-mix(in srgb, var(--sign) 26%, transparent) !important;
-  box-shadow: inset 3px 0 var(--sign);
+  background: color-mix(in srgb, var(--sign) 30%, transparent) !important;
 }
 .cm-tooltip {
   background: var(--card) !important;

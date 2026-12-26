@@ -71,7 +71,7 @@ Write these values into a file and hand it to the AI. Then ask for the page agai
 - The typeface, the corner radius and the accent aren't the tool's defaults
 - Everything uses my values, and I've checked it in the file or in the browser
 - I can point at three details that came from the board
-- None of this: a purple gradient, three cards with icons, a small label in a pill above the heading, "Elevate your ..." | If one of them is there for a reason, write the reason down.
+- None of this: a purple gradient, three cards with icons, a small label in a pill above the heading, a coloured strip down the left edge of a card, a blurred glow, "Elevate your ..." | If one of them is there for a reason, write the reason down.
 == hint
 If it keeps falling back into the average, take something away: "No cards. No icons. Only type, and one picture."
 == why

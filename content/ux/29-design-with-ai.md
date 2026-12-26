@@ -198,7 +198,7 @@ h3, p, blockquote { margin: 0 0 12px; }
 .quote :: Did Sarah say that? | The AI invented her. A made-up customer is a lie, and on a real business's site it can be against the law.
 .fact :: The only useful line is the smallest and the palest | When, where, no audition, free. That's the page.
 == why
-Read the words before the looks. Then ask of every block: which question from which person does this answer? Whatever answers none goes, and what's left is usually good.
+Read the words before the looks. Then look for decoration nobody decided on: a coloured strip down the left edge of a card, a blurred glow, a tiny label above every heading. We had all three on this site, until our first learner pointed at one and asked, "Doesn't this part scream AI?" It did. Then ask of every block: which question from which person does this answer? Whatever answers none goes, and what's left is usually good.
 @end
 
 @web html Edit it: put the choir first
