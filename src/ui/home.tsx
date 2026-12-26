@@ -5,7 +5,7 @@ import { ACTIVE_KM, departures, nextLesson, stops, thisWeek, weeksKept } from '.
 import { Tile } from './glyphs.tsx';
 import { Icon } from './icons.tsx';
 import { hours, LINE, minutes, type X } from './shared.tsx';
-import { RouteLine } from './route.tsx';
+import { RouteLine, StageNow } from './route.tsx';
 import { useStore } from './store.tsx';
 import { Welcome } from './welcome.tsx';
 
@@ -92,7 +92,11 @@ export function Home({ idx }: X) {
               <a href="#/routes">Change route</a>
             </p>
           </div>
-          <RouteLine idx={idx} list={list} next={next} to={(l) => `/route/${route.id}/${l}`} slim />
+          {route.stages ? (
+            <StageNow idx={idx} r={route} next={next} />
+          ) : (
+            <RouteLine idx={idx} list={list} next={next} to={(l) => `/route/${route.id}/${l}`} slim />
+          )}
         </section>
       ) : (
         <p className="yourroute">

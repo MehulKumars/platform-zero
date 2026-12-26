@@ -409,12 +409,13 @@
    "units": [
     {
      "name": "How pages work",
-     "about": "From an address to a page that means something.",
+     "about": "Write a page, give it colour, and see how it reaches a screen.",
      "lessons": [
-      "how-the-web",
       "first-page",
-      "meaning",
+      "first-css",
       "links-pictures",
+      "how-the-web",
+      "meaning",
       "forms"
      ]
     },

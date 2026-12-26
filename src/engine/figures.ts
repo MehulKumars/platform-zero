@@ -1,6 +1,6 @@
 /** Pictures for the explaining parts of a lesson, written as a few lines of text: code beside its result, code with labelled
  *  pieces, who asks whom, and boxes inside boxes. All of it is worked out while the site is built. */
-import type { AnatomyStep, FlowStep, NestStep, SeeStep } from './types.ts';
+import type { AnatomyStep, FlowStep, NestStep, PicStep, SeeStep } from './types.ts';
 
 type Md = (s: string) => string;
 type Hl = (code: string, lang: string) => string;
@@ -49,6 +49,14 @@ export function flow(title: string, s: Parts, between: string[], md: Md, fail: F
     return { from: +m[1], to: m[2] ? +m[2] : 0, html: line(md, m[3]) };
   });
   if (steps.length < 2) fail('@flow needs at least two steps'); return { t: 'flow', title, who: between.map((x) => line(md, x)), steps, note: md(s.get('note')) };
+}
+
+/** A drawing. The classes in it give the colours, so it fits light and dark: see docs/authoring.md. */
+export function pic(title: string, s: Parts, md: Md, fail: Fail): Omit<PicStep, 'id'> {
+  const svg = s.head.trim(), box = /viewBox="0 0 (\d+) (\d+)"/.exec(svg); if (!/^<svg[\s\S]*<\/svg>$/.test(svg) || !box) return fail('@pic needs one <svg viewBox="0 0 W H"> … </svg>');
+  if (+box[1] > 480) fail(`the drawing is ${box[1]} wide. 480 at most, or its text is too small on a phone`); if (/\s(fill|stroke|style|font-size)="(?!none)/.test(svg)) fail('a drawing takes its colours and sizes from classes, not from fill, stroke, style or font-size');
+  if (!s.get('alt')) fail('@pic needs "== alt" with what the drawing shows, for people who can\'t see it');
+  return { t: 'pic', title, svg: svg.replace('<svg', '<svg aria-hidden="true" focusable="false"').replace(/\s?xmlns="[^"]+"/, ''), alt: s.get('alt').trim(), note: md(s.get('note')) };
 }
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);

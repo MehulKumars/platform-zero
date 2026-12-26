@@ -625,6 +625,172 @@
   font-size: var(--t2);
 }
 
+/* a route in stages */
+.stage > summary {
+  padding: 1rem 1.25rem;
+}
+.stage .ring {
+  flex: none;
+  color: var(--sign);
+}
+.stage .num {
+  font: 700 1.05rem/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.stage .what > span {
+  color: var(--soft);
+  max-width: 46rem;
+}
+.stage .howmuch {
+  margin-left: auto;
+  text-align: right;
+  color: var(--soft);
+  font-size: var(--t2);
+  flex: none;
+}
+.stage .howmuch em {
+  display: block;
+  font-style: normal;
+  font-weight: 650;
+  color: var(--here);
+}
+.stageline {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: var(--s4);
+  margin: 0 1.25rem;
+  padding: var(--s4) 0;
+  border-top: 1px solid var(--rule);
+}
+.stageline h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  align-self: start;
+  margin: 0.25rem 0 0;
+  font-size: var(--t2);
+  font-weight: 620;
+}
+.stageline ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  columns: 2 19rem;
+  column-gap: var(--s6);
+}
+.stageline.builds ul {
+  columns: 1;
+}
+.stageline li {
+  margin: 0;
+  break-inside: avoid;
+}
+.stageline a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 40px;
+  padding: 0.3rem 0.5rem;
+  border-radius: 10px;
+  text-decoration: none;
+  line-height: 1.35;
+}
+.stageline a > span {
+  flex: 1;
+  min-width: 0;
+}
+.stageline a:hover {
+  background: color-mix(in srgb, var(--line, var(--soft)) 9%, transparent);
+}
+.stageline .next {
+  background: color-mix(in srgb, var(--sign) 13%, transparent);
+  font-weight: 600;
+}
+.stageline small {
+  color: var(--soft);
+  font-size: var(--t1);
+  font-weight: 400;
+  white-space: nowrap;
+}
+.builds a > span {
+  color: var(--soft);
+}
+.builds a b {
+  color: var(--ink);
+  font-weight: 620;
+  margin-right: 0.35rem;
+}
+.stagenow > a {
+  display: grid;
+  gap: 0.2rem;
+  text-decoration: none;
+  justify-items: start;
+}
+.stagenow > a small {
+  color: var(--soft);
+  font-size: var(--t2);
+}
+.stagenow > a b {
+  font: 700 var(--t5) / 1.2 var(--display);
+  letter-spacing: -0.024em;
+}
+.stagenow > a:hover b {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 2px;
+}
+.stagenow > a span {
+  color: var(--soft);
+}
+.stagenow ol {
+  list-style: none;
+  display: flex;
+  gap: 5px;
+  margin: var(--s4) 0 var(--s3);
+  padding: 0;
+}
+.stagenow li {
+  flex: 1;
+  margin: 0;
+}
+.stagenow li i {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--sign) calc(var(--v) * 100%), var(--rule) 0);
+}
+.stagenow .here i {
+  outline: 2px solid var(--sign);
+  outline-offset: 2px;
+}
+.stagenow p {
+  margin: 0;
+  color: var(--soft);
+  font-size: var(--t2);
+}
+@media (max-width: 760px) {
+  .stage > summary {
+    flex-wrap: wrap;
+    gap: 0.5rem 0.9rem;
+  }
+  .stage .what {
+    flex: 1 1 60%;
+  }
+  .stage .howmuch {
+    order: 3;
+    flex-basis: 100%;
+    margin: 0;
+    padding-left: calc(48px + 0.9rem);
+    text-align: left;
+    display: flex;
+    gap: 0.6rem;
+  }
+  .stageline {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s2);
+  }
+}
+
 /* making your own */
 .editcols {
   display: grid;

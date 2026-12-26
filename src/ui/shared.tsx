@@ -133,8 +133,8 @@ export function Mark({ id, what, label }: { id: string; what: string; label?: bo
     <button
       className={`tool ${on ? 'on' : ''}`}
       aria-pressed={!!on}
-      aria-label={on ? `Remove this ${what} from your saved list` : `Save this ${what} for later`}
-      title={on ? 'Saved' : 'Save for later'}
+      aria-label={label ? undefined : on ? `Remove this ${what} from your saved list` : `Save this ${what} for later`}
+      title={label ? undefined : on ? 'Saved' : 'Save for later'}
       onClick={() => {
         set((s) => {
           const m = { ...s.marks };

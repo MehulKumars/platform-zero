@@ -38,14 +38,16 @@ export interface SeeStep { id: string; t: 'see'; lang: string; title: string; pa
 export interface AnatomyStep { id: string; t: 'anatomy'; lang: string; title: string; lines: string[]; wide: number; parts: { line: number; a: number; b: number; row: number; name: string; html: string }[] }
 /** Who asks whom, from top to bottom. */
 export interface FlowStep { id: string; t: 'flow'; title: string; who: string[]; steps: { from: number; to: number; html: string }[]; note: string }
+/** A drawing, as SVG in the colours of the site. */
+export interface PicStep { id: string; t: 'pic'; title: string; svg: string; alt: string; note: string }
 /** HTML as boxes inside boxes. */
 export interface NestStep { id: string; t: 'nest'; title: string; code: string; html: string; note: string }
 /** New words and what they mean. "~" in front of a word marks an everyday word, which other lessons can use freely. */
 export interface WordsStep { id: string; t: 'words'; items: { word: string; forms: string[]; common?: boolean; html: string }[] }
 /** Parts that explain. There's nothing to answer in them. */
-export const QUIET = new Set<string>(['text', 'ask', 'note', 'see', 'anatomy', 'flow', 'nest', 'words']);
+export const QUIET = new Set<string>(['text', 'ask', 'note', 'see', 'anatomy', 'flow', 'nest', 'pic', 'words']);
 
-export type Step = (SeeStep | AnatomyStep | FlowStep | NestStep | WordsStep | ShowStep | NoteStep | WebStep | DemoStep | SpotStep | SortStep | InspectStep | StudioStep | TextStep | PredictStep | QuizStep | FillStep | OrderStep | CodeStep | SimStep | OpenStep | AskStep | TermStep | ChatStep | DesignStep) & { id: string };
+export type Step = (PicStep | SeeStep | AnatomyStep | FlowStep | NestStep | WordsStep | ShowStep | NoteStep | WebStep | DemoStep | SpotStep | SortStep | InspectStep | StudioStep | TextStep | PredictStep | QuizStep | FillStep | OrderStep | CodeStep | SimStep | OpenStep | AskStep | TermStep | ChatStep | DesignStep) & { id: string };
 
 export interface Card { id: string; front: string; back: string }
 export interface Lesson {
@@ -80,7 +82,9 @@ export interface LessonMeta { id: string; line: string; n: number; title: string
 export interface ProblemMeta { id: string; title: string; pattern: string; level: 1 | 2 | 3; core: boolean; lesson?: string }
 export interface LineDef { id: string; name: string; short: string; color: string; dark: string; about: string; terminus: string; area: string; level: 1 | 2 | 3; /** Rebuilt in depth: the checker expects full explanations. */ deep?: boolean; /** Lessons in a rebuilt course that still wait for their turn. */ later?: string[]; units: { name: string; about: string; lessons: string[] }[] }
 /** `knows`: lessons this route expects you to have already, so they're neither on it nor missing. */
-export interface RouteDef { id: string; name: string; about: string; stops: string[]; basis: string; knows?: string[] }
+export interface RouteDef { id: string; name: string; about: string; stops: string[]; basis: string; knows?: string[]; /** A long route in stages, each with something you can do at the end. Its stops are those of its stages. */ stages?: StageDef[] }
+/** `can`: what you're able to do afterwards. `build`: projects that use it. */
+export interface StageDef { name: string; can: string; stops: string[]; build?: string[] }
 /** Two courses that belong together. With `first`, the one it comes from has to be learned before the other. */
 export interface LinkDef { from: string; to: string; first?: boolean; /** Any course of its kind will do, this is just the one we'd start with. */ any?: boolean; why: string }
 export interface SearchDoc { id: string; kind: 'lesson' | 'problem' | 'question' | 'project'; title: string; text: string }

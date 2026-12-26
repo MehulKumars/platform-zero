@@ -1,6 +1,6 @@
 /** The pictures between the text: code beside its result, labelled code, who asks whom, boxes inside boxes, and new words. */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import type { AnatomyStep, FlowStep, NestStep, SeeStep, WordsStep } from '../engine/types.ts';
+import type { AnatomyStep, FlowStep, NestStep, PicStep, SeeStep, WordsStep } from '../engine/types.ts';
 import { Html, Inline } from './bits.tsx';
 import { useLoad } from './store.tsx';
 
@@ -144,6 +144,14 @@ export const Nest = ({ s }: { s: NestStep }) => (
   </figure>
 );
 
+export const Pic = ({ s }: { s: PicStep }) => (
+  <figure className="fig pic">
+    {s.title && <figcaption>{s.title}</figcaption>}
+    <div className="picbox" role="img" aria-label={s.alt} dangerouslySetInnerHTML={{ __html: s.svg }} />
+    {s.note && <Html html={s.note} />}
+  </figure>
+);
+
 export const Words = ({ s }: { s: WordsStep }) => (
   <dl className="words">
     {s.items.map((w) => (
@@ -177,7 +185,7 @@ export function Meaning({ root }: { root: React.RefObject<HTMLElement | null> })
         up,
       });
     };
-    const find = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>('.term');
+    const find = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>('.gloss');
     const click = (e: Event) => {
       const b = find(e);
       clearTimeout(wait.current);

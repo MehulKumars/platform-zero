@@ -1,6 +1,6 @@
 import type { Files, Kit } from '../web/types.ts';
 import { testNames } from '../web/names.ts';
-import { anatomy, flow, nest, see } from './figures.ts';
+import { anatomy, flow, nest, pic, see } from './figures.ts';
 import { parseWalk } from './walk.ts';
 import type { PieceField, Project, Milestone, Card, ChatNode, Cmp, Lang, Lesson, Problem, ShowStep, Sig, SigType, Step } from './types.ts';
 
@@ -130,6 +130,7 @@ export function parseLesson(src: string, file: string, id: string, line: string,
       case 'see': push(see(raw, w0, title, s, md, hl ?? ((c) => c), (m) => fail(file, at, m)) as unknown as Record<string, unknown>); break;
       case 'anatomy': push(anatomy(raw, w0, title, md, hl ?? ((c) => c), (m) => fail(file, at, m)) as unknown as Record<string, unknown>); break;
       case 'flow': { const b = /^== between (.+)$/m.exec(raw); push(flow(arg, sections(raw.replace(/^== between .+$/m, '')), b ? b[1].split('|').map((x) => x.trim()) : [], md, (m) => fail(file, at, m)) as unknown as Record<string, unknown>); break; }
+      case 'pic': push(pic(arg, s, md, (m) => fail(file, at, m)) as unknown as Record<string, unknown>); break;
       case 'nest': push(nest(arg, s.head, s.get('note'), md, hl ?? ((c) => c), (m) => fail(file, at, m)) as unknown as Record<string, unknown>); break;
       case 'rule': case 'why': case 'deep': push({ t: 'note', kind, title: arg, html: md(raw) }); break;
       case 'quiz': {

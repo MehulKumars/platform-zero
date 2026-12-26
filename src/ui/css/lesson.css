@@ -181,7 +181,7 @@
   min-width: 0;
   margin-top: var(--s6);
   font-size: var(--read, 1.125rem);
-  line-height: 1.65;
+  line-height: 1.7;
 }
 .lesson:not(.opening) .lbody {
   margin-top: var(--s4);
@@ -229,6 +229,20 @@
   letter-spacing: -0.018em;
   margin: 0 0 0.5em;
 }
+.lbody .block .q p + p {
+  font: 400 calc(1em / 1.3) / 1.7 var(--sans);
+  letter-spacing: 0;
+}
+.order.words-only .line,
+.order.words-only .line code {
+  font: 400 1em / 1.45 var(--sans);
+  white-space: normal;
+  line-height: 1.45;
+  text-align: left;
+}
+.block.open > textarea {
+  margin-top: var(--s4);
+}
 .lbody .block .q pre {
   font-size: calc(1em / 1.3 * 0.92);
   letter-spacing: 0;
@@ -252,7 +266,10 @@
 .lbody .text h3 {
   font: 680 var(--sub) / 1.3 var(--display);
   letter-spacing: -0.016em;
-  margin: 1.7em 0 0.45em;
+  margin: 2.1em 0 0.5em;
+}
+.lbody .text > h3 + p {
+  margin-top: 0;
 }
 .lbody .text > h3:first-child,
 .lbody .text h2 + h3 {
@@ -285,7 +302,7 @@
   text-wrap: pretty;
 }
 .lbody .text > p {
-  margin: 0.95em 0;
+  margin: 1.1em 0;
 }
 .lbody .text li {
   margin: 0.5em 0;
@@ -335,8 +352,8 @@
 }
 
 /* A word another lesson taught. Tap it to see what it means. */
-.term,
-.term:hover:not(:disabled) {
+.gloss,
+.gloss:hover:not(:disabled) {
   display: inline;
   min-height: 0;
   padding: 0;
@@ -352,7 +369,7 @@
   text-decoration: underline dotted 2px color-mix(in srgb, var(--line) 75%, transparent);
   text-underline-offset: 0.24em;
 }
-.term:hover {
+.gloss:hover {
   text-decoration-color: var(--line);
 }
 .meaning {
@@ -663,6 +680,78 @@
   background: color-mix(in srgb, var(--line) 15%, var(--card));
 }
 /* boxes inside boxes */
+/* A drawing. Its classes are the only colours it has, so it works on light and dark. */
+.picbox {
+  border-radius: var(--r2);
+  background: var(--field);
+  padding: clamp(0.6rem, 3cqi, 1.6rem);
+}
+.picbox svg {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+  margin: 0 auto;
+}
+.picbox :is(rect, circle, ellipse, path, line, polyline, polygon) {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.picbox .box {
+  fill: var(--card);
+  stroke: var(--border);
+}
+.picbox .main {
+  fill: color-mix(in srgb, var(--line) 24%, var(--card));
+  stroke: var(--line);
+}
+.picbox .mark {
+  fill: color-mix(in srgb, var(--sign) 34%, var(--card));
+  stroke: var(--sign);
+}
+.picbox .good {
+  fill: color-mix(in srgb, var(--ok) 22%, var(--card));
+  stroke: var(--ok);
+}
+.picbox .bad {
+  fill: color-mix(in srgb, var(--bad) 20%, var(--card));
+  stroke: var(--bad);
+}
+.picbox .open {
+  fill: none;
+}
+.picbox .solid {
+  fill: var(--soft);
+  stroke: none;
+}
+.picbox .dash {
+  stroke-dasharray: 5 6;
+}
+.picbox text {
+  fill: var(--ink);
+  font: 500 16px var(--sans);
+  text-anchor: middle;
+}
+.picbox text.start {
+  text-anchor: start;
+}
+.picbox text.end {
+  text-anchor: end;
+}
+.picbox text.big {
+  font-size: 20px;
+  font-weight: 680;
+}
+.picbox text.soft {
+  fill: var(--soft);
+}
+.picbox text.code {
+  font-family: var(--mono);
+  font-size: 15px;
+}
 .nestbox {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1470,10 +1559,17 @@
     flex: 1;
   }
   .lrail li + li::before,
-  .lrail li > a > span,
-  .lrail li i .icon,
-  .lrail .shut > span {
+  .lrail li i .icon {
     display: none;
+  }
+  .lrail li > a > span,
+  .lrail .shut > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .lrail li > a,
   .lrail .shut {

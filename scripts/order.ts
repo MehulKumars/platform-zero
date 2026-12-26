@@ -13,7 +13,9 @@ const TRADE =
   'server|client|request|response|HTTP|HTTPS|protocol|URL|domain name|DNS|IP address|port|API|endpoint|JSON|database|query|function|variable|argument|parameter|array|string|boolean|loop|condition|expression|operator|method|attribute|element|tag|selector|declaration|DOM|event listener|callback|promise|asynchronous|module|package|dependency|library|framework|component|hook|compiler|runtime|deploy|repository|commit|branch|pull request|terminal|command line|shell|cache|cookie|session|token|hash|encryption|viewport|breakpoint|media query|flexbox|grid container|margin|padding|cascade|specificity|inheritance|rem|responsive|screen reader|landmark|semantic|CSS|JavaScript|Node\\.js|npm|TypeScript|React|SQL|schema|index|transaction|middleware|authentication|authorization|hydration|closure|scope|recursion|stack trace|iterator|generator|prototype|mutable|immutable|side effect|pure function|regression|CI|container|Docker|load balancer|latency|throughput|replica|shard|queue|idempotent|debounce|throttle|memoize|garbage collector|Big O';
 const KEYWORDS = 'const|let|var|if|else|for|of|in|while|do|switch|case|break|continue|return|function|class|extends|super|this|new|async|await|try|catch|finally|throw|import|export|typeof|instanceof|delete|yield|static|get|set|null|undefined|true|false'.split('|');
 const OPS = ['===', '!==', '==', '!=', '>=', '<=', '&&', '||', '??=', '??', '?.', '=>', '...', '**', '%', '+=', '-=', '++', '--', '!', '${'];
-const strip = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const text = (h: string) => h.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+/** Without the tags: with a space for sentences, and closed up for code, where every piece has its own colour. */
+const strip = (h: string) => text(h.replace(/<[^>]+>/g, ' ')), tight = (h: string) => text(h.replace(/<[^>]+>/g, ''));
 const bare = (js: string) => js.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ' ').replace(/`(?:\\.|[^`\\])*`/g, (m) => (m.includes('${') ? ` \${ ${[...m.matchAll(/\$\{([^}]*)\}/g)].map((x) => x[1]).join(' ; ')} ` : ' ')).replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, " '' ").replace(/\/(?![/*])(?:\\.|\[[^\]]*\]|[^/\\\n])+\/[gimsuy]*(?=[.,;)\s])/g, ' /re/ ');
 
 function html(code: string, add: (k: string) => void) {
@@ -59,7 +61,7 @@ export function uses(l: Lesson) {
     else if (s.t === 'code') code.push([s.id, L(s.lang), `${s.starter}\n${s.solution}`]);
     else if (s.t === 'order') code.push([s.id, L(s.lang), s.lines.join('\n')]);
     else if (s.t === 'anatomy') code.push([s.id, L(s.lang), '']);
-    else if (s.t === 'nest') code.push([s.id, 'html', s.code]);
+    else if (s.t === 'nest') code.push([s.id, 'html', tight(s.code)]);
   }
   const own = names(code.filter((x) => x[1] === 'js' || x[1] === 'html').map((x) => x[2]));
   for (const [id, k, c] of code) {
@@ -72,14 +74,14 @@ export function uses(l: Lesson) {
 const prose = (s: Step): string => {
   switch (s.t) {
     case 'text': case 'note': return s.html; case 'ask': return s.items.map((x) => `${x.q} ${x.a}`).join(' '); case 'words': return s.items.map((x) => `<strong>${x.forms.join('</strong> <strong>')}</strong> ${x.html}`).join(' ');
-    case 'see': case 'nest': return `${s.title} ${s.note}`; case 'anatomy': return s.parts.map((p) => `<strong>${p.name}</strong> ${p.html}`).join(' '); case 'flow': return `${s.steps.map((x) => x.html).join(' ')} ${s.note}`;
+    case 'see': case 'nest': case 'pic': return `${s.title} ${s.note}`; case 'anatomy': return `<code>${s.lines.join(' ')}</code> ${s.parts.map((p) => `<strong>${p.name}</strong> ${p.html}`).join(' ')}`; case 'flow': return `${s.steps.map((x) => x.html).join(' ')} ${s.note}`;
     case 'show': return s.frames.map((f) => f.note).join(' '); case 'quiz': return `${s.q} ${s.options.map((o) => `${o.html} ${o.why}`).join(' ')}`; case 'sort': return s.items.map((x) => x.why).join(' ');
     default: return ['prompt' in s ? s.prompt : '', 'why' in s ? s.why : ''].join(' ');
   }
 };
 /** What a lesson explains: everything it writes as code in its sentences, and every word in bold or taught with @word. */
 export function explains(l: Lesson) {
-  const text = l.steps.map(prose).join(' '), code = [...text.replace(/<pre[\s\S]*?<\/pre>/g, (m) => m).matchAll(/<code[^>]*>([\s\S]*?)<\/code>/g)].map((m) => strip(m[1])), out = new Set<string>(), add = (k: string) => out.add(k);
+  const text = l.steps.map(prose).join(' '), code = [...text.replace(/<pre[\s\S]*?<\/pre>/g, (m) => m).matchAll(/<code[^>]*>([\s\S]*?)<\/code>/g)].map((m) => tight(m[1])), out = new Set<string>(), add = (k: string) => out.add(k);
   for (const c of code) {
     for (const m of c.matchAll(/<\/?([a-z][\w-]*)/gi)) add(`<${m[1].toLowerCase()}>`); if (/doctype/i.test(c)) add('<!doctype>'); html(c, add);
     const one = c.trim().replace(/[;:=]+$/, ''); if (/^[\w:-]+$/.test(one)) { add(`${one}=`); add(`${one}:`); add(one); add(`.${one}()`); add(`${one}()`); }

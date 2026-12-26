@@ -1,20 +1,23 @@
 ---
 title: Closures
 goal: Explain what a function remembers, and use that on purpose.
-min: 30
+min: 20
+v: 2
 needs: js/scope, js/functions
 ---
-@predict js Two counters
-function makeCounter() {
-  let count = 0;
+A shop hands out numbered tickets. Every press of the button gives the next number, so something has to remember the last one. A function can do that, although its own variables normally disappear when it returns.
+
+@predict js Two ticket machines. What do they print?
+function makeMachine() {
+  let last = 0;
   return () => {
-    count += 1;
-    return count;
+    last += 1;
+    return last;
   };
 }
-const a = makeCounter();
-const b = makeCounter();
-console.log(a(), a(), b());
+const bakery = makeMachine();
+const cheese = makeMachine();
+console.log(bakery(), bakery(), cheese());
 == options
 1 2 1
 1 2 3
@@ -22,158 +25,151 @@ console.log(a(), a(), b());
 == output
 1 2 1
 == why
-`makeCounter` had already returned when `a()` ran, yet `count` was still there and still counting. And `b` has a count of its own.
+`makeMachine` had finished long before `bakery()` was called. Still, `last` was there and still counting. And `cheese` has a `last` of its own.
 @end
 
-## A function keeps the scope it was made in
+Two surprises, then: a variable that outlives its function, and two of them that don't know each other.
 
-From the lesson on scope: a name is looked up in the current scope, then in the one around it, and outwards, following where the code is **written**. That stays true when a function is carried somewhere else and called later.
-
-@rule What a function remembers
-1. When a function is **created**, it keeps a link to the scope it was created in.
-2. When it's **called**, it gets a new scope for its parameters and variables, placed inside that remembered scope, wherever the call is.
-3. A name is looked up along that chain, **at the moment the line runs**. The function sees the variable as it is now, and can assign to it.
-4. Every call of an outer function makes new variables. Functions made during one call share them. Functions made in different calls don't.
-
-A function together with the scope it keeps is called a **closure**.
+@pic What each machine has with it
+<svg viewBox="0 0 460 170">
+  <rect class="box" x="10" y="14" width="210" height="116" rx="12"/>
+  <text class="code" x="115" y="44">bakery()</text>
+  <rect class="main" x="55" y="62" width="120" height="50" rx="8"/>
+  <text x="115" y="93">last: 2</text>
+  <text class="soft" x="115" y="156">from the first call</text>
+  <rect class="box" x="240" y="14" width="210" height="116" rx="12"/>
+  <text class="code" x="345" y="44">cheese()</text>
+  <rect class="main" x="285" y="62" width="120" height="50" rx="8"/>
+  <text x="345" y="93">last: 1</text>
+  <text class="soft" x="345" y="156">from the second call</text>
+</svg>
+== alt
+Two boxes side by side. bakery has its own variable last with the value 2, cheese has its own variable last with the value 1.
 @end
 
-@walk js The counter, call by call
-The text in the boxes shows each scope and what's in it.
+## A function keeps its surroundings
+
+You know from the lesson on scope that a function can use the variables around the place where it's **written**. The new part is this: it keeps that link for as long as it exists, even when it's passed on and called somewhere else.
+
+@walk js The machines, call by call
 == code
-function makeCounter() {
-  let count = 0;
+function makeMachine() {
+  let last = 0;
   return () => {
-    count += 1;
-    return count;
+    last += 1;
+    return last;
   };
 }
-const a = makeCounter();
-const b = makeCounter();
-console.log(a(), a());
-console.log(b());
+const bakery = makeMachine();
+const cheese = makeMachine();
+console.log(bakery(), bakery());
+console.log(cheese());
 == step 8
-| scope of call 1 = count: 0
-| a = arrow function, linked to call 1
-The call makes a scope with `count` in it. The arrow is created inside that scope, so it keeps a link to it. Then `makeCounter` returns.
+| scope of call 1 = last: 0
+| bakery = function, linked to call 1
+The call makes a variable `last`. The small function is made right beside it, so it's linked to it. Then `makeMachine` returns.
 == step 9
-| scope of call 2 = count: 0
-| b = arrow function, linked to call 2
-A second call, so a second `count`. Normally a scope disappears after the call. These two stay, because `a` and `b` can still reach them.
+| scope of call 2 = last: 0
+| cheese = function, linked to call 2
+A second call makes a second `last`. Normally both would be cleared away now. They stay, because `bakery` and `cheese` can still reach them.
 == step 4
-| scope of call 1 = count: 1
-Calling `a()` makes a short-lived scope inside call 1's scope. `count` isn't in it, so the lookup goes outwards and finds call 1's `count`.
-== step 4
-| scope of call 1 = count: 2
+| scope of call 1 = last: 2
 | out: 1 2
-The second `a()` finds the same variable, which still holds 1, and adds to it.
+`bakery()` runs twice. Each time it looks for `last`, doesn't find it inside itself, and follows its link to call 1.
 == step 11
-| ask: What does b() return? :: 1 | 3 | 2
-| scope of call 2 = count: 1
+| ask: What does cheese() return? :: 1 | 3 | 2
+| scope of call 2 = last: 1
 | out: 1
-`b` follows its own link to call 2's scope. Nothing `a` did reaches it.
+`cheese` follows its own link, to call 2. Nothing that `bakery` did reaches it.
 @end
 
-It's the **variable** that is kept, not a photograph of its value. The next program shows the difference.
+@word closure, closures :: A function together with the variables around it that it can still reach, even after the function that made them has returned.
 
-@predict js Changed after the function was made
+@quiz Why do the two machines count separately?
+- Because they're stored in two variables, `bakery` and `cheese` | If you wrote `const cheese = bakery`, there would be two names and still only one counter.
++ Because `makeMachine` was called twice | Right. Every call makes a new `last`, and the function made in that call is linked to that one.
+- Because the function copies `last` when it's made | It doesn't copy anything. If it did, each machine would print 1 forever.
+
+@end
+
+## The variable, not a copy of it
+
+A closure is linked to the variable itself. It reads whatever is in there **at the moment it runs**.
+
+@pic A link, not a photograph
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="45" width="140" height="60" rx="10"/>
+  <text class="code" x="80" y="80">show()</text>
+  <path d="M160 75h108"/>
+  <path class="solid" d="M268 67l12 8-12 8z"/>
+  <text class="soft" x="216" y="60">reads</text>
+  <rect class="main" x="292" y="45" width="158" height="60" rx="10"/>
+  <text class="code" x="371" y="80">price: 25</text>
+  <text class="soft" x="371" y="30">it was 10 before</text>
+  <text class="soft" x="80" y="134">made while it was 10</text>
+</svg>
+== alt
+The function show points at the variable price. The variable holds 25 now, although it held 10 when the function was made.
+@end
+
+@predict js The price changes in between
 let price = 10;
 const show = () => "Price: " + price;
 price = 25;
 console.log(show());
-const makeShow = (value) => () => "Value: " + value;
-let cost = 10;
-const shown = makeShow(cost);
-cost = 25;
-console.log(shown());
 == options
-Price: 25\nValue: 10
-Price: 10\nValue: 10
-Price: 25\nValue: 25
+Price: 25
+Price: 10
 == output
 Price: 25
-Value: 10
 == why
-`show` reads the variable `price` when it runs, and by then it holds 25. In the second half, calling `makeShow(cost)` copied the number 10 into a new variable, the parameter `value`. The inner function is linked to `value`, and nothing ever assigns to that again.
+`show` was made while `price` was 10. That doesn't matter. It looks when it's called, and by then the variable holds 25.
 @end
 
-Notice that `show` closes over `price` although nothing returned it. Every function keeps its scope. It only becomes visible when the function is still around after things have changed, as with a returned function, a callback or a timer.
+This is behind a famous bug. `var` makes one variable for a whole loop, where `let` makes a new one for every round.
 
-@why Why does a function keep its scope?
-Functions in JavaScript are values: you can return one, store it or pass it on. Names are looked up by where code is written. Put those together and a returned function mentions variables of a call that has finished. Without closures, that line would have nothing to read.
-
-The other choice would be to look names up where the function is **called**. Then a function could break because a caller happened to use the same name. Brendan Eich took this kind of first-class function from the language Scheme. The cost is memory: variables stay as long as a function can reach them.
-@end
-
-## What closures are for
-
-**Private state.** Code outside can't name `count`. It can only call the functions you hand out.
-
-**Functions built from settings.** `const greaterThan = (limit) => (n) => n > limit;` makes a new test for each limit, so `ages.filter(greaterThan(17))` works.
-
-**Callbacks that need context.** In `books.filter((b) => b.loanedTo === memberId)`, the callback reads `memberId` from the function around it. You've been using closures since you first wrote a line like that.
-
-@code js Run it only once
-Write `once(fn)`. It returns a function that calls `fn` the first time and gives back that same first answer on every later call.
-== starter
-function once(fn) {
-  return (...args) => fn(...args);
+@spot js Every button should show its own seat, but they all say "Seat 4". Which line is to blame?
+== code
+const buttons = [];
+for (var seat = 1; seat <= 3; seat++) {  //!!
+  buttons.push(() => "Seat " + seat);  ~~ an ordinary function that reads the variable it's linked to
 }
-== solution
-function once(fn) {
-  let done = false;
-  let result;
-  return (...args) => {
-    if (!done) {
-      done = true;
-      result = fn(...args);
-    }
-    return result;
-  };
-}
-== tests
-let calls = 0;
-const f = once((x) => { calls++; return x * 2; });
-check("first call", f(5), 10);
-check("later calls repeat the first answer", f(100), 10);
-check("fn ran once", calls, 1);
-let u = 0;
-const g = once(() => { u++; });
-g(); g();
-check("works when fn returns undefined", u, 1);
-const first = once((n) => n), second = once((n) => n);
-first(1);
-check("each once has its own memory", second(2), 2);
-== wrong
-function once(fn) {
-  let result;
-  return (...args) => {
-    if (result === undefined) result = fn(...args);
-    return result;
-  };
-}
-== wrong
-let done = false;
-let result;
-function once(fn) {
-  return (...args) => {
-    if (!done) {
-      done = true;
-      result = fn(...args);
-    }
-    return result;
-  };
-}
-== hint
-The returned function needs to remember two things: whether it has run, and what the answer was. Where can they live so that they survive between calls?
-== hint
-Don't use "result is undefined" to mean "hasn't run". Some functions really do return `undefined`.
+console.log(buttons[0]());  ~~ calling it later is what buttons are for
 == why
-The variables belong inside `once`, not inside the returned function (they'd reset on every call) and not at the top of the file (every `once` would share them).
+`var seat` is one variable, and all three functions are linked to it. When the loop is over it holds 4. With `let seat`, every round gets a variable of its own, and each function keeps its own number.
 @end
 
-@code js An account with a private balance
-Write `makeAccount(start)`. It returns an object with three methods: `balance()` returns the current amount, `deposit(n)` adds, `withdraw(n)` subtracts. A deposit or withdrawal of 0 or less, or a withdrawal of more than the balance, changes nothing. `deposit` and `withdraw` return `true` if they changed the balance and `false` if not. Code outside must not be able to set the balance.
+## Keeping something private
+
+Code outside can't touch `last`. It can only call the function you gave it. That makes a closure a good place for something nobody else should change.
+
+@pic Three doors, and one thing behind them
+<svg viewBox="0 0 460 210">
+  <rect class="box" x="190" y="12" width="260" height="186" rx="12"/>
+  <text class="soft" x="320" y="38">inside makeAccount</text>
+  <rect class="mark" x="340" y="80" width="92" height="56" rx="8"/>
+  <text class="code" x="386" y="113">total</text>
+  <rect class="main" x="126" y="54" width="130" height="36" rx="8"/>
+  <text class="code" x="191" y="77">balance()</text>
+  <rect class="main" x="126" y="100" width="130" height="36" rx="8"/>
+  <text class="code" x="191" y="123">deposit()</text>
+  <rect class="main" x="126" y="146" width="130" height="36" rx="8"/>
+  <text class="code" x="191" y="169">withdraw()</text>
+  <path d="M256 72l84 24M256 118l84-8M256 164l84-40"/>
+  <text x="56" y="123">Your code</text>
+</svg>
+== alt
+Your code on the left reaches three functions: balance, deposit and withdraw. Only those three reach the variable total, which is inside.
+@end
+
+@code js A balance nobody can tamper with
+Write `makeAccount(start)`. It returns an object with three functions:
+
+- `balance()` returns the amount
+- `deposit(n)` adds `n`
+- `withdraw(n)` takes `n` off, but never more than there is
+
+`deposit` and `withdraw` return `true` when they did it. For an amount of 0 or less, or a withdrawal that's too big, they change nothing and return `false`.
 == starter
 function makeAccount(start) {
   return { total: start };
@@ -202,10 +198,10 @@ const acc = makeAccount(100);
 check("starting balance", acc.balance(), 100);
 check("a deposit works", [acc.deposit(50), acc.balance()], [true, 150]);
 check("a withdrawal works", [acc.withdraw(30), acc.balance()], [true, 120]);
-check("no overdraft", [acc.withdraw(500), acc.balance()], [false, 120]);
-check("negative amounts are refused", [acc.deposit(-5), acc.withdraw(-5), acc.balance()], [false, false, 120]);
+check("never more than there is", [acc.withdraw(500), acc.balance()], [false, 120]);
+check("amounts of 0 or less are refused", [acc.deposit(-5), acc.withdraw(0), acc.balance()], [false, false, 120]);
 check("the whole balance can be withdrawn", [acc.withdraw(120), acc.balance()], [true, 0]);
-check("only the three methods are reachable", Object.keys(acc).toSorted(), ["balance", "deposit", "withdraw"]);
+check("only the three functions are reachable", Object.keys(acc).toSorted(), ["balance", "deposit", "withdraw"]);
 check("accounts are separate", [makeAccount(5).balance(), acc.balance()], [5, 0]);
 == wrong
 function makeAccount(start) {
@@ -227,55 +223,21 @@ function makeAccount(start) {
   };
 }
 == hint
-A property can be read and written by anyone who has the object. A variable inside `makeAccount` can't.
+Anyone who has the object can change its properties. Nobody outside can change a variable that lives inside `makeAccount`.
 == hint
-`let total = start;` and then three methods that read and change `total`.
+Start with `let total = start;` and return three functions that read and change `total`.
 == why
-The three methods were made during the same call, so they share one `total`. A second account is a second call with its own.
+The three functions were made in the same call, so they share one `total`. A second account is a second call, with a `total` of its own.
 @end
 
-## The loop with var
+## Remembering answers
 
-@walk js Why var gives 3, 3, 3
-== code
-const jobs = [];
-for (var i = 0; i < 3; i++) {
-  jobs.push(() => i);
-}
-console.log(jobs.map((job) => job()));
-== step 2
-| i = 0
-`var` ignores the braces, so there is **one** `i` for the whole loop and the code around it.
-== step 3
-| i = 2
-| jobs = [() => i, () => i, () => i]
-Three functions are made. None of them reads `i` yet, because none has been called. All three are linked to the same variable.
-== step 2
-| i = 3
-The loop adds 1 once more, finds `3 < 3` false and stops.
-== step 5
-| out: [ 3, 3, 3 ]
-| ask: With let instead of var, what would be printed? :: [ 0, 1, 2 ] | [ 3, 3, 3 ] | [ 2, 2, 2 ]
-Now the three functions run, and each reads `i` as it is now. With `for (let i ...)`, every round gets a **new** `i` that starts with the previous round's value, so each function keeps its own.
-@end
+Some answers take long to work out and never change. Then it pays to keep them: the second time somebody asks, you already know. The store has to survive from one call to the next, and nobody outside should touch it. That's a closure again.
 
-@spot js Each button should report its own number, but every one says 4. Which line is to blame?
-== code
-const handlers = [];
-for (var seat = 1; seat <= 3; seat++) {  //!!
-  handlers.push(() => "Seat " + seat);  ~~ this is a normal callback, it reads whatever variable it is linked to
-}
-console.log(handlers[0]());  ~~ calling it later is the whole point of a handler
-== why
-`var seat` makes one variable shared by all three functions, and it holds 4 when the loop is over. `let seat` gives each round its own variable. The `push` line needs no change.
-@end
+@code js Work it out only once
+Write `memoize(fn)` for functions that take one number or one string. It returns a function that gives the same answers as `fn`, but calls `fn` only the first time it sees an argument.
 
-## Caching answers
-
-A function can keep a record of answers it has already worked out. This is called **memoising**. The record has to survive between calls and be private, which is a job for a closure.
-
-@code js Remember past answers
-Write `memoize(fn)` for a function of one number or string. The returned function calls `fn` only the first time it sees an argument, and afterwards gives the stored answer. Use an object as the store, and `Object.hasOwn(store, key)` to ask whether there's an answer.
+`Object.hasOwn(store, key)` tells you whether an object already has an entry under that key.
 == starter
 function memoize(fn) {
   return (x) => fn(x);
@@ -293,16 +255,14 @@ function memoize(fn) {
 == tests
 let runs = 0;
 const square = memoize((n) => { runs++; return n * n; });
-check("right answers", [square(4), square(5), square(4)], [16, 25, 16]);
-check("each argument is computed once", runs, 2);
+check("the answers are right", [square(4), square(5), square(4)], [16, 25, 16]);
+check("each one is worked out once", runs, 2);
 let zeros = 0;
 const zero = memoize(() => { zeros++; return 0; });
 zero(1); zero(1);
 check("an answer of 0 is remembered too", zeros, 1);
-const upper = memoize((s) => s.toUpperCase());
-check("a key that every object inherits", upper("constructor"), "CONSTRUCTOR");
 const double = memoize((n) => n * 2), triple = memoize((n) => n * 3);
-check("each memoized function has its own store", [double(2), triple(2)], [4, 6]);
+check("every memoized function has its own store", [double(2), triple(2)], [4, 6]);
 == wrong
 function memoize(fn) {
   const store = {};
@@ -320,140 +280,28 @@ function memoize(fn) {
   };
 }
 == hint
-Where must `const store = {};` go so that it's made once for each `memoize(...)` call, and not once per use?
+`const store = {};` has to be made once for each `memoize(...)`, and not again on every call. So where does it go?
 == hint
-`!store[x]` is true for a stored 0, `""` or `false`. Ask whether the key is there.
+`!store[x]` is also true for a stored `0` or an empty string. Ask whether the key is there instead.
 == why
-The keys of an object are strings, so `1` and `"1"` would share one entry here; `Map`, in a later lesson, keeps them apart. A plain object also answers to names like `"constructor"` that it inherits, which is why `store[x] !== undefined` isn't a safe test and `Object.hasOwn` is. Memoising only makes sense when the same input always gives the same output.
-@end
-
-@predict js Harder: who shares what?
-function makePair() {
-  let n = 0;
-  return { up: () => (n += 1), read: () => n };
-}
-const x = makePair();
-const y = makePair();
-const stale = x.read();
-x.up();
-x.up();
-y.up();
-console.log(x.read(), y.read(), stale);
-== options
-2 1 0
-3 3 0
-2 1 2
-1 1 0
-== output
-2 1 0
-== why
-`up` and `read` from one call share that call's `n`, so `x.read()` sees both of `x`'s increases. `y` has its own `n`. `stale` is an ordinary number that was copied out before anything changed, so it stays 0.
-== step 5
-| x = linked to n (call 1): 0
-The first call makes `n` and two functions that both use it.
-== step 6
-| y = linked to n (call 2): 0
-The second call makes another `n`.
-== step 7
-| stale = 0
-`x.read()` returns the number 0, and `stale` holds that number, with no link back to `n`.
-== step 9
-| x = linked to n (call 1): 2
-Both `up` calls change call 1's `n`.
-== step 10
-| y = linked to n (call 2): 1
-This `up` belongs to the second call, so only call 2's `n` changes. The last line then reads 2 and 1, and prints the old copy, 0.
-@end
-
-@code js A limit on calls
-Write `rateLimit(fn, n)`. It returns an object with two functions. `call(...args)` runs `fn` and returns its result, but only for the first `n` calls; after that it returns `"limit reached"` without running `fn`. `reset()` allows `n` more calls.
-== starter
-function rateLimit(fn, n) {
-  return {
-    call(...args) {
-      return fn(...args);
-    },
-    reset() {},
-  };
-}
-== solution
-function rateLimit(fn, n) {
-  let used = 0;
-  return {
-    call(...args) {
-      if (used >= n) return "limit reached";
-      used += 1;
-      return fn(...args);
-    },
-    reset() {
-      used = 0;
-    },
-  };
-}
-== tests
-let sent = 0;
-const mail = rateLimit((to) => { sent++; return "sent to " + to; }, 2);
-check("passes arguments and returns the result", mail.call("Ada"), "sent to Ada");
-mail.call("Bo");
-check("the third call is refused", mail.call("Cy"), "limit reached");
-check("fn didn't run for it", sent, 2);
-mail.reset();
-check("works again after reset", mail.call("Di"), "sent to Di");
-mail.call("Ed");
-check("and is limited again", mail.call("Flo"), "limit reached");
-const a = rateLimit(() => "ok", 1), b = rateLimit(() => "ok", 1);
-a.call();
-check("separate limits don't share a count", b.call(), "ok");
-check("a limit of 0 never runs", rateLimit(() => "ok", 0).call(), "limit reached");
-== wrong
-function rateLimit(fn, n) {
-  let used = 0;
-  return {
-    call(...args) {
-      if (used > n) return "limit reached";
-      used += 1;
-      return fn(...args);
-    },
-    reset() {
-      used = 0;
-    },
-  };
-}
-== wrong
-function rateLimit(fn, n) {
-  return {
-    call(...args) {
-      let used = 0;
-      if (used >= n) return "limit reached";
-      used += 1;
-      return fn(...args);
-    },
-    reset() {},
-  };
-}
-== hint
-You need one number that `call` and `reset` can both reach, and that survives between calls.
-== hint
-Count how many calls have been used. `reset` puts that count back to 0, and `n` never changes.
-== why
-`n` is a parameter, so it's closed over too. You have two remembered things: a fixed setting (`n`) and changing state (`used`).
+Programs do this wherever the same slow question comes up again and again. It only works when the same question always has the same answer. A function that returns the time of day should never be memoized.
 @end
 
 @deep How long do the variables stay?
-The language frees memory when nothing can reach it any more. A scope that a closure links to can be reached for as long as the function can. Drop the last reference to the function, and the scope can go as well.
+As long as something can reach the function. Drop the last reference to it, and the variables can go too.
 
-This matters when a function lives long, such as a listener on a page or a repeating timer, and the scope around it holds something large. Engines may discard variables that no inner function mentions, but the standard doesn't promise it, so don't keep big values in a scope that a long-lived function sits in. The lesson on memory comes back to this.
+It matters when a function lives for a long time, such as a listener on a page or a repeating timer, and there's something large beside it. That large thing stays in memory as well. The lesson on memory shows how to find such a leak.
 @end
 
 @ask
-? Do only returned functions have closures?
-No. Every function keeps the scope it was created in, including the callback you pass to `filter` and a function declared at the top of a file. Returning one is the case where you notice.
-? Can I look inside a closure from outside?
-Not from your code. The variables have no name out there. That's what makes them private. Your browser's debugger can show them, listed under the function's scope.
-? Do two instances ever share state?
-Yes, if both reach something made outside the call that created them. A variable declared inside that function is new on each call. When two counters count together, look for a `let` that sits one level too far out.
+? Is a closure something I have to switch on?
+No. Every function keeps the link to where it was made. You only notice when the function is still around after the code beside it has finished.
+? An interviewer asks what a closure is. What do I say?
+Say what it is in one sentence, then give a use: "A function together with the variables around it that it can still reach. I'd use it to keep a counter private, or to remember answers." Then expect a question about `var` in a loop.
+? Can I look inside one?
+Not from your code, and that's what makes it private. The browser's debugger can show the variables, under the function's scope.
 @end
 
-@card What is a closure? :: A function together with the scope it was created in. It can still read and change those variables after the outer function has returned.
-@card Does a closure remember a value or a variable? :: The variable. It reads whatever the variable holds at the moment the line runs.
-@card Why does a <code>var</code> loop of callbacks give the last value in each? :: There's one <code>var</code> variable for the whole loop. <code>let</code> makes a new one each round.
+@card What is a closure? :: A function together with the variables around it that it can still reach, even after the function that made them has returned.
+@card Does a closure remember a value or a variable? :: The variable. It reads whatever is in it at the moment the function runs.
+@card Why does a <code>var</code> loop of callbacks give the last value every time? :: There's one <code>var</code> variable for the whole loop. <code>let</code> makes a new one each round.

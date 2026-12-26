@@ -17,7 +17,7 @@ export function mark(lessons: Lesson[]) {
       if (s.t !== 'text' && s.t !== 'note') continue; let skip = 0;
       s.html = s.html.replace(/<(\/?)(\w+)[^>]*>|[^<]+/g, (part, end: string | undefined, tag: string | undefined) => {
         if (tag) { if (/^(a|code|pre|h\d|strong|b|button|math|th)$/i.test(tag)) skip += end ? -1 : 1; return part; }
-        return skip > 0 ? part : part.replace(re, (w) => { const e = all.get(w.toLowerCase())!; if (e.lesson === l.id || seen.has(e.word)) return w; seen.add(e.word); return `<button type="button" class="term" data-w="${w.toLowerCase()}">${w}</button>`; });
+        return skip > 0 ? part : part.replace(re, (w) => { const e = all.get(w.toLowerCase())!; if (e.lesson === l.id || seen.has(e.word)) return w; seen.add(e.word); return `<button type="button" class="gloss" data-w="${w.toLowerCase()}">${w}</button>`; });
       });
     }
   }

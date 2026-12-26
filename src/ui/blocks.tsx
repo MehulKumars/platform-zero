@@ -40,7 +40,7 @@ import {
 import { Editor } from './editor.tsx';
 import { Icon } from './icons.tsx';
 import { DesignLab } from './designlab.tsx';
-import { Anatomy, Flow, Nest, See, Words } from './figures.tsx';
+import { Anatomy, Flow, Nest, Pic, See, Words } from './figures.tsx';
 import { Player } from './player.tsx';
 import { SIM } from './sims.tsx';
 import { gain, get, setCode, setStep, useDraft, useStore } from './store.tsx';
@@ -237,7 +237,7 @@ function Fill({ s }: { s: FillStep }) {
   const parts = s.code.split(/\[\[.+?\]\]/);
   return (
     <div className="block">
-      <Html html={s.prompt} />
+      <Html html={s.prompt} className="q" />
       <pre className="code fillin">
         <code>
           {parts.map((p, i) => (
@@ -321,7 +321,7 @@ function Order({ s }: { s: OrderStep }) {
   };
   return (
     <div className={`block order ${s.lang === 'text' ? 'words-only' : ''}`}>
-      <Html html={s.prompt} />
+      <Html html={s.prompt} className="q" />
       <ol className="mine" aria-label={s.lang === 'text' ? 'Your order' : 'Your program'}>
         {mine.length === 0 && (
           <li className="empty">{s.lang === 'text' ? 'Tap the first one below.' : 'Tap lines below to build the program.'}</li>
@@ -690,6 +690,7 @@ function Open({ s }: { s: OpenStep }) {
   const words = text.trim().split(/\s+/).filter(Boolean).length;
   return (
     <div className="block open">
+      <h2 className="t">In your own words</h2>
       <Html html={s.prompt} />
       <textarea
         rows={6}
@@ -1223,6 +1224,8 @@ function pick(s: Step) {
       return <Flow s={s} />;
     case 'nest':
       return <Nest s={s} />;
+    case 'pic':
+      return <Pic s={s} />;
     case 'words':
       return <Words s={s} />;
     case 'show':

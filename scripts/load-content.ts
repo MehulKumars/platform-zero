@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { parseLesson, parseProblem, parseProject, type ProblemSource } from '../src/engine/parse.ts';
-import { complete } from '../src/engine/route.ts';
+import { complete, spread } from '../src/engine/route.ts';
 import type { Lesson, LessonMeta, LineDef, LinkDef, Problem, RouteDef } from '../src/engine/types.ts';
 import { highlight, md } from './highlight.ts';
 import { createHash } from 'node:crypto';
@@ -35,6 +35,6 @@ export function loadContent(only: string[] = []) {
     problems.push({ ...src.problem, examples: src.problem.examples.map((e, i) => ({ ...e, out: cases[i]?.out ?? e.out })), cases, src });
   }
   /* A route is written down short. Whatever its lessons need goes in here, in front of them, so its length is the real one. */
-  if (!only.length) for (const r of routes) r.stops = complete(r, lessons as unknown as LessonMeta[]);
+  for (const r of routes) { r.stops = spread(r.stages ? r.stages.flatMap((s) => s.stops) : r.stops); if (!only.length) r.stops = complete(r, lessons as unknown as LessonMeta[]); }
   return { lines, routes, links, areas, lessons, problems, projects };
 }
