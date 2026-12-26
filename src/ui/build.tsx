@@ -13,7 +13,7 @@ import { DesignLab } from './designlab.tsx';
 import { Editor } from './editor.tsx';
 import { Icon } from './icons.tsx';
 import { STARTERS } from './starters.ts';
-import { Failed, Head, LINE, Loading, Mark, Missing, Seg, Shot, useTitle, type X } from './shared.tsx';
+import { Failed, Head, LINE, Loading, Mark, Missing, PIECES, Seg, Shot, useTitle, type X } from './shared.tsx';
 import { SIM } from './sims.tsx';
 import { gain, get, go, loadProject, set, setCode, useDraft, useLoad, useStore } from './store.tsx';
 import { Studio } from './studio.tsx';
@@ -41,8 +41,6 @@ export const KIT_NAME: Record<string, string> = {
   design: 'Figma or any design tool',
 };
 
-/** In the order the design course prepares you for them. */
-const PIECES = ['pf-landing', 'pf-app', 'pf-redesign', 'pf-dashboard', 'pf-ai-site', 'pf-portfolio'];
 export function Build({ idx }: X) {
   useTitle('Build');
   const st = useStore((s) => s.projects),

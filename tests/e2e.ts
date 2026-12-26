@@ -96,6 +96,11 @@ if (none || only.includes('pages')) for (const h of ['', 'courses', 'routes', 'n
 const flow = async (name: string, f: () => Promise<void>) => { where = name; try { await f(); console.log(`  ✓ ${name}`); } catch (e) { say(name, (e as Error).message.split('\n').slice(0, 2).join(' ')); } };
 const must = (ok: unknown, m: string) => { if (!ok) throw new Error(m); };
 if (none || only.includes('flows')) {
+  { /* A stranger gets to a running program with one press, and Today carries on from there. */
+    const c = await browser.newContext(phone ? { viewport: { width: 390, height: 800 } } : {}), q = await c.newPage(); await q.goto(site.url); await q.getByRole('button', { name: 'Write your first program' }).click();
+    await q.locator('.sign h1', { hasText: 'Your first program' }).waitFor({ timeout: 5000 }).catch(() => say('welcome', 'the first button does not open the first lesson')); await q.goto(`${site.url}#/`);
+    if (!/Your first program/.test(await q.locator('.plan').innerText())) say('welcome', 'Today does not carry on with the first lesson'); await c.close();
+  }
   const canvas = page.locator('.canvas');
   const drag = async (from: Locator, to: () => Promise<{ x: number; y: number }>) => { await from.scrollIntoViewIfNeeded(); const a = (await from.boundingBox())!; await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down(); await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 8, { steps: 3 }); const t = await to(); await page.mouse.move(t.x, t.y, { steps: 8 }); await page.mouse.up(); };
   if (!phone) await flow('studio: drag from the palette, move, undo', async () => {

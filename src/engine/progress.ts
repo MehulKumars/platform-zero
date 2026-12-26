@@ -43,7 +43,8 @@ export function station(s: Saved, id: string, cardIds: string[]): Station {
 }
 
 export function stops(r: RouteDef, idx: ContentIndex): LessonMeta[] {
-  return r.stops.flatMap((x) => (x.endsWith('/*') ? idx.lessons.filter((l) => l.line === x.slice(0, -2)) : idx.lessons.filter((l) => l.id === x)));
+  /* A lesson can be named early and come again with its whole course. It counts once, where it was first. */
+  return [...new Set(r.stops.flatMap((x) => (x.endsWith('/*') ? idx.lessons.filter((l) => l.line === x.slice(0, -2)) : idx.lessons.filter((l) => l.id === x))))];
 }
 const ready = (s: Saved, l: LessonMeta) => l.needs.every((n) => s.lessons[n]);
 /** The next lesson on the route: the first unfinished one whose prerequisites are done, or the missing prerequisite itself. */

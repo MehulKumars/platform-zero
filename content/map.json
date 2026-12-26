@@ -1592,6 +1592,7 @@
    "about": "No experience needed. Python first, then the tools, then your first patterns.",
    "basis": "Ordered so nothing is used before it is taught.",
    "stops": [
+    "py/first-program",
     "work/computer",
     "work/files",
     "py/*",
