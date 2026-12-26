@@ -28,7 +28,7 @@ Most courses let you watch. Here you do: every part of every lesson has somethin
 
 - **581 lessons in 25 courses**, small parts, a picture for every idea, nothing used before it's explained
 - **172 coding problems** with hidden tests, and a picture of the solution at work
-- **54 projects** in milestones. Web projects download as a folder you can run and put on GitHub
+- **23 projects** in milestones, **25 smaller screens** to build, and **6 portfolio pieces** for designers. Web projects download as a folder you can run and put on GitHub
 - **Routes** that put lessons in order for a goal, or one you make yourself
 - **Spaced review**: what you learn comes back just before you'd forget it
 - **Benches**: a page studio, playgrounds, a terminal with git, a system design simulator, a mock interview
