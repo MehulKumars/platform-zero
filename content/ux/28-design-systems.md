@@ -428,6 +428,116 @@ In Figma, **variables** hold tokens (with **modes** for light and dark, on paid 
 - Covers the keyboard and doesn't rely on colour alone
 @end
 
+## Start from one that exists
+
+You rarely have to build all of this yourself. Good systems are free, and years of testing with keyboards and screen readers have gone into them.
+
+| System | What you get | Good for |
+|---|---|---|
+| [shadcn/ui](https://ui.shadcn.com/docs) | React components that are copied into your project, so you own the code. Free Figma kits exist too | Your own web products |
+| [Material 3](https://m3.material.io/) | Google's system for Android, with a Figma kit | Android apps |
+| [Astryx](https://github.com/facebook/astryx) | Meta's system, over 150 React components, open source and still in beta | Trying out a large system |
+| [GOV.UK Design System](https://design-system.service.gov.uk/) | Patterns for forms and services, each with the research behind it | Learning why something is done that way |
+| [Untitled UI](https://www.untitledui.com/) | A large Figma kit, with a free version | Studying how a tidy file is built |
+
+@rule Choosing one
+1. **What does it run on?** A React library is no help in an iPhone app.
+2. **Does it have the hard parts?** Date picker, combo box, dialog, table. Anyone can make a button.
+3. **Open its dialog with the keyboard only.** Tab, Escape, and does the focus come back? If this fails, stop.
+4. **Can you change the looks through tokens**, without touching each component?
+5. **Is somebody looking after it?** Check the date of the last release and the open problems.
+@end
+
+The danger is that your product looks like everybody else's who chose the same one. That takes five decisions to fix, and all five are tokens.
+
+@web html Make it yours in five decisions
+A booking card for a **climbing hall**, straight out of a ready-made system. Everything you need is in `theme.css`, and the components stay as they are. Give it a character of its own:
+
+1. `--font`: something other than the default. `Georgia, serif` or `ui-rounded, 'Trebuchet MS', sans-serif` would do.
+2. `--radius`: clearly sharper or clearly rounder than 8 pixels.
+3. `--action`: a colour that isn't blue, grey or black. `--on-action` has to stay readable on it (4.5 to 1).
+4. `--title`: at least 30 pixels, so the heading leads.
+5. `--gap`: more air than 12 pixels, or less.
+== file theme.css
+:root {
+  --font: system-ui, sans-serif;
+  --radius: 8px;
+  --action: #2563eb;
+  --on-action: #ffffff;
+  --title: 20px;
+  --gap: 12px;
+}
+== lock components.css
+* { box-sizing: border-box; margin: 0; }
+body { font: 16px/1.5 var(--font); color: #1c1f24; background: #f1f2f4; padding: 20px; }
+.card { background: white; border-radius: var(--radius); padding: calc(var(--gap) * 1.5); display: grid; gap: var(--gap); max-width: 22rem; }
+h1 { font-size: var(--title); line-height: 1.08; letter-spacing: -0.02em; }
+label { display: grid; gap: 4px; }
+input { font: inherit; padding: 10px 12px; border: 1px solid #868c98; border-radius: var(--radius); }
+input:focus-visible, button:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+button { font: inherit; font-weight: 650; padding: 12px 18px; border: 0; border-radius: var(--radius); background: var(--action); color: var(--on-action); }
+== lock index.html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="components.css">
+</head>
+<body>
+  <section class="card">
+    <h1>First climb? Shoes are on us.</h1>
+    <p>Two hours with a trainer, Saturdays at 10:00. €18.</p>
+    <label>Your name <input name="name" autocomplete="name"></label>
+    <button>Book my first climb</button>
+  </section>
+</body>
+</html>
+== solve theme.css
+:root {
+  --font: ui-rounded, 'Trebuchet MS', sans-serif;
+  --radius: 20px;
+  --action: #b3341d;
+  --on-action: #ffffff;
+  --title: 36px;
+  --gap: 18px;
+}
+== wrong theme.css | choosing a bright colour on which white can't be read
+:root {
+  --font: ui-rounded, 'Trebuchet MS', sans-serif;
+  --radius: 20px;
+  --action: #ff8a3c;
+  --on-action: #ffffff;
+  --title: 36px;
+  --gap: 18px;
+}
+== tests
+const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+const light = (c) => { const [r, g, b] = rgb(c).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+test('it has its own typeface and corners', () => {
+  expect(css('h1', 'fontFamily')).not.toMatch(/^system-ui/);
+  const r = parseFloat(css('button', 'borderTopLeftRadius'));
+  expect(r <= 3 || r >= 13, `${r}px is still close to the default 8px`).toBeTruthy();
+});
+test('its colour is its own, and readable', () => {
+  const back = css('button', 'backgroundColor'), front = css('button', 'color'), [r, g, b] = rgb(back);
+  expect(Math.max(r, g, b) - Math.min(r, g, b), 'That is nearly grey').toBeGreaterThan(50);
+  expect(b === Math.max(r, g, b) && b - r > 60 && b - g > 40, 'That is still blue').toBeFalsy();
+  const [hi, lo] = [light(back), light(front)].sort((x, y) => y - x);
+  expect((hi + 0.05) / (lo + 0.05), 'The contrast on the button is too low').toBeGreaterThanOrEqual(4.5);
+});
+test('the heading leads and the spacing has changed', () => {
+  expect(parseFloat(css('h1', 'fontSize'))).toBeGreaterThanOrEqual(30);
+  expect(Math.abs(parseFloat(css('.card', 'rowGap')) - 12)).toBeGreaterThanOrEqual(3);
+});
+== hint
+Change one token at a time and look. Large corners feel friendly, sharp ones strict.
+== hint
+For white text, the colour has to be fairly dark: `#b3341d` works, a bright orange doesn't. Or make the text dark instead.
+== why
+You touched six values and no component. The focus ring, the labels and the keyboard still work as they did, because you didn't rebuild them. That's what you use a ready-made system for: they do the hard parts, and you do the character.
+@end
+
 @ask
 ? Do I need a design system for a small project?
 You need a few tokens and two or three components. A documented library with its own owners pays off when several people or products share it.

@@ -1,7 +1,7 @@
 import type { Files, Kit } from '../web/types.ts';
 import { testNames } from '../web/names.ts';
 import { parseWalk } from './walk.ts';
-import type { Project, Milestone, Card, ChatNode, Cmp, Lang, Lesson, Problem, ShowStep, Sig, SigType, Step } from './types.ts';
+import type { PieceField, Project, Milestone, Card, ChatNode, Cmp, Lang, Lesson, Problem, ShowStep, Sig, SigType, Step } from './types.ts';
 
 export type Md = (src: string) => string;
 const LANGS = new Set(['py', 'js', 'ts', 'sql', 'go', 'cpp']);
@@ -172,9 +172,34 @@ export function parseLesson(src: string, file: string, id: string, line: string,
   return { id, line, n, title: meta.title, goal: meta.goal, min: +meta.min, needs: meta.needs ? meta.needs.split(/,\s*/) : [], capstone: meta.capstone === 'yes', ...(meta.checkpoint === 'yes' ? { checkpoint: true } : {}), steps, cards };
 }
 
+/** A portfolio piece: the brief, "@subjects" to choose from, then "@milestone" blocks with questions, a bar to meet, tips and a reason. */
+function parsePiece(meta: Record<string, string>, body: string, file: string, id: string, offset: number, md: Md): Project {
+  const intro: string[] = [], milestones: Milestone[] = [], subjects: { title: string; text: string }[] = [], keys = new Set(['name']), lines = body.split('\n');
+  const plain = (s: string) => md(s).replace(/^<p>|<\/p>\s*$/g, '');
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^@(subjects|milestone)(?: (.*))?$/.exec(lines[i]); if (!m) { intro.push(lines[i]); continue; }
+    const at = i + 1 + offset, head: string[] = [], fields: PieceField[] = [], checks: { text: string; why: string }[] = [], hints: string[][] = [], why: string[] = [], help = new Map<PieceField, string[]>(); let sink = head, list = m[1] === 'subjects';
+    while (++i < lines.length && lines[i] !== '@end') {
+      const l = lines[i], s = /^== (write|link|picture|check|hint|why)(?: (.*))?$/.exec(l);
+      if (s) {
+        list = s[1] === 'check'; if (s[1] === 'hint') hints.push((sink = [])); if (s[1] === 'why') sink = why;
+        if (s[1] === 'picture') { const [label, h] = (s[2] ?? '').split('|').map((x) => x.trim()); fields.push({ kind: 'picture', key: '', label, head: h, help: '' }); sink = []; }
+        if (s[1] === 'write' || s[1] === 'link') { const [k, label, h] = (s[2] ?? '').split('|').map((x) => x.trim()), [key, min] = k.split(':'); if (!key || !label || keys.has(key)) fail(file, i + 1 + offset, `"== ${s[1]}" needs a new key and a label`); keys.add(key); const f: PieceField = { kind: s[1] === 'link' ? 'link' : 'text', key, label, ...(h ? { head: h } : {}), help: '', ...(min ? { min: +min } : {}) }; fields.push(f); help.set(f, (sink = [])); }
+        continue;
+      }
+      if (list) { const x = /^- (.+)$/.exec(l); if (!x) { if (l.trim()) fail(file, i + 1 + offset, 'expected a line starting with "- "'); continue; } const [a, b = ''] = x[1].split(' | '); if (m[1] === 'subjects') subjects.push({ title: a, text: b }); else checks.push({ text: plain(a), why: b ? plain(b) : '' }); } else sink.push(l);
+    }
+    if (i >= lines.length) fail(file, at, `@${m[1]} has no @end`); if (m[1] === 'subjects') continue;
+    for (const [f, x] of help) f.help = x.join('\n').trim() ? plain(x.join('\n').trim()) : '';
+    milestones.push({ title: m[2] ?? '', brief: md(head.join('\n')), tests: '', names: [], hints: hints.map((x) => md(x.join('\n'))), solution: {}, wrong: [], why: md(why.join('\n')), fields, checks });
+  }
+  return { id, kind: 'portfolio', subjects, title: meta.title, pitch: meta.pitch, line: meta.line, kit: 'design', level: +meta.level as 1 | 2 | 3, hours: +meta.hours, skills: meta.skills.split(/,\s*/), needs: meta.needs ? meta.needs.split(/,\s*/) : [], intro: md(intro.join('\n')), files: {}, open: '', locked: [], goal: false, milestones, stretch: meta.stretch ? md(meta.stretch.split(/;\s*/).map((x) => `- ${x}`).join('\n')) : '' };
+}
+
 /** A project: front matter, the brief, "@start" with the first files, then "@milestone Title" blocks. */
 export function parseProject(src: string, file: string, id: string, md: Md): Project {
-  const { meta, body, offset } = frontMatter(src, file); for (const k of ['title', 'pitch', 'line', 'kit', 'level', 'hours', 'skills']) if (!meta[k]) fail(file, 1, `front matter needs "${k}"`);
+  const { meta, body, offset } = frontMatter(src, file); for (const k of ['title', 'pitch', 'line', 'kit', 'level', 'hours', 'skills']) if (!meta[k] && !(k === 'kit' && meta.kind === 'portfolio')) fail(file, 1, `front matter needs "${k}"`);
+  if (meta.kind === 'portfolio') return parsePiece(meta, body, file, id, offset, md);
   const intro: string[] = [], milestones: Milestone[] = []; let base: ReturnType<typeof workspace> | undefined; const lines = body.split('\n');
   for (let i = 0; i < lines.length; i++) { const m = /^@(start|milestone)(?: (.*))?$/.exec(lines[i]); if (!m) { intro.push(lines[i]); continue; } const at = i + 1 + offset, inner: string[] = []; while (++i < lines.length && lines[i] !== '@end') inner.push(lines[i]); if (i >= lines.length) fail(file, at, `@${m[1]} has no @end`);
     const w = workspace(inner.join('\n'), file, at); if (m[1] === 'start') { base = w; continue; } const tests = w.s.get('tests'), sol = Object.keys(w.solution).length ? w.solution : w.s.get('solution') ? { main: `${w.s.get('solution')}\n` } : {}; milestones.push({ title: m[2] ?? '', brief: md(w.s.head), tests, names: testNames(tests), hints: w.s.all('hint').map(md), solution: sol as Files, wrong: w.wrong, why: md(w.s.get('why')) }); }

@@ -43,8 +43,10 @@ export interface Lesson {
 }
 
 /** A longer build in milestones. 'capstone' projects take hours; 'challenge' ones are a single screen, like a front-end interview. */
-export interface Milestone { title: string; brief: string; tests: string; names: string[]; hints: string[]; solution: Files; wrong: { files: Files; note: string }[]; why: string }
-export interface Project { id: string; kind: 'capstone' | 'challenge'; title: string; pitch: string; line: string; kit: Kit | Lang; level: 1 | 2 | 3; hours: number; skills: string[]; needs: string[]; intro: string; files: Files; open: string; locked: string[]; goal: boolean; url?: string; milestones: Milestone[]; stretch: string }
+export interface Milestone { title: string; brief: string; tests: string; names: string[]; hints: string[]; solution: Files; wrong: { files: Files; note: string }[]; why: string; fields?: PieceField[]; checks?: { text: string; why: string }[] }
+/** A question, a link or a picture to keep, in one stage of a portfolio piece. With a heading, it goes into the case study. */
+export interface PieceField { kind: 'text' | 'link' | 'picture'; key: string; label: string; head?: string; help: string; min?: number }
+export interface Project { id: string; kind: 'capstone' | 'challenge' | 'portfolio'; subjects?: { title: string; text: string }[]; title: string; pitch: string; line: string; kit: Kit | Lang | 'design'; level: 1 | 2 | 3; hours: number; skills: string[]; needs: string[]; intro: string; files: Files; open: string; locked: string[]; goal: boolean; url?: string; milestones: Milestone[]; stretch: string }
 export interface ProjectMeta { id: string; kind: Project['kind']; title: string; pitch: string; line: string; kit: string; level: 1 | 2 | 3; hours: number; skills: string[]; milestones: number; shot?: boolean }
 
 export type SigType = 'int' | 'float' | 'bool' | 'str' | 'void' | 'List' | 'Tree' | `${string}[]`;

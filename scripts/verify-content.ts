@@ -137,6 +137,11 @@ for (const [k, p] of projects.entries()) {
   if (!lineIds.has(p.line)) say(p.id, `unknown line ${p.line}`); for (const n of p.needs) if (!ids.has(n)) say(p.id, `needs unknown lesson ${n}`);
   for (const [w, re] of STYLE) for (const [i, m] of p.milestones.entries()) { const x = re.exec(strip(`${m.brief} ${m.why} ${m.hints.join(' ')}`)); if (x) say(`${p.id}#${i + 1}`, `${w}: "${x[0]}"`); }
   if (p.kind === 'capstone' && p.milestones.length < 4) say(p.id, 'a capstone needs at least four milestones'); for (const [i, m] of p.milestones.entries()) { if (!m.hints.length) say(`${p.id}#${i + 1}`, 'no hints'); if (!m.why) say(`${p.id}#${i + 1}`, 'no explanation'); }
+  if (p.kind === 'portfolio') {
+    if (p.subjects!.length < 5) say(p.id, 'a portfolio piece needs at least five subjects to choose from'); if (p.milestones.length < 5) say(p.id, 'a portfolio piece needs at least five stages');
+    for (const [i, m] of p.milestones.entries()) { if (!m.fields!.some((f) => f.kind !== 'picture')) say(`${p.id}#${i + 1}`, 'nothing to write or link'); if (m.checks!.length < 3) say(`${p.id}#${i + 1}`, 'fewer than three lines in the bar'); for (const [w, re] of STYLE) { const x = re.exec(strip([...m.checks!.flatMap((c) => [c.text, c.why]), ...m.fields!.map((f) => `${f.label} ${f.help}`)].join(' '))); if (x) say(`${p.id}#${i + 1}`, `${w}: "${x[0]}"`); } }
+    const heads = new Set(p.milestones.flatMap((m) => m.fields!.map((f) => f.head)).filter(Boolean)); if (heads.size < 5) say(p.id, `the case study only has ${heads.size} headings`); continue;
+  }
   if (!(p.kit in R)) continue; const lang = p.kit as Lang; let before = p.files.main, tests = '';
   for (const [i, m] of p.milestones.entries()) { const id = `${p.id}#${i + 1}`; tests += `\n${m.tests}`; const go = (c: string, t: string) => { ran++; return R[lang].run({ lang, code: c, tests: t }); }; if (!m.solution.main) { say(id, 'no "== solution"'); break; }
     const pass = (r: Awaited<ReturnType<typeof go>>) => !r.error && r.checks.length > 0 && r.checks.every((x) => x.ok); const good = await go(m.solution.main, tests); if (good.error) say(id, `solution: ${good.error.message} (line ${good.error.line})`); else for (const c of good.checks.filter((x) => !x.ok)) say(id, `solution fails "${c.label}": got ${c.got}, want ${c.want}`); if (!good.error && !good.checks.length) say(id, 'no checks ran');

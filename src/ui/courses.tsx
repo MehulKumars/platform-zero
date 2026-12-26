@@ -209,7 +209,7 @@ export function LinePage({ idx, id }: X & { id: string }) {
                       <span className="what">
                         <b>{p.title}</b>
                       </span>
-                      <em>{s.projects[p.id]?.done ? 'shipped' : p.kind === 'challenge' ? 'one screen' : `${p.milestones} milestones`}</em>
+                      <em>{s.projects[p.id]?.done ? 'shipped' : p.kind === 'challenge' ? 'one screen' : p.kind === 'portfolio' ? 'portfolio piece' : `${p.milestones} milestones`}</em>
                     </a>
                   </li>
                 ))}

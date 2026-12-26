@@ -65,6 +65,14 @@ if (lessons.length) { const n = Object.keys((await saved()).lessons).length; if 
 const projects = idx.projects.filter((p) => none || only.includes('projects') || only.some((o) => `projects/${p.id}`.startsWith(o))).filter(part); t0 = Date.now(); let steps = 0;
 for (const p of projects) {
   where = `project ${p.id}`; const P = JSON.parse(readFileSync(`dist/content/j/${p.id}.json`, 'utf8')) as Project, web = !['py', 'js', 'ts', 'go', 'cpp', 'sql'].includes(P.kit); await page.goto(`${site.url}#/project/${p.id}`);
+  if (P.kind === 'portfolio') {
+    await page.locator('h1', { hasText: P.title }).waitFor(); await page.locator('.pfsubject li button').first().click();
+    for (const [i, m] of P.milestones.entries()) {
+      await page.locator('.pfstage h2', { hasText: m.title }).waitFor(); for (const x of await page.locator('.pffields textarea').all()) await x.fill('one two three four five '.repeat(9)); for (const x of await page.locator('.pffields input').all()) await x.fill('https://example.org/mine');
+      if (await page.getByRole('button', { name: /^Finish/ }).isEnabled()) say(`${p.id}#${i + 1}`, 'can be finished without ticking anything'); for (const x of await page.locator('.pfbar input').all()) await x.check(); await wide(where); await page.getByRole('button', { name: /^Finish/ }).click(); steps++;
+    }
+    await page.locator('.pfstudy article h4').first().waitFor(); if (!(await saved()).projects[p.id]?.done) say(p.id, 'every stage finished, but the piece is not marked as done'); continue;
+  }
   for (const [i, m] of P.milestones.entries()) {
     await seed(Object.fromEntries(Object.entries(m.solution).map(([f, x]) => [web ? `j:${p.id}/${f in P.files ? '' : '+'}${f}` : `j:${p.id}`, x]))); await page.locator('h1', { hasText: P.title }).waitFor(); await wide(where);
     await page.getByRole('button', { name: 'Check it', exact: true }).click(); const ok = await page.locator('.why.right').waitFor({ timeout: 90000 }).then(() => true, () => false); if (!ok) { say(`${p.id}#${i + 1}`, `failed: ${(await page.locator('.checks .bad, .err').allInnerTexts()).join(' | ').replace(/\s+/g, ' ').slice(0, 300)}`); break; } steps++;
