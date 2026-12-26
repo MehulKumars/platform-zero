@@ -1,272 +1,311 @@
 ---
 title: Names for values
-goal: Store, change and reuse values with good names.
-min: 24
+goal: Give a value a name, use it, and change it.
+min: 15
+v: 2
 ---
-So far every value was used once, on the line where you wrote it. A **variable** is a name that holds a value, so you can use it again later. The word `let` creates one.
+An hour on a rented bike costs 8. The stand's price list works out the other prices from that number, with a small program.
 
-@predict js Guess the two numbers
-let price = 40;
-let shown = price;
-price = 55;
-console.log(shown);
-console.log(price);
+@see js The price, given a name
+const price = 8;
+console.log("One hour:", price);
+console.log("Two hours:", price * 2);
+console.log("A whole day:", price * 5);
+== output
+One hour: 8
+Two hours: 16
+A whole day: 40
+@end
+
+The first line gives the number `8` the name `price`. From then on, `price` in the program means 8. Change the number in one place and every line that uses the name follows.
+
+@code js Put the price up
+From today an hour costs 9. Make all three lines show the new prices, then run it.
+== starter
+const price = 8;
+console.log("One hour:", price);
+console.log("Two hours:", price * 2);
+console.log("A whole day:", price * 5);
+== solution
+const price = 9;
+console.log("One hour:", price);
+console.log("Two hours:", price * 2);
+console.log("A whole day:", price * 5);
+== tests
+check("all three prices use 9", out(), "One hour: 9\nTwo hours: 18\nA whole day: 45");
+== wrong
+const price = 8;
+console.log("One hour:", 9);
+console.log("Two hours:", price * 2);
+console.log("A whole day:", price * 5);
+== hint
+You only need to change one character in the whole program.
+== hint
+The first line should read `const price = 9;`
+== why
+The number is written once. The three lines under it ask for `price` and get whatever it stands for.
+@end
+
+## Quotes or no quotes
+
+A name that holds a value is called a **variable**. The line that makes one has the same pieces every time.
+
+@anatomy js Making a variable
+const bikes = 12;
+== part const :: New variable | Says that a new name starts here. It's short for constant.
+== part bikes :: Name | You choose it. You'll use it to get the value back.
+== part = :: Gets | Puts the value on the right into the name on the left.
+== part 12 :: Value | What the name stands for.
+@end
+
+@word variable, variables :: A name that stands for a value, such as `bikes` after `const bikes = 12;`.
+
+The name is written without quotes, both when you make it and when you use it.
+
+@predict js What do these two lines show?
+const bikes = 12;
+console.log(bikes);
+console.log("bikes");
 == options
-40\n55
-55\n55
-40\n40
+12\nbikes
+12\n12
+bikes\nbikes
 == output
-40
-55
+12
+bikes
 == why
-`shown` got the value that `price` held at that moment, which was 40. Changing `price` afterwards doesn't reach back to `shown`.
+Without quotes, `bikes` is a name, so you see its value. With quotes it's a piece of text that happens to spell the same word. JavaScript never looks inside text for names.
 @end
 
-## Creating and changing
+## Values that change
 
-`let seats = 30;` does two things. It creates a variable called `seats`, which is called **declaring** it, and it puts `30` in it. From then on, writing `seats` in an expression means "the value `seats` holds right now".
+### let allows a new value
 
-`seats = 29;` puts a new value in the same variable. This is **reassigning**. There's no `let` this time, because the variable already exists.
-
-The `=` sign here is an instruction, and it doesn't claim that two things are equal. Read `seats = 29` as "seats gets 29". That's why this line makes sense, although as maths it would be nonsense:
+Bikes go out and come back, so their number changes. For that, start with `let` in place of `const`. Later lines can then put a new value in, written with `=` and no `let`.
 
 ```js
-seats = seats - 1;
+let free = 12;
+free = free - 1;
 ```
 
-@rule What a line with = does
-1. Work out the **right** side completely. Each variable there gives the value it holds now.
-2. Store that one value in the variable named on the **left**. The old value is gone.
-
-The variable keeps the value. It doesn't keep the expression that produced it.
+@pic A name points to a value
+<svg viewBox="0 0 440 150">
+  <text class="soft" x="110" y="22">before</text>
+  <text class="soft" x="330" y="22">after free = free - 1</text>
+  <rect class="box" x="10" y="45" width="80" height="40" rx="8"/>
+  <text class="code" x="50" y="70">free</text>
+  <rect class="mark" x="150" y="45" width="60" height="40" rx="8"/>
+  <text x="180" y="70">12</text>
+  <line x1="90" y1="65" x2="150" y2="65"/>
+  <polygon class="solid" points="150,65 141,60 141,70"/>
+  <rect class="box" x="230" y="45" width="80" height="40" rx="8"/>
+  <text class="code" x="270" y="70">free</text>
+  <rect class="dash" x="370" y="45" width="60" height="40" rx="8"/>
+  <text class="soft" x="400" y="70">12</text>
+  <rect class="mark" x="370" y="100" width="60" height="40" rx="8"/>
+  <text x="400" y="125">11</text>
+  <line x1="270" y1="85" x2="270" y2="120"/>
+  <line x1="270" y1="120" x2="370" y2="120"/>
+  <polygon class="solid" points="370,120 361,115 361,125"/>
+</svg>
+== alt
+Before, the name free points to the value 12. After free = free - 1, the same name points to 11 and no longer to 12.
 @end
 
-@walk js The right side first, then store
+### Read = as "becomes"
+
+`free` becomes `free - 1`. The right side is worked out first, with the old value, and the result is stored. There's a short way to add to a variable: `free += 2;` means `free = free + 2;`.
+
+@walk js A morning at the stand
 == code
-let seats = 30;
-let sold = 4;
-let left = seats - sold;
-sold = sold + 1;
-console.log(sold, left);
+let free = 12;
+const atOpening = free;
+free = free - 1;
+free += 2;
+console.log(atOpening, free);
 == step 1
-| seats = 30
-A variable is created and holds 30.
+| free = 12
+Twelve bikes are in the rack.
 == step 2
-| sold = 4
-A second one holds 4.
+| atOpening = 12
+`atOpening` gets the value that `free` has now, the number 12. It doesn't stay tied to `free`.
 == step 3
-| left = 26
-The right side, `seats - sold`, is worked out first: 30 - 4. The number 26 is stored in `left`. The words "seats minus sold" are not remembered.
+| free = 11
+| ask: A bike goes out. What is atOpening now? :: 12 | 11 | nothing
+The right side is 12 - 1. Only `free` is changed. `atOpening` was not mentioned, so it keeps its 12.
 == step 4
-| sold = 5
-| ask: What is left after this line? :: still 26 | 25 | 30
-The right side is `4 + 1`, using the old value of `sold`. Then 5 is stored in `sold`. Nothing on this line mentions `left`, so `left` is still 26.
+| free = 13
+Two bikes come back. `+=` adds 2 to what was there.
 == step 5
-| out: 5 26
-If you wanted `left` to be 25, you'd have to write `left = seats - sold;` again after selling the seat.
+| out: 12 13
+The two variables now hold different numbers.
 @end
 
-@order js Keep a running score: start at 0, win 10, then double it, then lose 5
+## Two errors you'll meet
+
+### A const can't change
+
+A `const` can never get a second value. JavaScript stops the program with a `TypeError`. In Chrome the message is `Assignment to constant variable.` That protects you: when you read `const`, you know the name means the same thing all the way down.
+
+So start with `const`, and use `let` only for a value that really has to change.
+
+@spot js This stops with an error before it shows anything. Which line should be written differently?
+== code
+const pricePerHour = 8;  ~~ the price doesn't change while this program runs, so const fits
+const takings = 0;  //!!
+takings += pricePerHour * 3;  ~~ the error is reported here, but adding to the takings is what the program is for
+console.log(takings);  ~~ this line is never reached
+== why
+The takings grow, so they need `let`. The error points at line 3, where the change happens. The wrong word is on line 2.
+@end
+
+### A name used too early
+
+The other error comes from order. A name only works **after** the line that makes it. Use it earlier and you get a `ReferenceError`, which says that the name can't be used.
+
+@pic A name starts on its own line
+<svg viewBox="0 0 440 150">
+  <rect class="bad" x="20" y="15" width="400" height="40" rx="8"/>
+  <text x="220" y="41">lines above: the name can't be used yet</text>
+  <rect class="mark" x="20" y="65" width="400" height="34" rx="8"/>
+  <text class="code" x="220" y="88">const total = 24;</text>
+  <rect class="good" x="20" y="109" width="400" height="34" rx="8"/>
+  <text x="220" y="131">lines below: the name works</text>
+</svg>
+== alt
+The line that makes a name divides the program. Above it the name cannot be used, below it the name works.
+@end
+
+@order js Put the lines in an order that works and shows 24
 == lines
-let score = 0;
-score = score + 10;
-score = score * 2;
-score = score - 5;
-console.log(score);
+const oneHour = 4;
+const halfDay = oneHour * 3;
+const fullDay = halfDay * 2;
+console.log(fullDay);
 == extra
-let score = score + 10;
+console.log("fullDay");
 == output
-15
+24
 == why
-Each line starts from what the line before stored: 0, then 10, then 20, then 15. The extra line has a `let`, which would try to create a second `score`. JavaScript refuses that with a syntax error.
+Each line uses the name made on the line before it, so there's only one order. The extra line has quotes, so it would show the word `fullDay` and not the number.
 @end
 
-Changing a variable based on its own value is so common that there are short forms.
+## Names people can read
 
-| Short form | Means |
-|---|---|
-| `score += 10;` | `score = score + 10;` |
-| `score -= 5;` | `score = score - 5;` |
-| `score *= 2;` | `score = score * 2;` |
-| `score++;` | add 1 to `score` |
+### What a name may contain
 
-## const: a name that stays put
+A name can use letters, digits, `_` and `$`. It can't start with a digit or contain a space. Capital letters count, so `bikes` and `Bikes` are two names. Words the language already uses, such as `const`, are taken.
 
-`const` also declares a variable, with one difference: you give it a value right away, and it can never be reassigned. Trying to stops the program with `TypeError: Assignment to constant variable.`
+JavaScript programmers join words like this: `pricePerHour`, `bikesFree`. It's called camelCase, after the humps.
 
-```js
-const daysInWeek = 7;
-let daysLeft = 7;
-daysLeft = daysLeft - 1;
+### Notes for people
+
+A **comment** is a note for people. Everything after `//` on a line is skipped by the computer.
+
+@anatomy js A named value with a note
+const lateFee = 5; // per hour
+== part lateFee :: camelCase name | Two words joined, with a capital for the second.
+== part // :: Comment starts | The computer skips the rest of the line.
+== part per hour :: Note | Says what the number can't say by itself.
+@end
+
+@word camelCase :: A way of writing a name made of several words: no spaces, and a capital at the start of each word after the first, as in `pricePerHour`.
+@word ~comment, comments :: A note in the code that the computer skips. It starts with `//`.
+
+@sort Which names would you keep?
+== buckets
+Good name
+Works, but says nothing
+JavaScript refuses it
+== items
+1 `bikesFree` | It says what's counted, in camelCase.
+2 `x` | It runs, but a reader can't tell what `x` stands for.
+3 `free bikes` | A name can't have a space in it.
+3 `2ndBike` | A name can't start with a digit.
+1 `firstRide` | Two words, and you know what it's about.
+2 `thing2` | Allowed, and it tells a reader nothing.
+== why
+JavaScript only checks the rules for characters. Whether a name explains anything is your job, and you're the one who reads it next month.
+@end
+
+## On your own
+
+@pic The stand, before and after four rentals
+<svg viewBox="0 0 440 170">
+  <text class="soft" x="100" y="25">morning</text>
+  <text class="soft" x="340" y="25">after 4 rides</text>
+  <rect class="box" x="30" y="40" width="140" height="45" rx="8"/>
+  <text x="100" y="68">bikes: 10</text>
+  <rect class="box" x="30" y="100" width="140" height="45" rx="8"/>
+  <text x="100" y="128">takings: 0</text>
+  <rect class="mark" x="270" y="40" width="140" height="45" rx="8"/>
+  <text x="340" y="68">bikes: 6</text>
+  <rect class="mark" x="270" y="100" width="140" height="45" rx="8"/>
+  <text x="340" y="128">takings: 24</text>
+  <line x1="180" y1="62" x2="260" y2="62"/>
+  <polygon class="solid" points="260,62 251,57 251,67"/>
+  <line x1="180" y1="122" x2="260" y2="122"/>
+  <polygon class="solid" points="260,122 251,117 251,127"/>
+</svg>
+== alt
+Bikes go from 10 to 6 and takings from 0 to 24.
+@end
+
+@code js The day's takings
+The stand starts the day with 10 bikes, and a ride costs 6.
+
+1. Make `bikes` with 10 and `price` with 6.
+2. Make `takings`, starting at 0.
+3. Four bikes are rented: take 4 off `bikes`, and add the price of 4 rides to `takings`.
+4. Show the two lines below.
+
 ```
-
-The habit most programmers follow is to write `const` first, and change it to `let` only when a line really has to reassign it. A reader who sees `const` knows that the name means the same thing everywhere below.
-
-@fill js Put let or const in each gap, using const wherever it works
-== code
-[[const]] ticketPrice = 12;
-[[let]] people = 2;
-people = people + 1;
-[[const]] total = ticketPrice * people;
-console.log(total);
-== output
-36
-== why
-`people` is reassigned on the third line, so it has to be `let`. `ticketPrice` and `total` each get one value and keep it. `total` is calculated from a variable that changed earlier, and that's fine: it's created after the change and never reassigned.
-@end
-
-@spot js This program stops with an error before showing anything. Which line is to blame?
-== code
-const itemCount = 3;  ~~ this value never changes, so const is right
-const total = 0;  //!!
-total = total + itemCount * 4;  ~~ this is where it stops, but adding to a running total is what you'd want
-console.log(total);  ~~ never reached
-== why
-A total that grows has to be declared with `let`. The error points at line 3, where the reassignment happens. The fix is on line 2, where the wrong word was chosen.
-@end
-
-## A const is not frozen contents
-
-`const` protects the link between the name and its value. Some values have an inside that can change. Square brackets make a **list** of values, and `.push(...)` adds an item to the end of one (lists get their own lesson later).
-
-```js
-const basket = ["milk"];
-basket.push("eggs");      // allowed: the same list, with one more item
-console.log(basket);      // [ "milk", "eggs" ]
-basket = ["bread"];       // TypeError: this would put a different list in basket
+Bikes left: 6
+Takings: 24
 ```
-
-@quiz `const guests = ["Ada"];` has run. Which of these lines stops with an error?
-- `guests.push("Sam");` | This changes what's inside the list. `guests` still holds the same list, which is all `const` cares about.
-+ `guests = ["Ada", "Sam"];` | This reassigns: it tries to put a second, new list into `guests`. It doesn't matter that the new list looks similar.
-- `console.log(guests);` | Reading a `const` is always fine.
-@end
-
-## Names, and the mistakes around them
-
-A name can contain letters, digits, `_` and `$`, and can't start with a digit. Capital letters count, so `total` and `Total` are two different variables. Words that are part of the language, such as `let`, `const` or `if`, are **reserved** and can't be used.
-
-JavaScript programmers join words like this: `seatsLeft`, `firstName`. It's called camelCase, because of the humps. Choose names that say what the value means. `daysLeft` tells a reader something, and `d` doesn't.
-
-@rule What goes wrong with names
-| You write | Result |
-|---|---|
-| `let x = 1;` and then `let x = 2;` further down | `SyntaxError`, so nothing runs |
-| read a name you never declared | `ReferenceError` when that line runs |
-| assign to a name you never declared | `ReferenceError` too, under **strict mode** |
-| `let x;` with no value | `x` holds `undefined`, the value meaning nothing was put here |
-
-Strict mode is a stricter set of rules that this site and most modern code run under. Without it, a misspelled assignment creates a new variable and reports nothing.
-@end
-
-@code js Swap two seats
-Leo and Mia have booked each other's seats. Make `leo` hold what `mia` holds now, and the other way round. Don't type the numbers again: move the values between variables.
 == starter
-let leo = 12;
-let mia = 31;
-
-// swap them here
-
-console.log(leo, mia);
+// write your program here
 == solution
-let leo = 12;
-let mia = 31;
+let bikes = 10;
+const price = 6;
+let takings = 0;
 
-const spare = leo;
-leo = mia;
-mia = spare;
+bikes = bikes - 4;
+takings += price * 4;
 
-console.log(leo, mia);
+console.log("Bikes left:", bikes);
+console.log("Takings:", takings);
 == tests
-const swapWith = (a, b) => new Function('console', src.replace(/let leo = [^;\n]+;?/, 'let leo = ' + a + ';').replace(/let mia = [^;\n]+;?/, 'let mia = ' + b + ';') + '\n;return [leo, mia];')({ log() {} });
-check("Leo and Mia have swapped", [leo, mia], [31, 12]);
-check("it works for any two seats", swapWith(5, 90), [90, 5]);
+check("the two lines", out(), "Bikes left: 6\nTakings: 24");
+check("the price of a ride is kept in price", price, 6);
+check("bikes ends the day at 6", bikes, 6);
+check("takings ends the day at 24", takings, 24);
 == wrong
-let leo = 12;
-let mia = 31;
-leo = mia;
-mia = leo;
-console.log(leo, mia);
+console.log("Bikes left: 6");
+console.log("Takings: 24");
 == wrong
-let leo = 12;
-let mia = 31;
-leo = 31;
-mia = 12;
-console.log(leo, mia);
+let bikes = 10;
+const price = 6;
+let takings = 0;
+console.log("Bikes left:", bikes);
+console.log("Takings:", takings);
 == hint
-Try `leo = mia;` and then `mia = leo;` on paper. Write down both values after each line. Where did 12 go?
+Which of the three values will change? Those need `let`.
 == hint
-Storing a value destroys the old one. Before you overwrite `leo`, keep a copy of it in a third variable.
+`bikes = bikes - 4;` takes four off. `takings += price * 4;` adds four rides.
 == why
-After `leo = mia;` both hold 31 and the 12 exists nowhere, so `mia = leo;` has nothing to bring back. A third variable holds on to it:
-
-| After this line | `leo` | `mia` | `spare` |
-|---|---|---|---|
-| start | 12 | 31 | |
-| `const spare = leo;` | 12 | 31 | 12 |
-| `leo = mia;` | 31 | 31 | 12 |
-| `mia = spare;` | 31 | 12 | 12 |
-@end
-
-@code js Change from a note
-A shopper buys 3 notebooks at 45 each and pays with 500. Build the answer in three named steps: `cost` for the notebooks, then `change` for what comes back, then `hundreds` for how many whole notes of 100 are in the change.
-
-To drop the part after the decimal point of a positive number, write `Math.floor(...)` around a calculation: `Math.floor(2.8)` is `2`.
-== starter
-const count = 3;
-const unitPrice = 45;
-const paid = 500;
-
-== solution
-const count = 3;
-const unitPrice = 45;
-const paid = 500;
-
-const cost = count * unitPrice;
-const change = paid - cost;
-const hundreds = Math.floor(change / 100);
-console.log(change, hundreds);
-== tests
-const redo = (n, p) => new Function('console', src.replace(/const count = [^;\n]+;?/, 'const count = ' + n + ';').replace(/const paid = [^;\n]+;?/, 'const paid = ' + p + ';') + '\n;return [cost, change, hundreds];')({ log() {} });
-check("cost, change and hundreds for this purchase", [cost, change, hundreds], [135, 365, 3]);
-check("still right for 7 notebooks paid with 1000", redo(7, 1000), [315, 685, 6]);
-== wrong
-const count = 3;
-const unitPrice = 45;
-const paid = 500;
-const cost = 135;
-const change = 365;
-const hundreds = 3;
-== wrong
-const count = 3;
-const unitPrice = 45;
-const paid = 500;
-const cost = count * unitPrice;
-const change = paid - cost;
-const hundreds = change / 100;
-== hint
-Each new variable is built from ones you already have. None of the three needs a number that isn't on the page.
-== hint
-`change / 100` gives 3.65 here. `Math.floor` turns that into 3 whole notes.
-== why
-Three short lines with names read better than one long sum, and each can be checked alone. Since the results are calculated from the first three names, changing those numbers is enough to handle another purchase.
-@end
-
-@why Why there are three words for this
-JavaScript began in 1995 with only `var`. You'll see it in older code: it creates a variable too, but it ignores the curly brackets that later lessons use to group lines, so a name can leak into places you didn't expect.
-
-Changing how `var` behaves would have broken web pages that already depended on it. So the 2015 edition of the language left `var` alone and added `let` and `const`. Read `var` when you meet it, and write the other two.
+`price` stays `const`, while `bikes` and `takings` move, so they're `let`. Someone reading the program can see that from the first three lines.
 @end
 
 @ask
-? Is a variable a box?
-It helps at first: one box, one value, and a new value replaces the old. The picture breaks with lists, where two names can lead to the same list. A later lesson on references covers that.
-? Why not use let for everything?
-It works. With `const` the reader doesn't have to scan the rest of the program to find out whether the value changes, and an accidental reassignment is caught.
-? What is the difference between undefined and not defined?
-`undefined` is a value: the variable exists and nothing was put in it. "x is not defined" is an error message: there is no variable called `x` at all.
+? Why not use `let` for everything? It always works.
+It does run. With `const`, a reader knows the value stays put, and if you change it by accident the program tells you.
+? I've seen `var` in other people's code. What is it?
+The older way to make a variable. It still works and follows looser rules, which a later lesson explains. Write `const` and `let`.
+? Can I make the same name twice?
+No. A second `let free` next to the first is a `SyntaxError`, and nothing runs. To change the value, leave the `let` off.
 @end
 
-@card What happens, in order, in <code>n = n + 1</code>? :: The right side is worked out using the old value of <code>n</code>, then the result is stored in <code>n</code>.
-@card After <code>b = a</code>, you change <code>a</code>. What happens to <code>b</code>? :: Nothing. <code>b</code> received the value <code>a</code> held at that moment.
-@card What does <code>const</code> stop? :: Reassigning the name. It doesn't stop the inside of a list or object from changing.
+@card What happens, in order, in <code>free = free - 1</code>? :: The right side is worked out with the old value, then the result is stored in <code>free</code>.
+@card When do you write <code>let</code> and when <code>const</code>? :: <code>const</code> unless a later line has to give the name a new value. Then <code>let</code>.
+@card After <code>const b = a</code>, you change <code>a</code>. What happens to <code>b</code>, if <code>a</code> held a number? :: Nothing. <code>b</code> got the number that <code>a</code> held at that moment.

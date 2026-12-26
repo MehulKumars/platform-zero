@@ -1,188 +1,67 @@
 ---
 title: Space and alignment
 goal: Space and align a screen from a scale, and say why each gap is what it is.
-min: 28
+min: 20
+v: 2
 needs: ux/grouping
 ---
-This swimming pool's timetable has every word it needs. Is 07:00 the time for the class above it or the class below it? Decide, then tick the box.
+This swimming pool's timetable has every word it needs. The two cards differ only in their gaps.
 
-@demo html Same words, different space
-Watch what happens to the question when only the gaps change.
-== file index.html
-<!doctype html>
-<html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
-<body>
-  <input type="checkbox" id="fix"> <label for="fix">Change the gaps</label>
-  <ul>
-    <li><b>Lane swimming</b><span>07:00</span></li>
-    <li><b>Aqua fitness</b><span>09:30</span></li>
-    <li><b>Family splash</b><span>11:00</span></li>
-  </ul>
-</body>
-</html>
-== file style.css
-body { font: 16px/1.4 system-ui, sans-serif; color: #1f2933; padding: 20px; }
-ul { list-style: none; padding: 0; display: grid; gap: 16px; }
+@see css Same words, different gaps
+.z ul { gap: 24px; }
+.z li { gap: 2px; }
+== quiet
+yes
+== html
+<div class="two"><div><small>Before</small><div><ul><li><b>Lane swim</b><span>07:00</span></li><li><b>Aqua fitness</b><span>09:30</span></li><li><b>Family splash</b><span>11:00</span></li></ul></div></div><div class="z"><small>After</small><div><ul><li><b>Lane swim</b><span>07:00</span></li><li><b>Aqua fitness</b><span>09:30</span></li><li><b>Family splash</b><span>11:00</span></li></ul></div></div></div>
+== style
+body { font: 14px/1.4 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 12px; }
+.two { display: flex; flex-wrap: wrap; gap: 12px; }
+.two > div { flex: 1 1 9rem; }
+small { color: #556070; }
+ul { list-style: none; padding: 12px; margin: 4px 0 0; border: 1px solid #ccd4dd; border-radius: 8px; display: grid; gap: 16px; }
 li { display: grid; gap: 16px; }
 span { color: #556070; }
-label { font-size: 14px; }
-#fix:checked ~ ul { gap: 24px; }
-#fix:checked ~ ul li { gap: 2px; }
-== tests
-test('at first the gaps inside and between are the same', () => {
-  const [a, b] = $$('li');
-  const inside = rect(a.querySelector('span')).top - rect(a.querySelector('b')).bottom;
-  expect(rect(b).top - rect(a).bottom).toBeCloseTo(inside, 0);
-});
-test('ticking the box pairs each name with its time', async () => {
-  await user.click(screen.getByLabelText('Change the gaps'));
-  const [a, b] = $$('li');
-  const inside = rect(a.querySelector('span')).top - rect(a.querySelector('b')).bottom;
-  expect(rect(b).top - rect(a).bottom).toBeGreaterThan(inside * 4);
-});
-== why
-Before, each time sat exactly halfway between two names. After, each pair is one thing. No lines, boxes or new words were needed.
+== note
+`gap` is the space between things in a list. Before, it's 16px everywhere.
 @end
 
-You met this as proximity. Space turns it into something you can measure: **the gap inside a group is smaller than the gap between groups**.
+@quiz In the "before" card, which class does 09:30 belong to?
++ You can't tell from the space alone: it sits halfway between two names | Right. You need a habit or a guess. In the "after" card the question disappears.
+- Lane swim, clearly | It's as close to Aqua fitness as to Lane swim.
+- Aqua fitness, clearly | It is, but nothing in the spacing says so.
 
-@rule How gaps are ordered
-1. Inner gap < gap between groups, at **every** level: an icon to its label < one field to the next < one section to the next.
-2. A label is closer to its own field than to the field before it.
-3. A heading is closer to the text it introduces than to the text above it.
-4. When two gaps mean different things, make them clearly different, at least about twice as big.
 @end
 
-## Pick from a short list
+## Inside is smaller than between
 
-If every gap is chosen by eye, a page ends up with 13px here, 17px there and 22px below. So teams use a **spacing scale**, a short list of allowed sizes:
+### One rule, at every level
 
-```
-4  8  12  16  24  32  48  64
-```
+You met this as closeness. Space lets you measure it: **the gap inside a group is smaller than the gap between groups**.
 
-Notice that the steps are small at the bottom and large at the top. Work out why before reading on.
-
-@predict js Each pair is printed as a percentage growth. What appears?
-const growth = (a, b) => Math.round(((b - a) / a) * 100);
-console.log(growth(4, 8));
-console.log(growth(16, 24));
-console.log(growth(48, 52));
-== options
-100\n50\n8
-4\n8\n4
-50\n33\n8
-== output
-100
-50
-8
-== why
-A difference is judged **relative to the size** it's added to. Going from 4px to 8px doubles the gap and is obvious. Going from 48px to 52px adds the same 4px, but it's only 8% more and hardly anyone can see it. So a useful scale jumps further as it gets bigger.
-== step 2
-| out: 100
-4 more on top of 4 is twice as big.
-== step 3
-| out: 50
-8 more on top of 16 is half as big again.
-== step 4
-| out: 8
-4 more on top of 48 barely changes it, so 52 isn't worth a place on the scale.
+@pic A form, with its gaps named
+<svg viewBox="0 0 460 260">
+  <rect class="box" x="10" y="10" width="300" height="240" rx="10"/>
+  <text class="start big" x="30" y="44">Contact</text>
+  <text class="start" x="30" y="76">Name</text>
+  <rect class="open" x="30" y="84" width="260" height="30" rx="5"/>
+  <text class="start" x="30" y="146">Phone</text>
+  <rect class="open" x="30" y="154" width="260" height="30" rx="5"/>
+  <text class="start big" x="30" y="226">Payment</text>
+  <path d="M320 77h12v7h-12M320 114h12v16h-12M320 184h12v26h-12"/>
+  <text class="start" x="340" y="86">label: small</text>
+  <text class="start" x="340" y="127">fields: more</text>
+  <text class="start" x="340" y="202">groups: most</text>
+</svg>
+== alt
+A form with a Contact heading, two labelled fields and a Payment heading. The gap from a label to its field is small, between fields larger, and before the next group largest.
 @end
 
-@why Why 4 and 8
-The numbers are a convention. Multiples of 4 and 8 divide evenly, usually stay whole numbers on common screen scalings, and are the default in many design tools. No research says that 8 is right and 10 is wrong. What the scale buys you is a few clearly different sizes, which you can name and apply the same way every time.
-@end
+- A label is closer to its own box than to the box before it.
+- A heading is closer to the text it introduces than to the text above.
+- Two gaps that mean different things should look clearly different, about twice or more.
 
-Now feel the difference between two gaps.
-
-@demo html Drag the two gaps apart
-Move the sliders. Find the smallest "between" gap at which you're sure which time belongs to which name.
-== file index.html
-<!doctype html>
-<html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
-<body>
-  <p><label>Inside a pair <input type="range" id="in" min="0" max="7" value="2"></label></p>
-  <p><label>Between pairs <input type="range" id="out" min="0" max="7" value="2"></label></p>
-  <p role="status" id="say"></p>
-  <ul>
-    <li><b>Box office</b><span>10:00 to 18:00</span></li>
-    <li><b>Café</b><span>09:00 to 16:00</span></li>
-    <li><b>Gallery</b><span>11:00 to 17:00</span></li>
-  </ul>
-  <script src="app.js"></script>
-</body>
-</html>
-== file style.css
-body { font: 16px/1.4 system-ui, sans-serif; color: #1f2933; padding: 16px; }
-p { margin: 0 0 4px; font-size: 14px; }
-ul { list-style: none; padding: 0; display: grid; gap: var(--out, 8px); }
-li { display: grid; gap: var(--in, 8px); }
-span { color: #556070; }
-== file app.js
-const scale = [4, 8, 12, 16, 24, 32, 48, 64];
-function update() {
-  const inside = scale[document.querySelector('#in').value];
-  const between = scale[document.querySelector('#out').value];
-  document.body.style.setProperty('--in', `${inside}px`);
-  document.body.style.setProperty('--out', `${between}px`);
-  document.querySelector('#say').textContent = `Inside ${inside}px, between ${between}px: ${(between / inside).toFixed(1)} times`;
-}
-for (const input of document.querySelectorAll('input')) input.addEventListener('input', update);
-update();
-== tests
-test('the sliders set both gaps from the scale', () => {
-  fireEvent.input($('#in'), { target: { value: '0' } });
-  fireEvent.input($('#out'), { target: { value: '4' } });
-  expect($('#say')).toHaveTextContent('Inside 4px, between 24px: 6.0 times');
-  const [a, b] = $$('li');
-  expect(rect(b).top - rect(a).bottom).toBeCloseTo(24, 0);
-});
-== why
-Equal gaps give you no way to tell. Once the gap between pairs is about twice the gap inside them, the grouping reads at a glance, and more than that adds calm but little clarity.
-@end
-
-## Three places space lives
-
-In CSS every element is a box. **Padding** is space inside its edge, so a background or border stretches around it. **Margin** is space outside its edge. **Gap** goes between the children of a flex or grid container, and is usually the simplest way to space a list of things evenly.
-
-@walk css Spacing a card, starting from nothing
-== code
-article { padding: 24px; }
-h2 { margin: 0 0 4px; }
-.date { margin: 0 0 12px; }
-.about { margin: 0 0 16px; }
-== step
-| row Gaps: title ↔ date 0 | date ↔ text 0 | text ↔ button 0 | edge 0
-Set everything to zero first, so every gap you add is one you chose.
-== step 2
-| row Gaps: title ↔ date 4
-The title and date are one unit, "which event", so they get the smallest gap.
-== step 3
-| row Gaps: title ↔ date 4 | date ↔ text 12
-| ask: The description is a different block from the title and date. Which gap should follow the date? :: 12, clearly more than 4 | 4, the same as above | 48, as far apart as possible
-The description is a new block, so it gets a bigger step. It still belongs to the card, so it isn't huge.
-== step 4
-| row Gaps: title ↔ date 4 | date ↔ text 12 | text ↔ button 16
-The button is the action, set a little further off again.
-== step 1
-| row Gaps: title ↔ date 4 | date ↔ text 12 | text ↔ button 16 | edge 24
-Last, the padding. The space around the content is the biggest, so the content holds together as one thing and doesn't touch its border.
-@end
-
-A professional habit helps here: start with more space than you think you need, then take some away. Cramped designs are harder to fix by adding a pixel at a time.
-
-@spot css This card looks slightly off. Which line broke the scale?
-== code
-.card { padding: 16px; }  ~~ 16 is on the scale.
-.card h3 { margin: 0 0 4px; }  ~~ A small gap keeps the title with its text.
-.card p { margin: 0 0 13px; } /*!! */
-.card button { margin-top: 8px; }  ~~ On the scale, and smaller than the gap between cards.
-.list { display: grid; gap: 24px; }  ~~ Cards are separate things, so they get a bigger gap than anything inside them.
-== why
-13 is neither 12 nor 16. Next to a 16px edge it reads as a mistake. Write `12px`.
-@end
+This page has 16px everywhere, so its headings float. Fix that with two settings.
 
 @studio Make the sections show themselves
 A clinic sends this page before a visit. Every gap is 16px, so headings float between sections. Give it tighter space **inside** each section and much more space **between** sections.
@@ -232,35 +111,175 @@ Try 8 inside each section and 32 on Main.
 Gaps now come in two clearly different sizes, so each one says something: "same topic" or "new topic".
 @end
 
+## Pick from a short list
+
+### A spacing scale
+
+If every gap is chosen by eye, a page ends up with 13px here and 17px there. So teams use a **spacing scale**, a short list of allowed sizes. A common one:
+
+@pic Eight allowed sizes
+<svg viewBox="0 0 460 190">
+  <rect class="main" x="20" y="142" width="40" height="8" rx="3"/>
+  <text x="40" y="176">4</text>
+  <rect class="main" x="74" y="134" width="40" height="16" rx="3"/>
+  <text x="94" y="176">8</text>
+  <rect class="main" x="128" y="126" width="40" height="24" rx="3"/>
+  <text x="148" y="176">12</text>
+  <rect class="main" x="182" y="118" width="40" height="32" rx="3"/>
+  <text x="202" y="176">16</text>
+  <rect class="main" x="236" y="102" width="40" height="48" rx="3"/>
+  <text x="256" y="176">24</text>
+  <rect class="main" x="290" y="86" width="40" height="64" rx="3"/>
+  <text x="310" y="176">32</text>
+  <rect class="main" x="344" y="54" width="40" height="96" rx="3"/>
+  <text x="364" y="176">48</text>
+  <rect class="main" x="398" y="22" width="40" height="128" rx="3"/>
+  <text x="418" y="176">64</text>
+</svg>
+== alt
+Eight bars for 4, 8, 12, 16, 24, 32, 48 and 64 pixels. The steps between them get bigger as the sizes grow.
+== note
+Small steps at the bottom, bigger jumps at the top.
+@end
+
+### Why the jumps grow
+
+@pic The same 4px added twice
+<svg viewBox="0 0 460 170">
+  <text class="start" x="10" y="24">4 then 8: twice as big</text>
+  <rect class="main" x="10" y="36" width="32" height="22" rx="3"/>
+  <rect class="main" x="60" y="36" width="64" height="22" rx="3"/>
+  <text class="start" x="10" y="102">48 then 52: 8% more</text>
+  <rect class="main" x="10" y="114" width="192" height="22" rx="3"/>
+  <rect class="main" x="220" y="114" width="208" height="22" rx="3"/>
+</svg>
+== alt
+A short bar next to one twice as long. Below, two long bars that look almost the same length.
+@end
+
+A difference is judged **relative to the size** it's added to. So a useful scale jumps further as it gets bigger.
+
+@quiz Which pair of gaps is hardest to tell apart on a screen?
+- 4px and 8px | The second is twice the first. That's plain to see.
+- 16px and 24px | Half as big again, and clearly different.
++ 48px and 52px | Right. It's 4px on top of a big number, so 52 doesn't earn a place on the scale.
+
+@end
+
+@why Why 4 and 8
+It's a convention. Multiples of 4 and 8 divide evenly, usually stay whole numbers on common screen scalings, and are the default in many design tools. No research says 8 is right and 10 is wrong. What the scale buys you is a few clearly different sizes that you apply the same way every time.
+@end
+
+@spot css This card looks slightly off. Which line broke the scale?
+== code
+.card { padding: 16px; }  ~~ 16 is on the scale.
+.card h3 { margin: 0 0 4px; }  ~~ A small gap keeps the title with its text.
+.card p { margin: 0 0 13px; } /*!! */
+.card button { margin-top: 8px; }  ~~ On the scale, and smaller than the gap between cards.
+.list { display: grid; gap: 24px; }  ~~ Cards are separate things, so they get a bigger gap than anything inside them.
+== why
+13 is neither 12 nor 16. Next to a 16px edge it reads as a mistake. Write `12px`.
+@end
+
+## Three places space lives
+
+### Inside, outside and between
+
+@pic Padding, margin and gap
+<svg viewBox="0 0 460 230">
+  <rect class="box dash" x="10" y="10" width="440" height="210" rx="10"/>
+  <rect class="main" x="40" y="44" width="380" height="140" rx="10"/>
+  <rect class="box" x="60" y="66" width="150" height="96" rx="6"/>
+  <rect class="box" x="250" y="66" width="150" height="96" rx="6"/>
+  <text x="135" y="120">item</text>
+  <text x="325" y="120">item</text>
+  <path d="M212 114h36M212 106v16M248 106v16"/>
+  <text class="code" x="230" y="34">margin</text>
+  <text class="code" x="135" y="58">padding</text>
+  <text class="code" x="230" y="150">gap</text>
+  <path d="M135 62v4"/>
+  <text class="soft" x="230" y="207">outside the card's edge: margin</text>
+</svg>
+== alt
+A coloured card inside a dashed area. Margin is the space around the card, padding the space between the card's edge and its items, and gap the space between the two items.
+@end
+
+**Padding** is inside an element's edge, so its background stretches around it. **Margin** is outside the edge. **Gap** goes between the items of a list or row laid out with `display: flex` or `display: grid`, and is often the neatest way to space them evenly.
+
+### A card, one gap at a time
+
+Start at zero, so every gap you add is one you chose.
+
+@walk css Spacing a card, starting from nothing
+== code
+article { padding: 24px; }
+h2 { margin: 0 0 4px; }
+.date { margin: 0 0 12px; }
+.about { margin: 0 0 16px; }
+== step
+| row Gaps: title ↔ date 0 | date ↔ text 0 | text ↔ button 0 | edge 0
+Set everything to zero first, so every gap you add is one you chose.
+== step 2
+| row Gaps: title ↔ date 4
+The title and date are one unit, "which event", so they get the smallest gap.
+== step 3
+| row Gaps: title ↔ date 4 | date ↔ text 12
+| ask: The description is a different block from the title and date. Which gap should follow the date? :: 12, clearly more than 4 | 4, the same as above | 48, as far apart as possible
+The description is a new block, so it gets a bigger step. It still belongs to the card, so it isn't huge.
+== step 4
+| row Gaps: title ↔ date 4 | date ↔ text 12 | text ↔ button 16
+The button is the action, set a little further off again.
+== step 1
+| row Gaps: title ↔ date 4 | date ↔ text 12 | text ↔ button 16 | edge 24
+Last, the padding. The space around the content is the biggest, so the content holds together as one thing and doesn't touch its border.
+@end
+
 @quiz The text in a tinted panel touches its coloured edge. Someone adds `margin: 16px` to the panel. What happens?
 - The text moves 16px in from the tint | That's `padding`, which is inside the edge.
 + The whole panel moves away from its neighbours, and the text still touches the tint | Right. Margin is outside. The background stops at the edge, so the fix is `padding`.
 - The tint grows by 16px on each side | Margin is never painted with the element's background.
 @end
 
-## Margins that don't add up
+### Two margins that don't add up
 
-Vertical margins between two blocks have a special behaviour that surprises almost everyone.
-
-@walk css A heading under a paragraph
-== code
-p { margin-bottom: 24px; }
-h2 { margin-top: 32px; }
-== step 1
-| row Below the paragraph: 24
-The paragraph asks for 24px below it.
-== step 2
-| row Below the paragraph: 24
-| row Above the heading: 32
-| ask: How far apart do the two boxes end up? :: 32px | 56px | 24px
-The two margins **collapse** into one gap the size of the larger, 32px. It isn't 56px. This happens to vertical margins between blocks in normal page flow. It doesn't happen between the children of a flex or grid container, where `gap` and margins add up.
+@pic A paragraph above a heading
+<svg viewBox="0 0 460 200">
+  <rect class="box" x="60" y="10" width="340" height="44" rx="6"/>
+  <text x="230" y="38">paragraph, margin below 24px</text>
+  <rect class="box" x="60" y="128" width="340" height="44" rx="6"/>
+  <text x="230" y="156">heading, margin above 32px</text>
+  <path d="M230 58v66M220 58h20M220 124h20"/>
+  <text class="big start" x="250" y="98">32px, not 56</text>
+</svg>
+== alt
+Two boxes with a single 32 pixel gap between them, though one asks for 24 and the other for 32.
 @end
 
-## Edges to follow
+Vertical margins between blocks **collapse** into one gap, the size of the larger. It doesn't happen between the items of a `flex` or `grid` layout, where `gap` and margins add up.
 
-Every left edge on a screen is a line your eye follows. Line things up with each other. Text aligns on the left (in left to right languages), because each new line starts in the same place. Centred text suits a title or a line or two, not a paragraph or a form.
+## Edges your eye follows
 
-Numbers in a column align on the **right**, so units sit under units and tens under tens. For lined-up digits, CSS has `font-variant-numeric: tabular-nums`, which gives every digit the same width. Round shapes and icons such as a play triangle may look off-centre when they're centred by measurement. Nudge them until they look right, which is called **optical alignment**.
+### Line things up
+
+Every left edge on a screen is a line your eye follows. Text aligns left (in left to right languages), because each new line starts in the same place. Centred text suits a title, not a paragraph or a form.
+
+@see css Numbers align on the right
+.z td { text-align: right; font-variant-numeric: tabular-nums; }
+== quiet
+yes
+== html
+<div class="two"><div><small>Left</small><table><tr><td>€18.00</td></tr><tr><td>€112.50</td></tr><tr><td>€9.00</td></tr></table></div><div class="z"><small>Right</small><table><tr><td>€18.00</td></tr><tr><td>€112.50</td></tr><tr><td>€9.00</td></tr></table></div></div>
+== style
+body { font: 16px/1.6 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 12px; }
+.two { display: flex; gap: 24px; }
+small { color: #556070; display: block; }
+table { width: 7rem; border-collapse: collapse; }
+td { border-bottom: 1px solid #d9dce2; }
+== note
+`text-align: right` puts units under units. `font-variant-numeric: tabular-nums` gives every digit the same width.
+@end
+
+Round shapes and icons, such as a play triangle, can look off-centre when measured centre. Nudge them until they look right. That's **optical alignment**.
 
 @inspect Edges and gaps
 A bike rental's booking summary. Click the four spacing and alignment problems.
@@ -301,48 +320,48 @@ h2 :: The title has drifted away from what it names | The 36px gap below it is t
 .extras :: Prices that don't line up | These numbers start at the same left edge, so the decimal points wander and amounts are hard to compare. Right-align numbers.
 button :: The button is glued to the total | 2px is less than the gap between price rows, so the button looks like part of the sum. Give it 16 or 24.
 == why
-Grid overlays in design tools exist for this: they make a 2px or 11px slip visible before a customer sees it.
+Design tools can lay guide lines over a screen for this: they make a 2px or 11px slip visible before a customer sees it.
 @end
 
-@web html Put a card on the scale
-This library event card was spaced by eye. Change `style.css` so every gap comes from the scale, the three pieces of text and the button share one left edge, and the title stays close to its date.
-== file style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; }
-article { max-width: 20rem; border: 1px solid #d9dce2; border-radius: 10px; padding: 19px; }
+## Space a real card
 
-h1 { font-size: 22px; line-height: 1.3; margin: 0 0 21px; }
-.date { margin: 0 0 3px 6px; color: #556070; }
+### From the scale
+
+@web html Put a card on the scale
+This repair evening's card was spaced by eye. In `style.css`, make every `margin` and `padding` come from the scale, line the three texts and the button up on one left edge, and keep the title close to its date.
+== file style.css
+article { padding: 19px; }
+h1 { margin: 0 0 21px; }
+.date { margin: 0 0 3px 6px; }
 .about { margin: 0 0 11px; }
-button { margin-left: 9px; font: inherit; padding: 10px 16px; border: 0; border-radius: 8px; background: #233147; color: white; }
+button { margin-left: 9px; }
 == lock index.html
-<!doctype html>
-<html lang="en">
-<head><link rel="stylesheet" href="style.css"></head>
-<body>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="style.css">
   <article>
     <h1>Repair café</h1>
     <p class="date">Saturday 16 January, 10:00</p>
     <p class="about">Bring a broken lamp, toaster or jacket. Volunteers will help you fix it.</p>
     <button>Save a place</button>
   </article>
-</body>
-</html>
+== lock base.css
+body { font-family: system-ui, sans-serif; line-height: 1.5; color: #1f2933; margin: 0; padding: 24px; }
+article { max-width: 20rem; border: 1px solid #d9dce2; border-radius: 10px; }
+h1 { font-size: 22px; line-height: 1.3; }
+.date { color: #556070; }
+button { font: inherit; padding: 10px 16px; border: 0; border-radius: 8px; background: #233147; color: white; }
 == solve style.css
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; }
-article { max-width: 20rem; border: 1px solid #d9dce2; border-radius: 10px; padding: 24px; }
-
-h1 { font-size: 22px; line-height: 1.3; margin: 0 0 4px; }
-.date { margin: 0 0 12px; color: #556070; }
+article { padding: 24px; }
+h1 { margin: 0 0 4px; }
+.date { margin: 0 0 12px; }
 .about { margin: 0 0 16px; }
-button { font: inherit; padding: 10px 16px; border: 0; border-radius: 8px; background: #233147; color: white; }
+button { margin: 0; }
 == wrong style.css | using values from the scale but leaving the title far from its date
-body { font: 16px/1.5 system-ui, sans-serif; color: #1f2933; margin: 0; padding: 24px; }
-article { max-width: 20rem; border: 1px solid #d9dce2; border-radius: 10px; padding: 24px; }
-
-h1 { font-size: 22px; line-height: 1.3; margin: 0 0 32px; }
-.date { margin: 0 0 8px; color: #556070; }
+article { padding: 24px; }
+h1 { margin: 0 0 32px; }
+.date { margin: 0 0 8px; }
 .about { margin: 0 0 16px; }
-button { font: inherit; padding: 10px 16px; border: 0; border-radius: 8px; background: #233147; color: white; }
+button { margin: 0; }
 == goal
 == tests
 const scale = [0, 4, 8, 12, 16, 24, 32, 48];
@@ -372,10 +391,14 @@ test('the title is closer to its date than the description is to the button', ()
 == hint
 Look for 19, 21, 3, 6, 11 and 9. None of them is on the scale.
 == hint
-The two left margins of 6 and 9 are what break the edge. Remove them. Then give the title a 4px gap below.
+`margin-left` is the space on the left only. In `margin: 0 0 3px 6px` the four numbers are top, right, bottom, left. The 6 and the 9 break the left edge. Set them to 0, then give the title a `4px` gap below.
 == why
-Six changed numbers, and the card looks as if someone meant it. In a real project the scale lives in variables such as `--space-2: 8px`, so nobody has to remember it.
+Six changed numbers, one of them a stray `margin-left`, and the card looks as if someone meant it. In a real project the scale lives under names, so nobody has to remember it.
 @end
+
+### How much is too much?
+
+A habit that helps: start with more space than you think you need, then take some away. That doesn't mean more is always better.
 
 @quiz A support team works in a ticket list all day. A new designer doubles the space in each row to make it "breathe". The team hates it. Why?
 + They now see far fewer tickets at once and scroll more | Right. People who use a screen for hours and compare rows usually want it **dense**: compact, but still grouped and aligned.
@@ -386,12 +409,12 @@ There's no one right density. A booking page someone sees once a year can be air
 @end
 
 @ask
-? Is more white space always better?
-No. It helps grouping and calm, but it also pushes content off the screen. A tool people use all day is often better dense, as long as inner gaps stay smaller than outer ones.
 ? Padding, margin or gap?
-`gap` for spacing items in a flex or grid container. `padding` to keep content away from the element's own edge. `margin` to push one element away from another when `gap` can't do it.
-? Does the scale have to be in pixels?
-No. Many teams write it in `rem`, so spacing grows with the user's text size. 16px is 1rem at the default setting.
+`gap` for spacing items in a `flex` or `grid` layout. `padding` to keep content away from the element's own edge. `margin` to push one element away from another when `gap` can't do it.
+? Does the scale have to be in `px`?
+No. Many teams write it in `rem`, so spacing grows with the reader's text size. 16px is 1rem at the default setting.
+? An interviewer asks how you choose spacing. What do I say?
+From a short scale, with inner gaps smaller than outer ones at every level, and density to suit how the screen is used. Say it's a convention that helps consistency, not a law.
 @end
 
 @card How should space inside a group compare with space between groups? :: Smaller. That difference is what shows where a group starts and ends.

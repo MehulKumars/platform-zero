@@ -1,163 +1,269 @@
 ---
-title: Git keeps snapshots
-goal: Record changes as commits and say what each one holds.
-min: 28
-needs: work/terminal
+title: Git keeps save points
+goal: Record your project with git and see what changed.
+min: 15
+v: 2
 ---
-You're building a small site for a bakery. It works on Monday, you change things on Tuesday, and by Wednesday it's broken and you can't remember what you touched. Git is a program that records your project at moments you choose, so you can see what changed and go back.
+Farah coaches at a swimming club and you keep its page up to date. On Monday it works. On Friday, after a week of small changes, the timetable is wrong and nobody remembers what it said before.
 
-@quiz Your project has 100 files. You save a commit (git's name for one recorded moment), change one line in one file, and save another. What does the second commit describe?
-- Only the line you changed | That's what many tools do, and what git shows you when you ask what changed. It isn't what git records.
-- Only the one file you changed | Close. Git does save new content for that file only, but the commit still describes the others.
-+ All 100 files, as they are at that moment | Right. A commit is a snapshot of the whole project. How that avoids filling your disk is the next thing to see.
+**Git** is a program that records your project at moments you choose. You can then see what changed and when, get an old version back, and later share the work with other people.
+
+@pic Saving replaces, committing keeps
+<svg viewBox="0 0 460 210">
+<text class="start" x="20" y="28">Saving a file</text>
+<rect class="box" x="20" y="44" width="300" height="40" rx="8"/>
+<text class="soft" x="170" y="69">only the newest version</text>
+<text class="start" x="20" y="128">Making commits</text>
+<rect class="main" x="20" y="144" width="90" height="44" rx="8"/>
+<text x="65" y="172">Mon</text>
+<rect class="main" x="150" y="144" width="90" height="44" rx="8"/>
+<text x="195" y="172">Wed</text>
+<rect class="main" x="280" y="144" width="90" height="44" rx="8"/>
+<text x="325" y="172">Fri</text>
+<path d="M110 166h29"/>
+<path class="solid" d="M139 159l11 7-11 7z"/>
+<path d="M240 166h29"/>
+<path class="solid" d="M269 159l11 7-11 7z"/>
+<text class="soft" x="422" y="172">all kept</text>
+</svg>
+== alt
+Saving leaves only the newest version of a file. Commits made on Monday, Wednesday and Friday are all kept.
 @end
 
-## What is inside a commit
+### The save point
 
-A **repository** is a project folder that git is tracking. Running `git init` in a folder makes it one, by creating a hidden folder called `.git`. All the history lives in there. Delete `.git` and you still have today's files, but no past.
+Each recorded moment is called a **commit**. It holds your project's files as they were, who saved it, when, and a short note.
 
-Inside `.git`, git keeps three kinds of object. A **blob** is the content of one file. A **tree** is a folder listing: names, each pointing at a blob or at another tree. A **commit** points at one tree and adds who, when and why.
+@word commit, commits :: One save point in git: the files as they were, with a name, a time and a note.
 
-Each object is named by a **hash**, a string of letters and digits calculated from its content. The same content always gives the same hash, and any change gives a different one. The pictures show the first 4 characters.
-
-@viz Two commits of the bakery site
-Watch which boxes are new in the second commit, and which one is used twice.
-== draw
-import hashlib
-def oid(kind, body): return hashlib.sha1(f"{kind} {len(body)}\0".encode() + body).hexdigest()
-def blob(text): return oid("blob", text.encode())
-def tree(files): return oid("tree", b"".join(b"100644 " + n.encode() + b"\0" + bytes.fromhex(blob(c)) for n, c in sorted(files.items())))
-def commit(files, parent, msg, t):
-    who = f"Mia Ito <mia@example.com> {t} +0000"
-    p = f"parent {parent}\n" if parent else ""
-    return oid("commit", f"tree {tree(files)}\n{p}author {who}\ncommitter {who}\n\n{msg}\n".encode())
-one = {"menu.txt": "bread\n", "hours.txt": "8 to 4\n"}
-two = {"menu.txt": "bread\nbuns\n", "hours.txt": "8 to 4\n"}
-c1 = commit(one, None, "Add menu and hours", 1760000000)
-c2 = commit(two, c1, "Add buns to the menu", 1760003600)
-B = lambda s: "blob " + blob(s)[:4]
-m1, m2, h = B(one["menu.txt"]), B(two["menu.txt"]), B(one["hours.txt"])
-t1, t2 = "tree " + tree(one)[:4], "tree " + tree(two)[:4]
-C1, C2 = "commit " + c1[:4], "commit " + c2[:4]
-at = {C1: (0.3, 0), C2: (2.6, 0), t1: (0.3, 1), t2: (2.6, 1), m1: (0.2, 2.3), h: (1.45, 2.3), m2: (2.7, 2.3)}
-words = {m1: "bread", h: "8 to 4", m2: "bread, buns"}
-def pic(nodes, edges, **kw): return graph(edges, nodes=nodes, at=at, sub=words, directed=True, **kw)
-first = [(t1, m1, "menu"), (t1, h, "hours")]
-show(pic([t1, m1, h], first, hi=[m1, h, t1]), note="The first time, git saves a **blob** for each file's content, and a **tree** that says which name goes with which blob. A blob has no file name. The name lives in the tree.")
-show(pic([C1, t1, m1, h], [(C1, t1)] + first, hi=[C1]), note=f"Then the **commit**. It holds the tree's hash, the author, the time and the message \"Add menu and hours\". Its own hash, `{c1[:4]}`, is calculated from all of that.")
-show(pic([C1, t1, m1, h, m2], [(C1, t1)] + first, hi=[m2]), note="You add buns to `menu.txt`. The content is different, so it gets a different hash and a **new** blob. The old blob stays as it was.")
-second = [(t2, m2, "menu"), (t2, h, "hours")]
-show(pic([C1, t1, m1, h, t2, m2], [(C1, t1)] + first + second, hi=[t2, h]), note="The second tree lists both files again. `hours.txt` hasn't changed, so its content has the same hash, and the tree points at the **same** blob. Nothing is stored twice.", ask=("How many blobs has git saved for hours.txt so far?", ["one", "two", "none, it was not changed"]))
-show(pic([C1, t1, m1, h, t2, m2, C2], [(C1, t1), (C2, t2), (C2, C1, "parent")] + first + second, hi=[C2]), note="The second commit points at its tree and also at the first commit, its **parent**. Each commit is a complete snapshot, and the parent links turn the snapshots into a history.")
+@quiz You saved `index.html` in your editor twenty times today and made no commit. What can git show you about those twenty versions?
+- All of them, because git watches every save | Git does nothing until you tell it to. Saving only changes the file.
++ Nothing about them, because you never asked it to record one | Right. Saving updates the file. A commit is a separate step, which you take when something is worth keeping.
+- Only the first and the last | It has no record of either without a commit.
 @end
 
-@rule What a commit holds
-1. The hash of one tree, which lists **every tracked file** as it was. A tracked file is one git has been told to record.
-2. The hashes of its parent commits: none for the first commit, usually one, two after a merge (a later lesson).
-3. The author and committer, each with a name, email and time.
-4. The message.
+## Make the folder a repository
 
-The commit's own hash is calculated from those four things. Change any of them and the result is a **different commit**. An existing commit is never altered.
+A folder that git is keeping a record of is a **repository**. Go into the folder and run `git init` once. It adds a hidden folder called `.git`, where all the save points will live.
+
+@pic What git init adds
+<svg viewBox="0 0 460 190">
+<rect class="box" x="10" y="10" width="440" height="170" rx="8"/>
+<text class="start code" x="26" y="38">swim</text>
+<rect class="box" x="30" y="58" width="180" height="44" rx="8"/>
+<text class="code" x="120" y="86">index.html</text>
+<rect class="main" x="240" y="58" width="190" height="104" rx="8"/>
+<text class="code big" x="335" y="88">.git</text>
+<text class="soft" x="335" y="116">hidden</text>
+<text class="soft" x="335" y="140">your commits</text>
+<text class="soft" x="120" y="134">your files</text>
+</svg>
+== alt
+The folder swim holds your files and, after git init, a hidden folder .git where the commits are kept.
 @end
 
-Real hashes are 40 characters long, and git shows the first 7 or so. A commit's hash is also called its **id**.
+### Ask how things stand
 
-@why Why snapshots
-Many older tools stored a first version of each file and then a list of changes. To see last month's version, they replayed the changes. A git commit already names every file, so showing any version, or comparing two, means looking things up.
+Then `git status` tells you how things stand. You'll run it all the time.
 
-Unchanged files cost almost nothing, because two trees can point at one blob. To save space, git later packs similar objects together and compresses them. That's storage only. You can always treat a commit as a full snapshot.
-@end
+@word repository, repositories :: A folder whose history git keeps, such as your `my-site` after `git init`.
 
-## Three places your work can be
-
-A change doesn't go straight from your editor into a commit. It passes through three places.
-
-| Place | What it holds | How things get there |
-|---|---|---|
-| Working folder | the files as you edit them | your editor |
-| Index, or staging area | the snapshot you're preparing | `git add` |
-| HEAD | the snapshot of your latest commit | `git commit` |
-
-The **index** is a full list of files too. `git add app.py` copies the content `app.py` has **now** into the index. `git commit` turns the index into a commit. It never looks at your editor.
-
-That gives each file a state. **Untracked**: git has never been told about it. **Modified**: the folder differs from the index. **Staged**: the index differs from HEAD. **Committed**: all three agree.
-
-@predict py The three places, written as three dictionaries. What does it print?
-head   = {"app.py": "v1"}
-index  = {"app.py": "v1"}
-folder = {"app.py": "v1"}
-
-folder["app.py"] = "v2"              # you edit
-index["app.py"] = folder["app.py"]   # git add app.py
-folder["app.py"] = "v3"              # you edit again
-
-print("to be committed:", index != head)
-print("not staged:", folder != index)
-head = dict(index)                   # git commit
-print("commit holds", head["app.py"])
-== options
-to be committed: True\nnot staged: True\ncommit holds v2
-to be committed: True\nnot staged: False\ncommit holds v3
-to be committed: False\nnot staged: True\ncommit holds v1
-== output
-to be committed: True
-not staged: True
-commit holds v2
+@term Start recording the club's page
+You're in the folder `swim`. Make it a repository, then ask for its status.
+== setup
+write swim/index.html "<h1>Otters Swim Club</h1>\n<p>Mondays at 6</p>"
+cd swim
+== goals
+The folder is a repository :: repo
+You asked for the status :: ran git status
+== solution
+git init
+git status
+== hint
+Every git command starts with the word `git`.
+== hint
+`git init`, then `git status`.
 == why
-`git add` copied `v2`. It didn't sign the file up for later edits. So the same file is both staged (`v2` differs from HEAD's `v1`) and modified (`v3` differs from the index's `v2`), and `git status` lists it under both headings.
-== step 5
-| folder = v2
-| index = v1
-| head = v1
-The edit changes the working folder only.
-== step 6
-| index = v2
-`git add` copies what the folder has at this moment into the index.
-== step 7
-| folder = v3
-A later edit changes the folder. The index keeps its copy.
-== step 9
-| out: to be committed: True
-`git status` compares the index with HEAD. They differ, so there's something staged.
-== step 10
-| out: not staged: True
-It also compares the folder with the index. They differ too.
-== step 11
-| head = v2
-The commit is made from the index.
-== step 12
-| out: commit holds v2
-`v3` is still only in your folder. To record it, add and commit again.
+`Untracked files` lists `index.html`. Git can see it, but it isn't recording it yet.
 @end
 
-## The commands
+## Choose, then record
 
-`git status` tells you what's in which place. Run it whenever you aren't sure. `git diff` shows lines that are modified but not staged, and `git diff --staged` shows what the next commit will change. `git log` lists commits, newest first, and `git log --oneline` gives one line each.
+A commit takes two steps. `git add` picks what goes in. `git commit` records what you picked.
 
-Read a diff like this: a line starting with `-` was removed, and a line starting with `+` was added.
+@pic Three places a change can be
+<svg viewBox="0 0 460 250">
+<rect class="box" x="90" y="10" width="280" height="52" rx="8"/>
+<text x="230" y="32">Your folder</text>
+<text class="soft" x="230" y="52">files as you save them</text>
+<path d="M230 62v30"/>
+<path class="solid" d="M223 92l7 11 7-11z"/>
+<text class="start code" x="250" y="86">git add</text>
+<rect class="mark" x="90" y="103" width="280" height="52" rx="8"/>
+<text x="230" y="125">Staging area</text>
+<text class="soft" x="230" y="145">picked for next commit</text>
+<path d="M230 155v30"/>
+<path class="solid" d="M223 185l7 11 7-11z"/>
+<text class="start code" x="250" y="179">git commit</text>
+<rect class="main" x="90" y="196" width="280" height="44" rx="8"/>
+<text x="230" y="224">History of commits</text>
+</svg>
+== alt
+git add takes a change from your folder to the staging area. git commit takes it from the staging area into the history.
+@end
 
-A new commit also moves two labels. A **branch**, such as `main`, is a name that holds one commit's id. **HEAD** says where you are, and normally it points at a branch.
+### Two commands
 
-@viz What git commit moves
-Three commands. Look at which boxes move and which stay.
-== code
-git add menu.txt
-git commit -m "Add cakes"
+@anatomy text One command, taken apart
+git commit -m "Add the timetable"
+== part git commit :: The action | Record what's been added.
+== part -m :: Message option | The note comes next.
+== part "Add the timetable" :: The note | In quotes, so the spaces stay part of it.
+@end
+
+`git add index.html` picks one file. `git add .` picks everything new or changed in the folder, where `.` means this folder.
+
+@word staging area :: Where git holds what you've added, until you commit it.
+
+@term Your first commit
+Add `index.html`, check the status, then commit with the message `Add club page`.
+== setup
+write swim/index.html "<h1>Otters Swim Club</h1>\n<p>Mondays at 6</p>"
+cd swim
+git init
+== goals
+The page is in a commit :: tracked index.html
+The commit says Add club page :: log main has Add club page
+Nothing is left over :: clean
+== solution
+git add index.html
+git status
+git commit -m "Add club page"
+== hint
+First `git add index.html`.
+== hint
+Then `git commit -m "Add club page"`, with the quotes.
+== why
+The status before committing said `Changes to be committed`. The line after committing shows `main`, the name of your line of commits, and a short code that names this one.
+@end
+
+## See what changed
+
+`git diff` shows the changes you haven't added yet. A line starting with `-` is how it was, and a line starting with `+` is how it is now.
+
+```
+-<p>Mondays at 6</p>
++<p>Mondays at 7</p>
+```
+
+@pic A history, newest on the right
+<svg viewBox="0 0 460 130">
+<rect class="box" x="20" y="30" width="180" height="52" rx="8"/>
+<text x="110" y="62">Add club page</text>
+<rect class="main" x="260" y="30" width="180" height="52" rx="8"/>
+<text x="350" y="62">Move to 7</text>
+<path d="M200 56h49"/>
+<path class="solid" d="M249 49l11 7-11 7z"/>
+<text class="soft" x="110" y="110">older</text>
+<text class="soft" x="350" y="110">newest</text>
+</svg>
+== alt
+Two commits in a row. The older one is Add club page and the newer one is Move to 7.
+@end
+
+### The list of commits
+
+`git log --oneline` lists your commits, newest first, one per line. If the list fills the screen and stops, press `q`.
+
+@term The pool changes the time
+Training moves from 6 to 7. Change it with `code index.html` and press **Save**. Look at the diff, then add and commit. Finish with the list of commits.
+== setup
+write swim/index.html "<h1>Otters Swim Club</h1>\n<p>Mondays at 6</p>"
+cd swim
+git init
+git add index.html
+git commit -m "Add club page"
+== goals
+The page says 7 :: file swim/index.html has at 7
+You looked at the difference :: ran git diff
+There are two commits :: commits main 2
+Nothing is left over :: clean
+You listed them :: ran git log --oneline
+== solution
+write index.html "<h1>Otters Swim Club</h1>\n<p>Mondays at 7</p>"
+git diff
+git add index.html
+git commit -m "Move Monday training to 7"
 git log --oneline
-== draw
-at = {"a1": (0.4, 2), "b2": (1.6, 2), "c3": (2.8, 2)}
-def pic(commits, tip, hi=None):
-    pos = dict(at); x = at[tip][0]; pos["main"] = (x, 1); pos["HEAD"] = (x, 0)
-    edges = [(b, a) for a, b in zip(commits, commits[1:])] + [("main", tip), ("HEAD", "main")]
-    return graph(edges, nodes=commits + ["main", "HEAD"], at=pos, directed=True, hi=hi)
-show(1, pic(["a1", "b2"], "b2"), note="Before. `b2` is the latest commit, and its arrow points back to its parent `a1`. `main` holds `b2`'s id, and `HEAD` points at `main`. (`a1` and `b2` are short stand-ins for real ids.)")
-show(1, pic(["a1", "b2"], "b2"), note="`git add` changes the index only. No commit is made, so nothing in this picture moves.")
-show(2, pic(["a1", "b2", "c3"], "b2", hi=["c3"]), note="`git commit` first builds the new commit, `c3`. Its parent is the commit you were on, `b2`.", ask=("What moves next?", ["main moves to c3, and HEAD goes with it", "HEAD moves to c3 and main stays on b2", "b2 changes to include the new files"]))
-show(2, pic(["a1", "b2", "c3"], "c3", hi=["main"]), note="Git writes `c3`'s id into `main`. `HEAD` still points at `main`, so you're now on `c3`. The arrows go from child to parent, so `b2` doesn't know that `c3` exists.")
-show(3, pic(["a1", "b2", "c3"], "c3", hi=["a1", "b2", "c3"]), note="`git log` starts at `HEAD`, goes to `main`, then to `c3`, and follows parent links back: `c3`, `b2`, `a1`.")
+== hint
+`code index.html` opens the page. Change the 6, then Save.
+== hint
+After saving: `git diff`, `git add index.html`, `git commit -m "Move Monday training to 7"`, `git log --oneline`.
+== why
+That is the everyday routine: change, save, look, add, commit. In this terminal `code` opens a small editor. On your computer you edit in VS Code as usual.
 @end
 
-Before your first commit on your own machine, tell git who you are, once. The terminal on this page already knows.
+## Write a note you can read later
+
+The message is for whoever reads the list next, often you. Say what is different, in under about 50 characters.
+
+If you forget `-m`, git may open a full screen editor. Press Esc, type `:q!` and press Enter to leave without committing. If it opens as a tab in VS Code, close the tab.
+
+@pic Which list can you search?
+<svg viewBox="0 0 460 180">
+<text x="110" y="24">Hard to use</text>
+<text x="350" y="24">Easy to use</text>
+<rect class="bad" x="20" y="40" width="180" height="126" rx="8"/>
+<text class="start code" x="36" y="70">update</text>
+<text class="start code" x="36" y="108">update</text>
+<text class="start code" x="36" y="146">stuff</text>
+<rect class="good" x="240" y="40" width="210" height="126" rx="8"/>
+<text class="start code" x="256" y="70">Add junior prices</text>
+<text class="start code" x="256" y="108">Fix pool address</text>
+<text class="start code" x="256" y="146">Drop Friday class</text>
+</svg>
+== alt
+A list of commits called update and stuff says nothing. A list with clear messages says what each one did.
+@end
+
+@sort Which notes will still help in a year?
+== buckets
+Helps
+Doesn't help
+== items
+1 Add prices for junior swimmers | It says what changed and for whom.
+2 update | Every commit is an update.
+1 Fix wrong pool address | You could find this one when the address matters.
+2 changes to index.html | Git already knows which file changed.
+2 asdf | It says nothing at all.
+1 Remove the cancelled Friday session | Clear, and it names the thing that went.
+== why
+Read your note as if someone else wrote it. It should tell you whether this is the commit you're looking for.
+@end
+
+## On your own computer
+
+@pic What you set up once, and every time
+<svg viewBox="0 0 460 160">
+<rect class="mark" x="10" y="20" width="210" height="120" rx="8"/>
+<text x="115" y="48">Once per computer</text>
+<text class="soft" x="115" y="86">your name</text>
+<text class="soft" x="115" y="112">your email</text>
+<rect class="main" x="240" y="20" width="210" height="120" rx="8"/>
+<text x="345" y="48">Once per project</text>
+<text class="code" x="345" y="100">git init</text>
+</svg>
+== alt
+Name and email are set once on a computer. git init is run once in each project.
+@end
+
+### Check that git is there
+
+Open the terminal in VS Code. On Windows, git came with Git for Windows. On a Mac, run `git --version`. If git is missing, a window offers to install the developer tools. Accept it.
+
+### Say who you are
+
+Tell git who you are, once. Put your own name and email in the quotes.
 
 ```
 git config --global user.name "Your Name"
@@ -165,140 +271,43 @@ git config --global user.email "you@example.com"
 git config --global init.defaultBranch main
 ```
 
-The last line names the first branch of new repositories `main`. Without it, Git 2 uses `master`, and recent versions warn that Git 3.0 will change to `main`.
+The last line makes new repositories name their line of commits `main`.
 
-@term Your first two commits
-Make this folder a repository. Commit `app.py` with the message `Add app`. Then add a line to `readme.md` and commit that file separately. Never commit `secret.env`, which holds a password.
-== setup
-write app.py "print('hi')"
-write readme.md "# My app"
-write secret.env "KEY=123"
-== goals
-app.py is committed :: tracked app.py
-There's a commit called "Add app" :: log main has Add app
-readme.md is committed too :: tracked readme.md
-In two separate commits :: commits main 2
-secret.env was never committed :: not tracked secret.env
-== solution
-git init
-git status
-git add app.py
-git commit -m "Add app"
-echo "Run it with python app.py" >> readme.md
-git add readme.md
-git commit -m "Explain how to run it"
-== hint
-`git init`, then `git add app.py`, then `git commit -m "Add app"`.
-== hint
-`git add .` adds everything, `secret.env` included. Name the files instead.
-== hint
-To change the readme, use `edit readme.md`, or `echo "a line" >> readme.md`.
-== why
-You named each file, so only those went in. `git status` still lists `secret.env` as untracked, which is a risk: one `git add .` would take it. The next section deals with that.
-@end
+### Your email is visible
 
-## Files git should never record
+Your email is written into every commit, and people can read it if you publish the project. To keep it private, first make an account on `github.com` and turn on **Keep my email addresses private** under Settings, then Emails. Use the address shown there, which ends in `users.noreply.github.com`.
 
-A file called `.gitignore` lists names and patterns, one per line, that git should leave alone: `secret.env`, `*.log`, `node_modules/`. Those files stop appearing as untracked, and `git add .` skips them. Commit the `.gitignore` itself, so everyone on the project gets the same list.
+### Record your own page
 
-It only affects **untracked** files. A file that's already tracked stays tracked, whatever `.gitignore` says.
+Then, inside `my-site`, run `git init`, `git status`, `git add .` and `git commit -m "Add my first page"`.
 
-@quiz A password file was committed last week. Today you add its name to `.gitignore` and commit that. Where is the password now?
-- Nowhere, git removed the file from the repository | Ignoring never removes anything. It only stops git picking up files it isn't tracking yet.
-+ Still in the latest snapshot and in the old commits | Right. The file is still tracked. And even after you stop tracking it, last week's commit holds it for good. Change the password.
-- Only in the old commits, not the latest one | That would need you to stop tracking it (`git rm --cached` on your machine, then commit). `.gitignore` alone doesn't.
-@end
+On a Mac, `git status` may list `.DS_Store`. Finder made that file, and it does no harm.
 
-To stop tracking a file but keep it on disk, the command is `git rm --cached secret.env`, followed by a commit. The terminal here doesn't have `git rm`, so try it on your own machine. A secret that reached a commit has to be **replaced**, because the old commit still holds it.
-
-@order py Put the lines in order: edit a file, stage it, commit it, checking the status after each. The comparisons answer "modified?" and "staged?".
+@order text You've fixed a spelling mistake on your page. Put the steps in order.
 == lines
-folder, index, head = "v1", "v1", "v1"
-folder = "v2"                          # edit
-print(folder != index, index != head)  # status
-index = folder                         # git add
-print(folder != index, index != head)  # status
-head = index                           # git commit
-print(folder != index, index != head)  # status
-== extra
-head = folder                          # git commit
-== output
-True False
-False True
-False False
+Save the file.
+Run git diff and read what changed.
+Run git add to pick the change.
+Run git commit with a short message.
 == why
-An edit makes the file modified. `add` moves the difference: the folder now matches the index, and the index differs from HEAD. `commit` makes all three agree. The extra line is wrong because a commit is made from the index, never straight from the folder.
+Git reads the saved file, so saving comes first. Read the change before you add it, because that's when a surprise is easiest to catch.
 @end
 
-## One commit, one change
+@deep Leaving files out, and what a commit holds
+A file called `.gitignore` lists names git should leave alone, one per line. On a Mac you might list `.DS_Store`, a file Finder makes. It only works on files git isn't already recording.
 
-The index lets you choose what goes into a commit. If you fixed a bug and also rewrote a help page, stage and commit them one at a time. Later you can read, undo or copy the fix without dragging the help page along.
-
-@term Untangle an afternoon's work
-Three things happened since the last commit: you fixed the tax rate in `cart.py`, you added opening hours to `about.txt`, and a program left `debug.log` behind. Make two commits, one called `Fix tax rate` and one called `Add opening hours`, each with only its own change. Get git to ignore the log for good, and finish with nothing left to commit. The fix and the hours must not share a commit.
-== setup
-git init
-write cart.py "tax = 0.2"
-write about.txt "A small bakery."
-git add .
-git commit -m "Start site"
-write cart.py "tax = 0.05"
-write about.txt "A small bakery.\nOpen 8 to 4."
-write debug.log "trace 1"
-== goals
-A commit called "Fix tax rate" :: log main has Fix tax rate
-A commit called "Add opening hours" :: log main has Add opening hours
-The log was never committed :: not tracked debug.log
-The ignore list is committed :: tracked .gitignore
-Nothing is left over :: clean
-The log file is still on disk :: file debug.log
-== solution
-git status
-git diff
-git add cart.py
-git commit -m "Fix tax rate"
-git add about.txt
-git commit -m "Add opening hours"
-echo "*.log" > .gitignore
-git add .gitignore
-git commit -m "Ignore log files"
-== hint
-Start with `git status` and `git diff`. Stage one file, check with `git diff --staged`, then commit.
-== hint
-`echo "*.log" > .gitignore` writes the ignore list. It is a new file, so it needs its own add and commit.
-== hint
-You'll finish with four commits: the start, the fix, the hours and the `.gitignore`. You may put `.gitignore` in with one of your two, but a commit of its own reads better.
-== why
-`git status` still sees `.gitignore` as a new file until you commit it, which is why the folder wasn't clean right after writing it. Check your work with `git show HEAD~1`: `HEAD~1` means the commit one parent back.
-@end
-
-## Messages
-
-A message is for the person, often you, who reads `git log` later. The first line says what changes, short enough to read in a list. When the reason isn't obvious from the change, add a blank line and then say **why**.
-
-@quiz Which message helps most, a year from now?
-- `fix` | Fix what? Every second commit could say this.
-- `change line 40 of cart.py` | The diff already shows which line changed. It can't show why.
-+ `Charge tax once on refunds` | Right. It says what is different for the people using the program.
-@end
-
-Git and GitHub are different things. Git is the program on your computer, and everything in this lesson worked with no account and no network. GitHub is a website that stores copies of repositories.
-
-@deep What the hash is calculated from
-Git takes the object's type, its size and its content, and runs SHA-1 on them. You can check a blob on your machine with `echo "bread" | git hash-object --stdin`, and the start matches the blob in the first picture. New repositories use SHA-1 today. Git can also use SHA-256, which the project plans as the default for Git 3.0.
-
-Because a commit's hash covers its tree and its parent's hash, changing any old file would change every later commit id. That's why old history can't be altered without the ids showing it.
+A commit doesn't store a list of edits. It points to a full picture of every recorded file, and files that didn't change are stored once and shared. It also points to the commit before it, which is how the history hangs together.
 @end
 
 @ask
 ? How often should I commit?
-Whenever something works and you can describe it in one sentence. Small commits are easier to review, undo and search.
-? I staged a file and then changed it. Do I need to add it again?
-Yes, if you want the newer content in the commit. `git add` copies the content at the moment you run it. `git commit -a` stages changes to already tracked files for you, but it skips new files.
-? Can git record an empty folder?
-No. Trees are built from the files in the index, so an empty folder leaves nothing to record. People put a small placeholder file in it.
+When something works and you can say what it is in one sentence.
+? Is git the same as GitHub?
+No. Git is the program on your computer, and it works with no internet. GitHub is a website that can hold a copy of your repository. That's the next lesson.
+? I changed a file after `git add`. What gets committed?
+The version you added. Run `git add` again if you want the newer one.
 @end
 
-@card What does a commit hold? :: A snapshot of all tracked files (a tree), parent ids, author and committer with times, and a message.
-@card What does <code>git add</code> copy, and where? :: The file's content as it is now, into the index. Later edits need another <code>add</code>.
-@card Does <code>.gitignore</code> affect a file that's already tracked? :: No. It only stops untracked files being picked up.
+@card What do <code>git add</code> and <code>git commit</code> each do? :: Add picks what goes into the next commit. Commit records it with your note.
+@card Which command shows changes you haven't added yet? :: <code>git diff</code>
+@card Does saving a file make a commit? :: No. A commit happens only when you run <code>git commit</code>.

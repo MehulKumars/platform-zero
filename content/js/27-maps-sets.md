@@ -1,53 +1,94 @@
 ---
 title: Map, Set and WeakMap
-goal: Pick the right collection, and know how each one decides that two keys are the same.
-min: 28
+goal: Pick the right collection, and know when two keys count as the same.
+min: 19
+v: 2
 ---
-@predict js A café counts visits, using the customer objects themselves as keys.
-const visits = {};
+A café counts visits. The programmer uses each customer's object as a key, so that two people with one name don't get mixed up.
+
+@see js Two customers, one count
 const ana = { id: 1 };
 const ben = { id: 2 };
+const visits = {};
 visits[ana] = 1;
 visits[ben] = 5;
 console.log(visits[ana]);
-console.log(Object.keys(visits));
-== options
-1\n[ "[object Object]" ]
-5\n[ "[object Object]" ]
-1\n[ "[object Object]", "[object Object]" ]
 == output
 5
-[ "[object Object]" ]
-== why
-A property name on an object is always a string (or a symbol). So JavaScript turns `ana` into a string before using it, and any plain object turns into the same one, `"[object Object]"`. `ben` wrote over `ana`'s entry, and there's only one property in the whole thing.
 @end
 
-An object is made for a **record**: a few fields whose names you know while writing the code, such as `name` and `price`. It's a poor fit when the keys are **data**: words a user typed, ids from a server, or objects. For that job JavaScript has `Map`.
+@pic Both keys turn into the same text
+<svg viewBox="0 0 460 170">
+  <rect class="box" x="10" y="16" width="130" height="44" rx="8"/>
+  <text class="code" x="75" y="43">ana</text>
+  <rect class="box" x="10" y="100" width="130" height="44" rx="8"/>
+  <text class="code" x="75" y="127">ben</text>
+  <rect class="bad" x="254" y="54" width="196" height="54" rx="8"/>
+  <text class="code" x="352" y="86">[object Object]</text>
+  <path class="open" d="M140 38L254 70M140 122L254 92"/>
+  <circle class="solid" cx="254" cy="70" r="4"/>
+  <circle class="solid" cx="254" cy="92" r="4"/>
+  <text class="soft" x="352" y="134">one property: 5</text>
+</svg>
+== alt
+The objects ana and ben both become the text object Object, so they share one property, which holds 5.
+@end
 
-A `Map` holds pairs of a key and a value. The key can be any value at all, and it's kept as it is, with no turning into text.
+A property name on an object is always a string (leaving aside a rare type called a Symbol). So both objects were turned into text, and both gave the same text.
 
-```js
+@predict js So what are the keys of visits?
+const visits = {};
+visits[{ id: 1 }] = 1;
+visits[{ id: 2 }] = 5;
+visits[7] = 9;
+console.log(Object.keys(visits));
+== options
+[ "7", "[object Object]" ]
+[ "[object Object]", "[object Object]", "7" ]
+[ 7, "[object Object]" ]
+== output
+[ "7", "[object Object]" ]
+== why
+Both objects became one key, and the number 7 became the string `"7"`. (Keys that are whole numbers are listed first.)
+@end
+
+## A Map takes any key
+
+An object suits a few properties whose names you know as you write the code, such as `name` and `price`. When the keys are **data**, such as words someone typed, order numbers that arrive later, or objects, use a `Map`. A key in a Map can be any value, and stays as it is.
+
+`new Map()` makes an empty one. (`new` builds an object of a built-in kind.)
+
+@anatomy js The calls you'll use
 const stock = new Map();
 stock.set("flour", 12);
-stock.set(42, "a number as a key");
-console.log(stock.get("flour"));   // 12
-console.log(stock.has("salt"));    // false
-console.log(stock.size);           // 2
-stock.delete(42);                  // true: there was something to remove
-```
-
-You can also start one with pairs: `new Map([["flour", 12], ["salt", 3]])`.
-
-@rule How a Map finds a key
-1. `set(key, value)` stores a pair. If the key is already there, only its value changes, and the pair keeps its place in the order.
-2. `get(key)` gives the value, or `undefined` when the key isn't there. `has(key)` tells those two cases apart when `undefined` could be a real value.
-3. Two keys are the **same key** when `===` says so, with one difference: `NaN` matches `NaN`. The language's own name for this comparison is *SameValueZero*.
-4. So strings, numbers and booleans match by value. Objects and arrays match only if they're **the very same object**.
-5. A Map remembers the order in which keys were first added, and loops over it follow that order.
-6. `map[key] = value` and `map[key]` don't touch the entries. They set and read an ordinary property on the Map object.
+console.log(stock.get("flour"), stock.has("salt"), stock.size);
+== part set :: Store | Adds a pair of key and value, or replaces the value.
+== part get :: Read | Gives the value, or `undefined`.
+== part has :: Ask | `true` if the key is there.
+== part size :: Count | How many pairs there are.
 @end
 
-@predict js A few questions to one Map. What prints?
+`stock.delete("flour")` removes a pair. You can also start a Map with pairs, `new Map([["flour", 12], ["salt", 3]])`. It remembers the order keys were first added in.
+
+@pic Entries live apart from properties
+<svg viewBox="0 0 460 170">
+  <rect class="box" x="10" y="10" width="440" height="150" rx="12"/>
+  <text class="start code" x="28" y="38">seats</text>
+  <rect class="good" x="28" y="54" width="246" height="88" rx="8"/>
+  <text x="151" y="78">entries: set and get</text>
+  <text class="code" x="151" y="106">table → "Iqbal"</text>
+  <text class="code" x="151" y="128">NaN → "nobody"</text>
+  <rect class="dash" x="290" y="54" width="144" height="88" rx="8"/>
+  <text x="362" y="78">properties</text>
+  <text class="code" x="362" y="110">seats["x"]</text>
+</svg>
+== alt
+A Map keeps its entries, written by set and read by get, apart from its ordinary properties, written with square brackets.
+@end
+
+That picture is the common mistake: `seats["x"] = 1` makes a property, and no entry.
+
+@predict js A few questions to one Map
 const seats = new Map();
 const table = { number: 4 };
 seats.set(table, "Iqbal");
@@ -63,14 +104,12 @@ undefined
 nobody
 false 2
 == why
-`table` is the same object that went in, so it's found. `{ number: 4 }` builds a new object. It looks the same, but it isn't the same one, as with `===` in the lesson on references. `NaN` is found by the special case in rule 3. The square-bracket line made a property on the Map object, so there's no entry called `"window"` and the size stays 2.
+`table` is the very object that went in. `{ number: 4 }` builds a new one that only looks alike. Keys are compared as with `===`, except that `NaN` matches `NaN`. The square brackets made a property, so there's no entry `"window"`.
 @end
 
-If you want to look things up by their contents, make the key out of the contents: `seats.set(table.number, "Iqbal")`, then `seats.get(4)`.
+## Counting and grouping
 
-## Where an object goes wrong
-
-Counting words is the classic job. Here both kinds of container get the word `"constructor"`, which is an ordinary word on a building site.
+Counting words is a classic job. A plain object goes wrong on the word `constructor`, ordinary enough on a building site.
 
 @walk js The same count, twice
 == code
@@ -84,47 +123,32 @@ console.log(asMap.get("constructor"));
 == step 3
 | w = "crane"
 | asObject = { crane: 1 }
-There's no `asObject.crane` yet, so `??` supplies 0, and 0 + 1 is stored.
+Nothing was stored under `crane`, so `??` gives 0, and 1 is stored.
 == step 3
 | w = "constructor"
-| ask: What does asObject["constructor"] give before anything was stored there? :: a function | undefined | 0
-The object has no property of its own with that name, so the search goes up its prototype chain. `Object.prototype.constructor` is there, and it's a function.
+| ask: What does asObject["constructor"] give before anything is stored? :: a function | undefined | 0
+Every plain object can already reach a few built-in things by name. One of them is a function called `constructor`.
 == step 3
-| asObject = { crane: 1, constructor: "function Object() { [native code] }1" }
-A function isn't `null` or `undefined`, so `??` keeps it. Then `+ 1` turns the function into text and joins a `1` on the end.
+| asObject = { crane: 1, constructor: "function…1" }
+A function isn't `null` or `undefined`, so `??` keeps it. `+ 1` then turns it into text and joins a 1 on the end.
 == step 5
 | w = "constructor"
-| asMap = Map { "crane" => 1, "constructor" => 1 }
-A Map's entries are stored apart from its properties and prototype. It has no entry called `"constructor"`, so `get` gives `undefined`, and the count starts at 0 as it should.
+| asMap = crane → 1, constructor → 1
+The Map has no such entry, so the count starts at 0.
 == step 6
 | w gone
 | out: string
-The "count" in the object is now a string.
+The "count" in the object is a string.
 == step 7
 | out: 1
-The Map counted the word once, and `get` gives the number 1.
+The Map's count is right.
 @end
 
-@why Why there's a separate Map
-Objects were in the language from the start and were built for records with methods. That's why every object inherits from a prototype and why property names are strings. Used as a dictionary, those two features turn into bugs: keys that aren't strings get squashed together, and names such as `constructor` are already "there".
+### A list under each key
 
-`Map` was added in 2015 to be a dictionary and nothing else. The price is a wordier syntax, `get` and `set` instead of a dot, and no literal form like `{ }`.
-@end
+Often each key needs a list of things. The first time a key appears, you make the empty list. After that, `get` hands you that same array, so `push` changes what's stored.
 
-## Looping, converting and saving
-
-A Map is **iterable**, which means `for...of` and spread work on it. Each step hands you a `[key, value]` pair, and destructuring takes it apart:
-
-```js
-for (const [item, count] of stock) console.log(item, count);
-const names = [...stock.keys()];       // an array of the keys
-const fromObject = new Map(Object.entries({ a: 1, b: 2 }));
-const backAgain = Object.fromEntries(fromObject);  // { a: 1, b: 2 }
-```
-
-One trap when saving: `JSON.stringify(stock)` gives `"{}"`, because JSON writes an object's properties and a Map's entries aren't properties. Save `JSON.stringify([...stock])`, an array of pairs, and rebuild with `new Map(JSON.parse(text))`.
-
-A very common pattern is **grouping**: one key, a list of things under it. The first time a key appears you must create the list.
+`for (const [key, value] of map)` walks the pairs, and `[...map.keys()]` gives the keys as an array.
 
 @code js Group parcels by town
 Write `byTown(parcels)`. Each parcel is `{ code, town }`. Return a `Map` from each town to an array of the codes going there, with towns and codes in the order they arrive.
@@ -162,46 +186,52 @@ function byTown(parcels) {
   return groups;
 }
 == hint
-The starter makes a new one-item list every time, so the second Leith parcel throws the first away.
+The starter makes a new one-item list every time, so the second Leith parcel replaces the first.
 == hint
-`if (!groups.has(town)) groups.set(town, []);` creates the list once.
-== hint
-`groups.get(town)` hands you the array itself, not a copy, so `push` changes what's stored in the Map.
+`if (!groups.has(town)) groups.set(town, []);` makes the list once, and then you `push` to `groups.get(town)`.
 == why
-`get` returns a reference to the stored array. Pushing to it changes the entry, with no second `set` needed.
+`get` gives a reference to the stored array, so no second `set` is needed.
 @end
 
-The newest version of the language (2026) folds "create it if missing" into one method, `getOrInsert`. Your browser may not have it yet, so it's shown here and not run:
+## A Set keeps each value once
 
-```js
-groups.getOrInsert(town, []).push(code);
-```
+A `Set` is a collection with no repeats. `add` puts a value in, `has` asks, `delete` removes and `size` counts. It has no positions, so there's no `set[0]` and no `length`.
 
-## Set: values without repeats
+@see js Four names go in, three stay
+const seen = new Set(["ant", "bee", "ant", "cat"]);
+console.log(seen.size);
+console.log([...seen]);
+== output
+3
+[ "ant", "bee", "cat" ]
+== note
+`[...new Set(list)]` is the usual way to remove repeats from an array.
+@end
 
-A `Set` holds each value **once**. It uses the same "same key" rule as a Map. `add` puts a value in (adding it again does nothing), `has` asks, `delete` removes, and `size` counts. There's no `length` and no `set[0]`, because a Set has no positions.
+`has` stays fast however big a Set gets. `includes` on an array looks at the items one by one.
 
-```js
-const seen = new Set(["ant", "bee", "ant"]);
-console.log(seen.size);            // 2
-console.log(seen.length);          // undefined
-const unique = [...new Set([3, 1, 3, 3])];   // [3, 1]
-```
+### Comparing two Sets
 
-That last line is the usual way to remove duplicates from an array.
+@pic What two Sets share, and what they don't
+<svg viewBox="0 0 460 190">
+  <text class="soft" x="110" y="20">needed</text>
+  <text class="soft" x="350" y="20">have</text>
+  <rect class="open" x="10" y="32" width="292" height="120" rx="14"/>
+  <rect class="dash" x="158" y="44" width="292" height="96" rx="14"/>
+  <text x="82" y="98">milk</text>
+  <text x="230" y="84">eggs</text>
+  <text x="230" y="112">flour</text>
+  <text x="376" y="98">salt</text>
+  <text class="soft" x="82" y="176">difference</text>
+  <text class="soft" x="230" y="176">intersection</text>
+</svg>
+== alt
+Milk is only in needed, salt only in have, and eggs and flour are in both.
+@end
 
-`has` on a Set stays fast however big the Set gets. `includes` on an array looks at the items one by one.
+`a.difference(b)` gives what's in `a` and not in `b`. `a.intersection(b)` gives what's in both, and `a.union(b)` everything in either. `a.isSubsetOf(b)` asks whether all of `a` is in `b`. None of them changes `a` or `b`. They reached all major browsers in 2024, so older ones may not have them.
 
-Sets can also be compared with each other. These methods are recent (2025), and each leaves both originals alone:
-
-| Method on `a`, given `b` | What you get |
-|---|---|
-| `a.union(b)` | a new Set: everything in either |
-| `a.intersection(b)` | a new Set: only what's in both |
-| `a.difference(b)` | a new Set: what's in `a` and not in `b` |
-| `a.isSubsetOf(b)` | `true` when everything in `a` is also in `b` |
-
-@fill js A kitchen compares what a recipe needs with what's on the shelf.
+@fill js What has to be bought, and what's already there?
 == code
 const needed = new Set(["eggs", "milk", "flour"]);
 const have = new Set(["flour", "salt", "eggs"]);
@@ -213,12 +243,29 @@ console.log(needed.[[isSubsetOf]](have));
 [ "eggs", "flour" ]
 false
 == why
-The order of the two Sets matters for `difference`: `needed.difference(have)` is the shopping list, while `have.difference(needed)` would be `["salt"]`, the things you have no use for.
+The order matters for `difference`: `needed.difference(have)` is the shopping list, while `have.difference(needed)` would be `salt`.
 @end
 
-Because objects match only by identity, `new Set(orders)` won't remove two separate objects that describe the same order. You have to say what "the same" means, usually by an id.
+## Alike isn't the same
 
-@code js One entry per id
+A Set uses the same rule as a Map. Two objects with equal contents are two different values.
+
+@pic Two objects that look alike
+<svg viewBox="0 0 460 150">
+  <rect class="box" x="10" y="14" width="440" height="122" rx="12"/>
+  <text class="soft" x="230" y="40">the Set, size 2</text>
+  <rect class="main" x="34" y="56" width="180" height="56" rx="8"/>
+  <text class="code" x="124" y="90">{ id: 7 }</text>
+  <rect class="main" x="246" y="56" width="180" height="56" rx="8"/>
+  <text class="code" x="336" y="90">{ id: 7 }</text>
+</svg>
+== alt
+A Set holds two separate objects that both have id 7, so its size is 2.
+@end
+
+So `new Set(contacts)` won't remove two objects describing one person. You have to say what "the same" means, usually by an `id`.
+
+@code js One contact per id
 A sync went wrong and some contacts arrived twice. Write `uniqueById(contacts)`: return an array with one contact for each `id`, keeping the **first** one you meet, in order.
 == starter
 function uniqueById(contacts) {
@@ -229,9 +276,10 @@ function uniqueById(contacts) {
   const seen = new Set();
   const result = [];
   for (const contact of contacts) {
-    if (seen.has(contact.id)) continue;
-    seen.add(contact.id);
-    result.push(contact);
+    if (!seen.has(contact.id)) {
+      seen.add(contact.id);
+      result.push(contact);
+    }
   }
   return result;
 }
@@ -243,199 +291,70 @@ check("id 0 is an id too", uniqueById([{ id: 0 }, { id: 0 }]).length, 1);
 check("the input is left alone", list.length, 3);
 == wrong
 function uniqueById(contacts) {
-  const byId = new Map(contacts.map((c) => [c.id, c]));
+  const byId = new Map();
+  for (const contact of contacts) byId.set(contact.id, contact);
   return [...byId.values()];
 }
 == hint
 A Set of the contacts compares objects, and these are all different objects. What could you put in a Set that does match?
 == hint
-Keep a Set of ids you've already met. Skip a contact whose id is in it.
+Keep a Set of ids you've already met. Add a contact to the result only if its id isn't in it.
 == why
-The Set holds numbers, which match by value. Storing the positions in a `Map` with `set` every time is close, but each later `set` replaces the value, so the **last** copy wins.
+The Set holds numbers, which match by value. A Map with `set` every time comes close, but each later `set` replaces the value, so the **last** copy wins.
 @end
 
-## WeakMap: notes about an object
+## WeakMap lets things go
 
-Sometimes you want to attach information to an object you didn't make, without changing it. A Map keyed by that object works, with one catch. As long as the Map holds the key, the object can't be thrown away, even when the rest of the program has finished with it. JavaScript frees memory only for objects that nothing can reach any more.
+JavaScript frees the memory of an object once nothing can reach it. A Map counts as reaching its keys. So notes you keep about an object in a Map also keep that object alive. A button you've taken off the page stays in memory this way.
 
-A `WeakMap` holds its keys **weakly**: the entry doesn't count as a reason to keep the key alive. When nothing else refers to the key, the key and its value can both be freed. `WeakSet` is the same idea for a set.
+A `WeakMap` holds its keys **weakly**. When nothing else refers to a key, the key and its value can both be freed. `WeakSet` is the same idea for a set.
 
-```js
-const lastClick = new WeakMap();
-function remember(button) {
-  lastClick.set(button, Date.now());  // goes away when the button does
-}
-```
+@pic The note leaves with the object
+<svg viewBox="0 0 460 170">
+  <text class="soft" x="115" y="20">Map</text>
+  <text class="soft" x="345" y="20">WeakMap</text>
+  <rect class="box" x="20" y="34" width="190" height="44" rx="8"/>
+  <text x="115" y="61">notes</text>
+  <rect class="main" x="20" y="112" width="190" height="44" rx="8"/>
+  <text x="115" y="139">old button, kept</text>
+  <path d="M115 78V104"/>
+  <path class="solid" d="M115 112l-6-10h12z"/>
+  <rect class="box" x="250" y="34" width="190" height="44" rx="8"/>
+  <text x="345" y="61">notes</text>
+  <rect class="dash" x="250" y="112" width="190" height="44" rx="8"/>
+  <text class="soft" x="345" y="139">old button, freed</text>
+  <path class="open" d="M345 78V84M345 92V98M345 106V110"/>
+</svg>
+== alt
+A Map keeps the removed button in memory. A WeakMap's dashed link doesn't, so the button can be freed.
+@end
 
-It gives up a lot for that. Keys must be objects (or symbols that weren't made with `Symbol.for`), and there's no `size`, no loop and no `keys()`. Freeing memory happens whenever the engine chooses, so a list of the current entries would change at unpredictable moments.
+The price is high. Keys must be objects (or certain Symbols), and there's no `size`, no loop and no list of keys. Entries vanish whenever memory is freed, so such a list would change at random moments.
 
-@quiz Which of these jobs is a `WeakMap` or `WeakSet` right for? Choose all that fit.
-+ Caching a computed summary for each order object, while the order exists | The cache entry is only useful while someone holds the order, and it disappears with it.
+@quiz Which jobs suit a `WeakMap` or `WeakSet`? Choose all that fit.
++ Caching a summary worked out for each order object | The entry is only useful while something holds the order, and goes when the order goes.
 - Counting how often each search word was typed | The keys are strings, which a `WeakMap` refuses. Use a `Map`.
-+ Marking which document objects have already been checked | A `WeakSet` answers "have I seen this object?" without keeping documents alive.
-- Keeping a list of everyone online, to show on screen | You must loop over it, and weak collections can't be looped over.
++ Marking which objects have already been checked | A `WeakSet` answers "have I seen this one?" without keeping them alive.
+- Keeping a list of who is online, to show on screen | You have to loop over it, and weak collections can't be looped over.
 @end
 
-@code js Keep the newest, drop the stalest
-Write `class RecentCache` with a fixed `limit`. `set(key, value)` stores a pair and `get(key)` returns the value or `undefined`. Both count as **using** the key. When there are more keys than the limit, remove the one used longest ago.
+@deep Saving, and newer methods
+`JSON.stringify(map)` gives `"{}"`, because `JSON` writes properties and a Map's entries aren't properties. Save `JSON.stringify([...map])`, a list of pairs, and rebuild it with `new Map(JSON.parse(text))`. `Object.entries` and `Object.fromEntries` turn an object into pairs and back.
 
-A Map lists keys in the order they were added, and `map.keys().next().value` reads the oldest one. (`next` is explained in the next lesson.)
-== starter
-class RecentCache {
-  constructor(limit) {
-    this.limit = limit;
-    this.items = new Map();
-  }
-  get(key) {
-    return this.items.get(key);
-  }
-  set(key, value) {
-    this.items.set(key, value);
-  }
-}
-== solution
-class RecentCache {
-  constructor(limit) {
-    this.limit = limit;
-    this.items = new Map();
-  }
-  get(key) {
-    if (!this.items.has(key)) return undefined;
-    const value = this.items.get(key);
-    this.items.delete(key);
-    this.items.set(key, value);
-    return value;
-  }
-  set(key, value) {
-    this.items.delete(key);
-    this.items.set(key, value);
-    if (this.items.size > this.limit) {
-      this.items.delete(this.items.keys().next().value);
-    }
-  }
-}
-== tests
-const a = new RecentCache(2);
-a.set("x", 1); a.set("y", 2); a.set("z", 3);
-check("the oldest is dropped", [a.get("x"), a.get("y"), a.get("z")], [undefined, 2, 3]);
-const b = new RecentCache(2);
-b.set("x", 1); b.set("y", 2); b.get("x"); b.set("z", 3);
-check("reading a key protects it", [b.get("x"), b.get("y")], [1, undefined]);
-const c = new RecentCache(2);
-c.set("x", 1); c.set("y", 2); c.set("x", 10); c.set("z", 3);
-check("writing a key again protects it", [c.get("x"), c.get("y")], [10, undefined]);
-const d = new RecentCache(2);
-d.set("n", 0); d.set("m", 2); d.get("n"); d.set("k", 3);
-check("a stored 0 is still a real value", [d.get("n"), d.get("m")], [0, undefined]);
-== wrong
-class RecentCache {
-  constructor(limit) { this.limit = limit; this.items = new Map(); }
-  get(key) { return this.items.get(key); }
-  set(key, value) {
-    this.items.set(key, value);
-    if (this.items.size > this.limit) this.items.delete(this.items.keys().next().value);
-  }
-}
-== wrong
-class RecentCache {
-  constructor(limit) { this.limit = limit; this.items = new Map(); }
-  get(key) {
-    const value = this.items.get(key);
-    if (value) { this.items.delete(key); this.items.set(key, value); }
-    return value;
-  }
-  set(key, value) {
-    this.items.delete(key);
-    this.items.set(key, value);
-    if (this.items.size > this.limit) this.items.delete(this.items.keys().next().value);
-  }
-}
-== hint
-Rule 1 matters here: calling `set` on a key that exists doesn't move it. How could you move it to the end?
-== hint
-`delete` it and `set` it again. It's now the newest.
-== hint
-In `get`, check with `has` first, so a stored `0` is treated as present and a missing key isn't added.
-== why
-This is called a **least recently used** cache. The Map's order does the bookkeeping: delete and re-add to mark a key as fresh, and the stale ones collect at the front.
-@end
+The 2026 edition of the language added `getOrInsert`, so that `groups.getOrInsert(town, []).push(code)` does the grouping in one line. Your browser may not have it yet.
 
-@code js A phone book that works both ways
-Write `class TwoWay` pairing names with desk numbers. `set(name, desk)` pairs them, `deskOf(name)` and `nameAt(desk)` look them up, and both give `undefined` when there's no pair. One person has one desk and one desk has one person, so a new pair must remove any older pair that used **either** of them.
-== starter
-class TwoWay {
-  constructor() {
-    this.desks = new Map();
-    this.names = new Map();
-  }
-  set(name, desk) {
-    this.desks.set(name, desk);
-    this.names.set(desk, name);
-  }
-  deskOf(name) {
-    return this.desks.get(name);
-  }
-  nameAt(desk) {
-    return this.names.get(desk);
-  }
-}
-== solution
-class TwoWay {
-  constructor() {
-    this.desks = new Map();
-    this.names = new Map();
-  }
-  set(name, desk) {
-    if (this.desks.has(name)) this.names.delete(this.desks.get(name));
-    if (this.names.has(desk)) this.desks.delete(this.names.get(desk));
-    this.desks.set(name, desk);
-    this.names.set(desk, name);
-  }
-  deskOf(name) {
-    return this.desks.get(name);
-  }
-  nameAt(desk) {
-    return this.names.get(desk);
-  }
-}
-== tests
-const t = new TwoWay();
-t.set("Vera", 3);
-check("both directions", [t.deskOf("Vera"), t.nameAt(3)], [3, "Vera"]);
-t.set("Vera", 5);
-check("Vera moved, so desk 3 is free", [t.nameAt(3), t.nameAt(5), t.deskOf("Vera")], [undefined, "Vera", 5]);
-t.set("Juno", 5);
-check("Juno took desk 5, so Vera has none", [t.deskOf("Vera"), t.nameAt(5), t.deskOf("Juno")], [undefined, "Juno", 5]);
-t.set("Juno", 5);
-check("setting the same pair twice is harmless", [t.deskOf("Juno"), t.nameAt(5)], [5, "Juno"]);
-== wrong
-class TwoWay {
-  constructor() { this.desks = new Map(); this.names = new Map(); }
-  set(name, desk) {
-    if (this.desks.has(name)) this.names.delete(this.desks.get(name));
-    this.desks.set(name, desk);
-    this.names.set(desk, name);
-  }
-  deskOf(name) { return this.desks.get(name); }
-  nameAt(desk) { return this.names.get(desk); }
-}
-== hint
-Set Vera at 3, then Vera at 5, and write out both maps. Which entry is stale?
-== hint
-There are two ways for an old pair to be in the way: the name already has a desk, or the desk already has a name. Clear both before storing.
-== why
-Two maps that describe the same facts must be changed together. Keeping both inside a class means no other code can update one and forget the other.
+Keys match by a rule called *SameValueZero*: like `===`, but `NaN` matches `NaN`.
 @end
 
 @ask
 ? When is a plain object still the right choice?
-When the field names are known as you write the code (`user.name`), or when the data is going straight to JSON. Reach for a `Map` when keys arrive at run time, aren't strings, are added and removed often, or you need to know how many there are.
-? Can I find an entry by value?
-Not directly. Loop over the pairs, or keep a second Map the other way round as in the last exercise.
-? Does `WeakMap` free memory at once?
-No. It only allows the memory to be freed. When that happens is up to the engine, and your program can't watch it happen through the WeakMap.
+When you know the property names as you write the code, or the data goes straight into `JSON.stringify`. Use a `Map` when keys arrive while the program runs, aren't strings, or come and go often.
+? How would you keep only the most recently used items?
+A Map keeps keys in the order they were added. On each use, `delete` the key and `set` it again, so the stalest one is always first.
+? Does a `WeakMap` free memory at once?
+No. It only allows it. When memory is freed is up to the engine, and your program can't watch it happen.
 @end
 
 @card When do two keys count as the same in a Map or Set? :: When <code>===</code> says so, except that <code>NaN</code> matches <code>NaN</code>. Objects match only if they're the same object.
-@card Why is <code>map["x"] = 1</code> a bug? :: It sets a property on the Map object. Entries are made with <code>set</code> and read with <code>get</code>.
-@card What can a <code>WeakMap</code> not do, and why? :: It can't be looped over or counted, because entries can disappear whenever memory is freed.
+@card Why is <code>map["x"] = 1</code> a bug? :: It sets a property on the Map. Entries are made with <code>set</code> and read with <code>get</code>.
+@card What can a <code>WeakMap</code> not do, and why? :: It can't be looped over or counted, because entries can vanish whenever memory is freed.
