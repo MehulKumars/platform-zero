@@ -1,7 +1,9 @@
 /** The front page: something to touch, a way to your goal, how a lesson feels, and what you'll have built. */
-import { useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { stops } from '../engine/progress.ts';
+import { courses } from '../engine/route.ts';
 import { Bench } from './bench.tsx';
+import { first, GAPS, later, shows, type Repair } from './firsttry.ts';
 import { Icon } from './icons.tsx';
 import { useGlide, useTween } from './motion.tsx';
 import { Network } from './network.tsx';
@@ -41,7 +43,7 @@ export function Welcome({ idx }: X) {
         <Bench title={(id) => idx.lessons.find((l) => l.id === id)?.title} />
       </header>
       <Goal idx={idx} at={goal} />
-      <Loop />
+      <Loop begin={begin} />
       <Shipped idx={idx} />
       <footer className="last">
         <p>
@@ -99,17 +101,26 @@ function Goal({ idx, at }: X & { at: React.RefObject<HTMLElement | null> }) {
   const [r, setR] = useState<string>(),
     [days, setDays] = useState(4),
     [mins, setMins] = useState(30),
+    [look, setLook] = useState<string>(),
+    wait = useRef(0),
     list = useGlide<HTMLDivElement>(r);
-  const route = idx.routes.find((x) => x.id === r),
-    ls = useMemo(() => (route ? stops(route, idx) : idx.lessons), [route, idx]),
-    path = useMemo(() => {
-      if (!route) return undefined;
-      const by = new Map<string, number>();
-      for (const l of ls) by.set(l.line, (by.get(l.line) ?? 0) + 1);
-      return [...by].map(([id, n]) => ({ id, n }));
-    }, [route, ls]);
-  const time = ls.reduce((a, l) => a + l.min, 0),
-    builds = idx.projects.filter((p) => p.kind !== 'challenge' && (!path || path.some((x) => x.id === p.line))).length,
+  /* Pointing at a goal shows it on the map. Choosing it lines the courses up. */
+  const point = (id?: string) => {
+    clearTimeout(wait.current);
+    wait.current = window.setTimeout(() => setLook(id), id === undefined ? 160 : 90);
+  };
+  const goalOf = (id?: string) => {
+    const def = idx.routes.find((x) => x.id === id),
+      ls = def ? stops(def, idx) : idx.lessons;
+    return { def, ls, way: def ? courses(ls) : undefined, time: ls.reduce((a, l) => a + l.min, 0) };
+  };
+  const { def: route, way: path, time } = useMemo(() => goalOf(r), [r, idx]),
+    shown = useMemo(() => goalOf(look ?? r), [look, r, idx]),
+    peek = useMemo(
+      () => (look === undefined || look === r ? undefined : { name: shown.def?.name ?? 'Everything', way: shown.way ?? [] }),
+      [look, r, shown],
+    );
+  const builds = idx.projects.filter((p) => p.kind !== 'challenge' && (!shown.way || shown.way.some((x) => x.line === p.line))).length,
     weeks = Math.max(1, Math.ceil(time / (days * mins))),
     end = new Date(Date.now() + weeks * 7 * 864e5);
   const start = () => {
@@ -126,32 +137,43 @@ function Goal({ idx, at }: X & { at: React.RefObject<HTMLElement | null> }) {
       <div className="goalbox">
         <div className="goals gliding" role="radiogroup" aria-label="Your goal" ref={list}>
           <i className="glide" aria-hidden="true" />
-          {idx.routes.map((x) => (
-            <button key={x.id} type="button" role="radio" aria-checked={r === x.id} onClick={() => setR(x.id)}>
+          {[...idx.routes, { id: '', name: "I'll look around" }].map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              role="radio"
+              aria-checked={r === x.id}
+              onClick={() => {
+                clearTimeout(wait.current);
+                setLook(undefined);
+                setR(x.id);
+              }}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && point(x.id)}
+              onPointerLeave={() => point()}
+              onFocus={(e) => e.currentTarget.matches(':focus-visible') && point(x.id)}
+              onBlur={() => point()}
+            >
               <b>{x.name}</b>
             </button>
           ))}
-          <button type="button" role="radio" aria-checked={r === ''} onClick={() => setR('')}>
-            <b>I'll look around</b>
-          </button>
         </div>
         <div className="goalmap">
           <div className="goaltop">
-            <p key={r ?? 'all'}>
-              <b>{route?.name ?? 'Everything there is'}</b>
-              <span>{route?.about ?? `${idx.lines.length} courses, and how they lean on each other.`}</span>
+            <p key={look ?? r ?? 'all'}>
+              <b>{shown.def?.name ?? 'Everything there is'}</b>
+              <span>{shown.def?.about ?? `${idx.lines.length} courses, and how they lean on each other.`}</span>
             </p>
             <dl>
               <div>
                 <dt>Lessons</dt>
                 <dd>
-                  <Num v={ls.length} />
+                  <Num v={shown.ls.length} />
                 </dd>
               </div>
               <div>
                 <dt>Hours</dt>
                 <dd>
-                  <Num v={time / 60} />
+                  <Num v={shown.time / 60} />
                 </dd>
               </div>
               <div>
@@ -162,7 +184,7 @@ function Goal({ idx, at }: X & { at: React.RefObject<HTMLElement | null> }) {
               </div>
             </dl>
           </div>
-          <Network idx={idx} path={path} />
+          <Network idx={idx} path={path} peek={peek} />
         </div>
       </div>
       <div className="pace">
@@ -210,26 +232,35 @@ function Goal({ idx, at }: X & { at: React.RefObject<HTMLElement | null> }) {
 /* ---------- how a lesson works ---------- */
 const STEPS = [
   ['Guess', 'You say what will happen, before anyone explains it.'],
-  ['Run', 'The real thing answers. Being wrong is what makes it stick.'],
+  ['Run', 'You see what really happens, and why.'],
   ['Fix', 'You repair it, and find out which repairs only look right.'],
-  ['Remember', 'It comes back just before you would forget it.'],
+  ['Remember', "The question comes back just before you'd forget the answer."],
 ];
-const DATA = [20, 100, 3];
-const list = (x: unknown[]) => `[${x.join(', ')}]`;
-function Loop() {
+/** Colours the tiny programs above. Quotes, numbers and print are all they contain. */
+const Code = ({ text }: { text: string }) =>
+  text.split(/("[^"]*"|\bprint\b|\b\d+\b)/).map((t, i) => (
+    <span key={i} className={t[0] === '"' ? 'tok-string' : t === 'print' ? 'tok-typeName' : /^\d/.test(t) ? 'tok-number' : undefined}>
+      {t}
+    </span>
+  ));
+function Loop({ begin }: { begin: () => void }) {
   const [step, setStep] = useState(0),
     [guess, setGuess] = useState<string>(),
-    [fix, setFix] = useState<'cmp' | 'flip'>();
-  /* Run for real, here. */
-  const plain = useMemo(() => list([...DATA].sort()), []),
-    fixed = useMemo(() => list([...DATA].sort((a, b) => a - b)), []),
-    flipped = useMemo(() => list([...DATA].sort().reverse()), []),
-    lucky = useMemo(() => list([5, 10, 1].sort().reverse()), []);
+    [fix, setFix] = useState<Repair>('none'),
+    [apples, setApples] = useState(5),
+    [again, setAgain] = useState<string>();
+  const out = shows(apples, fix),
+    code = step === 3 ? later.code : first(apples, fix);
+  const pick = (f: Repair) => {
+    setFix(f);
+    setApples(5);
+  };
   return (
     <section className="loop" aria-labelledby="looph">
       <div>
         <h2 id="looph">Try a lesson in twenty seconds</h2>
-        <ol className="loopsteps l-js">
+        <p>You don't need to know any code for this one.</p>
+        <ol className="loopsteps l-py">
           {STEPS.map(([n, t], i) => (
             <li key={n} aria-current={i === step ? 'step' : undefined} className={i < step ? 'past' : ''}>
               <b>{n}</b>
@@ -238,19 +269,27 @@ function Loop() {
           ))}
         </ol>
       </div>
-      <div className="loopcard l-js">
-        <pre>
-          <span className="tok-keyword">const</span> prices = {list(DATA)};{'\n'}
-          prices.sort(
-          {fix === 'cmp' && <mark>(a, b) {'=>'} a - b</mark>}){fix === 'flip' && <mark>.reverse()</mark>};{'\n'}
-          console.log(prices);
-        </pre>
+      <div className="loopcard l-py">
+        <div className="loopcode">
+          <p>
+            {step === 3 ? (
+              'Tomorrow, one quick question:'
+            ) : (
+              <>
+                A program in Python that counts fruit. <code>print</code> puts something on the screen.
+              </>
+            )}
+          </p>
+          <pre>
+            <Code text={code} />
+          </pre>
+        </div>
         <div className="loopplay" key={step} aria-live="polite">
           {step === 0 && (
             <>
-              <h3>What does this print?</h3>
+              <h3>What appears on the screen?</h3>
               <div className="opts3">
-                {['[3, 20, 100]', plain, '[20, 100, 3]'].map((o) => (
+                {['8', shows(5, 'none'), 'An error'].map((o) => (
                   <button
                     key={o}
                     type="button"
@@ -260,7 +299,7 @@ function Loop() {
                       setStep(1);
                     }}
                   >
-                    <code>{o}</code>
+                    {o}
                   </button>
                 ))}
               </div>
@@ -269,11 +308,15 @@ function Loop() {
           {step === 1 && (
             <>
               <h3>
-                {guess === plain ? 'You knew. It prints' : 'Surprise. It prints'} <code>{plain}</code>
+                {guess === out ? "You're right, it's" : guess === '8' ? "It's not 8, it's" : "No error. It's"} {out}
               </h3>
+              <p className="joined" aria-hidden="true">
+                <kbd>5</kbd>
+                <kbd>3</kbd>
+              </p>
               <p>
-                <code>sort()</code> compares things as text unless you say otherwise. As text, "100" comes before "20", because 1 comes
-                before 2.
+                The quotes are why. Anything between quotes is text, even a number. Adding text puts one piece after the other, so 5 and 3
+                stand side by side.
               </p>
               <button type="button" onClick={() => setStep(2)}>
                 Fix it
@@ -284,91 +327,85 @@ function Loop() {
             <>
               <h3>Which repair would you trust?</h3>
               <div className="opts3">
-                <button type="button" className="quiet" aria-pressed={fix === 'flip'} onClick={() => setFix('flip')}>
-                  Flip it with <code>reverse()</code>
+                <button type="button" className="quiet" aria-pressed={fix === 'answer'} onClick={() => pick('answer')}>
+                  Print 8 instead
                 </button>
-                <button type="button" className="quiet" aria-pressed={fix === 'cmp'} onClick={() => setFix('cmp')}>
-                  Compare as numbers
+                <button type="button" className="quiet" aria-pressed={fix === 'quotes'} onClick={() => pick('quotes')}>
+                  Take the quotes away
                 </button>
               </div>
-              {fix === 'flip' && (
-                <p>
-                  It prints <code>{flipped}</code>, by luck. Give it 5, 10 and 1 and you get <code>{lucky}</code>.
-                </p>
-              )}
-              {fix === 'cmp' && (
+              {fix !== 'none' && (
                 <>
-                  <p>
-                    It prints <code>{fixed}</code>, and it will for any numbers.
+                  <p className="loopout">
+                    <span>
+                      With {apples} apples it shows <b>{out}</b>
+                    </span>
+                    <button type="button" className="quiet" onClick={() => setApples(apples < 9 ? apples + 1 : 5)}>
+                      {apples < 9 ? 'Add an apple' : 'Back to 5'}
+                    </button>
                   </p>
-                  <button type="button" onClick={() => setStep(3)}>
-                    Now remember it
-                  </button>
+                  <p>
+                    {fix === 'answer'
+                      ? apples === 5
+                        ? 'That looks right. Add an apple and see if it still is.'
+                        : `Still 8, and there are ${apples + 3} now. This program never looks at your fruit.`
+                      : apples === 5
+                        ? 'Without quotes they are numbers, so they get added up. Add an apple to be sure.'
+                        : 'Right again. It works for any number of apples.'}
+                  </p>
+                  {fix === 'quotes' && (
+                    <button type="button" onClick={() => setStep(3)}>
+                      Now remember it
+                    </button>
+                  )}
                 </>
               )}
             </>
           )}
-          {step === 3 && (
+          {step === 3 && !again && (
             <>
-              <h3>It comes back tomorrow, then later and later</h3>
-              <Memory />
-              <button
-                type="button"
-                className="quiet"
-                onClick={() => {
-                  setStep(0);
-                  setFix(undefined);
-                }}
-              >
-                Start over
-              </button>
+              <h3>What appears this time?</h3>
+              <div className="opts3">
+                {['4', later.shows].map((o) => (
+                  <button key={o} type="button" className="quiet" onClick={() => setAgain(o)}>
+                    {o}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          {step === 3 && again && (
+            <>
+              <h3>
+                {again === later.shows ? `Yes, ${later.shows}. You remembered the quotes` : `It's ${later.shows}. Look at the quotes`}
+              </h3>
+              <p>
+                {again === later.shows
+                  ? `Each time you know it, it stays away longer: about ${GAPS[0]} days, then ${GAPS[1]}, then ${GAPS[2]}.`
+                  : 'Both 2s are text, so they stand side by side. When you miss one, it comes back sooner.'}
+              </p>
+              <p>A real lesson goes the same way, only longer.</p>
+              <div className="row">
+                <button type="button" onClick={begin}>
+                  Write your first program
+                </button>
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => {
+                    setStep(0);
+                    setAgain(undefined);
+                    pick('none');
+                  }}
+                >
+                  Start over
+                </button>
+              </div>
             </>
           )}
         </div>
       </div>
     </section>
-  );
-}
-/** Forgetting, and how each review slows it down: memory falls by e^(-t/s), and s grows every time you recall it. */
-function Memory() {
-  const W = 460,
-    H = 130,
-    days = 40,
-    reviews = [0, 1, 4, 12, 30],
-    s = [2.2, 6, 16, 42, 90];
-  const x = (d: number) => 6 + (d / days) * (W - 12),
-    y = (m: number) => 12 + (1 - m) * (H - 34);
-  const curve = (from: number, to: number, k: number) =>
-    Array.from({ length: 25 }, (_, i) => {
-      const d = from + ((to - from) * i) / 24;
-      return `${x(d).toFixed(1)} ${y(Math.exp(-(d - from) / k)).toFixed(1)}`;
-    }).join('L');
-  return (
-    <svg
-      className="memory"
-      viewBox={`0 0 ${W} ${H}`}
-      role="img"
-      aria-label="Without reviews, memory fades within days. Reviews on day 1, 4, 12 and 30 keep it high."
-    >
-      <path className="fade" d={`M${curve(0, days, s[0])}`} pathLength="1" />
-      {reviews.map((d, i) => (
-        <path
-          key={d}
-          className="keep"
-          d={`M${curve(d, reviews[i + 1] ?? days, s[i])}`}
-          pathLength="1"
-          style={{ '--i': i } as CSSProperties}
-        />
-      ))}
-      {reviews.slice(1).map((d, i) => (
-        <g key={d} className="again" style={{ '--i': i + 1 } as CSSProperties}>
-          <circle cx={x(d)} cy={y(1)} r="5" />
-          <text x={x(d)} y={H - 4} textAnchor={d === 1 ? 'start' : 'middle'}>
-            day {d}
-          </text>
-        </g>
-      ))}
-    </svg>
   );
 }
 
@@ -381,7 +418,7 @@ function Shipped({ idx }: X) {
       <div className="sectionhead">
         <h2 id="shiph">Things you'll have built</h2>
         <a href="#/build">
-          All {idx.projects.filter((p) => p.kind === 'capstone').length} projects
+          All {idx.projects.filter((p) => p.kind !== 'challenge').length} projects
           <Icon n="next" s={16} />
         </a>
       </div>

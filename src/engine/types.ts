@@ -66,9 +66,12 @@ export interface Problem {
 export interface LessonMeta { id: string; line: string; n: number; title: string; goal: string; min: number; needs: string[]; capstone: boolean; checkpoint?: boolean; activities: number }
 export interface ProblemMeta { id: string; title: string; pattern: string; level: 1 | 2 | 3; core: boolean; lesson?: string }
 export interface LineDef { id: string; name: string; short: string; color: string; dark: string; about: string; terminus: string; area: string; level: 1 | 2 | 3; /** Rebuilt in depth: the checker expects full explanations. */ deep?: boolean; /** Lessons in a rebuilt course that still wait for their turn. */ later?: string[]; units: { name: string; about: string; lessons: string[] }[] }
-export interface RouteDef { id: string; name: string; about: string; stops: string[]; basis: string }
+/** `knows`: lessons this route expects you to have already, so they're neither on it nor missing. */
+export interface RouteDef { id: string; name: string; about: string; stops: string[]; basis: string; knows?: string[] }
+/** Two courses that belong together. With `first`, the one it comes from has to be learned before the other. */
+export interface LinkDef { from: string; to: string; first?: boolean; /** Any course of its kind will do, this is just the one we'd start with. */ any?: boolean; why: string }
 export interface SearchDoc { id: string; kind: 'lesson' | 'problem' | 'question' | 'project'; title: string; text: string }
-export interface ContentIndex { lines: LineDef[]; lessons: LessonMeta[]; problems: ProblemMeta[]; routes: RouteDef[]; cards: { id: string; lesson: string }[]; projects: ProjectMeta[]; areas: { id: string; name: string; about: string }[]; built: string }
+export interface ContentIndex { lines: LineDef[]; lessons: LessonMeta[]; problems: ProblemMeta[]; routes: RouteDef[]; links: LinkDef[]; cards: { id: string; lesson: string }[]; projects: ProjectMeta[]; areas: { id: string; name: string; about: string }[]; built: string }
 
 /** Front and back of every review card, by id. */
 export type CardText = Record<string, [string, string]>;

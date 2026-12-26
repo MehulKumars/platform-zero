@@ -119,8 +119,13 @@ main:focus-visible {
   margin: 0 auto;
   padding: clamp(24px, 4vw, 52px) clamp(16px, 3vw, 32px) 112px;
 }
-.page.narrow {
-  max-width: 760px;
+/* Less text to a line, but it starts where every other page starts. */
+.page.narrow > * {
+  max-width: 47rem;
+}
+/* One card at a time, so it sits in the middle. */
+.page.review {
+  max-width: 48rem;
 }
 .page > section {
   margin-top: var(--s7);
@@ -276,6 +281,7 @@ main:focus-visible {
   margin-bottom: var(--s5);
 }
 .notebook {
+  margin-top: var(--s5);
   columns: 2 360px;
   column-gap: var(--s7);
 }
@@ -753,7 +759,7 @@ main:focus-visible {
 .settings {
   display: grid;
   gap: var(--s5) var(--s6);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   margin-top: var(--s4);
 }
 .settings label > input {

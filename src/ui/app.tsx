@@ -2,11 +2,13 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { SearchDoc } from '../engine/types.ts';
 import { NAME } from '../brand.ts';
 import { due } from '../engine/progress.ts';
-import { Courses, LinePage, NotesPage, RoutesPage } from './courses.tsx';
+import { withOwn } from '../engine/route.ts';
+import { Courses, LinePage, NotesPage } from './courses.tsx';
 import { Home } from './home.tsx';
 import { Icon } from './icons.tsx';
 import { useGlide } from './motion.tsx';
 import { Failed, Loading, Missing } from './shared.tsx';
+import { RouteEditor, RoutePage, RoutesPage } from './route.tsx';
 import { go, loadIndex, loadSearch, settleScroll, useLoad, useRoute, useStorageOk, useStore } from './store.tsx';
 import { Toasts } from './toast.tsx';
 
@@ -26,7 +28,7 @@ const Me = lazy(() => import('./me.tsx').then((m) => ({ default: m.Me })));
 
 const NAV: [string, string, string, string[]][] = [
   ['/', 'Today', 'today', ['']],
-  ['/courses', 'Courses', 'learn', ['courses', 'routes', 'line', 'learn', 'notes']],
+  ['/courses', 'Courses', 'learn', ['courses', 'routes', 'route', 'line', 'learn', 'notes']],
   ['/problems', 'Practice', 'practice', ['problems', 'problem', 'screens', 'review', 'interview']],
   ['/build', 'Build', 'build', ['build', 'project', 'labs', 'shared']],
   ['/me', 'Me', 'me', ['me']],
@@ -178,7 +180,9 @@ function Shortcuts({ close }: { close: () => void }) {
 }
 
 export function App() {
-  const { data: idx, error, retry } = useLoad(loadIndex, 'index'),
+  const { data: raw, error, retry } = useLoad(loadIndex, 'index'),
+    own = useStore((s) => s.settings.own),
+    idx = useMemo(() => raw && withOwn(raw, own), [raw, own]),
     at = useRoute(),
     theme = useStore((s) => s.settings.theme),
     cards = useStore((s) => s.cards),
@@ -236,7 +240,9 @@ export function App() {
       case 'courses':
         return <Courses idx={idx} />;
       case 'routes':
-        return <RoutesPage idx={idx} />;
+        return b === 'new' || b === 'edit' ? <RouteEditor key={`${b}/${c}`} idx={idx} from={c} /> : <RoutesPage idx={idx} />;
+      case 'route':
+        return <RoutePage key={b} idx={idx} id={b} line={c} />;
       case 'notes':
         return <NotesPage idx={idx} id={b} />;
       case 'line':

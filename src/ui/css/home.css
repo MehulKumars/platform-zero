@@ -640,6 +640,19 @@
   opacity: 0.75;
   animation: draw var(--enter) var(--inout) both;
 }
+.nodes svg > .with {
+  stroke-dasharray: 0.1 7;
+  stroke-width: 3;
+  animation: appear var(--enter) var(--ease) both;
+}
+/* The lines run over the courses they pass, and under the ones they join. */
+.nodes.focus svg:not(.glyph) {
+  z-index: 1;
+  pointer-events: none;
+}
+.node.lit {
+  z-index: 2;
+}
 .nodes.path svg > path {
   stroke: var(--sign);
   stroke-width: 3;
@@ -675,15 +688,10 @@
 }
 .node .inner {
   position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
   align-content: center;
-  gap: 0.55rem 0.6rem;
   height: 100%;
-  padding: 0 0.65rem;
-  overflow: clip;
-  overflow-clip-margin: 12px;
+  padding: 0 0.75rem;
   border-radius: inherit;
   background: var(--card);
   box-shadow: 0 0 0 1px rgb(var(--line-a) / 0.1);
@@ -692,6 +700,16 @@
     background-color var(--med) var(--ease),
     transform var(--enter) var(--out),
     opacity var(--med) var(--ease);
+}
+.tall .node .inner {
+  align-content: start;
+  padding-top: 0.85rem;
+}
+.node .fit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
 }
 .node:hover .inner,
 .node:focus-visible .inner {
@@ -763,7 +781,7 @@
   }
 }
 .inspect {
-  height: 100px;
+  height: 7.9rem;
   padding: 14px 30px 0;
   border-top: 1px solid rgb(var(--line-a) / 0.07);
   overflow: hidden;
@@ -884,19 +902,67 @@
     var(--lift);
   overflow: hidden;
 }
-.loopcard pre {
-  margin: 0;
-  padding: 26px 30px;
+.loopcode {
+  padding: 22px 30px 24px;
   background: var(--field);
-  font-size: 1.0625rem;
-  line-height: 1.8;
 }
-.loopcard mark {
-  background: color-mix(in srgb, var(--sign) 34%, transparent);
-  color: inherit;
-  border-radius: 5px;
-  padding: 0.1em 0.25em;
-  animation: appear var(--enter) var(--ease);
+.loopcode p {
+  margin: 0 0 var(--s3);
+  color: var(--soft);
+  font-size: var(--t2);
+}
+.loopcode pre {
+  margin: 0;
+  padding: 0;
+  background: none;
+  font-size: 1.1875rem;
+  line-height: 1.7;
+}
+/* Two pieces of text, put side by side. */
+.joined {
+  display: flex;
+  margin: var(--s3) 0;
+}
+.joined kbd {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--sign) 26%, transparent);
+  color: var(--ink);
+  font: 600 1.375rem var(--mono);
+}
+.joined kbd:first-child {
+  border-radius: 9px 0 0 9px;
+  animation: from-left 420ms var(--out) both;
+}
+.joined kbd:last-child {
+  border-radius: 0 9px 9px 0;
+  animation: from-right 420ms var(--out) both;
+}
+@keyframes from-left {
+  from {
+    transform: translateX(-22px);
+  }
+}
+@keyframes from-right {
+  from {
+    transform: translateX(22px);
+  }
+}
+.loopout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+  margin-top: var(--s4);
+}
+.loopout b {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
 }
 .loopplay {
   padding: 24px 30px 28px;
@@ -917,39 +983,6 @@
   padding: 0;
   font-size: 0.95em;
 }
-.memory {
-  display: block;
-  width: 100%;
-  margin: var(--s3) 0 var(--s2);
-  overflow: visible;
-}
-.memory path {
-  fill: none;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  animation: draw 900ms var(--inout) both;
-}
-.memory .fade {
-  stroke: color-mix(in srgb, var(--soft) 45%, transparent);
-}
-.memory .keep {
-  stroke: var(--ok);
-  animation-duration: 420ms;
-  animation-delay: calc(700ms + var(--i) * 380ms);
-}
-.memory .again {
-  animation: appear 300ms var(--ease) both;
-  animation-delay: calc(640ms + var(--i) * 380ms);
-}
-.memory circle {
-  fill: var(--sign);
-}
-.memory text {
-  font: 500 12px var(--sans);
-  fill: var(--soft);
-}
-
 /* projects */
 .built .sectionhead a {
   display: inline-flex;

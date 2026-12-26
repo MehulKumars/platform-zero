@@ -1666,13 +1666,22 @@
     "react/*",
     "next/*",
     "frame/*",
-    "pair/*",
     "work/testing",
+    "pair/*",
     "sec/origins",
     "sec/cookies",
     "sec/xss",
     "sec/csp",
-    "ship/*"
+    "ship/life-of-software",
+    "ship/discovery",
+    "ship/stories",
+    "ship/scope",
+    "ship/architecture",
+    "ship/starting-a-project",
+    "ship/structuring-code",
+    "ship/team-flow",
+    "ship/quality",
+    "ship/pipelines"
    ],
    "basis": ""
   },
@@ -1685,8 +1694,10 @@
     "py/*",
     "sql/*",
     "work/*",
-    "go/*",
+    "js/*",
+    "api/*",
     "sec/*",
+    "go/*",
     "pair/*",
     "sys/*",
     "dsa/big-o",
@@ -1715,9 +1726,9 @@
     "sql/aggregate",
     "sql/joins",
     "api/*",
+    "work/code-review",
     "sec/*",
-    "ship/pipelines",
-    "work/code-review"
+    "ship/pipelines"
    ]
   },
   {
@@ -1762,6 +1773,9 @@
     "sys/design-links",
     "sys/design-feed",
     "sys/design-review"
+   ],
+   "knows": [
+    "py/*"
    ]
   },
   {
@@ -1788,10 +1802,7 @@
     "ml/gradient-descent",
     "ml/embeddings",
     "ml/attention",
-    "sec/secrets",
-    "sys/caching",
-    "sys/queues",
-    "sys/reliability"
+    "sys/caching"
    ]
   },
   {
@@ -1815,8 +1826,7 @@
     "ai/embeddings",
     "ai/evals",
     "work/git-basics",
-    "work/testing",
-    "ship/running"
+    "work/testing"
    ]
   },
   {
@@ -1834,10 +1844,9 @@
     "ai/evals",
     "ai/tools",
     "ai/security",
+    "sys/reliability",
     "fde/*",
-    "sec/risk",
-    "sec/secrets",
-    "sys/reliability"
+    "sec/risk"
    ]
   },
   {
@@ -1846,6 +1855,7 @@
    "about": "Fast, correct code next to people who think in probabilities.",
    "basis": "Interview guides list C++, algorithms, low latency, order books and light probability.",
    "stops": [
+    "py/*",
     "cpp/*",
     "dsa/*",
     "quant/simulation",
@@ -1907,6 +1917,282 @@
    "id": "special",
    "name": "Specialist tracks",
    "about": "Where the paths split."
+  }
+ ],
+ "links": [
+  {
+   "from": "js",
+   "to": "ts",
+   "first": true,
+   "why": "TypeScript is JavaScript with types added."
+  },
+  {
+   "from": "web",
+   "to": "dom",
+   "first": true,
+   "why": "What you change in the browser is HTML and CSS."
+  },
+  {
+   "from": "js",
+   "to": "dom",
+   "first": true,
+   "why": "You control the browser with JavaScript."
+  },
+  {
+   "from": "dom",
+   "to": "react",
+   "first": true,
+   "why": "React does the browser work you first learn to do by hand."
+  },
+  {
+   "from": "react",
+   "to": "next",
+   "first": true,
+   "why": "Next.js is built on React."
+  },
+  {
+   "from": "react",
+   "to": "frame",
+   "first": true,
+   "why": "The other frameworks are explained by comparing them with React."
+  },
+  {
+   "from": "js",
+   "to": "api",
+   "first": true,
+   "why": "The servers here are written in JavaScript."
+  },
+  {
+   "from": "sql",
+   "to": "api",
+   "first": true,
+   "why": "A server spends most of its time asking a database."
+  },
+  {
+   "from": "work",
+   "to": "ship",
+   "first": true,
+   "why": "Releasing software takes git, testing and review."
+  },
+  {
+   "from": "web",
+   "to": "sec",
+   "first": true,
+   "why": "Many attacks go through a web page and its forms."
+  },
+  {
+   "from": "api",
+   "to": "sec",
+   "first": true,
+   "why": "You can only protect a server you know how to build."
+  },
+  {
+   "from": "work",
+   "to": "pair",
+   "first": true,
+   "why": "You check what an assistant wrote with git and tests."
+  },
+  {
+   "from": "py",
+   "to": "dsa",
+   "first": true,
+   "why": "The patterns are written in Python."
+  },
+  {
+   "from": "py",
+   "to": "ai",
+   "first": true,
+   "why": "The code that talks to the models is Python."
+  },
+  {
+   "from": "py",
+   "to": "ml",
+   "first": true,
+   "why": "You build the models by hand in Python."
+  },
+  {
+   "from": "py",
+   "to": "quant",
+   "first": true,
+   "why": "Every probability is checked by a Python simulation."
+  },
+  {
+   "from": "py",
+   "to": "go",
+   "first": true,
+   "why": "Go is taught as a second language. Any first language will do.",
+   "any": true
+  },
+  {
+   "from": "py",
+   "to": "cpp",
+   "first": true,
+   "why": "C++ is taught as a second language. Any first language will do.",
+   "any": true
+  },
+  {
+   "from": "sql",
+   "to": "sys",
+   "first": true,
+   "why": "Most designs come down to how the data is stored and read."
+  },
+  {
+   "from": "ai",
+   "to": "fde",
+   "first": true,
+   "why": "Much of the work is putting AI to use at a customer."
+  },
+  {
+   "from": "sql",
+   "to": "fde",
+   "first": true,
+   "why": "Customer data arrives in messy tables."
+  },
+  {
+   "from": "work",
+   "to": "fde",
+   "first": true,
+   "why": "You work in the customer's own code and tools."
+  },
+  {
+   "from": "web",
+   "to": "js",
+   "why": "HTML and CSS make the page. JavaScript makes it respond."
+  },
+  {
+   "from": "web",
+   "to": "ux",
+   "why": "What you design in one, you build in the other."
+  },
+  {
+   "from": "ux",
+   "to": "dom",
+   "why": "Hover, focus, loading and errors are designed first, and then happen in the browser."
+  },
+  {
+   "from": "ux",
+   "to": "react",
+   "why": "A design system is a set of components. One draws them, the other builds them."
+  },
+  {
+   "from": "ux",
+   "to": "ship",
+   "why": "Finding out what to build, and checking with people that it works."
+  },
+  {
+   "from": "sec",
+   "to": "ship",
+   "why": "Security is checked in every release, not after it."
+  },
+  {
+   "from": "sec",
+   "to": "dom",
+   "why": "The browser's own rules decide what one page may read from another."
+  },
+  {
+   "from": "sec",
+   "to": "work",
+   "why": "Keys that end up in git, and reviews that catch mistakes."
+  },
+  {
+   "from": "ts",
+   "to": "react",
+   "why": "A lot of React code at work is written in TypeScript."
+  },
+  {
+   "from": "ts",
+   "to": "frame",
+   "why": "Angular is written in TypeScript."
+  },
+  {
+   "from": "next",
+   "to": "api",
+   "why": "Next.js puts parts of a backend inside a React app."
+  },
+  {
+   "from": "go",
+   "to": "api",
+   "why": "The same backend ideas in another language."
+  },
+  {
+   "from": "go",
+   "to": "sys",
+   "why": "Servers, queues and caches are what Go is often used for."
+  },
+  {
+   "from": "cpp",
+   "to": "quant",
+   "why": "Where speed decides, trading systems are often written in C++."
+  },
+  {
+   "from": "cpp",
+   "to": "dsa",
+   "why": "You see what arrays, trees and hash tables cost in memory."
+  },
+  {
+   "from": "api",
+   "to": "sys",
+   "why": "First you build one server, then you keep many of them running."
+  },
+  {
+   "from": "api",
+   "to": "ship",
+   "why": "The last project puts a real server in front of people."
+  },
+  {
+   "from": "api",
+   "to": "work",
+   "why": "HTTP, testing and git come back in every backend project."
+  },
+  {
+   "from": "dsa",
+   "to": "sys",
+   "why": "Many interviews ask for both."
+  },
+  {
+   "from": "dsa",
+   "to": "quant",
+   "why": "The matching engine needs fast lookups and ordered data."
+  },
+  {
+   "from": "ai",
+   "to": "ml",
+   "why": "One builds with models, the other shows what happens inside them."
+  },
+  {
+   "from": "ai",
+   "to": "pair",
+   "why": "Using an assistant every day shows you what models are good and bad at."
+  },
+  {
+   "from": "ai",
+   "to": "api",
+   "why": "An AI feature is still a server that has to check, store and answer."
+  },
+  {
+   "from": "ml",
+   "to": "quant",
+   "why": "Both test an idea on data without fooling themselves."
+  },
+  {
+   "from": "ml",
+   "to": "sql",
+   "why": "The data a model learns from usually sits in tables."
+  },
+  {
+   "from": "py",
+   "to": "sql",
+   "why": "Fetch the data with one, work through it with the other."
+  },
+  {
+   "from": "py",
+   "to": "work",
+   "why": "Files, the terminal and git make more sense next to your first programs."
+  },
+  {
+   "from": "fde",
+   "to": "sys",
+   "why": "You often have to say whether their system can take it."
   }
  ]
 }

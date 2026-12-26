@@ -1,44 +1,36 @@
 /** Every course and what it leans on. Choose a goal and the same cards travel into the order you'd take them. */
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { leans, type Leg } from '../engine/route.ts';
 import type { ContentIndex } from '../engine/types.ts';
 import { Tile } from './glyphs.tsx';
-import { LEVELS } from './shared.tsx';
 
-/** Which courses lean on which, read from the lessons themselves, without the links that follow from others. */
-export function leans(idx: ContentIndex) {
-  const all = new Map<string, Map<string, number>>(idx.lines.map((l) => [l.id, new Map()]));
-  for (const l of idx.lessons)
-    for (const n of l.needs) {
-      const a = n.split('/')[0],
-        m = all.get(l.line)!;
-      if (a !== l.line) m.set(a, (m.get(a) ?? 0) + 1);
-    }
-  /* When two courses mention each other, the one mentioned more often comes first. */
-  const real = new Map([...all].map(([id, m]) => [id, [...m].filter(([a, n]) => n > (all.get(a)?.get(id) ?? 0)).map(([a]) => a)]));
-  const up = (id: string, seen = new Set<string>()): Set<string> => {
-    for (const a of real.get(id) ?? [])
-      if (!seen.has(a)) {
-        seen.add(a);
-        up(a, seen);
-      }
-    return seen;
-  };
-  const direct = new Map([...real].map(([id, s]) => [id, s.filter((a) => !s.some((b) => b !== a && up(b).has(a)))]));
-  return { direct, up };
-}
-
-export function Network({ idx, path }: { idx: ContentIndex; path?: { id: string; n: number }[] }) {
+/** What a card on a route says. A whole course is described. A part of one names the lessons you'd take. */
+const says = (idx: ContentIndex, g: Leg) => {
+  const line = idx.lines.find((l) => l.id === g.line)!,
+    all = idx.lessons.filter((l) => l.line === g.line).length,
+    t = g.ls.map((l) => l.title);
+  return g.ls.length === all ? line.about : t.length > 6 ? `${t.slice(0, 5).join(', ')} and ${t.length - 5} more.` : `${t.join(', ')}.`;
+};
+/** `path` lines the courses up in order. `peek` only lights them where they are, while you point at a goal. */
+export function Network({ idx, path: chosen, peek }: { idx: ContentIndex; path?: Leg[]; peek?: { name: string; way: Leg[] } }) {
+  const path = peek ? undefined : chosen;
   const box = useRef<HTMLDivElement>(null),
     [w, setW] = useState(0),
+    /* Text grows a little on wide screens, so the cards have to grow with it. */
+    [em, setEm] = useState(1),
+    [kept, setKept] = useState({ key: '', detail: 2, need: 0 }),
     [on, setOn] = useState<string>(),
     off = useRef(0),
-    { direct, up } = useMemo(() => leans(idx), [idx]);
+    { direct, beside, up } = useMemo(() => leans(idx), [idx]);
   useEffect(() => {
-    const o = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)));
+    const o = new ResizeObserver(([e]) => {
+      setEm(parseFloat(getComputedStyle(document.documentElement).fontSize) / 16);
+      setW(Math.round(e.contentRect.width));
+    });
     o.observe(box.current!);
     return () => o.disconnect();
   }, []);
-  useEffect(() => setOn(undefined), [path]);
+  useEffect(() => setOn(undefined), [path, peek]);
 
   /* Wide: one column per area. Narrow: a plain grid, area by area. */
   const wide = w >= 800,
@@ -46,8 +38,8 @@ export function Network({ idx, path }: { idx: ContentIndex; path?: { id: string;
     side = wide ? 30 : 20,
     gx = wide ? 26 : 12,
     gy = wide ? 10 : 12,
-    top = wide ? 34 : 8,
-    h = 58,
+    top = wide ? 34 * em : 8,
+    h = 66 * em,
     cw = (w - side * 2 - gx * (cols - 1)) / cols;
   const spot = useMemo(() => {
     const m = new Map<string, [number, number]>();
@@ -59,11 +51,22 @@ export function Network({ idx, path }: { idx: ContentIndex; path?: { id: string;
   const full = Math.max(1, ...[...spot.values()].map(([, r]) => r + 1)),
     rows = path ? Math.ceil(path.length / cols) : full,
     height = top + (wide ? full * (h + gy) : rows * (h + gy)) + 10,
-    /* A route has fewer rows than the whole network, so its cards grow and say what you'll build. */
-    pgy = wide ? 32 : gy,
-    ph = wide && path ? Math.min(196, (height - 36 - (rows - 1) * pgy) / rows) : h;
+    /* A route has fewer rows than the whole network, so its cards grow and say what's in them. */
+    pgy = wide ? 28 : gy,
+    key = `${path?.map((g) => g.line).join()} ${w} ${em}`,
+    fit = kept.key === key ? kept : { key, detail: 2, need: 0 },
+    most = wide && path ? (height - 40 - (rows - 1) * pgy) / rows : h,
+    ph = path && wide ? Math.max(h, Math.min(most, fit.need)) : h;
+  /* Cards are as tall as the longest text among them. When that doesn't fit, all of them say less. */
+  useLayoutEffect(() => {
+    if (!path || !w) return;
+    const need =
+      Math.ceil(Math.max(...[...box.current!.querySelectorAll<HTMLElement>('.node:not(.away) .fit')].map((x) => x.offsetHeight))) + 28 * em;
+    if (need > most + 1 && fit.detail > 0) setKept({ key, detail: fit.detail - 1, need: 0 });
+    else if (need !== fit.need) setKept({ ...fit, need });
+  }, [key, fit.detail, fit.need]);
   const at = (id: string): { x: number; y: number; step: number } => {
-    const step = path ? path.findIndex((p) => p.id === id) : -1;
+    const step = path ? path.findIndex((p) => p.line === id) : -1;
     if (step >= 0) {
       const row = Math.floor(step / cols),
         c = step % cols,
@@ -76,48 +79,52 @@ export function Network({ idx, path }: { idx: ContentIndex; path?: { id: string;
   };
 
   const lit = useMemo(() => {
-    if (!on || path) return undefined;
+    if (path) return undefined;
+    if (peek) return peek.way.length ? new Set(peek.way.map((g) => g.line)) : undefined;
+    if (!on) return undefined;
     const s = up(on);
     s.add(on);
     for (const [id, from] of direct) if (from.includes(on)) s.add(id);
+    for (const x of beside.get(on)!) s.add(x);
     return s;
-  }, [on, path]);
+  }, [on, path, peek]);
   /* The way through: straight between neighbours, a round turn at the end of a row. */
   const links = useMemo(() => {
     if (!w) return [];
     if (path)
       return path.slice(1).map((p, i) => {
-        const a = at(path[i].id),
-          b = at(p.id),
+        const a = at(path[i].line),
+          b = at(p.line),
           ya = a.y + ph / 2,
           yb = b.y + ph / 2;
-        if (a.y === b.y) return { k: p.id, d: a.x < b.x ? `M${a.x + cw} ${ya}H${b.x}` : `M${a.x} ${ya}H${b.x + cw}`, i };
+        if (a.y === b.y) return { k: p.line, kind: '', d: a.x < b.x ? `M${a.x + cw} ${ya}H${b.x}` : `M${a.x} ${ya}H${b.x + cw}`, i };
         const right = Math.floor(i / cols) % 2 === 0,
           x = right ? a.x + cw : a.x,
           o = right ? side - 2 : 2 - side;
-        return { k: p.id, d: `M${x} ${ya}C${x + o} ${ya} ${x + o} ${yb} ${x} ${yb}`, i };
+        return { k: p.line, kind: '', d: `M${x} ${ya}C${x + o} ${ya} ${x + o} ${yb} ${x} ${yb}`, i };
       });
-    if (!wide || !lit) return [];
-    return [...direct].flatMap(([id, from]) =>
-      from
-        .filter((f) => lit.has(f) && lit.has(id))
-        .map((f, i) => {
-          const a = at(f),
-            b = at(id),
-            y1 = a.y + h / 2,
-            y2 = b.y + h / 2;
-          if (a.x === b.x) {
-            const x = a.x + cw;
-            return { k: `${f}-${id}`, d: `M${x} ${y1}C${x + 20} ${y1} ${x + 20} ${y2} ${x} ${y2}`, i };
-          }
-          const right = a.x < b.x,
-            x1 = right ? a.x + cw : a.x,
-            x2 = right ? b.x : b.x + cw,
-            m = Math.max(14, Math.abs(x2 - x1) / 2) * (right ? 1 : -1);
-          return { k: `${f}-${id}`, d: `M${x1} ${y1}C${x1 + m} ${y1} ${x2 - m} ${y2} ${x2} ${y2}`, i };
-        }),
-    );
-  }, [w, path, cols, idx, on]);
+    if (!wide || !on || peek) return [];
+    /* Full lines: everything on the way to this course, and what it opens up. Dotted: what goes well with it. */
+    const before = up(on).add(on),
+      full = [...direct].flatMap(([id, from]) => from.filter((f) => f === on || (before.has(f) && before.has(id))).map((f) => [f, id, ''])),
+      dotted = beside.get(on)!.map((x) => [on, x, 'with']);
+    return [...full, ...dotted].map(([f, id, kind], i) => {
+      const a = at(f),
+        b = at(id),
+        y1 = a.y + h / 2,
+        y2 = b.y + h / 2,
+        k = `${f}-${id}`;
+      if (a.x === b.x) {
+        const x = a.x + cw;
+        return { k, kind, d: `M${x} ${y1}C${x + 20} ${y1} ${x + 20} ${y2} ${x} ${y2}`, i };
+      }
+      const right = a.x < b.x,
+        x1 = right ? a.x + cw : a.x,
+        x2 = right ? b.x : b.x + cw,
+        m = Math.max(14, Math.abs(x2 - x1) / 2) * (right ? 1 : -1);
+      return { k, kind, d: `M${x1} ${y1}C${x1 + m} ${y1} ${x2 - m} ${y2} ${x2} ${y2}`, i };
+    });
+  }, [w, em, ph, path, peek, cols, idx, on]);
 
   const enter = (id: string) => {
       clearTimeout(off.current);
@@ -128,16 +135,20 @@ export function Network({ idx, path }: { idx: ContentIndex; path?: { id: string;
       off.current = window.setTimeout(() => setOn(undefined), 140);
     };
   const l = idx.lines.find((x) => x.id === on),
-    needs = on ? (direct.get(on) ?? []).map((x) => idx.lines.find((y) => y.id === x)!.name) : [];
+    names = (ids: string[]) => ids.map((x) => idx.lines.find((y) => y.id === x)!.name).join(', '),
+    any = idx.links.some((x) => x.any && x.to === on),
+    first = on ? direct.get(on)! : [],
+    next = on ? idx.lines.filter((x) => direct.get(x.id)!.includes(on)).map((x) => x.id) : [],
+    well = on ? beside.get(on)! : [];
 
   return (
     <div className="network">
-      <div ref={box} className={`nodes ${lit ? 'focus' : ''} ${path ? 'path' : ''}`} style={{ height }}>
+      <div ref={box} className={`nodes ${lit ? 'focus' : ''} ${path ? 'path' : ''} ${path && wide ? 'tall' : ''}`} style={{ height }}>
         {w > 0 && (
           <>
-            <svg width={w} height={height} aria-hidden="true" key={path ? path.map((p) => p.id).join() : `on-${on}`}>
+            <svg width={w} height={height} aria-hidden="true" key={path ? path.map((p) => p.line).join() : `on-${peek?.name ?? on}`}>
               {links.map((x) => (
-                <path key={x.k} d={x.d} pathLength="1" style={{ '--i': x.i } as CSSProperties} />
+                <path key={x.k} className={x.kind} d={x.d} pathLength={x.kind ? undefined : 1} style={{ '--i': x.i } as CSSProperties} />
               ))}
             </svg>
             {wide &&
@@ -148,6 +159,9 @@ export function Network({ idx, path }: { idx: ContentIndex; path?: { id: string;
               ))}
             {idx.lines.map((c) => {
               const p = at(c.id),
+                leg = path?.[p.step],
+                nth = peek ? peek.way.findIndex((g) => g.line === c.id) : p.step,
+                n = (leg ?? peek?.way[nth])?.ls.length ?? idx.lessons.filter((x) => x.line === c.id).length,
                 away = !!path && p.step < 0;
               return (
                 <a
@@ -170,20 +184,26 @@ export function Network({ idx, path }: { idx: ContentIndex; path?: { id: string;
                   onBlur={leave}
                 >
                   <span className="inner">
-                    <Tile id={c.id} s={36} />
-                    <span className="nodetext">
-                      <b>{c.name}</b>
-                      <small>{p.step >= 0 ? path![p.step].n : idx.lessons.filter((x) => x.line === c.id).length} lessons</small>
-                    </span>
-                    {p.step >= 0 && ph > 90 && (
-                      <span className="nodemore">
-                        {ph > 150 && <span>{c.units.map((u) => u.name).join(', ')}.</span>}
-                        <span>
-                          <i>Ends with</i> {c.terminus.charAt(0).toLowerCase() + c.terminus.slice(1)}
-                        </span>
+                    <span className="fit">
+                      <Tile id={c.id} s={Math.round(36 * em)} />
+                      <span className="nodetext">
+                        <b>{c.name}</b>
+                        <small>
+                          {n} {n === 1 ? 'lesson' : 'lessons'}
+                        </small>
                       </span>
-                    )}
-                    {p.step >= 0 && <em>{p.step + 1}</em>}
+                      {leg && wide && fit.detail > 0 && (
+                        <span className="nodemore">
+                          <span>{says(idx, leg)}</span>
+                          {fit.detail > 1 && leg.ls.some((l) => l.capstone) && (
+                            <span>
+                              <i>You'll build</i> {c.terminus.charAt(0).toLowerCase() + c.terminus.slice(1)}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </span>
+                    {nth >= 0 && <em>{nth + 1}</em>}
                   </span>
                 </a>
               );
@@ -198,8 +218,9 @@ export function Network({ idx, path }: { idx: ContentIndex; path?: { id: string;
             <b className={`l-${l.id}`}>{l.name}</b>
             <span>{l.about}</span>
             <small>
-              {LEVELS[l.level]}. {needs.length ? `Leans on ${needs.join(' and ')}. ` : 'Nothing needed first. '}
-              You'll build: {l.terminus.charAt(0).toLowerCase() + l.terminus.slice(1)}.
+              {first.length ? `Learn first: ${names(first)}${any ? ', or any other language' : ''}. ` : 'You can start here. '}
+              {next.length > 0 && `Then: ${names(next)}. `}
+              {well.length > 0 && `Goes well with: ${names(well)}.`}
             </small>
           </p>
         ) : (
@@ -207,7 +228,9 @@ export function Network({ idx, path }: { idx: ContentIndex; path?: { id: string;
             <span>
               {path
                 ? 'Take the courses in this order. What you learn in one is used in the next.'
-                : 'Point at a course to see what it leans on and what it opens up.'}
+                : peek?.way.length
+                  ? `${peek.name}: ${peek.way.map((g) => idx.lines.find((x) => x.id === g.line)!.name).join(', ')}.`
+                  : 'Point at a course. A full line means one comes before the other. A dotted line means they go well together.'}
             </span>
           </p>
         )}

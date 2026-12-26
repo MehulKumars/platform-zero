@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { broken, loadContent } from './load-content.ts';
 import type { ContentIndex, SearchDoc } from '../src/engine/types.ts';
-const { lines, routes, areas, lessons, problems, projects } = loadContent();
+const { lines, routes, links, areas, lessons, problems, projects } = loadContent();
 for (const b of broken) console.error(`  ✗ ${b.file}: ${b.message}`);
 if (broken.length && process.env.CI) process.exit(1);
 const OUT = 'public/content';
@@ -43,6 +43,7 @@ for (const p of projects) {
 const idx: ContentIndex = {
   lines,
   routes,
+  links,
   areas,
   projects: projects.map((p) => ({
     id: p.id,

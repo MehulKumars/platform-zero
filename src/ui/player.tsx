@@ -117,7 +117,7 @@ const Tip = () => (
 );
 function GraphPart({ p }: { p: Extract<Part, { k: 'graph' }> }) {
   const at = new Map(p.nodes.map((n) => [n.id, n])),
-    wide = (t: Cell) => Math.max(21, show(t).length * 4.9 + 10);
+    half = (t: Cell) => Math.max(21, show(t).length * 4.9 + 10);
   return (
     <Named name={p.name}>
       <svg className="gph" viewBox={`0 0 ${p.w} ${p.h}`} style={{ maxWidth: p.w * 1.15 }}>
@@ -145,7 +145,7 @@ function GraphPart({ p }: { p: Extract<Part, { k: 'graph' }> }) {
         })}
         {p.nodes.map((n) => (
           <g key={n.id} className={`nd ${cls(n.m)}`} style={{ transform: `translate(${n.x}px, ${n.y}px)` }}>
-            <rect x={-wide(n.t)} y={-20} width={wide(n.t) * 2} height={40} rx={20} />
+            <rect x={-half(n.t)} y={-20} width={half(n.t) * 2} height={40} rx={20} />
             <text y={5}>{show(n.t)}</text>
             {n.sub && (
               <text className="sub" y={35}>
@@ -206,20 +206,69 @@ function SpansPart({ p }: { p: Extract<Part, { k: 'spans' }> }) {
     </Named>
   );
 }
+/** How wide a piece of 12px chart text is, near enough to keep two of them apart. */
+const wide = (t: string) => t.length * 6.9 + 4;
+/** Moves line names apart, up or down, until none of them touch. */
+function spread<T extends { l: number; r: number; y: number }>(names: T[], top: number, bottom: number): T[] {
+  const placed: T[] = [];
+  for (const n of [...names].sort((a, b) => a.y - b.y)) {
+    const free = (y: number) => y >= top && y <= bottom && !placed.some((q) => q.l < n.r + 6 && n.l < q.r + 6 && Math.abs(q.y - y) < 15);
+    let y = Math.max(top, Math.min(bottom, n.y));
+    for (let d = 0; d < bottom - top; d++) {
+      if (free(y + d)) {
+        y += d;
+        break;
+      }
+      if (free(y - d)) {
+        y -= d;
+        break;
+      }
+    }
+    placed.push({ ...n, y });
+  }
+  return placed;
+}
 function PlotPart({ p }: { p: Extract<Part, { k: 'plot' }> }) {
-  const W = 520,
-    H = 270,
-    L = 44,
-    B = 30,
+  /* Drawn at the size it's shown, so the letters are as big on a phone as on a laptop. */
+  const box = useRef<SVGSVGElement>(null),
+    [W, setW] = useState(540);
+  useLayoutEffect(() => {
+    const el = box.current!,
+      fit = () => setW(Math.max(280, Math.round(el.getBoundingClientRect().width) || 540)),
+      o = new ResizeObserver(fit);
+    fit();
+    o.observe(el);
+    return () => o.disconnect();
+  }, []);
+  /* The names of the two directions get a row of their own: one above the chart, one under the numbers. */
+  const L = 44,
+    T = p.y ? 34 : 14,
+    B = p.x ? 50 : 30,
+    H = 226 + T + B,
     [x0, x1, y0, y1] = p.box,
     X = (v: number) => L + ((v - x0) / (x1 - x0 || 1)) * (W - L - 12),
-    Y = (v: number) => H - B - ((v - y0) / (y1 - y0 || 1)) * (H - B - 14),
+    Y = (v: number) => H - B - ((v - y0) / (y1 - y0 || 1)) * (H - B - T),
     f = (n: number) => String(+n.toPrecision(3)),
     ticks = (a: number, b: number) => [0, 0.25, 0.5, 0.75, 1].map((t) => a + (b - a) * t),
-    bw = (W - L - 12) / Math.max(1, p.bars.length);
+    bw = (W - L - 12) / Math.max(1, p.bars.length),
+    /* With many bars, only every second or third has its name under it, and only the marked ones their value on top. */
+    every = Math.max(1, Math.ceil((Math.max(0, ...p.bars.map((x) => wide(String(x[0])))) + 4) / bw)),
+    roomy = Math.max(0, ...p.bars.map((x) => wide(f(x[1])))) < bw,
+    names = spread(
+      p.lines.flatMap((l, i) => {
+        if (!l.t || !l.v.length) return [];
+        const [a, b] = l.v[l.v.length - 1],
+          w = wide(l.t),
+          r = Math.max(L + 6 + w, Math.min(W - 14, X(a)));
+        return [{ i, t: l.t, m: l.m, l: r - w, r, y: Y(b) - 8 }];
+      }),
+      T + 10,
+      H - B - 6,
+    );
   return (
     <Named name={p.name}>
       <svg
+        ref={box}
         className="plt"
         viewBox={`0 0 ${W} ${H}`}
         role="img"
@@ -235,7 +284,7 @@ function PlotPart({ p }: { p: Extract<Part, { k: 'plot' }> }) {
         ))}
         {!p.bars.length &&
           ticks(x0, x1).map((t) => (
-            <text key={t} x={X(t)} y={H - 10} textAnchor="middle">
+            <text key={t} x={X(t)} y={H - B + 20} textAnchor="middle">
               {f(t)}
             </text>
           ))}
@@ -247,41 +296,45 @@ function PlotPart({ p }: { p: Extract<Part, { k: 'plot' }> }) {
               y={Math.min(Y(v), Y(Math.max(0, y0)))}
               height={Math.abs(Y(v) - Y(Math.max(0, y0)))}
               rx={3}
-            />
-            <text x={L + (i + 0.5) * bw} y={H - 10} textAnchor="middle">
-              {t}
-            </text>
-            <text className="val" x={L + (i + 0.5) * bw} y={Y(Math.max(v, y0)) - 5} textAnchor="middle">
-              {f(v)}
-            </text>
+            >
+              {!(roomy && every === 1) && <title>{`${t}: ${f(v)}`}</title>}
+            </rect>
+            {i % every === 0 && (
+              <text x={L + (i + 0.5) * bw} y={H - B + 20} textAnchor="middle">
+                {t}
+              </text>
+            )}
+            {(roomy || m === 'hi' || m === 'ok') && (
+              <text className="val" x={L + (i + 0.5) * bw} y={Y(Math.max(v, y0)) - 5} textAnchor="middle">
+                {f(v)}
+              </text>
+            )}
           </g>
         ))}
         {p.lines.map((l, i) => (
           <g key={i} className={`ln n${i} ${cls(l.m)}`}>
             <path
-              d={l.v.map(([a, b], k) => `${k ? 'L' : 'M'}${X(a).toFixed(1)} ${Math.max(6, Math.min(H - B, Y(b))).toFixed(1)}`).join('')}
+              d={l.v.map(([a, b], k) => `${k ? 'L' : 'M'}${X(a).toFixed(1)} ${Math.max(T - 4, Math.min(H - B, Y(b))).toFixed(1)}`).join('')}
             />
-            {l.t && l.v.length > 0 && (
-              <text
-                x={Math.min(W - 14, X(l.v[l.v.length - 1][0]))}
-                y={Math.max(16, Math.min(H - B - 6, Y(l.v[l.v.length - 1][1]) - 8))}
-                textAnchor="end"
-              >
-                {l.t}
-              </text>
-            )}
           </g>
         ))}
         {p.points.map(([a, b, g], i) => (
           <circle key={i} className={`pt g-${g ?? 'a'}`} r={5} style={{ transform: `translate(${X(a)}px, ${Y(b)}px)` }} />
         ))}
+        {names.map((n) => (
+          <g key={n.i} className={`ln n${n.i} ${cls(n.m)}`}>
+            <text x={n.r} y={n.y} textAnchor="end">
+              {n.t}
+            </text>
+          </g>
+        ))}
         {p.x && (
-          <text className="ax" x={W - 12} y={H - B - 6} textAnchor="end">
+          <text className="ax" x={W - 12} y={H - 6} textAnchor="end">
             {p.x}
           </text>
         )}
         {p.y && (
-          <text className="ax" x={L + 6} y={16}>
+          <text className="ax" x={0} y={14}>
             {p.y}
           </text>
         )}

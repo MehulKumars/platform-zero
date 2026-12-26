@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { parseLesson, parseProblem, parseProject, type ProblemSource } from '../src/engine/parse.ts';
-import type { Lesson, LineDef, Problem, RouteDef } from '../src/engine/types.ts';
+import { complete } from '../src/engine/route.ts';
+import type { Lesson, LessonMeta, LineDef, LinkDef, Problem, RouteDef } from '../src/engine/types.ts';
 import { highlight, md } from './highlight.ts';
 import { createHash } from 'node:crypto';
 import type { ShowStep } from '../src/engine/types.ts';
@@ -17,7 +18,7 @@ const safe = <T,>(file: string, f: () => T): T[] => { try { return [f()]; } catc
 export function loadContent(only: string[] = []) {
   const want = (id: string) => !only.length || only.some((o) => id.startsWith(o));
   broken.length = 0; stale.length = 0;
-  const { lines, routes, areas } = JSON.parse(read('content/map.json')) as { lines: LineDef[]; routes: RouteDef[]; areas: { id: string; name: string; about: string }[] };
+  const { lines, routes, links, areas } = JSON.parse(read('content/map.json')) as { lines: LineDef[]; routes: RouteDef[]; links: LinkDef[]; areas: { id: string; name: string; about: string }[] };
   const projects = (existsSync('content/projects') ? readdirSync('content/projects') : []).filter((f) => f.endsWith('.md') && (want(`projects/${f.slice(0, -3)}`) || want(f.slice(0, -3)))).sort().flatMap((f) => safe(`projects/${f}`, () => parseProject(read(`content/projects/${f}`), `content/projects/${f}`, f.slice(0, -3), md)));
   const lessons: Lesson[] = [];
   for (const l of lines) { if (!existsSync(`content/${l.id}`)) continue; readdirSync(`content/${l.id}`).filter((f) => f.endsWith('.md')).sort().forEach((f, i) => lessons.push(...(want(`${l.id}/${f.replace(/^\d+-|\.md$/g, '')}`) ? safe(`${l.id}/${f.replace(/^\d+-|\.md$/g, '')}`, () => parseLesson(read(`content/${l.id}/${f}`), `content/${l.id}/${f}`, `${l.id}/${f.replace(/^\d+-|\.md$/g, '')}`, l.id, i + 1, md, highlight)) : [{ id: `${l.id}/${f.replace(/^\d+-|\.md$/g, '')}`, line: l.id, title: '', goal: '', min: 0, n: i + 1, needs: [], capstone: false, steps: [], cards: [] } as Lesson]))); }
@@ -33,5 +34,7 @@ export function loadContent(only: string[] = []) {
     if (src.problem.show) pictures(`p-${id}`, [src.problem.show]);
     problems.push({ ...src.problem, examples: src.problem.examples.map((e, i) => ({ ...e, out: cases[i]?.out ?? e.out })), cases, src });
   }
-  return { lines, routes, areas, lessons, problems, projects };
+  /* A route is written down short. Whatever its lessons need goes in here, in front of them, so its length is the real one. */
+  if (!only.length) for (const r of routes) r.stops = complete(r, lessons as unknown as LessonMeta[]);
+  return { lines, routes, links, areas, lessons, problems, projects };
 }

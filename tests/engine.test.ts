@@ -30,7 +30,8 @@ describe('review', () => {
   it('mixes topics', () => { const m = interleave(['a#1', 'a#2', 'a#3', 'b#1', 'c#1']); expect(m).toHaveLength(5); expect(new Set(m).size).toBe(5); expect(m.slice(0, 4).some((x, i) => i && x[0] === m[i - 1][0])).toBe(false); });
 });
 describe('what next', () => {
-  it('sends you to the missing prerequisite first', () => { const s = fresh(T); expect(nextLesson(s, idx, idx.routes[0])!.id).toBe('a/1'); });
+  it('sends you to the missing prerequisite first', () => { const s = fresh(T); expect(nextLesson(s, idx, { ...idx.routes[0], stops: ['a/2', 'a/1'] })!.id).toBe('a/1'); });
+  it('never holds you up with a lesson that is not on your route', () => { const s = fresh(T); expect(nextLesson(s, idx, { ...idx.routes[0], stops: ['b/*'] })!.id).toBe('b/1'); });
   it('then follows the route', () => { const s = { ...fresh(T), lessons: { 'a/1': T, 'a/2': T } }; expect(nextLesson(s, idx, idx.routes[0])!.id).toBe('b/1'); });
   it('comes back to a lesson you started', () => { const s = { ...fresh(T), steps: { 'b/2#1': { tries: 1 } } }; expect(nextLesson(s, idx, idx.routes[0])!.id).toBe('b/2'); });
   it('picks problems whose pattern was taught, easier first', () => { expect(nextProblem(fresh(T), idx)).toBeUndefined(); expect(nextProblem({ ...fresh(T), lessons: { 'a/1': T } }, idx)!.id).toBe('easy'); });

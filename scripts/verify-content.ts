@@ -9,12 +9,13 @@ import { starter } from '../src/run/harness.ts';
 import { Shell } from '../src/sims/shell.ts';
 import { MISSIONS } from '../src/sims/design.ts';
 import { SIMS } from '../src/sims/names.ts';
-import type { ChatStep, CodeStep, Lang, ShowStep, Step } from '../src/engine/types.ts';
+import { leans } from '../src/engine/route.ts';
+import type { ChatStep, CodeStep, Lang, RouteDef, ShowStep, Step } from '../src/engine/types.ts';
 
 /** --shard=2/4 does every fourth lesson, project and problem, so four machines can share the work. */
 const share = /^--shard=(\d+)\/(\d+)$/.exec(process.argv.find((x) => x.startsWith('--shard')) ?? ''), mine = (i: number) => !share || i % +share[2] === +share[1] - 1;
 const only = process.argv.slice(2).filter((x) => !x.startsWith('--'));
-const { lines, routes, lessons, problems, projects } = loadContent(only);
+const { lines, links, lessons, problems, projects } = loadContent(only);
 const R = makeRunners(nodeAssets);
 /* A program can wait for something that never comes. In the page a clock stops it after a while, so here too: without one, Node sees nothing left to do and quits in the middle of the list. */
 for (const lang of ['js', 'ts'] as const) { const run = R[lang].run.bind(R[lang]); R[lang].run = async (q) => { let t: NodeJS.Timeout | undefined; const late = new Promise<Awaited<ReturnType<typeof run>>>((ok) => { t = setTimeout(() => ok({ stdout: '', checks: [], ms: 20000, error: { kind: 'runtime', message: 'It never finished' } }), 20000); }); try { return await Promise.race([run(q), late]); } finally { clearTimeout(t); } }; }
@@ -73,7 +74,16 @@ const STYLE: [string, RegExp][] = [['em dash or en dash in prose', /[—]|\s–\
 for (const b of broken) if (!only.length || only.some((o) => b.file.startsWith(o) || b.file.startsWith(`problems/${o.slice(2)}`))) say(b.file, b.message);
 const ids = new Set(lessons.map((l) => l.id)), lineIds = new Set(lines.map((l) => l.id));
 for (const l of lines) { const have = lessons.filter((x) => x.line === l.id).map((x) => x.id.split('/')[1]).join(), listed = l.units.flatMap((u) => u.lessons).join(); if (have !== listed && (!only.length || only.includes(l.id))) say(`course ${l.id}`, `its units don't list its lessons in order.\n    lessons: ${have}\n    units:   ${listed}`); }
-if (!only.length) for (const r of routes) for (const s of r.stops) if (!ids.has(s) && !(s.endsWith('/*') && lineIds.has(s.slice(0, -2)))) say(`route ${r.id}`, `unknown stop ${s}`);
+if (!only.length) {
+  const written = JSON.parse(readFileSync('content/map.json', 'utf8')) as { routes: RouteDef[] };
+  for (const r of written.routes) for (const s of [...r.stops, ...(r.knows ?? [])]) if (!ids.has(s) && !(s.endsWith('/*') && lineIds.has(s.slice(0, -2)))) say(`route ${r.id}`, `unknown stop ${s}`);
+  /* The lines between courses: real courses, a reason for each, no circles, nobody left alone, and nothing the lessons contradict. */
+  const tree = leans({ lines, links }), needs = new Map<string, number>();
+  for (const x of links) { if (!lineIds.has(x.from) || !lineIds.has(x.to)) say('links', `unknown course in ${x.from} and ${x.to}`); if (!x.why?.endsWith('.')) say('links', `${x.from} and ${x.to} have no reason`); if (links.filter((y) => [x.from, x.to].every((e) => e === y.from || e === y.to)).length > 1) say('links', `${x.from} and ${x.to} are linked twice`); }
+  for (const l of lines) { if (tree.up(l.id).has(l.id)) say(l.id, 'comes before itself'); if (!links.some((x) => x.from === l.id || x.to === l.id)) say(l.id, 'is linked to nothing'); }
+  for (const l of lessons) for (const n of l.needs) { const a = n.split('/')[0]; if (a !== l.line) needs.set(`${a} ${l.line}`, (needs.get(`${a} ${l.line}`) ?? 0) + 1); }
+  for (const [k, n] of needs) { const [a, b] = k.split(' '); if (n > 1 && !tree.up(b).has(a) && !tree.beside.get(b)!.includes(a)) say(b, `${n} lessons need ${a}, but the map doesn't link them`); if (tree.up(a).has(b)) say(b, `a lesson needs ${a}, which comes after it on the map`); }
+}
 /** A lesson in a rebuilt course has to explain fully, not only be correct. */
 function depth(l: (typeof lessons)[number]) {
   const did = l.steps.filter((s) => s.t !== 'text' && s.t !== 'ask' && s.t !== 'note'), acts = did.length;

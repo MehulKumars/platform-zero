@@ -1,6 +1,6 @@
 ---
 title: True and false
-goal: Work out any condition, and say exactly what and and or hand back.
+goal: Work out any condition, and say exactly what "and" and "or" hand back.
 min: 25
 needs: py/numbers, py/strings
 ---

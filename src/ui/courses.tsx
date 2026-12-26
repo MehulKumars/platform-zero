@@ -1,19 +1,15 @@
-/** All courses, one course, the routes through them, and the notes that collect as you go. */
+/** All courses, one course, and the notes that collect as you go. */
 import { useMemo, useState } from 'react';
 import { nextLesson, stops } from '../engine/progress.ts';
 import { Inline } from './bits.tsx';
 import { Icon } from './icons.tsx';
 import { Tile } from './glyphs.tsx';
-import { leans } from './network.tsx';
+import { leans } from '../engine/route.ts';
+import { COURSE_TABS } from './route.tsx';
 import { Dot, Ring, STATE_NAME, Units, useStations } from './stations.tsx';
 import { Head, hours, LEVEL, LEVELS, LINE, Missing, PIECES, Seg, Tabs, useTitle, type X } from './shared.tsx';
 import { go, loadCards, setSettings, useDraft, useLoad, useStore } from './store.tsx';
 
-const TABS: [string, string][] = [
-  ['/courses', 'Courses'],
-  ['/routes', 'Routes'],
-  ['/notes', 'Notes'],
-];
 export function Courses({ idx }: X) {
   useTitle('Courses');
   const st = useStations(idx),
@@ -30,7 +26,7 @@ export function Courses({ idx }: X) {
         {idx.lines.length} courses in {idx.areas.length} areas. Each is split into short units and ends with something you've built.
       </Head>
       <div className="barrow">
-        <Tabs now="/courses" list={TABS} />
+        <Tabs now="/courses" list={COURSE_TABS} />
         <Seg label="Level" value={level} options={LEVELS.map((n, i) => [i, n || 'All levels'])} set={setLevel} />
       </div>
       {idx.areas.map((a) => {
@@ -170,36 +166,35 @@ export function LinePage({ idx, id }: X & { id: string }) {
               </a>
             )}
           </div>
-          {(before.length > 0 || after.length > 0) && (
-            <div className="leans">
-              {before.length > 0 && (
-                <>
-                  <h3>Leans on</h3>
-                  <p>
-                    {before.map((x) => (
-                      <a key={x} href={`#/line/${x}`}>
-                        <Tile id={x} s={30} />
-                        {name(x)}
-                      </a>
-                    ))}
-                  </p>
-                </>
-              )}
-              {after.length > 0 && (
-                <>
-                  <h3>Opens up</h3>
-                  <p>
-                    {after.map((x) => (
-                      <a key={x} href={`#/line/${x}`}>
-                        <Tile id={x} s={30} />
-                        {name(x)}
-                      </a>
-                    ))}
-                  </p>
-                </>
-              )}
-            </div>
-          )}
+          <div className="leans">
+            {(
+              [
+                ['Learn first', before],
+                ['Then you can take', after],
+                ['Goes well with', tree.beside.get(id)!],
+              ] as const
+            ).map(
+              ([title, list]) =>
+                list.length > 0 && (
+                  <section key={title}>
+                    <h3>{title}</h3>
+                    <ul>
+                      {list.map((x) => (
+                        <li key={x}>
+                          <a href={`#/line/${x}`}>
+                            <Tile id={x} s={30} />
+                            <span>
+                              <b>{name(x)}</b>
+                              <span>{tree.why(id, x)}</span>
+                            </span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ),
+            )}
+          </div>
           {pieces.length > 0 && (
             <div>
               <h3>For your portfolio</h3>
@@ -256,65 +251,6 @@ export function LinePage({ idx, id }: X & { id: string }) {
     </div>
   );
 }
-export function RoutesPage({ idx }: X) {
-  useTitle('Routes');
-  const cur = useStore((s) => s.settings.route),
-    done = useStore((s) => s.lessons);
-  const take = (route: string) => {
-    setSettings({ route });
-    go('/');
-  };
-  return (
-    <div className="page">
-      <Head title="Routes">
-        A route puts lessons from several courses in the right order for one goal. What you've done counts on every route.
-      </Head>
-      <Tabs now="/routes" list={TABS} />
-      <ul className="routecards">
-        {idx.routes.map((r) => {
-          const ls = stops(r, idx),
-            n = ls.filter((l) => done[l.id]).length,
-            by = [...new Set(ls.map((l) => l.line))];
-          return (
-            <li key={r.id} className={cur === r.id ? 'on' : ''}>
-              <h2>{r.name}</h2>
-              <p>{r.about}</p>
-              <ol className="tilepath" aria-label="Courses, in order">
-                {by.map((b) => (
-                  <li key={b}>
-                    <a href={`#/line/${b}`} title={LINE(idx, b).name}>
-                      <Tile id={b} s={36} />
-                      <span className="sr">{LINE(idx, b).name}</span>
-                    </a>
-                  </li>
-                ))}
-              </ol>
-              <p className="meta">
-                {n ? `${n} of ${ls.length}` : ls.length} lessons, about {hours(ls.reduce((a, l) => a + l.min, 0))}.
-                {r.basis && ` ${r.basis}`}
-              </p>
-              {cur === r.id ? (
-                <p className="good">
-                  <Icon n="check" s={18} />
-                  Your route
-                </p>
-              ) : (
-                <button className="quiet" onClick={() => take(r.id)}>
-                  Take this route
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {cur && (
-        <button className="quiet" onClick={() => take('')}>
-          Explore without a route
-        </button>
-      )}
-    </div>
-  );
-}
 /** Every key point from the lessons you've finished, by course: a reference you made yourself. */
 export function NotesPage({ idx, id }: X & { id?: string }) {
   useTitle('Notes');
@@ -328,7 +264,7 @@ export function NotesPage({ idx, id }: X & { id?: string }) {
   return (
     <div className="page">
       <Head title="Notes">The key points of every lesson you finish collect here, next to what you wrote yourself.</Head>
-      <Tabs now="/notes" list={TABS} />
+      <Tabs now="/notes" list={COURSE_TABS} />
       {!lines.length ? (
         <p>
           Finish a lesson and its key points will be here.{' '}
