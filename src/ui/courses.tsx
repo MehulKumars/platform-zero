@@ -6,7 +6,7 @@ import { Icon } from './icons.tsx';
 import { Tile } from './glyphs.tsx';
 import { leans } from './network.tsx';
 import { Dot, Ring, STATE_NAME, Units, useStations } from './stations.tsx';
-import { Head, hours, LEVEL, LEVELS, LINE, Missing, Seg, Tabs, useTitle, type X } from './shared.tsx';
+import { Head, hours, LEVEL, LEVELS, LINE, Missing, PIECES, Seg, Tabs, useTitle, type X } from './shared.tsx';
 import { go, loadCards, setSettings, useDraft, useLoad, useStore } from './store.tsx';
 
 const TABS: [string, string][] = [
@@ -90,7 +90,8 @@ export function LinePage({ idx, id }: X & { id: string }) {
     ok = (x: string) => ['done', 'solid'].includes(st.get(x)!),
     first = ls.find((x) => st.get(x.id) === 'open') ?? ls.find((x) => !ok(x.id)),
     n = ls.filter((x) => ok(x.id)).length,
-    js = idx.projects.filter((p) => p.line === id),
+    js = idx.projects.filter((p) => p.line === id && p.kind !== 'portfolio'),
+    pieces = PIECES.flatMap((x) => idx.projects.find((p) => p.id === x && p.line === id) ?? []),
     probs = idx.problems.filter((p) => p.lesson?.startsWith(`${id}/`)),
     name = (x: string) => idx.lines.find((y) => y.id === x)!.name,
     before = tree.direct.get(id) ?? [],
@@ -199,6 +200,23 @@ export function LinePage({ idx, id }: X & { id: string }) {
               )}
             </div>
           )}
+          {pieces.length > 0 && (
+            <div>
+              <h3>For your portfolio</h3>
+              <ul className="rows">
+                {pieces.map((p) => (
+                  <li key={p.id}>
+                    <a href={`#/project/${p.id}`}>
+                      <span className="what">
+                        <b>{p.title}</b>
+                      </span>
+                      <em>{s.projects[p.id]?.done ? 'finished' : `${p.hours} hours`}</em>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {js.length > 0 && (
             <div>
               <h3>Projects that use this</h3>
@@ -209,7 +227,7 @@ export function LinePage({ idx, id }: X & { id: string }) {
                       <span className="what">
                         <b>{p.title}</b>
                       </span>
-                      <em>{s.projects[p.id]?.done ? 'shipped' : p.kind === 'challenge' ? 'one screen' : p.kind === 'portfolio' ? 'portfolio piece' : `${p.milestones} milestones`}</em>
+                      <em>{s.projects[p.id]?.done ? 'shipped' : p.kind === 'challenge' ? 'one screen' : `${p.milestones} milestones`}</em>
                     </a>
                   </li>
                 ))}

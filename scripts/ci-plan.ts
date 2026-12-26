@@ -1,0 +1,45 @@
+/** Decides what GitHub has to check, so nobody waits for work that's already done.
+ *  - Exactly this code passed on its branch: nothing to check again, build and publish.
+ *  - Only lessons, problems or projects changed: check those, and the structure of the whole course.
+ *  - Anything else changed: check everything.
+ *  Prints "checks=[...]" for the matrix in .github/workflows/site.yml. */
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+
+const sh = (c: string, ...a: string[]) => execFileSync(c, a, { encoding: 'utf8', maxBuffer: 1 << 26 }).trim(), quiet = <T,>(f: () => T, or: T) => { try { return f(); } catch { return or; } };
+const { EVENT = 'workflow_dispatch', BASE = '', GITHUB_REPOSITORY: repo = '' } = process.env;
+const split = (name: string, run: string, n: number) => Array.from({ length: n }, (_, i) => ({ name: `${name} ${i + 1}`, run: `${run} --shard=${i + 1}/${n}` }));
+const out = (why: string, checks: { name: string; run: string }[]) => { console.error(why); for (const c of checks) console.error(`  ${c.name}: ${c.run}`); console.log(`checks=${JSON.stringify(checks)}`); process.exit(0); };
+
+/* After a merge the files are often the very ones that passed on the branch. Same tree, same result. */
+if (EVENT === 'push') {
+  const tree = sh('git', 'rev-parse', 'HEAD^{tree}');
+  const passed = quiet(() => JSON.parse(sh('gh', 'api', `repos/${repo}/actions/workflows/site.yml/runs?event=pull_request&status=success&per_page=15`)).workflow_runs as { head_sha: string; html_url: string; head_repository?: { full_name: string } }[], []);
+  for (const r of passed) if (r.head_repository?.full_name === repo && quiet(() => sh('gh', 'api', `repos/${repo}/git/commits/${r.head_sha}`, '--jq', '.tree.sha'), '') === tree) out(`These files already passed: ${r.html_url}`, []);
+}
+
+const rest = [{ name: 'unit tests', run: 'npm test && python3 scripts/frames.py --check && node scripts/verify-content.ts --map' }, { name: 'journeys', run: 'npm run e2e -- flows pages' }];
+const files = BASE && !/^0+$/.test(BASE) ? quiet(() => sh('git', 'diff', '--name-only', '--no-renames', BASE, 'HEAD').split('\n').filter(Boolean), null) : null;
+const lessons = new Set<string>(), problems = new Set<string>(), projects = new Set<string>();
+let code = !files;
+for (const f of files ?? []) {
+  /* These names end up in a command, so only plain ones count. Any other name means "check everything". */
+  let m: RegExpExecArray | null;
+  const here = existsSync(f);
+  if ((m = /^content\/projects\/([a-z0-9-]+)\.md$/.exec(f))) here && projects.add(m[1]);
+  else if ((m = /^content\/(?:problems\/([a-z0-9-]+)\.md|cases\/([a-z0-9-]+)\.json)$/.exec(f))) here && problems.add(m[1] ?? m[2]);
+  else if ((m = /^content\/([a-z]+)\/\d+-([a-z0-9-]+)\.md$/.exec(f))) here && lessons.add(`${m[1]}/${m[2]}`);
+  else if (!/^(content\/(viz\/|map\.json|sources\.json)|docs\/|public\/film\/|README\.md|LICENSE|\.github\/ISSUE_TEMPLATE\/)/.test(f)) code = true;
+}
+/* A learner's path through what changed. The sample covers every kind of exercise in every language once. */
+const changed = [...lessons, ...problems].slice(0, 60), robot = { name: 'robot learner', run: `node tests/e2e.ts ${code ? 'sample ' : ''}${changed.join(' ')}`.trim() };
+if (code || lessons.size > 60 || problems.size > 40)
+  out(code ? 'The site itself changed, so everything is checked.' : 'Many lessons changed, so everything is checked.', [
+    ...split('web exercises', 'node scripts/verify-web.ts', 8), ...split('programs', 'node scripts/verify-content.ts', 6), ...split('problem cases', 'python3 scripts/cases.py --check', 3),
+    ...rest, { name: 'workspaces', run: 'npm run workshop' }, { name: 'accessibility', run: 'npm run a11y && node tests/a11y-projects.ts' }, ...(code || changed.length ? [robot] : []),
+  ]);
+const ids = [...lessons, ...[...projects].map((x) => `projects/${x}`)];
+out(`Only content changed: ${ids.length} lessons and projects, ${problems.size} problems.`, [
+  ...rest, ...(ids.length ? [{ name: 'changed programs', run: `node scripts/verify-content.ts ${ids.join(' ')}` }, { name: 'changed web exercises', run: `node scripts/verify-web.ts ${ids.join(' ')}` }] : []),
+  ...(problems.size ? [{ name: 'changed problems', run: `python3 scripts/cases.py --check ${[...problems].join(' ')}` }] : []), ...(changed.length ? [robot] : []),
+]);

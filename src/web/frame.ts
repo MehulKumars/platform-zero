@@ -1115,6 +1115,13 @@ const settle = async () => {
   await wait(0);
   await wait(0);
 };
+/** On a slow machine a framework can still be busy with its first drawing. Nobody would judge a page before they see it, so the tests don't either.
+ *  An app that draws nothing on purpose isn't held up for long. */
+const drawn = async () => {
+  const root = document.querySelector('#root, #app, app-root');
+  if (!root || bootError) return;
+  for (let i = 0; i < 100 && !root.childNodes.length && !bootError; i++) await wait(10);
+};
 const viewport = async (w: number, h?: number) => {
   const n = ++sizeN;
   await new Promise<void>((r) => {
@@ -1352,6 +1359,7 @@ async function start() {
   if (boot.test) {
     await Promise.race([gone, wait(20000)]);
     await settle();
+    await drawn();
     await frameTick();
     await runTest(boot.test.i, boot.test.code);
   }

@@ -4,6 +4,7 @@ import { broken, loadContent, stale } from './load-content.ts';
 import { makeRunners } from '../src/run/runners.ts';
 import { nodeAssets } from './node-assets.ts';
 import { fillBlanks } from '../src/engine/parse.ts';
+import { shown } from '../src/run/protocol.ts';
 import { starter } from '../src/run/harness.ts';
 import { Shell } from '../src/sims/shell.ts';
 import { MISSIONS } from '../src/sims/design.ts';
@@ -24,7 +25,7 @@ let now = ''; for (const e of ['unhandledRejection', 'uncaughtException'] as con
 const clean = (s: string) => s.replace(/^\(nothing\)$/, '').split('\n').map((l) => l.trimEnd()).join('\n').trim();
 async function output(id: string, lang: Lang, code: string, want: string, what: string) {
   ran++; const r = await R[lang].run({ lang, code });
-  const got = lang === 'sql' && r.tables ? r.tables.map((t) => t.rows.map((x) => x.map((v) => (v === null ? 'NULL' : v)).join(' | ')).join('\n')).join('\n') : r.stdout + (r.error ? `\n${r.error.message.split('\n')[0]}` : '');
+  const got = shown(r) + (r.error ? `\n${r.error.message.split('\n')[0]}` : '');
   if (clean(got) !== clean(want)) say(id, `${what} printed ${JSON.stringify(clean(got))}, the lesson says ${JSON.stringify(clean(want))}`);
 }
 const testsOf = (s: CodeStep) => (s.lang === 'sql' ? JSON.stringify({ solution: s.solution, ordered: s.ordered, seed2: s.seed2, after: s.tests || undefined }) : s.tests);

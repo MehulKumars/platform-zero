@@ -12,6 +12,12 @@ const Num = ({ v }: { v: number }) => <>{Math.round(useTween(v))}</>;
 
 export function Welcome({ idx }: X) {
   const goal = useRef<HTMLElement>(null);
+  /* Straight to a running program. Goals, days and minutes can wait until someone knows whether they like it here. */
+  const begin = () => {
+    setSettings({ route: 'start', welcomed: true });
+    scrollTo(0, 0);
+    go('/learn/py/first-program');
+  };
   return (
     <div className="welcome">
       <header className="hero">
@@ -22,13 +28,13 @@ export function Welcome({ idx }: X) {
             with no account.
           </p>
           <div className="row">
-            <button className="big" onClick={() => goal.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-              Choose your goal
+            <button className="big" onClick={begin}>
+              Write your first program
+            </button>
+            <button className="quiet big" onClick={() => goal.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+              I can already code
               <Icon n="down" s={18} />
             </button>
-            <a className="btn quiet big" href="#/courses">
-              See all {idx.lines.length} courses
-            </a>
           </div>
           <Film />
         </div>
@@ -103,7 +109,7 @@ function Goal({ idx, at }: X & { at: React.RefObject<HTMLElement | null> }) {
       return [...by].map(([id, n]) => ({ id, n }));
     }, [route, ls]);
   const time = ls.reduce((a, l) => a + l.min, 0),
-    builds = idx.projects.filter((p) => p.kind === 'capstone' && (!path || path.some((x) => x.id === p.line))).length,
+    builds = idx.projects.filter((p) => p.kind !== 'challenge' && (!path || path.some((x) => x.id === p.line))).length,
     weeks = Math.max(1, Math.ceil(time / (days * mins))),
     end = new Date(Date.now() + weeks * 7 * 864e5);
   const start = () => {

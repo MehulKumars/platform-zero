@@ -963,14 +963,15 @@ main:focus-visible {
   .benches span {
     font-size: var(--t1) !important;
   }
-  .seg {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
   .seg button {
     flex: none;
-    padding: 0.4rem 0.7rem !important;
+    padding: 0.4rem 0.55rem !important;
+  }
+  .tabsnav {
+    flex-wrap: wrap;
+  }
+  .tabsnav a {
+    padding: 0 0.7rem;
   }
   .today .head {
     flex-wrap: wrap;

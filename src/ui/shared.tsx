@@ -88,6 +88,8 @@ export const Head = ({ title, children, side }: { title: ReactNode; children?: R
     {side && <div className="side">{side}</div>}
   </header>
 );
+/** Portfolio pieces, in the order the design course prepares you for them. */
+export const PIECES = ['pf-landing', 'pf-app', 'pf-redesign', 'pf-dashboard', 'pf-ai-site', 'pf-portfolio'];
 export function Tabs({ now, list }: { now: string; list: [string, string, string?][] }) {
   const ref = useGlide<HTMLElement>(now);
   return (

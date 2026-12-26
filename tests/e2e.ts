@@ -50,6 +50,16 @@ async function solve(b: Locator, s: Step) {
 const start = async (p: Page = page) => { await p.goto(site.url); await p.getByRole('radio', { name: /I'll look around/ }).click(); await p.getByRole('button', { name: 'Start', exact: true }).click(); await p.locator('.plan').waitFor(); };
 await start();
 
+/* ---------- a sample: every kind of exercise in every language, and every kind of input a problem can have ---------- */
+if (only.includes('sample')) {
+  only.splice(only.indexOf('sample'), 1); const read = <T,>(f: string) => JSON.parse(readFileSync(`dist/content/${f}.json`, 'utf8')) as T;
+  const kinds = new Map(idx.lessons.map((l) => [l, new Set(read<Lesson>(l.id).steps.map((s) => `${s.t} ${'lang' in s ? s.lang : 'kit' in s ? s.kit : ''}`))])), have = new Set<string>();
+  for (;;) { const fresh = (l: (typeof idx.lessons)[number]) => [...kinds.get(l)!].filter((k) => !have.has(k)).length / l.min, best = idx.lessons.reduce((a, l) => (fresh(l) > fresh(a) ? l : a)); if (!fresh(best)) break; for (const k of kinds.get(best)!) have.add(k); if (!only.includes(best.id)) only.push(best.id); }
+  /* For problems, the one with the largest input of each type: that's where a browser runs out of room first. */
+  const big = new Map<string, [number, string]>(); for (const p of idx.problems) { const P = read<Problem>(`p/${p.id}`), size = JSON.stringify(P).length, types = P.sig.kind === 'class' ? ['class'] : [...P.sig.args.map((a) => a.type), P.sig.ret]; for (const t of types) if ((big.get(t)?.[0] ?? 0) < size) big.set(t, [size, p.id]); }
+  for (const [, id] of big.values()) if (!only.includes(id)) only.push(id); console.log(`sample: ${only.join(' ')}`);
+}
+
 /* ---------- lessons ---------- */
 const special = ['problems', 'projects', 'flows', 'pages'], none = !only.length, lessons = idx.lessons.filter((l) => none || only.some((o) => !special.includes(o) && l.id.startsWith(o))).filter(part); let acts = 0, t0 = Date.now();
 for (const l of lessons) {
@@ -96,6 +106,11 @@ if (none || only.includes('pages')) for (const h of ['', 'courses', 'routes', 'n
 const flow = async (name: string, f: () => Promise<void>) => { where = name; try { await f(); console.log(`  ✓ ${name}`); } catch (e) { say(name, (e as Error).message.split('\n').slice(0, 2).join(' ')); } };
 const must = (ok: unknown, m: string) => { if (!ok) throw new Error(m); };
 if (none || only.includes('flows')) {
+  { /* A stranger gets to a running program with one press, and Today carries on from there. */
+    const c = await browser.newContext(phone ? { viewport: { width: 390, height: 800 } } : {}), q = await c.newPage(); await q.goto(site.url); await q.getByRole('button', { name: 'Write your first program' }).click();
+    await q.locator('.sign h1', { hasText: 'Your first program' }).waitFor({ timeout: 5000 }).catch(() => say('welcome', 'the first button does not open the first lesson')); await q.goto(`${site.url}#/`);
+    if (!/Your first program/.test(await q.locator('.plan').innerText())) say('welcome', 'Today does not carry on with the first lesson'); await c.close();
+  }
   const canvas = page.locator('.canvas');
   const drag = async (from: Locator, to: () => Promise<{ x: number; y: number }>) => { await from.scrollIntoViewIfNeeded(); const a = (await from.boundingBox())!; await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await page.mouse.down(); await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 8, { steps: 3 }); const t = await to(); await page.mouse.move(t.x, t.y, { steps: 8 }); await page.mouse.up(); };
   if (!phone) await flow('studio: drag from the palette, move, undo', async () => {

@@ -9,6 +9,8 @@ export interface RunRequest {
   problem?: { sig: Sig; cmp: Cmp; cases: ProblemCase[] };
 }
 export interface RunResult { stdout: string; error?: { message: string; line?: number; kind: 'compile' | 'runtime' | 'timeout' | 'internal' }; checks: Check[]; cases?: CaseResult[]; trace?: TraceFrame[]; tables?: Table[]; ms: number }
+/** What a program showed. SQL answers with tables, everything else with text. The page and the checker both use this, so they can't disagree about a right answer. */
+export const shown = (r: RunResult) => (r.tables?.length ? r.tables.map((t) => t.rows.map((x) => x.map((v) => (v === null ? 'NULL' : v)).join(' | ')).join('\n')).join('\n') : r.stdout);
 export type Progress = (msg: string, frac?: number) => void;
 export interface Runner { run(req: RunRequest): Promise<RunResult> }
 export const MARK = '\u0001';
