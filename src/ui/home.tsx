@@ -84,9 +84,12 @@ export function Home({ idx }: X) {
         <section className="yourroute" aria-labelledby="routeh">
           <div className="sectionhead">
             <h2 id="routeh">{route.name}</h2>
-            <p>
-              {done} of {list.length} lessons, {hours(list.filter((l) => !s.lessons[l.id]).reduce((a, l) => a + l.min, 0))} to go.{' '}
-              <a href={`#/route/${route.id}`}>See every lesson</a> <a href="#/routes">Change route</a>
+            <p className="routelinks">
+              <span>
+                {done} of {list.length} lessons, {hours(list.filter((l) => !s.lessons[l.id]).reduce((a, l) => a + l.min, 0))} to go
+              </span>
+              <a href={`#/route/${route.id}`}>See every lesson</a>
+              <a href="#/routes">Change route</a>
             </p>
           </div>
           <RouteLine idx={idx} list={list} next={next} to={(l) => `/route/${route.id}/${l}`} slim />

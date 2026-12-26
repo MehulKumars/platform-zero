@@ -892,8 +892,10 @@ a.upnow:hover .btn .icon {
 .yourroute .sectionhead h2 {
   font-size: 1.3125rem;
 }
-.yourroute .sectionhead a {
-  margin-left: 0.6rem;
+.routelinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--s4);
 }
 .soon {
   margin-top: var(--s7);
@@ -915,7 +917,7 @@ a.upnow:hover .btn .icon {
 }
 .soon a {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.95rem;
   padding: 0.85rem 0.7rem;
   margin: 0 -0.7rem;
@@ -980,8 +982,12 @@ a.upnow:hover .btn .icon {
   .routecards > li {
     padding: 1.25rem;
   }
-  .yourroute .sectionhead a:first-of-type {
-    margin-left: 0;
+  .editlist .hrs {
+    display: none;
+  }
+  /* Above the menu at the bottom of the screen. */
+  .editfoot {
+    bottom: calc(62px + env(safe-area-inset-bottom));
   }
 }
 @media (max-width: 560px) {

@@ -119,6 +119,10 @@ main:focus-visible {
   margin: 0 auto;
   padding: clamp(24px, 4vw, 52px) clamp(16px, 3vw, 32px) 112px;
 }
+/* Choices before you start, and the button that starts it. */
+.setup {
+  margin: var(--s5) 0;
+}
 /* Less text to a line, but it starts where every other page starts. */
 .page.narrow > * {
   max-width: 47rem;
@@ -977,8 +981,12 @@ main:focus-visible {
   .tabsnav a {
     padding: 0 0.7rem;
   }
-  .today .head {
+  /* A button moves under the text when it would squeeze it. A small icon stays where it is. */
+  .head {
     flex-wrap: wrap;
+  }
+  .head > div:first-child {
+    flex: 1 1 14.5rem;
   }
   .head .date {
     margin: 0;

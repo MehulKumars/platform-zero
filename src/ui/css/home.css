@@ -919,8 +919,10 @@
   line-height: 1.7;
 }
 /* Two pieces of text, put side by side. */
+/* A hair of space shows that it's two pieces, not one number. */
 .joined {
   display: flex;
+  gap: 2px;
   margin: var(--s3) 0;
 }
 .joined kbd {
@@ -1153,7 +1155,7 @@ a:hover > .shot {
   .pace .big {
     width: 100%;
   }
-  .loopcard pre,
+  .loopcode,
   .loopplay {
     padding-inline: 20px;
   }

@@ -839,7 +839,7 @@ export function Interview({ idx }: X) {
           You get an unseen problem and a clock. Talk out loud as if someone were listening. That part feels silly, and it's what helps
           most.
         </p>
-        <div className="paceset">
+        <div className="paceset setup">
           <span>
             <span className="lbl">Length</span>
             <Seg

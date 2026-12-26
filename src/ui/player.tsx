@@ -254,17 +254,32 @@ function PlotPart({ p }: { p: Extract<Part, { k: 'plot' }> }) {
     /* With many bars, only every second or third has its name under it, and only the marked ones their value on top. */
     every = Math.max(1, Math.ceil((Math.max(0, ...p.bars.map((x) => wide(String(x[0])))) + 4) / bw)),
     roomy = Math.max(0, ...p.bars.map((x) => wide(f(x[1])))) < bw,
-    names = spread(
-      p.lines.flatMap((l, i) => {
-        if (!l.t || !l.v.length) return [];
-        const [a, b] = l.v[l.v.length - 1],
-          w = wide(l.t),
-          r = Math.max(L + 6 + w, Math.min(W - 14, X(a)));
-        return [{ i, t: l.t, m: l.m, l: r - w, r, y: Y(b) - 8 }];
-      }),
-      T + 10,
-      H - B - 6,
-    );
+    ends = p.lines.flatMap((l, i) => {
+      if (!l.t || !l.v.length) return [];
+      const [a, b] = l.v[l.v.length - 1],
+        w = wide(l.t),
+        r = Math.max(L + 6 + w, Math.min(W - 14, X(a)));
+      return [{ i, t: l.t, m: l.m, l: r - w, r, y: Math.max(T - 5, Y(b) - 8) }];
+    }),
+    title = p.y ? [{ i: -1, t: p.y, m: undefined, l: 0, r: wide(p.y), y: 14 }] : [],
+    beside = spread([...title, ...ends], 12, H - B - 6).filter((n) => n.i >= 0),
+    crowded = beside.some((n) => Math.abs(n.y - ends.find((e) => e.i === n.i)!.y) > 9),
+    names = crowded ? corner(ends) : beside;
+  /* When lines end close together, their names would pile up there. They go to the emptiest corner, each next to a piece of its line. */
+  function corner(list: typeof ends) {
+    const w = Math.max(...list.map((n) => n.r - n.l)) + 24,
+      h = list.length * 18,
+      dots = [...p.lines.flatMap((l) => l.v), ...p.points].map(([a, b]) => [X(a), Y(b)]),
+      spots = [
+        [L + 10, T + 6],
+        [W - 14 - w, H - B - h - 6],
+        [W - 14 - w, T + 6],
+        [L + 10, H - B - h - 6],
+      ],
+      full = ([x, y]: number[]) => dots.filter(([a, b]) => a > x - 8 && a < x + w + 8 && b > y - 8 && b < y + h + 8).length,
+      [x, y] = spots.reduce((a, b) => (full(b) < full(a) ? b : a));
+    return list.map((n, k) => ({ ...n, l: x + 24, r: x + 24 + n.r - n.l, y: y + 12 + k * 18 }));
+  }
   return (
     <Named name={p.name}>
       <svg
@@ -323,7 +338,8 @@ function PlotPart({ p }: { p: Extract<Part, { k: 'plot' }> }) {
         ))}
         {names.map((n) => (
           <g key={n.i} className={`ln n${n.i} ${cls(n.m)}`}>
-            <text x={n.r} y={n.y} textAnchor="end">
+            {crowded && <path d={`M${n.l - 22} ${n.y - 4}h16`} />}
+            <text x={crowded ? n.l : n.r} y={n.y} textAnchor={crowded ? 'start' : 'end'}>
               {n.t}
             </text>
           </g>

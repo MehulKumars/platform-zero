@@ -28,4 +28,16 @@
 
 ## Structure
 
-Every course has a level, units, what it leans on, what it opens up, and what it ends with. Units live in `content/map.json`, and the checker refuses a course whose units leave out a lesson.
+Every course has a level, units and what it ends with. Units live in `content/map.json`, and the checker refuses a course whose units leave out a lesson.
+
+**The lines between courses** are in `content/map.json` under `links`, each with a one-sentence reason that learners can read. With `"first": true` one course comes before the other, and the map draws a full line. Without it they go well together, and the line is dotted. The checker refuses circles, courses linked to nothing, and a line that's missing although two or more lessons depend on it.
+
+**Routes** are written short, such as `"api/*"`. When the site is built, everything those lessons need is put in front of them, so the number of lessons and hours is the real one. A route for people who already know something says so in `knows`.
+
+## Nothing gets cut off
+
+`tests/fit.ts` opens every kind of page on a phone, a laptop and a 2560 pixel wide screen. It fails when text lies on other text, is cut off, sticks out of its card or touches the edge, and when two fixed bars cover each other. `SHOTS=folder node tests/fit.ts` saves the pictures. Look at them after every change to the look: the test finds what's broken, not what's ugly. Sizes that hold text are in `rem`, because text grows on wide screens.
+
+## No signs of a machine
+
+No coloured strip down the left side of a card, no blurred glow, no small label above every heading. `tests/tokens.test.ts` keeps them out. An icon never stands alone where a name is needed, and text is never turned on its side.

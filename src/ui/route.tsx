@@ -340,7 +340,8 @@ export function RouteEditor({ idx, from }: X & { from?: string }) {
                     <span className="what">
                       <b>{l.name}</b>
                       <span>
-                        {more.length ? `${g.ls.length} of ${count(g.ls.length + more.length)}` : count(g.ls.length)}, {time(g.ls)}
+                        {more.length ? `${g.ls.length} of ${count(g.ls.length + more.length)}` : count(g.ls.length)}
+                        <span className="hrs">, {time(g.ls)}</span>
                         {more.length > 0 && (
                           <>
                             {'. '}
