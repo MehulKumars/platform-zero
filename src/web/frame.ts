@@ -1338,6 +1338,14 @@ addEventListener('message', async (e) => {
   }
 });
 async function start() {
+  let asked = false;
+  /** Checks take turns. The app starts when its turn comes, or its timers would run out while it waits. */
+  const turn = async () => {
+    if (asked) return;
+    asked = true;
+    send({ t: 'ready' });
+    await Promise.race([gone, wait(20000)]);
+  };
   try {
     if (boot.wasm) W.__pzSql = await W.initSqlJs({ wasmBinary: boot.wasm });
     if ('node:fs' in lib) W.__pzFs = new Map(Object.entries(boot.files));
@@ -1348,6 +1356,11 @@ async function start() {
       await wait(0);
       tables();
     }
+    if (boot.test) {
+      requireLib('@testing-library/dom');
+      requireLib('@testing-library/user-event');
+      await turn();
+    }
     if (boot.kit === 'next') await W.__pzNext(boot);
     else if (boot.entry) load(boot.entry);
   } catch (e) {
@@ -1355,9 +1368,9 @@ async function start() {
     oops(e);
   }
   await wait(0);
-  send({ t: 'ready' });
-  if (boot.test) {
-    await Promise.race([gone, wait(20000)]);
+  if (!boot.test) send({ t: 'ready' });
+  else {
+    await turn();
     await settle();
     await drawn();
     await frameTick();
