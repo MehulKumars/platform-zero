@@ -18,7 +18,8 @@ Use [Something is wrong in a lesson or problem](https://github.com/MehulKumars/p
    | a problem | `python3 scripts/cases.py window-peaks` |
    | the app | `npm test`, `npm run build`, `npm run e2e -- flows`, `npm run a11y`, `node tests/fit.ts` |
 
-4. Open a pull request. The rest is checked there.
+4. Run `bash scripts/check.sh`: types, unit tests, pictures and the course map, about two minutes. It runs before every push once you have done `git config core.hooksPath .githooks`.
+5. Open a pull request. The rest is checked there.
 
 Small pull requests are easier to say yes to. For something big, open an issue first, so you don't spend a weekend on something that doesn't fit.
 

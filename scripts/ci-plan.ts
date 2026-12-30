@@ -19,7 +19,7 @@ if (EVENT === 'push') {
   for (const r of passed) if (r.head_repository?.full_name === repo && quiet(() => sh('gh', 'api', `repos/${repo}/git/commits/${r.head_sha}`, '--jq', '.tree.sha'), '') === tree) out(`These files already passed: ${r.html_url}`, []);
 }
 
-const rest = [{ name: 'unit tests', run: 'npm test && python3 scripts/frames.py --check && node scripts/verify-content.ts --map' }, { name: 'journeys', run: 'npm run e2e -- flows pages' }];
+const rest = [{ name: 'unit tests', run: 'bash scripts/check.sh' }, { name: 'journeys', run: 'npm run e2e -- flows pages' }];
 const files = BASE && !/^0+$/.test(BASE) ? quiet(() => sh('git', 'diff', '--name-only', '--no-renames', BASE, 'HEAD').split('\n').filter(Boolean), null) : null;
 const lessons = new Set<string>(), problems = new Set<string>(), projects = new Set<string>();
 const paper = (f: string) => /^(docs\/|[A-Z][A-Z_]*(\.md)?$|CITATION\.cff$|\.github\/(ISSUE_TEMPLATE\/|PULL_REQUEST_TEMPLATE\.md$|CODEOWNERS$))/.test(f);

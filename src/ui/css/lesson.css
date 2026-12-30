@@ -857,6 +857,7 @@
   margin: 0;
   font-size: 0.95em;
   white-space: pre-wrap;
+  overflow-wrap: anywhere; /* A long answer without spaces would push the answers off a phone's screen */
 }
 .opt small {
   display: block;
