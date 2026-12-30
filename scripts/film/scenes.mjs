@@ -20,8 +20,8 @@ const scenes = {
   /* A real lesson: a picture, then your turn, then the check. */
   async lesson() {
     const r = await rig('02-lesson', 8, BLUE, '01-hook'), { S, p } = r, size = 88, L = { 'web/box-model': '2026-12-27' }; await r.start();
-    const w1 = await r.words('a', 'See it.', { size }), w2 = await r.words('b', 'Change it.', { size }, { x: 160 + w1.w + 34 }); await r.words('c', 'Check it.', { size }, { x: 160 + w1.w + w2.w + 68 });
-    r.note('vo:b1', 0.4); r.say('a', 1.0); r.note('vo:b2', 2.3); r.say('b', 2.4); r.note('vo:b3', 5.9); r.say('c', 6.05);
+    await r.words('a', 'Every idea comes with a drawing.', { size }); await r.words('b', 'You change the code yourself.', { size }); await r.words('c', 'The page checks each requirement.', { size });
+    r.note('vo:b1', 0.4); r.say('a', 0.3, 2.2); r.note('vo:b2', 2.6); r.say('b', 2.35, 5.45); r.note('vo:b3', 5.75); r.say('c', 5.6);
     const one = await r.win('one', { path: '/learn/web/box-model/1', W: 1240, state: { lessons: L } }); Object.assign(S.wins.one, await one.evaluate(() => { const b = document.querySelector('figure.fig.pic svg').getBoundingClientRect(), f = document.querySelector('figure.fig.pic').getBoundingClientRect(); return { s: 1600 / (f.width - 8), cx: f.x + f.width / 2, cy: b.y + b.height / 2 }; }));
     const code = '.card {\n  background-color: #fffaf3;\n  box-sizing: border-box;\n  width: 280px;\n  border: 2px solid #e0c9a8;\n  margin-bottom: 24px;\n\n}\n.tag {\n  padding: 8px 16px;\n  background-color: #ffe9a8;\n}\nbody {\n  font-family: system-ui, sans-serif;\n  line-height: 1.5;\n  color: #3b2a1c;\n}\n';
     const site = await r.win('w', { path: '/learn/web/box-model/6', W: 1240, state: { lessons: L, code: { [`web/box-model#3web${process.env.STEP ?? 3}/style.css`]: code } } }, { o: 0 });
@@ -46,7 +46,7 @@ const scenes = {
   async code() {
     const r = await rig('04-code', 4, INK, '03-run'), { S } = r; await r.start();
     const RUN = [['py', 'Python.', 'def fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n\nprint("fib(90) is", fib(90))'], ['go', 'Go.', 'package main\n\nimport "fmt"\n\nfunc main() {\n\tch := make(chan string)\n\tgo func() { ch <- "a goroutine" }()\n\tfmt.Println("Hello from", <-ch)\n}'], ['cpp', 'C++.', '#include <iostream>\n#include <vector>\n\nint main() {\n  std::vector<int> v{3, 1, 4, 1, 5};\n  int sum = 0;\n  for (int x : v) sum += x;\n  std::cout << "Sum: " << sum << "\\n";\n}']];
-    const a = await r.words('a', 'Right in your browser: real', { size: 88 }); r.say('a', 0.3); r.note('vo:d', 0.3); const at = [0, 1.55, 2.75, 9], sites = [];
+    const a = await r.words('a', 'Runs in your browser:', { size: 88 }); r.say('a', 0.3); r.note('vo:d', 0.3); const at = [0, 1.55, 2.75, 9], sites = [];
     for (const [i, [lang, name, code]] of RUN.entries()) {
       await r.words(lang, name, { size: 88, color: '#fcc53f' }, { x: 160 + a.w + 26 }); r.say(lang, i ? at[i] : 0.5, i < 2 ? at[i + 1] - 0.16 : 1e6);
       const site = await r.win(lang, { path: '/labs/code', W: 810, state: { code: { [`play@${lang}`]: code }, settings: { lang, theme: 'dark' } } }, { o: i ? 0 : 1 }); sites.push(site); await site.getByRole('button', { name: 'Run', exact: true }).evaluate((e) => e.click()); await r.hidden(async () => (await site.locator('.stdout').count()) > 0);
@@ -58,14 +58,14 @@ const scenes = {
   /* The route, from the first stage to the last. */
   async path() {
     const r = await rig('05-path', 4, GREEN, '04-code'), { S } = r; await r.start();
-    await r.words('a', 'One clear path, from first page to senior work.', { size: 74 }, { y: 88 }); r.say('a', 0.3); r.note('vo:e', 0.35);
+    await r.words('a', 'The full-stack route, in 14 stages.', { size: 88 }); r.say('a', 0.3); r.note('vo:e', 0.35);
     const site = await r.win('w', { path: '/route/fullstack', W: 1060, state: { settings: { route: 'fullstack' } }, prepare: async (s) => { await s.evaluate(() => document.querySelectorAll('main details[open]').forEach((d) => { d.open = false; })); } }), w = S.wins.w, rows = await site.evaluate(() => { const l = [...document.querySelectorAll('main details.stage')].map((e) => e.getBoundingClientRect()); return [l[0].top, l[10].top]; });
     const half = 400 / w.s; w.cy = rows[0] - 12 + half; r.note('swell', 0.9); r.move(w, { cy: rows[1] - 12 + half }, 2.3, soft, 0.85); await r.done();
   },
   /* Finished projects, straight on. */
   async work() {
     const r = await rig('06-work', 3, INK, '05-path'), { S, p } = r; await r.start();
-    await r.words('a', 'Finish with projects you can show.', { size: 88 }); r.say('a', 0.3); r.note('vo:f', 0.35);
+    await r.words('a', 'Most stages end with projects.', { size: 88 }); r.say('a', 0.3); r.note('vo:f', 0.35);
     const names = ['museum-site', 'recipe-box', 'help-desk'], at = [0, 1.15, 2.0];
     await r.plain('wall', names.map((n, i) => `<img id="p${i}" src="/last/shot-${n}.webp" style="position:absolute;inset:0;width:1600px;height:800px">`).join(''), 'left:160px;top:208px;width:1600px;height:800px;border-radius:22px;overflow:hidden;box-shadow:0 0 0 1px #ffffff2e');
     await p.evaluate(() => Promise.all([...document.images].map((i) => i.decode()))); names.forEach((_, i) => { S.plain[`p${i}`] = { x: 0, y: i ? 800 : 0, s: 1, o: 1 }; if (i) { r.note('swish', at[i]); r.move(S.plain[`p${i}`], { y: 0 }, 0.45, io, at[i]); r.move(S.plain[`p${i - 1}`], { y: -180 }, 0.45, io, at[i]); } });
@@ -74,7 +74,7 @@ const scenes = {
   /* What there is to build, in numbers that the site's own index gives. */
   async kinds() {
     const r = await rig('07-kinds', 5, INK, '06-work'), { S } = r, P = JSON.parse(readFileSync(join(DIST, 'content/index.json'), 'utf8')).projects, n = (k) => P.filter((p) => p.kind === k).length; await r.start();
-    await r.words('a', `${P.length} projects, three kinds.`, { size: 88 }); r.say('a', 0.3);
+    await r.words('a', `${P.length} projects to build.`, { size: 88 }); r.say('a', 0.3);
     const K = [
       ['capstone', 'Capstones', 'Whole products, for your resume and your GitHub', ['Help desk with a server', 'Room booking in Next.js', 'Document answers with AI', 'Search engine in C++', 'Job queue in Go'], '#fcc53f', DARK],
       ['challenge', 'Interview screens', 'The kind front-end interviews ask you to build', ['Autocomplete', 'Tic-tac-toe with history', 'File tree', 'Comment threads', 'Star rating'], 'rgb(37 89 191)', '#fff'],
@@ -91,7 +91,7 @@ const scenes = {
     const r = await rig('08-end', 4, AMBER, '07-kinds'), { S } = r; await r.start();
     const nm = await r.words('n', 'Platform Zero', { size: 168, weight: 760, color: DARK }), W = 184 + 44 + nm.w, x = (1920 - W) / 2; Object.assign(S.words.n, { x: x + 228, y: 330 }); r.say('n', 0.4); r.note('vo:g1', 0.45); r.note('vo:g2', 1.75); r.note('boom', 0.45);
     await r.plain('zero', '<div style="width:184px;height:184px;border-radius:50px;background:#1d1503;color:#fcc955;display:grid;place-items:center;font:800 130px/1 ZD;letter-spacing:-.04em;padding-bottom:5px">0</div>', 'transform-origin:92px 92px', { x, y: 330, s: 0.7, o: 0 }); r.go(0.55, (k) => { S.plain.zero.o = Math.min(1, k * 2.5); S.plain.zero.s = 0.7 + 0.3 * out(k); }, 0.3);
-    const f = await r.words('f', 'Free. Open source. No account.', { size: 66, weight: 600, color: DARK }); Object.assign(S.words.f, { x: (1920 - f.w) / 2, y: 578 }); r.say('f', 1.7);
+    const f = await r.words('f', 'Free and open source. No account needed.', { size: 66, weight: 600, color: DARK }); Object.assign(S.words.f, { x: (1920 - f.w) / 2, y: 578 }); r.say('f', 1.7);
     await r.plain('go', '<div style="background:#1d1503;color:#ffe7b0;font:620 46px/1 ZD;letter-spacing:-.02em;padding:34px 54px 38px;border-radius:30px;white-space:nowrap">mehulkumars.github.io/platform-zero</div>', '', { o: 0, x: 0, y: 740 }); const gw = await r.p.evaluate(() => document.querySelector('#go').offsetWidth); S.plain.go.x = (1920 - gw) / 2; r.go(0.45, (k) => { S.plain.go.o = soft(k); S.plain.go.y = 740 + 22 * (1 - out(k)); }, 2.4); r.note('pop', 2.45, 0.8); await r.done();
   },
 };
