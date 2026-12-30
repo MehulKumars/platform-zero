@@ -80,7 +80,9 @@ A worker does belong to the site's origin, so a program could in theory make a r
 
 ### The pipeline
 
-- GitHub Actions get `contents: read`. Only the publishing job may write to Pages, and only on `main`.
+- GitHub Actions get `contents: read`. Only the publishing job may write to Pages, and only on `main`. Checkouts don't keep the token.
+- Every action is pinned to one commit, so a moved tag can't change what runs. Dependabot proposes newer versions once a month, after they've been out for a week.
+- CodeQL reads the code and the workflows after every merge and once a week.
 - Dependencies are installed with `npm ci` from the lock file. `npm audit --omit=dev --audit-level=high` stops the build on a known serious problem in what we ship.
 - Names of changed files are never put into a command unless they match a strict pattern (see `scripts/ci-plan.ts`).
 
