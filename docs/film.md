@@ -7,16 +7,17 @@
 | Seconds | On screen | What happens |
 |---|---|---|
 | 0 | Learn to build software by building it. | Two numbers roll, and a design changes |
-| 4 | See it. Change it. Check it. | A real lesson: a drawing, three lines typed, five checks passed |
+| 4 | Every idea comes with a drawing. You change the code yourself. The page checks each requirement. | A real lesson: a drawing, three lines typed, five checks passed |
 | 12 | Watch your code run, line by line. | Stepping through the call stack, and answering before it goes on |
-| 16 | Right in your browser: real Python, Go, C++. | Three programs, run by their real compilers |
-| 20 | One clear path, from first page to senior work. | The 14 stages of the full-stack route |
-| 24 | Finish with projects you can show. | Three finished projects |
-| 27 | 54 projects, three kinds. | Capstones, interview screens and portfolio pieces, counted from the site's own index |
-| 32 | Platform Zero | Free, open source, no account, and the address |
+| 16 | Runs in your browser: Python, Go, C++. | Three programs, run by their real compilers |
+| 20 | The full-stack route, in 14 stages. | The 14 stages of the full-stack route |
+| 24 | Most stages end with projects. | Three finished projects |
+| 27 | 54 projects to build. | Capstones, interview screens and portfolio pieces, counted from the site's own index |
+| 32 | Platform Zero | Free and open source, no account needed, and the address |
 
 ## Rules
 
+- **Plain sentences.** A title says what is on screen, the way you'd tell a friend. No slogans, no three short words in a row.
 - **Every window faces you.** Nothing is tilted, turned or floating. If something is worth showing, it can be read.
 - **One layout.** One line at the top, one window under it, always in the same place. Only what's inside the window moves.
 - **Close enough to read.** A scene shows one thing at a size that still works when the film is as wide as a README.
