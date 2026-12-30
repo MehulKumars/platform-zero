@@ -51,7 +51,7 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with: { path: dist }
   # Every check runs against the same build, side by side. One failure doesn't hide the others.
-  check:
+  checks:
     needs: build
     if: needs.build.outputs.checks != '[]'
     runs-on: ubuntu-latest
@@ -71,10 +71,26 @@ jobs:
       - uses: actions/download-artifact@v8
         with: { name: dist, path: dist }
       - run: ${{ matrix.run }}
+  # main is locked until a job with this name passes, so do not rename it.
+  check:
+    if: always()
+    needs: [build, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The build and everything the plan asked for passed
+        run: |
+          echo "build $BUILD, checks $CHECKS, plan $PLAN"
+          test "$BUILD" = success
+          test "$CHECKS" = success || { test "$CHECKS" = skipped && test "$PLAN" = '[]'; }
+        env:
+          BUILD: ${{ needs.build.result }}
+          CHECKS: ${{ needs.checks.result }}
+          PLAN: ${{ needs.build.outputs.checks }}
   publish:
     # A skipped check means these files have passed before. A failed one stops here.
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.build.result == 'success' && (needs.check.result == 'success' || (needs.check.result == 'skipped' && needs.build.outputs.checks == '[]')) }}
-    needs: [build, check]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.build.result == 'success' && (needs.checks.result == 'success' || (needs.checks.result == 'skipped' && needs.build.outputs.checks == '[]')) }}
+    needs: [build, checks]
     runs-on: ubuntu-latest
     permissions: { pages: write, id-token: write }
     environment:
