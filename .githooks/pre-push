@@ -25,6 +25,12 @@ if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
   echo "Commit or stash them, then push again." >&2
   exit 1
 fi
+# A change to documents only has nothing to check. GitHub asks the same script.
+base="$(git merge-base origin/main HEAD 2>/dev/null || true)"
+if [[ "$(EVENT=local BASE="$base" node scripts/ci-plan.ts 2>/dev/null || true)" == "checks=[]" ]]; then
+  echo "Only documents changed: nothing to check." >&2
+  exit 0
+fi
 if ! bash scripts/check.sh </dev/null >&2; then
   echo "Push stopped: scripts/check.sh failed. GitHub runs the same command, so it would fail there too." >&2
   echo "Fix what it printed above, commit, then push again." >&2

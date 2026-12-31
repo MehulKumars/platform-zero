@@ -224,7 +224,7 @@ flowchart LR
   pr --> plan{"ci-plan.ts:<br/>what changed?"}
   plan -- "only documents" --> none["nothing to check"]
   plan -- "some lessons" --> some["those lessons, plus<br/>the shape of the course"]
-  plan -- "the app" --> all["everything, on 24<br/>machines side by side"]
+  plan -- "the app" --> all["everything, in 19<br/>jobs side by side"]
   none & some & all --> merge["Merge to main"]
   merge --> same{"same files as<br/>the checked ones?"}
   same -- yes --> pub["Build and publish"]

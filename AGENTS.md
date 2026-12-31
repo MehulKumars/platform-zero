@@ -5,7 +5,9 @@ How it fits together is in [docs/architecture.md](docs/architecture.md), and how
 ## Before every push
 
 1. Once per copy of the project: `git config core.hooksPath .githooks`. It switches on the push guard.
-2. Run `bash scripts/check.sh`. GitHub runs the same command first. It takes about two minutes, and needs Go 1.27 the first time.
+2. Run `bash scripts/check.sh`. GitHub runs the same command. It takes about two minutes, and needs Go 1.27 the first time.
+   `bash scripts/check.sh --all` then runs everything GitHub will run for your branch (Chrome, up to an hour).
+   The push guard skips the check when only documents changed.
 3. Push a branch and open a pull request. `main` is locked and takes nothing else.
 
 Never use `git push --no-verify`.
@@ -23,7 +25,7 @@ Never use `git push --no-verify`.
 ## What you changed
 
 The quick check does not run lessons or pages. GitHub does, for what a change touches, and `main` waits for it. Run the
-same here first:
+same here first (`check.sh --all` runs all of it), or one thing:
 
 - a lesson: `node scripts/verify-content.ts web/lists` and `node scripts/verify-web.ts web/lists`
 - a problem: `python3 scripts/cases.py window-peaks`
