@@ -28,3 +28,10 @@ updates:
     groups:
       packages:
         patterns: ['*']
+    ignore:
+      # Version 7 no longer ships the files that the lessons' editor is built from.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # Version 6 picks other review dates: a yearly review can come back after half a year.
+      - dependency-name: ts-fsrs
+        update-types: ['version-update:semver-major']
